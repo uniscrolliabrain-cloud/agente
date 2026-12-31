@@ -1,0 +1,15 @@
+/* PROYECTOS_V1 - solo lo que no está ya en piel, cuadros, sala y vistas. */
+.py-ancho { width: 100%; max-width: 1160px; margin-inline: auto; padding-inline: 20px; box-sizing: border-box; } .py-root .es-body.py-ancho, .py-root .es-tabs { max-width: 1160px; }
+.py-portada { display: grid; gap: 12px; padding-bottom: 12px; } .py-portada .sa-texto { font-size: 16px; } .py-portada .sa-texto button { display: inline-flex; align-items: center; min-height: 32px; margin-left: 6px; color: var(--pz-chip-ink); font-weight: 600; }
+.py-portada label { display: grid; gap: 6px; color: var(--pz-muted); font-size: 14px; font-weight: 600; }
+.py-barra { display: block; width: 100%; height: 8px; margin-top: 4px; border: 0; border-radius: 8px; overflow: hidden; appearance: none; background: var(--pz-soft-2); accent-color: var(--pz-violet); } .py-barra::-webkit-progress-bar { background: var(--pz-soft-2); } .py-barra::-webkit-progress-value { border-radius: 8px; background: var(--pz-violet); } .py-barra::-moz-progress-bar { background: var(--pz-violet); }
+.py-apps { display: flex; gap: 8px; margin: 0 -20px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; } .py-apps::-webkit-scrollbar { display: none; }
+.pz-root .py-apps button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 16px; background: var(--pz-chip); color: var(--pz-chip-ink); font-size: 14px; font-weight: 700; } .pz-root .py-apps button[data-mas] { background: none; box-shadow: inset 0 0 0 1.5px var(--pz-line-2); }
+.vi-root footer > button.py-menos { flex: 0 0 44px !important; padding: 0; } .py-root .vi-tablero > section { align-self: start; } .py-root .vi-tablero article b { font-size: 15px; line-height: 1.35; }
+.py-fila { display: flex; align-items: center; gap: 4px; } .py-fila > :first-child { flex: 1; min-width: 0; } .pz-root .py-mas { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--pz-muted); } .pz-root .py-pon { width: 100%; margin-top: 10px; } .py-root .cu-groups .cu-group { display: grid; gap: 8px; }
+.py-listo { display: grid; gap: 14px; margin-bottom: 14px; padding: 20px; border-radius: 26px; background: var(--pz-soft); } .py-listo b { font-size: 19px; font-weight: 800; } .py-listo p { margin-top: 4px; color: var(--pz-muted); font-size: 15px; line-height: 1.45; }
+.py-viejo { justify-content: space-between; gap: 12px; min-height: 66px; } .py-viejo > span { display: grid; gap: 2px; min-width: 0; } .py-viejo .pz-second { flex: none; }
+.py-si { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; } .py-si input { width: 22px; height: 22px; accent-color: var(--pz-violet); }
+.py-dos > .pz-field, .py-dos :is(input, select) { min-width: 0; width: 100%; box-sizing: border-box; }
+.py-vuelta { display: flex; gap: 10px; margin-bottom: 14px; } .pz-root .py-vuelta button { display: inline-flex; align-items: center; gap: 8px; }
+.es-body > .pm-pide, .py-ancho > .pm-pide { margin-bottom: 14px; }

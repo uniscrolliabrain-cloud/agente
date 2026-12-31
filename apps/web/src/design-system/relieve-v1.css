@@ -1,0 +1,68 @@
+/* RELIEVE_V1 - todo blanco y flotando como los botones redondos de abajo; el morado queda solo en iconos y detalles.
+   Última capa: cambia colores y sombras, nunca tamaños. El juego y Agntia Code tienen su propia piel. */
+html[data-agntia-visual][data-agntia-visual][data-agntia-visual]:not([data-theme="dark"]) {
+  --cv3-bg: #f5f4f7; --cv3-card: #fff; --cv3-fill: #edebf0; --cv3-fill-2: #f7f6f9; --cv3-line: #e9e6ed; --cv3-line-strong: #cfc9d6; --cv3-glass: #fff;
+  --cv3-ink: #231a2b; --cv3-muted: #6f6878; --cv3-accent: #6a2fc4;
+  --cv3-lift: 0 1px 2px rgba(35, 24, 48, .06), 0 12px 28px -14px rgba(35, 24, 48, .26); --cv3-wash: #f5f4f7;
+  --rel: 0 1px 2px rgba(35, 24, 48, .07), 0 10px 24px -10px rgba(35, 24, 48, .28); --rel-borde: rgba(35, 24, 48, .05); --rel-carta: #fff; --rel-tinta: #231a2b;
+}
+html[data-agntia-visual][data-agntia-visual][data-agntia-visual][data-theme="dark"] {
+  --cv3-fill: #2a272e; --cv3-wash: #121013; --cv3-glass: #1e1b21; --cv3-lift: 0 14px 30px -16px #000;
+  --rel: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 12px 26px -12px #000; --rel-borde: rgba(255, 255, 255, .08); --rel-carta: #242028; --rel-tinta: #f4eff9;
+}
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.pz-root, .pz-scrim) {
+  --pz-bg: #f5f4f7; --pz-ink: #231a2b; --pz-muted: #6f6878; --pz-soft: #eeecf1; --pz-soft-2: #edebf0; --pz-line: #e9e6ed; --pz-line-2: #ddd8e3; --pz-bar: #fff; --pz-chip: #edebf0; --pz-chip-ink: #231a2b; --pz-rows: #faf9fb; --pz-off: #c9c4cf;
+}
+html[data-agntia-visual][data-theme="dark"] :is(.pz-root, .pz-scrim) { --pz-bg: #121013; --pz-card: #1e1b21; --pz-soft: #1a181d; --pz-soft-2: #2a272e; --pz-line: #2c2831; --pz-line-2: #3a3540; --pz-bar: #1e1b21; --pz-chip: #2a272e; --pz-chip-ink: #f4eff9; --pz-rows: #17151a; }
+html[data-agntia-visual] .pz-wave { display: none; }
+
+/* Botones principales: blancos y con relieve. La flecha o el icono llevan el morado. */
+html[data-agntia-visual] :is(.pz-root, .pz-scrim) .pz-main,
+html[data-agntia-visual] :is(.ag-root, .ag-sheet, .ag-card) .ag-main,
+html[data-agntia-visual] :is(.co-root, .co-sheet) :is(.co-main, .co-write),
+html[data-agntia-visual] .cms-view .cms-main-action,
+html[data-agntia-visual] .cce-root .cms-view .cce-btn--primary,
+html[data-agntia-visual] .kn-root .mt-upload,
+html[data-agntia-visual] .comms-compose-row button {
+  background: var(--rel-carta) !important; color: var(--rel-tinta) !important; border: 1px solid var(--rel-borde) !important; box-shadow: var(--rel) !important;
+}
+html[data-agntia-visual] :is(.pz-main, .ag-main, .co-main, .co-write, .cms-main-action, .cce-btn--primary, .mt-upload) svg { color: var(--cv3-accent); }
+html[data-agntia-visual] .cms-ask i { background: var(--rel-carta) !important; color: var(--cv3-accent) !important; border: 1px solid var(--rel-borde); box-shadow: var(--rel) !important; }
+html[data-agntia-visual] :is(.pz-root, .pz-scrim) :is(.pz-second, .pz-round) { border-color: var(--rel-borde); box-shadow: var(--rel); }
+html[data-agntia-visual] :is(.pz-root, .pz-scrim) .pz-second[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--rel-tinta); }
+html[data-agntia-visual] :is(.ag-root, .ag-sheet, .ag-card) .ag-soft { background: var(--rel-carta); box-shadow: var(--rel); }
+/* Enviar es lo único que manda algo: en tinta, para que se distinga. */
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-send:not(:disabled),
+html[data-agntia-visual] .pz-root .es-go:is([type="submit"], [data-on]) { background: var(--rel-tinta) !important; color: var(--rel-carta) !important; box-shadow: none !important; }
+html[data-agntia-visual] :is(.cu-filter, .fi-kinds) button[aria-pressed="true"][aria-pressed] { background: var(--rel-tinta) !important; color: var(--rel-carta) !important; }
+
+/* Bloques: tarjetas blancas que flotan. */
+html[data-agntia-visual] :is(.es-card, .cu-card, .es-write, .es-done, .cms-next, .cms-tile, .cms-drawer, .ag-file.pa-ficha > section, .ed-today, .fi-money > div, .fi-money > div + div) { background: var(--rel-carta) !important; border: 1px solid var(--rel-borde); box-shadow: var(--rel) !important; }
+html[data-agntia-visual] :is(.ed-today, .cu-card[data-main], .fi-money > div) { color: var(--rel-tinta) !important; }
+html[data-agntia-visual] :is(.cu-card[data-main], .fi-money > div) :is(b, small, span, strong) { color: inherit; }
+html[data-agntia-visual] .pz-root .ed-today button { background: var(--cv3-fill-2); color: inherit; } html[data-agntia-visual] .ed-today button svg { color: var(--cv3-accent); }
+html[data-agntia-visual] .ed-icon:not(.ed-folder) { background: var(--rel-carta); color: var(--cv3-accent); box-shadow: var(--rel), inset 0 0 0 1px var(--rel-borde); }
+html[data-agntia-visual] .ed-icon.ed-folder { background: var(--cv3-fill); box-shadow: inset 0 0 0 1px var(--rel-borde); }
+html[data-agntia-visual] .pz-root .ed-find { background: var(--rel-carta); box-shadow: var(--rel); color: var(--rel-tinta); }
+html[data-agntia-visual] .es-search { background: var(--rel-carta); box-shadow: var(--rel); }
+html[data-agntia-visual] :is(.es-icon, .es-cara) { background: var(--rel-carta); box-shadow: var(--rel); } html[data-agntia-visual] .es-cara i { background: var(--rel-tinta); color: var(--rel-carta); }
+html[data-agntia-visual] :is(.ac-boton) { border-color: var(--rel-borde); }
+html[data-agntia-visual] .es-cover:not(:has(img)) { background: var(--cv3-fill); }
+/* Listas: cada fila, su propia pieza. */
+html[data-agntia-visual] .pz-root .es-body .es-row { margin-bottom: 10px; padding: 0 12px; border: 1px solid var(--rel-borde); border-radius: 22px; background: var(--rel-carta); box-shadow: var(--rel); }
+html[data-agntia-visual] .es-row :is(.es-icon, .es-cara) { box-shadow: none; background: var(--cv3-fill); }
+/* Chat y menú. */
+html[data-agntia-visual] :is(.v2-sidebar-search, .v2-sidebar-new) { background: var(--rel-carta); box-shadow: var(--rel); }
+html[data-agntia-visual] .shell__left { background: var(--cv3-bg); }
+html[data-agntia-visual] .shell__main > .v2-content:has(.co-root) { background: var(--cv3-bg) !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) { --cux-paper: var(--cv3-bg); background: var(--cv3-bg); }
+html[data-agntia-visual]:not([data-theme="dark"]) .cux-user-inner.v2-user-bubble-inner { border-color: transparent; background: var(--rel-carta); color: var(--cv3-ink); box-shadow: var(--rel); }
+html[data-agntia-visual] :is(.tt li button, .py-listo, .fi-count button) { border: 1px solid var(--rel-borde); background: var(--rel-carta); box-shadow: var(--rel); }
+html[data-agntia-visual] .minimal-side-chat.pu-caja { background: transparent !important; }
+
+/* Iconos con volumen: lo que abre o sigue un bloque es un redondo blanco que flota, nunca una flecha suelta. */
+html[data-agntia-visual] :is(.cms-drawer summary > svg, .pt-aviso > svg:last-child, .vi-gestoria > svg:last-child, .lb-sigue > svg:last-child, .pt-titulo button > svg:last-child, .agcode-perm-group summary > svg:last-child),
+html[data-agntia-visual] .cce-volumen { box-sizing: border-box; flex: none; width: 42px; height: 42px; padding: 11px; border: 0; border-radius: 50%; background: var(--rel-carta); color: var(--rel-tinta); box-shadow: var(--rel), inset 0 0 0 1px var(--rel-borde); }
+html[data-agntia-visual] .cce-volumen { display: inline-grid; place-items: center; padding: 0; cursor: pointer; }
+html[data-agntia-visual] .cce-root .cce-crear { min-height: 48px; padding: 0 18px 0 4px; gap: 10px; } html[data-agntia-visual] .cce-crear .cce-volumen { width: 40px; height: 40px; }
+html[data-agntia-visual] .cce-root .cce-btn:not(.cce-btn--quiet) { box-shadow: var(--rel); }

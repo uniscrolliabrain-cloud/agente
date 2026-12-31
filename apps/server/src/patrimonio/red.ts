@@ -7,6 +7,8 @@ import type { Drive } from "../espacio/drive.ts";
 import type { FichaGuardada } from "../espacio/ficha-archivo.ts";
 import type { Fichas } from "../fichas.ts";
 import { MODULO_IDS, MODULOS } from "../../../../packages/domain/src/fichas.ts";
+import { DE_APPS } from "../../../../packages/domain/src/libro-textos.ts";
+import { APPS_MODELO } from "../../../../packages/domain/src/modelos-chat.ts";
 import type { AgentTask } from "../../../../packages/domain/src/agent.ts";
 import type { SOP } from "../../../../packages/domain/src/sop.ts";
 import { sentAt } from "../../../../packages/domain/src/agent-timeline.ts";
@@ -20,10 +22,14 @@ import type { Neo4j } from "./neo4j.ts";
 export interface Mensaje { id?: string; role?: string; content?: unknown; timestamp?: string }
 export interface Conversacion { id: string; messages?: Mensaje[] }
 interface Hilo { id: string; title?: string; updatedAt?: string; createdAt?: string }
-export interface RedDeps { nucleo: Nucleo; drive: Drive; archivos: Archivos; fichas: () => Fichas; capacidades: () => Promise<{ id: string; name: string; description: string }[]>; neo4j?: Neo4j | undefined }
+export interface RedDeps { nucleo: Nucleo; drive: Drive; archivos: Archivos; fichas: () => Fichas; capacidades: () => Promise<{ id: string; name: string; description: string }[]>; neo4j?: Neo4j | undefined; /** Título y resumen de las páginas del libro que esa persona puede ver. */ paginas?: ((q: Quien, ids: string[]) => Promise<ReadonlyMap<string, { titulo: string; resumen: string }>>) | undefined }
 /** Todo lo que se ve de una vez. Se calcula una vez por petición. */
 export interface Panorama { tarjetas: Map<string, Tarjeta>; uniones: Relacion[]; archivos: Map<string, Archivo>; lee: Set<string>; fichas: Map<string, FichaGuardada>; piezas: Map<string, Pieza> }
 
+/** Las aplicaciones que existen: las de las fichas, las de los modelos y las que explica el libro. */
+export const APPS: readonly string[] = [...new Set([...Object.keys(DE_APPS), ...Object.keys(MODULOS), ...APPS_MODELO.map((a) => a.id)])];
+export const esApp = (id: string) => APPS.includes(id);
+const nombreApp = (id: string) => (id in MODULOS ? MODULOS[id as keyof typeof MODULOS].nombre : APPS_MODELO.find((a) => a.id === id)?.nombre) ?? `${id[0]!.toUpperCase()}${id.slice(1).replaceAll("-", " ")}`;
 const SISTEMA = { id: "sistema", nombre: "Agntia", clase: "sistema" } as const;
 const derivada = (de: string, clase: Clase, a: string, por: string, at: string, confirmada = true, quien = ""): Relacion => ({ id: idDe(de, clase, a), de, clase, a, por, autor: quien ? { id: quien, nombre: quien, clase: "sistema" } : SISTEMA, pruebas: [], confianza: confirmada ? 1 : .5, estado: confirmada ? "confirmada" : "propuesta", at });
 export class Red {
@@ -35,7 +41,8 @@ export class Red {
     for (const a of todos) if (await permisos.valor(q.owner, q.agente, "ver", a.sitio, reglas) === "si") { out.push(a); if (await permisos.valor(q.owner, q.agente, "leer", a.sitio, reglas) === "si") lee.add(a.clave); }
     return { todos: out, lee };
   }
-  async panorama(q: Quien): Promise<Panorama> {
+  /** `cita`: apps o páginas del libro que se van a poner ahora. Las demás solo salen si algo las nombra: si no, llenarían la red. */
+  async panorama(q: Quien, cita: readonly string[] = []): Promise<Panorama> {
     const { nucleo, drive } = this.deps, { db } = nucleo, person = { id: q.owner, nombre: q.nombre, dirige: q.dirige };
     const [{ todos, lee }, piezas, guardadas, fichas, hilos, chats, sops, tareas, caps, empresa, departamentos] = await Promise.all([this.archivosDe(q), nucleo.piezas(q), nucleo.relaciones(q), drive.fichas.todas(q.owner), db.list<Hilo>(q.owner, "threads", { limit: 2000 }), db.list<Conversacion>(q.owner, "conversations", { limit: 2000 }), db.list<SOP>(q.owner, "sops", { limit: 1000 }), db.list<AgentTask>(q.owner, "tasks", { limit: 500 }), this.deps.capacidades(),
       Promise.all(MODULO_IDS.map((m) => this.deps.fichas().lista(m, person).then((fs) => fs.filter((f) => !f.archivada).map((f) => ({ m, f })), () => []))).then((x) => x.flat()), nucleo.departamentos()]);
@@ -66,6 +73,8 @@ export class Red {
     for (const t of tareas) { const n = pon({ nudo: nudoDe("tarea", t.id), clase: "tarea", que: "Trabajo", nombre: String((t as { title?: string }).title ?? t.id).slice(0, 200), dice: "", at: (t as { updatedAt?: string }).updatedAt ?? "", estado: t.status }), sop = t.state?.sopId; if (typeof sop === "string" && tarjetas.has(nudoDe("sop", sop))) uniones.push(derivada(n, "sale_de", nudoDe("sop", sop), "Lo puso en marcha ese procedimiento", (t as { createdAt?: string }).createdAt ?? "")); }
     for (const { m, f } of empresa) { const n = pon({ nudo: nudoDe("ficha", `${m}/${f.id}`), clase: "ficha", que: MODULOS[m].nombre, nombre: f.nombre, dice: "", estado: f.estado }); const nombre = llano(f.nombre); for (const c of ["empresa", "persona"] as const) if (tarjetas.has(nudoDe(c, nombre))) uniones.push(derivada(n, "habla_de", nudoDe(c, nombre), "Se llama igual", "", false)); }
     for (const d of departamentos) { const n = pon({ nudo: nudoDe("departamento", d.id), clase: "departamento", que: "Departamento", nombre: d.nombre, dice: "" }); for (const p of piezas) if (p.ambito.tipo === "departamento" && p.ambito.departamento === d.id) uniones.push(derivada(nudoDe("pieza", p.id), "parte_de", n, "Es de ese departamento", p.cambiada)); }
+    const fuera = [...new Set([...cita, ...piezas.flatMap((p) => [...nudosDe(p.datos.secciones), ...(p.datos.mapa?.nodos ?? []).filter((x) => x.clase === "activo").map((x) => x.dice)]), ...guardadas.flatMap((r) => [r.de, r.a])])].flatMap((n) => { const x = parteNudo(n); return x && (x.clase === "libro" || (x.clase === "app" && esApp(x.id))) ? [{ n, ...x }] : []; });
+    if (fuera.length) { const pagina = (x: { clase: string; id: string }) => x.clase === "app" ? `app/${x.id}` : x.id, hay = await this.deps.paginas?.(q, fuera.map(pagina)); for (const x of fuera) { const y = hay?.get(pagina(x)); if (x.clase === "app") pon({ nudo: x.n, clase: "app", que: "Aplicación", nombre: y?.titulo ?? nombreApp(x.id), dice: y?.resumen ?? "" }); else if (y) pon({ nudo: x.n, clase: "libro", que: "El libro", nombre: y.titulo, dice: y.resumen }); } }
     // Una unión a algo que no se ve no se enseña. Los nudos con nombre propio (persona, tema…) sí se crean al citarlos.
     for (const r of guardadas) for (const x of [r.de, r.a]) { const p = parteNudo(x); if (p && ["persona", "empresa", "tema", "etiqueta"].includes(p.clase) && !tarjetas.has(x)) valor(p.clase as "tema", p.id); }
     const vistas = new Map<string, Relacion>(); for (const r of uniones) if (tarjetas.has(r.de) && tarjetas.has(r.a) && r.de !== r.a) { const ya = vistas.get(`${r.de}|${r.clase}|${r.a}`); if (!ya || ya.autor.id === "sistema") vistas.set(`${r.de}|${r.clase}|${r.a}`, r); }

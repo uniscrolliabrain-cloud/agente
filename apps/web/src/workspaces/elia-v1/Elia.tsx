@@ -38,7 +38,7 @@ export default function Elia() {
         {bad && <p className="pz-error" role="alert">{bad}</p>}
         <div ref={end} className="el-end" />
       </div>
-      <Pedir hint="Habla con Elia" busy={busy} onAsk={tell} onStop={() => { stop(); setMine(""); }} chips={aqui ? [`¿Qué hago en ${aqui}?`, ...(lineas?.length ? [] : IDEAS)] : lineas && !lineas.length ? IDEAS : []} />
+      <Pedir propia hint="Habla con Elia" busy={busy} onAsk={tell} onStop={() => { stop(); setMine(""); }} chips={aqui ? [`¿Qué hago en ${aqui}?`, ...(lineas?.length ? [] : IDEAS)] : lineas && !lineas.length ? IDEAS : []} />
       {sheet === "aprender" && <Aprender onClose={() => setSheet(null)} />}
       {sheet === "motor" && <Motor onClose={() => setSheet(null)} onChange={(m) => { setOutside(!m.startsWith("casa/")); setAwake(true); if (m.startsWith("casa/")) void wakeElia().catch(() => undefined); }} />}
       {open && <Recuerdos {...(boss ? { onBoss: (what: "aprender" | "motor") => { setOpen(false); setSheet(what); } } : {})} onClose={() => setOpen(false)} empty={!lineas?.length} onClear={() => { setLineas([]); setOpen(false); }} />}

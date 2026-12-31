@@ -42,6 +42,8 @@ import runningArt from "../apps-launcher/icons/16-n8n.webp?url";
 import agentsArt from "../apps-launcher/icons/08-chatgpt.webp?url";
 import teamArt from "../apps-launcher/icons/18-factorial.webp?url";
 import { attentionSentence, greetingFor, nextTask } from "./spatial-copy";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { InicioBloques } from "./InicioBloques";
 import "./command-center-spatial.css";
 
 const FEED_STATUSES = new Set(["queued", "scheduled", "paused", "cancelled"]);
@@ -172,6 +174,8 @@ export function CommandCenterSpatial({
   const [memberModal, setMemberModal] = useState(false);
   const detail = useRef<HTMLDivElement>(null);
   const [jump, setJump] = useState(0);
+  // BLOQUES_V1 - en el móvil cada cifra abre su cortina en vez de llevar más abajo.
+  const movil = useMediaQuery("(max-width: 900px)");
 
   const names = useMemo(() => {
     const map = new Map<string, string>();
@@ -229,6 +233,27 @@ export function CommandCenterSpatial({
       ]
     : [];
 
+  const cuadros = (overview: CompanyOverview) => (
+    <section className="cms-tiles" aria-label={`Resumen de ${overview.tenant.name}`}>
+      {tiles.map((tile) => (
+        <button
+          key={tile.id}
+          type="button"
+          className="cms-tile"
+          aria-pressed={filter === tile.id}
+          onClick={() => movil ? setFilter(tile.id) : choose(tile.id)}
+        >
+          <span className="cms-art"><img src={tile.art} alt="" width={160} height={160} /></span>
+          <span className="cms-tile-copy">
+            <span className="cms-tile-value">{tile.value}</span>
+            <span className="cms-tile-label">{tile.label}<ChangeMark observation={`kpi:${tile.id}`} /></span>
+            <span className="cms-tile-hint">{tile.hint}</span>
+          </span>
+        </button>
+      ))}
+    </section>
+  );
+
   const age = updatedAt ? relativeTime(updatedAt) : "";
 
   return (
@@ -248,7 +273,7 @@ export function CommandCenterSpatial({
                 </button>
               )}
             </div>
-            {overview && !showSample && (
+            {overview && !showSample && !movil && (
               <NextStep
                 overview={overview}
                 task={next}
@@ -272,28 +297,20 @@ export function CommandCenterSpatial({
             <SampleDashboardLegacy {...(onOpenChat ? { onOpenChat } : {})} />
           ) : (
             <>
-              <section className="cms-tiles" aria-label={`Resumen de ${overview.tenant.name}`}>
-                {tiles.map((tile) => (
-                  <button
-                    key={tile.id}
-                    type="button"
-                    className="cms-tile"
-                    aria-pressed={filter === tile.id}
-                    onClick={() => choose(tile.id)}
-                  >
-                    <span className="cms-art"><img src={tile.art} alt="" width={160} height={160} /></span>
-                    <span className="cms-tile-copy">
-                      <span className="cms-tile-value">{tile.value}</span>
-                      <span className="cms-tile-label">{tile.label}<ChangeMark observation={`kpi:${tile.id}`} /></span>
-                      <span className="cms-tile-hint">{tile.hint}</span>
-                    </span>
-                  </button>
-                ))}
-              </section>
+              {!movil && cuadros(overview)}
 
-              {all && <TeamToday />}
+              {movil && <>
+                <InicioBloques overview={overview} atencion={next ? [next, ...attention.filter((task) => task.id !== next.id)] : []} marcha={running} feed={feed} hechas={done} whoFor={whoFor}
+                  abre={filter === "todo" ? null : filter} onCerrado={() => setFilter("todo")}
+                  cuadros={cuadros(overview)} onOpenTask={onOpenTask} onReviewTask={onReviewTask} onOpenTeamView={onOpenTeamView} onOpenAgentsView={onOpenAgentsView} onOpenChat={onOpenChat} onOpenTasksView={onOpenTasksView} onAddAgent={overview.canManageMembers ? () => setAgentModal(true) : undefined} />
+                {overview.canManageMembers && <div className="cms-manage">
+                  <button type="button" className="cce-btn" onClick={() => setMemberModal(true)}><UserPlus size={18} aria-hidden="true" /> Añadir persona</button>
+                  <button type="button" className="cce-btn" onClick={() => setAgentModal(true)}><Bot size={18} aria-hidden="true" /> Añadir agente</button>
+                </div>}
+              </>}
+              {!movil && all && <TeamToday />}
 
-              <div className="cms-detail" ref={detail} tabIndex={-1}>
+              {!movil && <div className="cms-detail" ref={detail} tabIndex={-1}>
                 {!all && (
                   <button type="button" className="cms-reset" onClick={() => setFilter("todo")}>
                     <Check size={18} aria-hidden="true" /> Solo {tiles.find((tile) => tile.id === filter)?.label} · ver todo
@@ -341,7 +358,7 @@ export function CommandCenterSpatial({
                     )}
                   </>
                 )}
-              </div>
+              </div>}
 
               <div className="cms-drawers">
                 <Drawer title="Estado operativo" hint="Agentes, aprobaciones, incidencias y actividad">

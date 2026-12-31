@@ -7,6 +7,7 @@ import { useAppBridge } from "../../lib/app-bridge";
 import type { AppView } from "../../components/SidebarV2";
 import { operationalMetrics } from "../../product/metrics/operational";
 import { Cabecera, Pantalla } from "../piel-v1/Piel";
+import { Abajo } from "../piel-v1/Abajo";
 import "../piel-v1/espacio.css";
 import "../piel-v1/cuadros.css";
 
@@ -34,7 +35,7 @@ function ScopedAnalytics() {
   return (
     <Pantalla className="es-root cu-wide">
       <Cabecera title="Analítica" star onBack={() => bridge?.go("apps")} action={null} />
-      <nav className="es-tabs" aria-label="Periodo">{RANGES.map(([r, name]) => <button key={r} type="button" aria-current={range === r ? "page" : undefined} onClick={() => setRange(r)}>{name}</button>)}</nav>
+      <Abajo><nav className="es-tabs" aria-label="Periodo">{RANGES.map(([r, name]) => <button key={r} type="button" aria-current={range === r ? "page" : undefined} onClick={() => setRange(r)}>{name}</button>)}</nav></Abajo>
       <div className="es-body">
         {error ? <div className="pz-empty"><p role="alert">{error}</p><button type="button" className="pz-second" onClick={() => setAgain((n) => n + 1)}>Probar otra vez</button></div>
           : !rows ? <p className="pz-quiet" role="status">Contando…</p> : <>

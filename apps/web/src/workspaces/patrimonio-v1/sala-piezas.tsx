@@ -1,13 +1,13 @@
 // SALA_V1 - lo que se repite en la sala del patrimonio: filas, notas, pruebas y el detalle de una idea.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Archive, BadgeCheck, Building2, ChevronRight, FileText, Folder, Hash, History, Lightbulb, ListChecks, Map as MapIcon, MessageCircle, Quote, RotateCcw, Trash2, User, Workflow, X, type LucideIcon } from "lucide-react";
+import { Archive, BadgeCheck, BookOpen, Building2, ChevronRight, FileText, Folder, Hash, History, LayoutGrid, Lightbulb, ListChecks, Map as MapIcon, MessageCircle, Quote, RotateCcw, Trash2, User, Workflow, X, type LucideIcon } from "lucide-react";
 import { hacer, type Ambito, type Apartado, type Departamento, type Hallazgo, type Nota, type Pieza, type Prueba, type Punto, type Tarjeta } from "../../api/sala";
 import { NOMBRE_CLASE, NOMBRE_ESTADO } from "../../../../../packages/domain/src/patrimonio/tipos";
 import { Hoja } from "../piel-v1/Piel";
 import { said } from "../piel-v1/Pedir";
 import { diaLargo } from "./modelo";
 
-const SIGNO: Record<Tarjeta["clase"], LucideIcon> = { archivo: FileText, pieza: Lightbulb, chat: MessageCircle, sop: ListChecks, capacidad: Workflow, tarea: ListChecks, ficha: Building2, persona: User, empresa: Building2, tema: Hash, etiqueta: Hash, departamento: Building2 };
+const SIGNO: Record<Tarjeta["clase"], LucideIcon> = { archivo: FileText, pieza: Lightbulb, chat: MessageCircle, sop: ListChecks, capacidad: Workflow, tarea: ListChecks, ficha: Building2, persona: User, empresa: Building2, tema: Hash, etiqueta: Hash, departamento: Building2, app: LayoutGrid, libro: BookOpen };
 export const UNE: Record<string, string> = { habla_de: "habla de", prueba: "prueba", sale_de: "sale de", sustituye: "sustituye a", depende_de: "depende de", usa: "usa", contradice: "contradice", responsable: "responde de ello", se_parece: "se parece a", parte_de: "es parte de" };
 export const EST: Record<string, string> = { ...NOMBRE_ESTADO, confirmada: "Aceptada" };
 export function Fila({ t, dice, onAbrir }: { t: Tarjeta; dice?: string | undefined; onAbrir: (t: Tarjeta) => void }) {
