@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 274 archivos, 26.045 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 274 archivos, 26.042 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -49,7 +49,7 @@ Peticiones al servidor, una por tema.
 - [agenda.ts](../../../apps/web/src/api/agenda.ts) · 26 líneas · lo usan 10 · 1 prueba — Cliente de la agenda del equipo. Dentro: `readAgenda`, `createAgendaItem`, `addPreparedIdeas`, `updateAgendaItem`, `markAgendaItem`.
 - [agents.ts](../../../apps/web/src/api/agents.ts) · 50 líneas · lo usan 6 — Pide y crea roles de agente. Dentro: `listAgents`, `createAgent`, `AgentTone`, `AgentAvatar`, `AgentMemoryKind`.
 - [analytics.ts](../../../apps/web/src/api/analytics.ts) · 96 líneas · lo usan 4 · 2 pruebas — Panel del tenant activo desde el backend. Dentro: `fetchAnalyticsOverview`, `AnalyticsRange`, `AnalyticsTask`, `AnalyticsProject`, `AnalyticsBusiness`.
-- [archivos.ts](../../../apps/web/src/api/archivos.ts) · 25 líneas · lo usan 6 · 1 prueba — Permisos de los agentes sobre los archivos, fichas y preguntas a Neo. Guía: docs/manual/PATRIMONIO.md. Dentro: `leePermisos`, `ponPermiso`, `contestaPedido`, `leeFichas`, `leeFicha`.
+- [archivos.ts](../../../apps/web/src/api/archivos.ts) · 25 líneas · lo usan 9 · 1 prueba — Permisos de los agentes sobre los archivos, fichas y preguntas a Neo. Guía: docs/manual/PATRIMONIO.md. Dentro: `leePermisos`, `ponPermiso`, `contestaPedido`, `leeFichas`, `leeFicha`.
 - [auth.ts](../../../apps/web/src/api/auth.ts) · 218 líneas · lo usan 6 — Entrar, invitaciones y sesión personal. Dentro: `loginWithCredentials`, `loginWithAgntia`, `rememberFirstTime`, `takeFirstTime`, `inviteToken`.
 - [calls.ts](../../../apps/web/src/api/calls.ts) · 84 líneas · lo usan 8 — Llamadas con los profesionales. Las llaves viven en el servidor. Dentro: `callsStatus`, `callOptions`, `saveCallAgent`, `openFaceToken`, `openEar`.
 - [chat-navigation.ts](../../../apps/web/src/api/chat-navigation.ts) · 24 líneas · lo usa chat.ts · 1 prueba — Dice al servidor en qué pantalla está el usuario, como referencia sin autoridad. Dentro: `snapshotChatNavigation`, `ChatNavigationContext`.
@@ -86,8 +86,8 @@ Peticiones al servidor, una por tema.
 - [patrimonio.ts](../../../apps/web/src/api/patrimonio.ts) · 49 líneas · lo usan 3 · 2 pruebas — Contrato de ramas y propuestas de cambio del patrimonio. Lo sirve el servidor; aquí solo se lee y se comprueba. Dentro: `esEstado`, `esPropuesta`, `leerPatrimonio`, `leerPropuesta`, `elegirEnChoque`.
 - [privacidad.ts](../../../apps/web/src/api/privacidad.ts) · 7 líneas · lo usan 2 — Qué pasa con lo hablado al borrar un chat, y si se quiere el correo de cada semana. Dentro: `readPrivacidad`, `setPrivacidad`, `olvidarTodo`, `Privacidad`.
 - [professionals.ts](../../../apps/web/src/api/professionals.ts) · 33 líneas · lo usan 5 — Cliente de la ficha de cada profesional. Dentro: `STORY_MAX`, `readTeamToday`, `readProfessional`, `readReport`, `saveStory`.
-- [projects.ts](../../../apps/web/src/api/projects.ts) · 130 líneas · lo usan 6 — Pide y edita proyectos. Dentro: `listProjects`, `createProject`, `getProject`, `updateProject`, `saveProjectBlocks`.
-- [proyectos.ts](../../../apps/web/src/api/proyectos.ts) · 29 líneas · lo usan 3 — Lo que la pantalla de proyectos pide al servidor. Son las mismas operaciones que usan los agentes. Dentro: `listaProyectos`, `abreProyecto`, `nuevoProyecto`, `ponPreparado`, `mueve`.
+- [projects.ts](../../../apps/web/src/api/projects.ts) · 130 líneas · lo usan 4 — Pide y edita proyectos. Dentro: `listProjects`, `createProject`, `getProject`, `updateProject`, `saveProjectBlocks`.
+- [proyectos.ts](../../../apps/web/src/api/proyectos.ts) · 24 líneas · lo usan 3 — Lo que la pantalla de proyectos pide al servidor. Son las mismas operaciones que usan los agentes. Dentro: `listaProyectos`, `abreProyecto`, `nuevoProyecto`, `ponPreparado`, `mueve`.
 - [rag.ts](../../../apps/web/src/api/rag.ts) · 63 líneas · lo usa fixtures.ts — Busca por significado y maneja sus fuentes. Dentro: `ragStatus`, `ragSearch`, `ragIngest`, `ragReingest`, `ragDeleteSource`.
 - [sala.ts](../../../apps/web/src/api/sala.ts) · 26 líneas · lo usan 10 — Lo que la pantalla del patrimonio pide al servidor. Son las mismas operaciones que usan los agentes y los procedimientos. Dentro: `hacer`, `Union`, `Explorado`, `Rama`, `Suceso`.
 - [search.ts](../../../apps/web/src/api/search.ts) · 16 líneas · lo usa CommandPalette.tsx — Búsqueda general. Dentro: `globalSearch`, `SearchHit`.
@@ -133,7 +133,7 @@ Datos inventados de la demostración.
 - [patrimonio.ts](../../../apps/web/src/demo/patrimonio.ts) · 57 líneas · lo usan 3 · 2 pruebas — Patrimonio de ejemplo, solo en memoria. En una empresa real no aparece. Dentro: `demoMedios`, `demoMediosVivos`, `demoPapelera`, `demoMontaje`, `demoPatrimonio`.
 - [professionals.ts](../../../apps/web/src/demo/professionals.ts) · 32 líneas · lo usa router.ts — Fichas de ejemplo, solo en memoria. Dentro: `demoProfessional`.
 - [router.ts](../../../apps/web/src/demo/router.ts) · 679 líneas · lo usan 2 — Adaptador de API del tenant demo. Dentro: `demoRequest`, `DemoRequestOptions`.
-- [sala.ts](../../../apps/web/src/demo/sala.ts) · 78 líneas · lo usa router.ts — La sala de ejemplo, solo en memoria. En una empresa real no aparece. Dentro: `demoSala`.
+- [sala.ts](../../../apps/web/src/demo/sala.ts) · 80 líneas · lo usa router.ts — La sala de ejemplo, solo en memoria. En una empresa real no aparece. Dentro: `demoSala`.
 - [tandas.ts](../../../apps/web/src/demo/tandas.ts) · 30 líneas · lo usa router.ts · 1 prueba — Siete versiones de ejemplo de un mismo texto, solo en memoria. En una empresa real no aparecen. Dentro: `demoTandas`.
 - [team.ts](../../../apps/web/src/demo/team.ts) · 165 líneas · lo usa TeamWorkspace.tsx — Equipo sintetico del tenant "Interfaz". Dentro: `demoTeam`, `DEMO_AGENT_CATALOG`, `activateDemoAgent`.
 - [tenant.ts](../../../apps/web/src/demo/tenant.ts) · 25 líneas · lo usan 6 · 1 prueba — Tenant de ejemplo "Agntia-demo". Dentro: `DEMO_TENANT_ID`, `DEMO_TENANT_NAME`, `DEMO_TOKEN`, `DEMO_OWNER_ID`, `DEMO_AUTH_KEY`.

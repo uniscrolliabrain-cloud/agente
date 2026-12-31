@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 192 archivos, 33.512 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 192 archivos, 33.593 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -172,7 +172,7 @@ Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 - [ia.ts](../../../apps/server/src/espacio/ia.ts) · 129 líneas · lo usan 7 — Lo que la IA puede hacer con archivos, documentos, PDF y perfil. Dentro: `fence`, `writeDoc`, `stepSchema`, `stepsSchema`, `runSteps`.
 - [pdf.ts](../../../apps/server/src/espacio/pdf.ts) · 30 líneas · lo usa rutas.ts · 1 prueba — Juntar, separar y rellenar. Leer y firmar se hace en la pantalla. Dentro: `pagesOf`, `joinPdfs`, `takePages`, `lookPdf`, `fillForm`.
 - [perfil.ts](../../../apps/server/src/espacio/perfil.ts) · 58 líneas · lo usan 2 — La página de cada persona y lo que publica para su equipo. Solo se ve dentro de la empresa. Dentro: `profileEdit`, `postInput`, `Profiles`, `Profile`, `Post`.
-- [permisos.ts](../../../apps/server/src/espacio/permisos.ts) · 107 líneas · lo usan 11 — Guarda y hace cumplir lo que la persona deja hacer a cada agente con sus archivos. Dentro: `partition`, `NODES`, `TIRADOS`, `cadenaEn`, `cadenaEmpresa`.
+- [permisos.ts](../../../apps/server/src/espacio/permisos.ts) · 119 líneas · lo usan 11 — Guarda y hace cumplir lo que la persona deja hacer a cada agente con sus archivos. Dentro: `partition`, `NODES`, `TIRADOS`, `cadenaEn`, `cadenaEmpresa`.
 - [rutas-archivos.ts](../../../apps/server/src/espacio/rutas-archivos.ts) · 79 líneas · lo usa app.ts — Rutas de los permisos de los agentes, las fichas de los archivos y las preguntas a Neo. Dentro: `archivosRoutes`, `ArchivosDeps`.
 - [rutas.ts](../../../apps/server/src/espacio/rutas.ts) · 163 líneas · lo usan 3 — Rutas de Drive, documentos, PDF y perfil. Siempre hay una persona con sesión detrás. Dentro: `SIGNED_SPACE_PATHS`, `read`, `human`, `driveRoutes`, `profileRoutes`.
 
@@ -207,12 +207,12 @@ Patrimonio: ideas, uniones, pruebas, ramas, búsqueda, notas, equipos, lectura d
 - [juez.ts](../../../apps/server/src/patrimonio/juez.ts) · 53 líneas · lo usan 5 — JEV pone nota del 0 al 10 en doce criterios; otro modelo explica por qué. Sin JEV no hay nota: se dice, no se inventa. Dentro: `JEV`, `resume`, `Juez`, `Evaluacion`.
 - [neo4j.ts](../../../apps/server/src/patrimonio/neo4j.ts) · 39 líneas · lo usan 4 — Copia del grafo del patrimonio en un Neo4j propio, para buscar caminos largos. PostgreSQL manda: esta copia se puede borrar y rehacer cuando se quiera. Dentro: `neo4jDelEntorno`, `Neo4j`, `Neo4jConfig`, `NudoNeo4j`.
 - [nucleo.ts](../../../apps/server/src/patrimonio/nucleo.ts) · 165 líneas · lo usan 15 · 1 prueba — Guarda las piezas del patrimonio y sus uniones, con su ámbito, sus versiones y quién las ve. Dentro: `autorDe`, `soloPersona`, `CASA`, `TOPE`, `TODO`.
-- [operaciones.ts](../../../apps/server/src/patrimonio/operaciones.ts) · 139 líneas · lo usa index.ts — La lista única de lo que se puede hacer con el patrimonio. Dentro: `operaciones`, `sinCitasAjenas`, `firma`, `Piezas`, `Operacion`.
+- [operaciones.ts](../../../apps/server/src/patrimonio/operaciones.ts) · 145 líneas · lo usa index.ts · 1 prueba — La lista única de lo que se puede hacer con el patrimonio. Dentro: `operaciones`, `sinCitasAjenas`, `firma`, `Piezas`, `Operacion`.
 - [pensar.ts](../../../apps/server/src/patrimonio/pensar.ts) · 50 líneas · lo usan 8 · 1 prueba — La única forma en que el patrimonio pregunta a un modelo, y cómo se lleva un trabajo largo sin perderlo si se corta. Dentro: `Pensar`, `conAgente`, `Faenas`, `porTandas`, `porQue`.
 - [preparados.ts](../../../apps/server/src/patrimonio/preparados.ts) · 13 líneas · lo usa app.ts · 1 prueba — Lee los proyectos ya escritos para una empresa, en clientes/`empresa`/proyectos. Solo los lee: ponerlos lo decide quien dirige, con un toque. Dentro: `proyectosPreparados`.
-- [proyectos.ts](../../../apps/server/src/patrimonio/proyectos.ts) · 95 líneas · lo usan 2 — Lleva los proyectos: crearlos vacíos o desde un texto, apuntar tareas, moverlas por el tablero y enseñar cómo van. Dentro: `Proyectos`, `TarjetaProyecto`, `ResumenProyecto`, `ProyectosDeps`.
+- [proyectos.ts](../../../apps/server/src/patrimonio/proyectos.ts) · 157 líneas · lo usan 2 — Lleva los proyectos: crearlos vacíos o desde un texto, apuntar tareas, moverlas por el tablero y enseñar cómo van. Dentro: `Proyectos`, `TarjetaProyecto`, `ResumenProyecto`, `ProyectosDeps`.
 - [ramas.ts](../../../apps/server/src/patrimonio/ramas.ts) · 229 líneas · lo usan 7 · 1 prueba — Ramas, cambios, propuestas, uniones y fotos con nombre para cualquier conjunto de documentos, ideas, uniones, procedimientos y permisos. Dentro: `huellaContenido`, `lineas`, `idPropuesta`, `parteId`, `Ramas`.
-- [red.ts](../../../apps/server/src/patrimonio/red.ts) · 131 líneas · lo usan 8 · 1 prueba — Une todo lo que hay (archivos, chats, procedimientos, tareas, fichas, personas, ideas y decisiones) en una sola red, y lo enseña como árbol, grafo o línea del tiempo. Dentro: `esApp`, `Red`, `Mensaje`, `Conversacion`, `RedDeps`.
+- [red.ts](../../../apps/server/src/patrimonio/red.ts) · 132 líneas · lo usan 8 · 1 prueba — Une todo lo que hay (archivos, chats, procedimientos, tareas, fichas, personas, ideas y decisiones) en una sola red, y lo enseña como árbol, grafo o línea del tiempo. Dentro: `APPS`, `esApp`, `Red`, `Mensaje`, `Conversacion`.
 - [repasos.ts](../../../apps/server/src/patrimonio/repasos.ts) · 86 líneas · lo usan 3 — Mira el patrimonio y dice qué falta, qué se repite, qué se contradice y qué se ha quedado viejo. Dentro: `PROCESOS`, `Repasos`, `ClaseHallazgo`, `Hallazgo`, `Proceso`.
 - [tandas.ts](../../../apps/server/src/patrimonio/tandas.ts) · 64 líneas · lo usan 2 — Varias versiones de un mismo documento, una por agente y cada una en su rama, para quedarse con lo mejor de cada una. Dentro: `Tandas`.
 

@@ -18,7 +18,9 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - Cada proyecto tiene sus tareas en un tablero, sus documentos, sus decisiones, sus aplicaciones a mano y sus páginas de El libro.
 - «Nuevo proyecto» lo crea vacío o a partir de una lista pegada, con su carpeta de Drive.
-- Los agentes apuntan y mueven tareas. Darlas por hechas es de la persona.
+- Todo se puede pedir hablando a cualquier agente, y deshacer y rehacer. Darlo por hecho es de la persona.
+- Si un agente quiere terminar un proyecto, cambiar quién lo ve o sacar algo de Hecho, lo pide y espera tu sí.
+- Arreglado: un agente podía poner algo en Hecho cambiando el proyecto por otro camino.
 - AgntiaPro viene escrito como primer proyecto: se pone con un toque.
 - Los proyectos de la versión anterior no se pierden: se traen uno a uno.
 

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 356 archivos, 38.292 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 356 archivos, 38.300 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -371,7 +371,7 @@ Perfil y cuenta.
 
 La ventana de permisos: qué puede hacer cada agente con cada archivo.
 
-- [Permisos.tsx](../../../apps/web/src/workspaces/permisos-v1/Permisos.tsx) · 54 líneas · lo usan 3 — La ventana de permisos: qué puede hacer cada agente con un archivo, una carpeta o con todo. Dentro: `operacionesEn`, `Pedidos`, `Permisos`.
+- [Permisos.tsx](../../../apps/web/src/workspaces/permisos-v1/Permisos.tsx) · 54 líneas · lo usan 5 — La ventana de permisos: qué puede hacer cada agente con un archivo, una carpeta o con todo. Dentro: `operacionesEn`, `Pedidos`, `Permisos`.
 - [permisos.css](../../../apps/web/src/workspaces/permisos-v1/permisos.css) · 20 líneas · lo usa Permisos.tsx — La ventana de permisos. Usa los colores de piel.css.
 
 ## apps/web/src/workspaces/piel-v1
@@ -394,9 +394,9 @@ Aspecto común de los espacios propios.
 
 Proyectos: su tablero, lo que guardan y sus aplicaciones.
 
-- [Proyecto.tsx](../../../apps/web/src/workspaces/proyectos-v1/Proyecto.tsx) · 130 líneas · lo usa Proyectos.tsx — Un proyecto por dentro: sus aplicaciones a mano, el tablero, lo que guarda y lo último que ha pasado. Dentro: `Proyecto`.
-- [Proyectos.tsx](../../../apps/web/src/workspaces/proyectos-v1/Proyectos.tsx) · 91 líneas · lo usa visual-composition.tsx — La lista de proyectos: los que están en marcha, los terminados y las oportunidades. Dentro: `Proyectos`.
-- [proyectos.css](../../../apps/web/src/workspaces/proyectos-v1/proyectos.css) · 14 líneas · lo usan 2 — Solo lo que no está ya en piel, cuadros, sala y vistas.
+- [Proyecto.tsx](../../../apps/web/src/workspaces/proyectos-v1/Proyecto.tsx) · 134 líneas · lo usa Proyectos.tsx — Un proyecto por dentro: sus aplicaciones a mano, el tablero, lo que guarda y lo último que ha pasado. Dentro: `Proyecto`.
+- [Proyectos.tsx](../../../apps/web/src/workspaces/proyectos-v1/Proyectos.tsx) · 93 líneas · lo usa visual-composition.tsx — La lista de proyectos: los que están en marcha, los terminados y las oportunidades. Dentro: `Proyectos`.
+- [proyectos.css](../../../apps/web/src/workspaces/proyectos-v1/proyectos.css) · 16 líneas · lo usan 2 — Solo lo que no está ya en piel, cuadros, sala y vistas.
 - [quien.ts](../../../apps/web/src/workspaces/proyectos-v1/quien.ts) · 8 líneas · lo usan 2 — Quién puede ver un proyecto: solo yo, toda la empresa o un departamento. Dentro: `ambitos`, `useDepartamentos`.
 
 ## apps/web/src/workspaces/smart-ux

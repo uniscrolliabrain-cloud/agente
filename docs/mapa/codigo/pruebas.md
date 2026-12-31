@@ -413,7 +413,7 @@
 - [professional-brief.test.ts](../../../tests/professional-brief.test.ts) · 4 — lectura: Word y PDF dan texto; lo ilegible no inventa nada ni destruye el original
 - [professional-days.test.ts](../../../tests/professional-days.test.ts) · 2 — jornadas: se leen limpias y el calendario cuenta días seguidos
 - [prompt-tone.test.ts](../../../tests/prompt-tone.test.ts) · 2 — el prompt tiene las reglas 1-9 de tono
-- [proyectos.test.ts](../../../tests/proyectos.test.ts) · 5 — un texto pegado se convierte en tarjetas, con su columna, su detalle y quién lo lleva
+- [proyectos.test.ts](../../../tests/proyectos.test.ts) · 12 — un texto pegado se convierte en tarjetas, con su columna, su detalle y quién lo lleva
 - [publicar-servidor.test.ts](../../../tests/publicar-servidor.test.ts) · 1 — publica, vuelve a la anterior si falla y no la reintenta sola
 - [published-card.test.ts](../../../tests/published-card.test.ts) · 1 — PublishedCard records approval and hashes a stable snapshot of its content
 - [r02-a03-worker-identity.test.ts](../../../tests/r02-a03-worker-identity.test.ts) · 3 — un worker nuevo restaura tenant y actor persistidos al reclamar o recuperar
