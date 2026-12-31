@@ -1,0 +1,38 @@
+# Registro de ideas: MCP y API de empresa
+
+Lo que va contando el fundador, para escribir después una campaña profesional. **Es un registro, no un encargo: nadie construye nada desde aquí.** Las ideas son suyas; lo de Claude va aparte y sin comprobar.
+
+## 31 de diciembre de 2026
+
+### Qué quiere
+
+- Un **MCP nuevo, solo de procesos empresariales.** Agntia Code ya es un MCP y tiene Codex; este es otro.
+- Como entrar por MCP en Vercel, Supabase o Fly: se usa el servicio y **no se puede cambiar su código.**
+- Una **API general, como la API absoluta de Cloudflare**: todo lo que un humano podría hacer, como si quien entra fuera el CEO de esa organización.
+- Que pase **por donde pasa la sangre del repositorio**: los vasos y los capilares.
+- Codex y Claude entran por ahí a los procesos de empresa. Aparte, por GitHub, se entra al código con lo que se descubra.
+
+### Para qué
+
+- Le obliga a **separar muy fuerte el código y la empresa.** Hoy, en ciertos niveles, es imposible separarlos.
+- Le permite escribir **el manual** que necesita para cerrar el código, aunque haya que adaptarlo un poco.
+- Hace aparecer cosas del código que ahora no se ven.
+- De regalo: **los clientes podrán traer su Claude Code y sus agentes** a trabajar con los agentes de este sistema.
+
+### Cómo se llega a la campaña
+
+1. Registrar las ideas y hacer un poco de trabajo real.
+2. Audits.
+3. Diagnósticos, con pruebas A, B y C.
+4. Hipótesis.
+5. Simulaciones.
+6. La campaña de verdad: gates, fases, trabajos paralelos, worktrees y ramas.
+7. Tests.
+
+No se empieza a construir antes. No se da por entendido el repositorio por haber leído una parte: es muy grande.
+
+### Apuntes de Claude, para mirar en los audits
+
+- La frontera entre código y empresa se puede buscar intentando hacer un trabajo de CEO solo desde fuera. Lo que obligue a abrir el código está mezclado.
+- Que la API lo pueda todo y qué puede cada llave son dos decisiones distintas.
+- Pregunta abierta: si quien entra como CEO también aprueba, o si aprobar queda para una persona.

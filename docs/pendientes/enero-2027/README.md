@@ -1,6 +1,6 @@
 # Enero 2027
 
-Escrito el 31 de diciembre de 2026 con lo que ha contado el fundador. Lo marcado *(propuesta)* es de Claude y no lo ha decidido él. Este documento dice hacia dónde vamos: cada campaña se encarga aparte.
+Escrito el 31 de diciembre de 2026 con lo que ha contado el fundador. Las ideas nuevas se apuntan en el [registro](REGISTRO.md). Lo marcado *(propuesta)* es de Claude y no lo ha decidido él. Este documento dice hacia dónde vamos: cada campaña se encarga aparte.
 
 ## Dónde estamos
 
