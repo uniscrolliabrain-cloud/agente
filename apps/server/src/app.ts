@@ -1822,7 +1822,7 @@ app.post("/api/billing/customer", async (c) => {
   const actorActivation = createScopedActorActivationService(db,undefined,bus);
   // REGALO_V1 - el hijo del fundador entra en el equipo humano y habla con los profesionales de siempre.
   app.route("/api/auth/regalo", giftEntryRoutes({ db }));
-  app.route("/api/claves", clavesRoutes(claves, (ctx) => isFounder(ctx as AppCtx)));
+  app.route("/api/claves", clavesRoutes(claves, (ctx) => isFounder(ctx as AppCtx), semanalSend && ((m) => semanalSend({ ...m, from: semanalFrom ?? "claves@localhost.test" }))));
   app.route("/api/regalo", giftRoutes({ db, records: tdb, tenants: tenantService, isFounder: (ctx) => isFounder(ctx as AppCtx), activation: actorActivation, reconcile: reconcilePersonaActivation }));
   const activationApprovalId = z.string().min(1).max(100);
   const activationInput = z.object({
