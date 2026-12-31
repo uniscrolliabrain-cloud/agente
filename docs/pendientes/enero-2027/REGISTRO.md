@@ -73,6 +73,11 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 - Sirve para un proceso que se ejecuta **en el presente o en el futuro**, o para el **replay de uno del pasado**, desde los puntos de vista que se quiera.
 - **Preguntar dos veces lo mismo es como recordar dos veces el mismo recuerdo:** no es el mismo, pero más o menos lo es. Se repite porque las piezas están ahí. Será incluso matemático: se consigue lo mismo, aunque realmente no sea lo mismo.
 
+### Cómo entran: un usuario, un chat y las pantallas
+
+- A Claude, Codex y los que vengan se les da **un usuario y un chat con interfaz.** Pueden verlo todo, ejecutarlo todo y manejar las pantallas.
+- **Al principio, solo lectura:** un **auditor universal.**
+
 ### Apuntes de Claude, para mirar en los audits
 
 - La frontera entre código y empresa se puede buscar intentando hacer un trabajo de CEO solo desde fuera. Lo que obligue a abrir el código está mezclado.
@@ -83,3 +88,6 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 - Recordar no debería cambiar lo recordado, y una simulación del futuro no debería poder confundirse con algo que pasó.
 - En *predictive processing* la simulación se corrige con el error. Mirar dónde se guardaría aquí lo previsto frente a lo ocurrido.
 - Llevar «no se falla» al software: un modelo o un proveedor puede fallar por dentro, pero lo que no está a nivel no sale. Mirar en cada vertical dónde está ese pase.
+- Hoy los papeles de empresa son dueño, administrador y miembro ([tenant-permissions.ts](../../../apps/server/src/engine/authz/tenant-permissions.ts)), y ninguno es de solo lectura: el miembro también prepara acciones. El auditor sería un papel nuevo.
+- Que el usuario de una IA figure como agente y no como persona, para que nunca pueda aprobar por confusión.
+- Que el chat, las pantallas y el MCP usen el mismo usuario y los mismos permisos.
