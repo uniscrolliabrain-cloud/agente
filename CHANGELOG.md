@@ -13,6 +13,13 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Las canciones propias se limpian, se igualan de volumen y, a partir de seis, sustituyen a las de la casa.
 - Los temas cortos, de unos 40 segundos, suenan casi enteros.
 
+### Render 3D, dentro del Estudio (sin encender en el servidor)
+
+- Se montan piezas en 3D con formas, letras, materiales y luces, desde la pantalla o pidiéndoselo a un agente. Todo se puede deshacer.
+- «Hacer la pieza» la hace Blender en el propio servidor, sin gastar en IA. El archivo 3D, el de Blender, una foto y su recibo quedan en Drive, y la aprueba una persona.
+- Un agente no entra si su persona no le da permiso con la llave de Render 3D. Quien dirige decide qué personas de la empresa entran.
+- Kaggle, Colab y TripoSR salen como «En preparación»: aún no están conectados.
+
 ### Luau Academy y consejos en el muro del espacio de juegos (sin probar en un móvil real)
 
 - «Academia», en el menú y en la portada: mapa de 14 mundos. Ya se juegan todos, con 72 microlecciones y 14 retos: de «El código no es magia» a «Proyecto final».
