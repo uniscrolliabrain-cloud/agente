@@ -1,5 +1,6 @@
 // HOJAS_V1 - la hoja de cálculo abierta: cuadrícula, fórmulas, pestañas y guardado automático.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { txt } from "../../i18n";
 import { BarChart3, Bold, Download, Filter, Italic, PaintBucket, Plus, Redo2, Share, Undo2 } from "lucide-react";
 import { useAppBridge } from "../../lib/app-bridge";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -9,7 +10,7 @@ import Acciones from "../piel-v1/Acciones";
 import { at, calculate, colName, MAX_COLS, MAX_ROWS, nameOf, put, range, series, shift, show, size, toCsv, type Cells } from "../../lib/hoja-calculo";
 import "./hojas.css";
 
-const said = (e: unknown) => e instanceof Error ? e.message : "No se pudo completar.";
+const said = (e: unknown) => e instanceof Error ? e.message : txt("No se pudo completar.");
 const LAST = "agntia:hoja:ultima", fresh = (name: string): Tab => ({ id: crypto.randomUUID(), name, cells: {} });
 const remember = (id: string | null) => { try { if (id) localStorage.setItem(LAST, id); else localStorage.removeItem(LAST); } catch { /* sin memoria local: se abre la más reciente */ } };
 const recall = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
@@ -50,7 +51,7 @@ export default function SheetWorkspace() {
 
   const leave = async () => { if (dirty.current) await save(); };
   const goTo = async (id: string) => { setPanel(null); try { await leave(); enter(await readSheet(id)); } catch (e) { setError(said(e)); } };
-  const make = async () => { setPanel(null); try { await leave(); enter(await createSheet({ id: crypto.randomUUID(), title: "Hoja sin título", tabs: [fresh("Hoja 1")] })); await refresh(); } catch (e) { setError(said(e)); } };
+  const make = async () => { setPanel(null); try { await leave(); enter(await createSheet({ id: crypto.randomUUID(), title: txt("Hoja sin título"), tabs: [fresh("Hoja 1")] })); await refresh(); } catch (e) { setError(said(e)); } };
 
   const apply = useCallback((now: Tab[]) => { const old = live.current.tabs; dirty.current = true; setPast((p) => [...p.slice(-59), old]); setNext([]); live.current.tabs = now; setTabs(now); setSaving("sin_guardar"); }, []);
   const change = (edited: (c: Cells) => Cells) => { const id = tab?.id; const now = live.current.tabs; const old = now.find((t) => t.id === id); if (!old) return; const made = edited(old.cells); if (made !== old.cells) apply(now.map((t) => t.id === id ? { ...t, cells: made } : t)); };
@@ -88,22 +89,22 @@ export default function SheetWorkspace() {
   const quita = async (id: string) => { dirty.current = false; await removeSheet(id); remember(null); setSheet(null); const left = await refresh(); if (left[0]) enter(await readSheet(left[0].id)); };
 
   if (!sheet || !tab) return (
-    <Pantalla className="hc-root"><Cabecera title="Hojas de cálculo" star onBack={back} action={null} />
-      <div className="pz-empty">{error ? <p role="alert">{error}</p> : !all || all.length ? <p>Abriendo…</p> : <><p>Todavía no hay ninguna hoja.</p><button type="button" className="pz-main" onClick={() => void make()}><Plus size={20} />Nueva hoja</button></>}</div>
+    <Pantalla className="hc-root"><Cabecera title={txt("Hojas de cálculo")} star onBack={back} action={null} />
+      <div className="pz-empty">{error ? <p role="alert">{error}</p> : !all || all.length ? <p>{txt("Abriendo…")}</p> : <><p>{txt("Todavía no hay ninguna hoja.")}</p><button type="button" className="pz-main" onClick={() => void make()}><Plus size={20} />{txt("Nueva hoja")}</button></>}</div>
     </Pantalla>
   );
   return (
     <Pantalla className="hc-root">
-      <Cabecera title={<button type="button" aria-label={`${sheet.title}. Ver todas las hojas`} onClick={() => { setPanel("hojas"); void refresh().catch(() => undefined); }}>{sheet.title}</button>} star eyebrow="Workspace · AgntiaPro" saving={saving} onBack={back}
-        action={<button type="button" className="pz-round" aria-label="Compartir" onClick={() => setPanel("compartir")}><Share size={20} /></button>} />
-      <div className="hc-tools" role="toolbar" aria-label="Herramientas" onPointerDown={(e) => { if (edit === null) e.preventDefault(); }}>
-        <button type="button" aria-label="Deshacer" disabled={!past.length} onClick={undo}><Undo2 size={22} /></button><button type="button" aria-label="Rehacer" disabled={!next.length} onClick={redo}><Redo2 size={22} /></button><i aria-hidden="true" />
-        <button type="button" aria-label="Negrita" aria-pressed={!!current?.b} onClick={() => toggle("b")}><Bold size={22} /></button><button type="button" aria-label="Cursiva" aria-pressed={!!current?.i} onClick={() => toggle("i")}><Italic size={22} /></button><button type="button" aria-label="Color de fondo" aria-pressed={!!current?.f} onClick={paint}><PaintBucket size={22} /></button>
-        <button type="button" aria-label="Gráfica" onClick={() => setPanel("grafica")}><BarChart3 size={22} /></button><button type="button" aria-label="Filtrar" aria-pressed={!!only} onClick={() => setPanel("filtro")}><Filter size={22} /></button>
+      <Cabecera title={<button type="button" aria-label={txt("{titulo}. Ver todas las hojas", { titulo: sheet.title })} onClick={() => { setPanel("hojas"); void refresh().catch(() => undefined); }}>{sheet.title}</button>} star eyebrow="Workspace · AgntiaPro" saving={saving} onBack={back}
+        action={<button type="button" className="pz-round" aria-label={txt("Compartir")} onClick={() => setPanel("compartir")}><Share size={20} /></button>} />
+      <div className="hc-tools" role="toolbar" aria-label={txt("Herramientas")} onPointerDown={(e) => { if (edit === null) e.preventDefault(); }}>
+        <button type="button" aria-label={txt("Deshacer")} disabled={!past.length} onClick={undo}><Undo2 size={22} /></button><button type="button" aria-label={txt("Rehacer")} disabled={!next.length} onClick={redo}><Redo2 size={22} /></button><i aria-hidden="true" />
+        <button type="button" aria-label={txt("Negrita")} aria-pressed={!!current?.b} onClick={() => toggle("b")}><Bold size={22} /></button><button type="button" aria-label={txt("Cursiva")} aria-pressed={!!current?.i} onClick={() => toggle("i")}><Italic size={22} /></button><button type="button" aria-label={txt("Color de fondo")} aria-pressed={!!current?.f} onClick={paint}><PaintBucket size={22} /></button>
+        <button type="button" aria-label={txt("Gráfica")} onClick={() => setPanel("grafica")}><BarChart3 size={22} /></button><button type="button" aria-label={txt("Filtrar")} aria-pressed={!!only} onClick={() => setPanel("filtro")}><Filter size={22} /></button>
       </div>
-      <label className="hc-fx"><em>fx</em><input ref={fx} aria-label={`Contenido de ${sel}`} autoCapitalize="sentences" autoComplete="off" spellCheck={false} enterKeyHint="done" value={edit ?? current?.v ?? ""} onFocus={() => { if (edit === null) setEdit(current?.v ?? ""); }} onChange={(e) => setEdit(e.target.value)} onBlur={commit}
+      <label className="hc-fx"><em>{txt("fx")}</em><input ref={fx} aria-label={txt("Contenido de {hoja}", { hoja: sel })} autoCapitalize="sentences" autoComplete="off" spellCheck={false} enterKeyHint="done" value={edit ?? current?.v ?? ""} onFocus={() => { if (edit === null) setEdit(current?.v ?? ""); }} onChange={(e) => setEdit(e.target.value)} onBlur={commit}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); go(0, 1); if (window.matchMedia("(pointer: fine)").matches) grid.current?.focus({ preventScroll: true }); else e.currentTarget.blur(); } else if (e.key === "Escape") { writing.current = null; setEdit(null); grid.current?.focus({ preventScroll: true }); } }} /></label>
-      {error && <p className="pz-note" role="alert">{error} <button type="button" className="hc-link" onClick={() => { readSheet(sheet.id).then(enter, (e) => setError(said(e))); }}>Volver a abrir</button></p>}
+      {error && <p className="pz-note" role="alert">{error} <button type="button" className="hc-link" onClick={() => { readSheet(sheet.id).then(enter, (e) => setError(said(e))); }}>{txt("Volver a abrir")}</button></p>}
       <div className="hc-grid" ref={grid} role="grid" aria-label={`${sheet.title}, ${tab.name}`} aria-rowcount={rows + 1} aria-colcount={cols + 1} aria-activedescendant={`hc-${sel}`} tabIndex={0} onKeyDown={keys} onPaste={(e) => { e.preventDefault(); paste(e.clipboardData.getData("text/plain")); }} onCopy={(e) => { e.preventDefault(); e.clipboardData.setData("text/plain", show(value(sel))); }}
         style={{ gridTemplateColumns: `28px ${widths.map((w) => `minmax(${w}px, ${w}fr)`).join(" ")}` }}>
         <div role="row" className="hc-line"><span className="hc-corner" />{widths.map((_, c) => <span key={c} role="columnheader" className="hc-col" data-on={c === pos.c || undefined}>{colName(c)}</span>)}</div>
@@ -118,50 +119,50 @@ export default function SheetWorkspace() {
               </div>; })}</div>;
         })}
       </div>
-      <div className="hc-tabs"><div role="tablist" aria-label="Pestañas">{tabs.map((t) => <button type="button" role="tab" key={t.id} aria-selected={t.id === tab.id} onClick={() => { if (t.id === tab.id) { setPanel("pestana"); return; } commit(); setTabId(t.id); setSel("A1"); setOnly(null); grid.current?.scrollTo(0, 0); }}>{t.name}</button>)}</div>
-        <button type="button" className="pz-round" aria-label="Nueva pestaña" disabled={tabs.length >= 20} onClick={() => { commit(); let n = tabs.length + 1; while (tabs.some((t) => t.name === `Hoja ${n}`)) n++; const made = fresh(`Hoja ${n}`); apply([...live.current.tabs, made]); setTabId(made.id); setSel("A1"); setOnly(null); }}><Plus size={20} /></button></div>
+      <div className="hc-tabs"><div role="tablist" aria-label={txt("Pestañas")}>{tabs.map((t) => <button type="button" role="tab" key={t.id} aria-selected={t.id === tab.id} onClick={() => { if (t.id === tab.id) { setPanel("pestana"); return; } commit(); setTabId(t.id); setSel("A1"); setOnly(null); grid.current?.scrollTo(0, 0); }}>{t.name}</button>)}</div>
+        <button type="button" className="pz-round" aria-label={txt("Nueva pestaña")} disabled={tabs.length >= 20} onClick={() => { commit(); let n = tabs.length + 1; while (tabs.some((t) => t.name === `Hoja ${n}`)) n++; const made = fresh(`Hoja ${n}`); apply([...live.current.tabs, made]); setTabId(made.id); setSel("A1"); setOnly(null); }}><Plus size={20} /></button></div>
 
       {edit === null && <Acciones nombre={sheet.title} sola cosas={[{ id: sheet.id, nombre: sheet.title }]} crear={{ dice: "Nueva hoja", haz: () => void make() }} editarYa={() => { setPanel("hojas"); void refresh().catch(() => undefined); }}
         {...(sheet.mine ? { borrar: { aviso: () => "Se borra para siempre, con todas sus pestañas.", haz: quita } } : {})}
         enviar={() => { const csv = toCsv(cells), name = `${sheet.title} - ${tab.name}.csv`.replace(/[\\/:*?"<>|]/g, " "); return { titulo: sheet.title, texto: csv.slice(0, 6000), mime: "text/csv", archivo: async () => new File([csv], name, { type: "text/csv" }) }; }} />}
-      {panel === "hojas" && <Hoja title="Hojas de cálculo" onClose={() => setPanel(null)}>
-        <Rename label="Nombre de esta hoja" value={sheet.title} max={80} onSave={(title) => { setPanel(null); save({ title }).catch((e) => setError(said(e))); }} />
-        <div className="pz-list">{(all ?? []).filter((s) => s.id !== sheet.id).map((s) => <button type="button" key={s.id} onClick={() => void goTo(s.id)}><span><b>{s.title}</b><small>{s.mine ? s.shared ? "Compartida con la empresa" : "Solo tú" : "De otra persona"}</small></span></button>)}</div>
-        <button type="button" className="pz-main" onClick={() => void make()}><Plus size={20} />Nueva hoja</button></Hoja>}
-      {panel === "compartir" && <Hoja title="Compartir" onClose={() => setPanel(null)}>
-        {sheet.mine ? <div className="pz-field"><span>Quién puede verla y cambiarla</span><div className="pz-wrap">{([[false, "Solo yo"], [true, "Toda la empresa"]] as const).map(([v, name]) => <button type="button" className="pz-second" key={name} aria-pressed={sheet.shared === v} onClick={() => { if (sheet.shared !== v) save({ shared: v }).catch((e) => setError(said(e))); }}>{name}</button>)}</div></div> : <p className="pz-quiet">Otra persona de la empresa la ha compartido contigo.</p>}
-        <button type="button" className="pz-second" onClick={() => download(`${sheet.title} - ${tab.name}.csv`.replace(/[\\/:*?"<>|]/g, " "), toCsv(cells), "text/csv;charset=utf-8")}><Download size={18} />Descargar «{tab.name}»</button>
+      {panel === "hojas" && <Hoja title={txt("Hojas de cálculo")} onClose={() => setPanel(null)}>
+        <Rename label={txt("Nombre de esta hoja")} value={sheet.title} max={80} onSave={(title) => { setPanel(null); save({ title }).catch((e) => setError(said(e))); }} />
+        <div className="pz-list">{(all ?? []).filter((s) => s.id !== sheet.id).map((s) => <button type="button" key={s.id} onClick={() => void goTo(s.id)}><span><b>{s.title}</b><small>{s.mine ? s.shared ? txt("Compartida con la empresa") : txt("Solo tú") : txt("De otra persona")}</small></span></button>)}</div>
+        <button type="button" className="pz-main" onClick={() => void make()}><Plus size={20} />{txt("Nueva hoja")}</button></Hoja>}
+      {panel === "compartir" && <Hoja title={txt("Compartir")} onClose={() => setPanel(null)}>
+        {sheet.mine ? <div className="pz-field"><span>{txt("Quién puede verla y cambiarla")}</span><div className="pz-wrap">{([[false, txt("Solo yo")], [true, "Toda la empresa"]] as const).map(([v, name]) => <button type="button" className="pz-second" key={name} aria-pressed={sheet.shared === v} onClick={() => { if (sheet.shared !== v) save({ shared: v }).catch((e) => setError(said(e))); }}>{name}</button>)}</div></div> : <p className="pz-quiet">{txt("Otra persona de la empresa la ha compartido contigo.")}</p>}
+        <button type="button" className="pz-second" onClick={() => download(`${sheet.title} - ${tab.name}.csv`.replace(/[\\/:*?"<>|]/g, " "), toCsv(cells), "text/csv;charset=utf-8")}><Download size={18} />{txt("Descargar «")}{tab.name}»</button>
         {sheet.mine && <Erase onErase={() => { setPanel(null); quita(sheet.id).catch((e) => setError(said(e))); }} />}</Hoja>}
-      {panel === "grafica" && <Hoja title="Gráfica" onClose={() => setPanel(null)}><Chart cells={cells} prefer={pos.c} cols={cols} /></Hoja>}
-      {panel === "filtro" && <Hoja title="Filtrar" onClose={() => setPanel(null)}><FilterPanel cells={cells} rows={rows} cols={cols} start={only?.col ?? Math.max(0, heads.indexOf("estado"))} only={only} onChange={setOnly} /></Hoja>}
-      {panel === "pestana" && <Hoja title="Pestaña" onClose={() => setPanel(null)}><Rename label="Nombre" value={tab.name} max={40} onSave={(name) => { setPanel(null); apply(live.current.tabs.map((t) => t.id === tab.id ? { ...t, name } : t)); }} />
-        {tabs.length > 1 && <button type="button" className="pz-second" onClick={() => { setPanel(null); const left = live.current.tabs.filter((t) => t.id !== tab.id); apply(left); setTabId(left[0]!.id); }}>Quitar pestaña</button>}</Hoja>}
+      {panel === "grafica" && <Hoja title={txt("Gráfica")} onClose={() => setPanel(null)}><Chart cells={cells} prefer={pos.c} cols={cols} /></Hoja>}
+      {panel === "filtro" && <Hoja title={txt("Filtrar")} onClose={() => setPanel(null)}><FilterPanel cells={cells} rows={rows} cols={cols} start={only?.col ?? Math.max(0, heads.indexOf("estado"))} only={only} onChange={setOnly} /></Hoja>}
+      {panel === "pestana" && <Hoja title={txt("Pestaña")} onClose={() => setPanel(null)}><Rename label={txt("Nombre")} value={tab.name} max={40} onSave={(name) => { setPanel(null); apply(live.current.tabs.map((t) => t.id === tab.id ? { ...t, name } : t)); }} />
+        {tabs.length > 1 && <button type="button" className="pz-second" onClick={() => { setPanel(null); const left = live.current.tabs.filter((t) => t.id !== tab.id); apply(left); setTabId(left[0]!.id); }}>{txt("Quitar pestaña")}</button>}</Hoja>}
     </Pantalla>
   );
 }
 
 function Rename({ label, value, max, onSave }: { label: string; value: string; max: number; onSave: (v: string) => void }) {
   const [text, setText] = useState(value), good = text.trim() !== "" && text.trim() !== value;
-  return <form className="pz-field" onSubmit={(e) => { e.preventDefault(); if (good) onSave(text.trim()); }}><span>{label}</span><input aria-label={label} maxLength={max} value={text} onChange={(e) => setText(e.target.value)} />{good && <button className="pz-second">Guardar nombre</button>}</form>;
+  return <form className="pz-field" onSubmit={(e) => { e.preventDefault(); if (good) onSave(text.trim()); }}><span>{label}</span><input aria-label={label} maxLength={max} value={text} onChange={(e) => setText(e.target.value)} />{good && <button className="pz-second">{txt("Guardar nombre")}</button>}</form>;
 }
 function Erase({ onErase }: { onErase: () => void }) {
   const [sure, setSure] = useState(false);
-  return sure ? <div className="pz-field"><span>Se borra para siempre, con todas sus pestañas.</span><button type="button" className="pz-second" onClick={onErase}>Sí, borrar la hoja</button></div> : <button type="button" className="pz-second" onClick={() => setSure(true)}>Borrar la hoja</button>;
+  return sure ? <div className="pz-field"><span>{txt("Se borra para siempre, con todas sus pestañas.")}</span><button type="button" className="pz-second" onClick={onErase}>{txt("Sí, borrar la hoja")}</button></div> : <button type="button" className="pz-second" onClick={() => setSure(true)}>{txt("Borrar la hoja")}</button>;
 }
 /** Una sola medida: barras de un color con su valor escrito al lado. */
 function Chart({ cells, prefer, cols }: { cells: Cells; prefer: number; cols: number }) {
   const options = useMemo(() => Array.from({ length: cols }, (_, c) => ({ c, ...series(cells, c) })).filter((s) => s.items.length > 0), [cells, cols]);
   const [col, setCol] = useState(prefer), chosen = options.find((o) => o.c === col) ?? options[0];
-  if (!chosen) return <p className="pz-quiet">Escribe nombres en la columna A y números en otra para ver la gráfica.</p>;
+  if (!chosen) return <p className="pz-quiet">{txt("Escribe nombres en la columna A y números en otra para ver la gráfica.")}</p>;
   const items = chosen.items.slice(0, 40), low = Math.min(0, ...items.map((i) => i.value)), span = Math.max(0, ...items.map((i) => i.value)) - low || 1;
   return <figure className="hc-chart"><figcaption>{chosen.title}</figcaption>{options.length > 1 && <div className="pz-wrap">{options.map((o) => <button type="button" className="pz-second" key={o.c} aria-pressed={o === chosen} onClick={() => setCol(o.c)}>{o.title}</button>)}</div>}
-    <ul>{items.map((i, k) => <li key={k} title={`${i.label}: ${show({ value: i.value, unit: chosen.unit })}`}><span>{i.label}</span><b>{show({ value: i.value, unit: chosen.unit })}</b><i><u style={{ left: `${(Math.min(0, i.value) - low) / span * 100}%`, width: `${Math.abs(i.value) / span * 100}%` }} /></i></li>)}</ul>{chosen.items.length > 40 && <p className="pz-quiet">Se ven las primeras 40 filas.</p>}</figure>;
+    <ul>{items.map((i, k) => <li key={k} title={`${i.label}: ${show({ value: i.value, unit: chosen.unit })}`}><span>{i.label}</span><b>{show({ value: i.value, unit: chosen.unit })}</b><i><u style={{ left: `${(Math.min(0, i.value) - low) / span * 100}%`, width: `${Math.abs(i.value) / span * 100}%` }} /></i></li>)}</ul>{chosen.items.length > 40 && <p className="pz-quiet">{txt("Se ven las primeras 40 filas.")}</p>}</figure>;
 }
 function FilterPanel({ cells, rows, cols, start, only, onChange }: { cells: Cells; rows: number; cols: number; start: number; only: { col: number; values: Set<string> } | null; onChange: (o: { col: number; values: Set<string> } | null) => void }) {
   const [col, setCol] = useState(start), value = useMemo(() => calculate(cells), [cells]), values: string[] = [];
   for (let r = 1; r < rows; r++) { const t = show(value(nameOf(col, r))); if (t && !/^total\b/i.test(show(value(nameOf(0, r)))) && !values.includes(t)) values.push(t); }
   const on = only?.col === col ? only.values : null;
-  return <><div className="pz-field"><span>Columna</span><div className="pz-wrap">{Array.from({ length: cols }, (_, c) => ({ c, t: show(value(nameOf(c, 0))) })).filter((x) => x.t).map((x) => <button type="button" className="pz-second" key={x.c} aria-pressed={x.c === col} onClick={() => setCol(x.c)}>{x.t}</button>)}</div></div>
-    <div className="pz-field"><span>Enseñar solo</span>{values.length ? <div className="pz-wrap">{values.slice(0, 60).map((v) => <button type="button" className="pz-second" key={v} aria-pressed={!!on?.has(v)} onClick={() => { const s = new Set(on ?? []); if (!s.delete(v)) s.add(v); onChange(s.size ? { col, values: s } : null); }}>{v}</button>)}</div> : <p className="pz-quiet">Esta columna está vacía.</p>}</div>
-    {only && <button type="button" className="pz-second" onClick={() => onChange(null)}>Ver todo</button>}<p className="pz-quiet">El filtro solo cambia lo que ves. La suma cuenta todas las filas.</p></>;
+  return <><div className="pz-field"><span>{txt("Columna")}</span><div className="pz-wrap">{Array.from({ length: cols }, (_, c) => ({ c, t: show(value(nameOf(c, 0))) })).filter((x) => x.t).map((x) => <button type="button" className="pz-second" key={x.c} aria-pressed={x.c === col} onClick={() => setCol(x.c)}>{x.t}</button>)}</div></div>
+    <div className="pz-field"><span>{txt("Enseñar solo")}</span>{values.length ? <div className="pz-wrap">{values.slice(0, 60).map((v) => <button type="button" className="pz-second" key={v} aria-pressed={!!on?.has(v)} onClick={() => { const s = new Set(on ?? []); if (!s.delete(v)) s.add(v); onChange(s.size ? { col, values: s } : null); }}>{v}</button>)}</div> : <p className="pz-quiet">{txt("Esta columna está vacía.")}</p>}</div>
+    {only && <button type="button" className="pz-second" onClick={() => onChange(null)}>{txt("Ver todo")}</button>}<p className="pz-quiet">{txt("El filtro solo cambia lo que ves. La suma cuenta todas las filas.")}</p></>;
 }
