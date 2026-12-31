@@ -15,6 +15,7 @@ import { academiaAbierta, academiaRoutes } from "./juego-academia.ts";
 import { cursoAbierto, cursosRoutes } from "./juego-cursos.ts";
 import { djRoutes } from "./juego-dj.ts";
 import { grupo, type GrupoDeps } from "./juego-grupo.ts";
+import { saberDe } from "./juego-saber.ts";
 import { DE_SERIE, promptDe, type Agente, type Quien } from "./juego-gonzo.ts";
 
 const CASA = "juego-casa", AGENTES = "agentes", MENSAJES = "mensajes", PRESENCIA = "presencia";
@@ -31,13 +32,16 @@ export async function leeAgente(db: Db, id: Quien): Promise<Agente> {
   return { frase, como, recuerdos };
 }
 /** El chat de LAIA es aquí el de Maya; cualquier otro, el de Gonzo. */
-export async function agenteDelChat(db: Db, owner: string, threadId?: string, avisa?: (que: Cuidado, quien: Quien, mensaje: string) => Promise<void>, dibuja?: (hilo: string, mensaje: string, signal: AbortSignal) => Promise<ChatToolset | null>, conCode = false) {
+export async function agenteDelChat(db: Db, owner: string, threadId?: string, avisa?: (que: Cuidado, quien: Quien, mensaje: string) => Promise<void>, dibuja?: (hilo: string, mensaje: string, signal: AbortSignal) => Promise<ChatToolset | null>, conCode = false, dicho?: { ahora: string; antes: string }) {
   const hilo = threadId ? await db.get<{ id: string; agent?: string }>(owner, "threads", threadId) : null, id: Quien = hilo?.agent === "laia" ? "maya" : "gonzo";
   // CURSOS_JUEGO_V1 - Gonzo sigue el curso que tenga abierto quien le habla.
   // LUAU_ACADEMIA_V1 - si tiene una clase de la Academia abierta, esa manda en el chat.
   const academia = id === "gonzo" && owner ? await academiaAbierta(db, owner) : undefined;
+  // SABER_MAYA_V1 - Maya sigue la clase suya que esté abierta y tiene delante los apuntes de lo que le preguntan.
+  const clase = id === "maya" && owner ? await academiaAbierta(db, owner, "maya") : undefined;
+  const maya = id === "maya" ? [saberDe(dicho?.ahora ?? "", dicho?.antes, clase?.escuela), clase?.tarjeta].filter(Boolean).join("\n\n") : undefined;
   const curso = id === "gonzo" && owner && !academia ? await cursoAbierto(db, owner) : undefined;
-  return { prompt: promptDe(await leeAgente(db, id), id, Boolean(dibuja), curso ?? academia, conCode), tools: ["remember_fact"],
+  return { prompt: promptDe(await leeAgente(db, id), id, Boolean(dibuja), maya ?? curso ?? academia?.tarjeta, conCode), tools: ["remember_fact"],
     // MAYA_IMAGEN_V1 - dibujan los dos, con un solo tope por persona y día.
     ...(dibuja && threadId ? { suyas: (mensaje: string, signal: AbortSignal) => dibuja(threadId, mensaje, signal) } : {}),
     /** CUIDADO_JUEGO_V1 - si lo escrito pide cuidado, la respuesta ya está decidida y no se llama al modelo. Que falle el aviso no la quita. */

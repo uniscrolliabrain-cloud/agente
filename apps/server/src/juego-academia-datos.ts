@@ -2,7 +2,7 @@
 //
 // LUAU_ACADEMIA_V1 - el contenido vive en este repositorio y se corrige a mano. El servidor es quien decide si una
 // respuesta está bien: al aparato solo le llegan las opciones, las piezas y las pistas, nunca la respuesta buena.
-import type { Formato, Ejercicio, Leccion, Mundo } from "./juego-academia-tipos.ts";
+import type { Ejercicio, Insignia, Leccion, Mundo } from "./juego-academia-tipos.ts";
 import { MUNDO_0 } from "./juego-academia-m0.ts";
 import { MUNDO_1 } from "./juego-academia-m1.ts";
 import { MUNDO_2 } from "./juego-academia-m2.ts";
@@ -18,7 +18,7 @@ import { MUNDO_11 } from "./juego-academia-m11.ts";
 import { MUNDO_12 } from "./juego-academia-m12.ts";
 import { MUNDO_13 } from "./juego-academia-m13.ts";
 
-export type { Formato, Ejercicio, Leccion, Mundo } from "./juego-academia-tipos.ts";
+export type { Formato, Ejercicio, Insignia, Leccion, Mundo } from "./juego-academia-tipos.ts";
 
 /** Nombre en español de cada competencia. El progreso se guarda por competencia, no solo por XP. */
 export const COMPETENCIAS: Readonly<Record<string, string>> = {
@@ -82,14 +82,13 @@ export const EJERCICIOS: ReadonlyMap<string, Ejercicio> = new Map(
 export const LECCIONES: ReadonlyMap<string, Leccion> = new Map(MUNDOS.flatMap((m) => [...m.lecciones, ...(m.reto ? [m.reto] : [])]).map((l) => [l.id, l]));
 export const MUNDO_DE: ReadonlyMap<string, Mundo> = new Map(MUNDOS.flatMap((m) => [...m.lecciones, ...(m.reto ? [m.reto] : [])].map((l) => [l.id, m] as const)));
 
-export interface Insignia { id: string; nombre: string; como: string }
 export const INSIGNIAS: readonly Insignia[] = [
   { id: "primer-paso", nombre: "Primer paso", como: "Acaba tu primera lección." },
   { id: "sin-pistas", nombre: "Sin pistas", como: "Acaba una lección sin errores y sin usar pistas." },
   { id: "racha-3", nombre: "Tres días seguidos", como: "Practica tres días seguidos." },
-  { id: "mundo-0", nombre: "El código no es magia", como: "Acaba las cuatro lecciones del Mundo 0." },
+  { id: "mundo-0", nombre: "El código no es magia", como: "Acaba las cuatro lecciones del Mundo 0.", mundo: "m0" },
   { id: "diez-lecciones", nombre: "Diez lecciones", como: "Acaba diez lecciones de Luau Academy." },
-  { id: "print-maestro", nombre: "Maestro de print", como: "Domina «Mostrar texto con print» en varios formatos." },
+  { id: "print-maestro", nombre: "Maestro de print", como: "Domina «Mostrar texto con print» en varios formatos.", domina: "luau.print" },
 ];
 
 /** En los datos la buena suele ir la primera. Se cambia el orden, siempre igual para cada ejercicio, para que no se adivine por el sitio. */
@@ -100,7 +99,7 @@ function mezcla(id: string, opciones: readonly string[]): string[] {
 
 /** Lo que se le manda al aparato: sin la respuesta buena, sin explicación y sin el texto de acierto. */
 export function ejercicioPublico(e: Ejercicio) {
-  const base = { id: e.id, tipo: e.tipo, competencia: e.competencia, pregunta: e.pregunta, ...(e.codigo ? { codigo: e.codigo } : {}), pistas: e.pistas };
+  const base = { id: e.id, tipo: e.tipo, competencia: e.competencia, pregunta: e.pregunta, ...(e.codigo ? { codigo: e.codigo } : {}), ...(e.idioma ? { idioma: true } : {}), pistas: e.pistas };
   if (e.tipo === "parejas") {
     const parejas = e.parejas ?? [], izquierda = parejas.map(([a]) => a);
     const derecha = [...new Set(parejas.map(([, b]) => b))].sort((a, b) => a.localeCompare(b, "es"));
@@ -114,6 +113,13 @@ export function ejercicioPublico(e: Ejercicio) {
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 const normCodigo = (s: string) => s.replace(/\r/g, "").replace(/\s+/g, " ").trim()
   .replace(/\s*([=+\-*/(),])\s*/g, "$1").replace(/'/g, '"').replace(/;+\s*$/, "");
+/** En un idioma no se pelea por la mayúscula, el punto final ni el tipo de apóstrofo. Los acentos sí cuentan. */
+const normIdioma = (s: string) => norm(s.normalize("NFC").replace(/[’‘´`]/g, "'").replace(/[\u00a0\u202f]/g, " ")).toLowerCase().replace(/\s*'\s*/g, "'").replace(/\s*([,;:!?.])\s*/g, "$1 ").replace(/œ/g, "oe").replace(/[\s.!…]+$/, "").trim();
+const sinAcentos = (s: string) => normIdioma(s).normalize("NFD").replace(/\p{M}+/gu, "");
+/** Bien escrito, salvo los acentos. */
+export function casi(e: Ejercicio, respuesta: unknown): boolean {
+  return Boolean(e.idioma) && e.tipo === "escribir" && typeof respuesta === "string" && respuesta.length <= 2000 && !evalua(e, respuesta) && [e.respuesta].flat().some((x) => sinAcentos(x!) === sinAcentos(respuesta));
+}
 const lista = (r: unknown): string[] | null => Array.isArray(r) && r.length <= 60 && r.every((x) => typeof x === "string" && x.length <= 500) ? r : null;
 
 /** Corrige una respuesta. No ejecuta código: compara con las respuestas aceptadas, sin espacios de más. */
@@ -132,7 +138,8 @@ export function evalua(e: Ejercicio, respuesta: unknown): boolean {
   if (e.tipo === "escribir") {
     if (typeof respuesta !== "string" || respuesta.length > 2000) return false;
     const aceptadas = (Array.isArray(e.respuesta) ? e.respuesta : [e.respuesta]) as string[];
-    return aceptadas.some((x) => normCodigo(x) === normCodigo(respuesta));
+    const n = e.idioma ? normIdioma : normCodigo;
+    return aceptadas.some((x) => n(x) === n(respuesta));
   }
   if (typeof respuesta !== "string" || respuesta.length > 500) return false;
   const buenas = Array.isArray(e.respuesta) ? e.respuesta : [e.respuesta];

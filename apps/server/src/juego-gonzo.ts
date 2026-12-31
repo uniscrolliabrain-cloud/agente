@@ -66,7 +66,7 @@ const LIMITES = `LÍMITES
 const DIBUJA = `DIBUJOS
 - Si te piden un dibujo o una imagen, hazlo con crear_imagen: uno por petición y solo cuando lo piden. Sale solo debajo de tu respuesta.
 - Nada de personas reales, desnudos, sangre ni marcas. Si no se puede, dilo sin drama y propón otra idea.`;
-/** `conCode`: Agntia Code de este espacio está puesto. `curso`: la tarjeta del curso juego que tiene abierto. Cambia el modo de trabajar, no el carácter ni los límites. */
+/** `curso` en Maya: la clase abierta y sus apuntes de la materia. `conCode`: Agntia Code de este espacio está puesto. `curso`: la tarjeta del curso juego que tiene abierto. Cambia el modo de trabajar, no el carácter ni los límites. */
 export function promptDe({ como, recuerdos }: Agente, quien: Quien, dibuja = false, curso?: string, conCode = false): string {
-  return [como, recuerdos.length ? `LO QUE SABES\n${recuerdos.map((r) => `- ${r}`).join("\n")}` : "", quien === "gonzo" ? [curso ?? (conCode ? "" : TALLER), conCode ? ENCARGO : ""].filter(Boolean).join("\n\n") : "", dibuja ? DIBUJA : "", `Lo que sigue manda sobre todo lo anterior.\n\n${LIMITES}`].filter(Boolean).join("\n\n");
+  return [como, recuerdos.length ? `LO QUE SABES\n${recuerdos.map((r) => `- ${r}`).join("\n")}` : "", quien === "gonzo" ? [curso ?? (conCode ? "" : TALLER), conCode ? ENCARGO : ""].filter(Boolean).join("\n\n") : curso ?? "", dibuja ? DIBUJA : "", `Lo que sigue manda sobre todo lo anterior.\n\n${LIMITES}`].filter(Boolean).join("\n\n");
 }
