@@ -200,7 +200,8 @@ const contracts = CAPABILITIES.map(def => capabilityContractSchema.parse({
   actionType: def.actionType, family: "DOCUMENTS",
 }));
 
-function normalizePorts(ports: DamaskHostPorts): {
+/** También la usa el puente de Drive (`espacio/damask-cliente.ts`): una sola comprobación de dirección y vínculo. */
+export function normalizePorts(ports: DamaskHostPorts): {
   origin: URL; bindings: ReadonlyMap<string, Readonly<DamaskBinding>>; fetchImpl: DamaskFetch;
 } {
   if (!ports || typeof ports !== "object") fail("DAMASK_HOST_CONFIG_INVALID");

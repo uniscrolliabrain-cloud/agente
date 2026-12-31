@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 348 archivos, 37.620 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 348 archivos, 37.639 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -211,11 +211,11 @@ Drive propio.
 - [Drive.tsx](../../../apps/web/src/workspaces/drive-v1/Drive.tsx) · 155 líneas · lo usan 3 — Los archivos de cada persona: subir, ordenar, buscar, compartir. Lo que hace un dedo, lo hace la IA. Dentro: `download`, `Drive`, `Nombre`, `Seguro`, `Only`.
 - [Firma.tsx](../../../apps/web/src/workspaces/drive-v1/Firma.tsx) · 31 líneas · lo usa LectorPdf.tsx — La firma se hace con el dedo. Vive solo en la memoria de esta pestaña: ni se guarda aparte ni la usa la IA. Dentro: `trim`, `Firma`, `Trazo`.
 - [LectorPdf.tsx](../../../apps/web/src/workspaces/drive-v1/LectorPdf.tsx) · 75 líneas · lo usa Drive.tsx — Leer, subrayar, escribir encima, rellenar y firmar a mano (EmbedPDF, MIT). Todo pasa en el navegador: nada sale a otras webs. Dentro: `viewerConfig`, `LectorPdf`.
-- [Versiones.tsx](../../../apps/web/src/workspaces/drive-v1/Versiones.tsx) · 21 líneas · lo usa Drive.tsx — Las versiones guardadas de un archivo: encenderlas, verlas y volver a una. Dentro: `Versiones`.
+- [Versiones.tsx](../../../apps/web/src/workspaces/drive-v1/Versiones.tsx) · 36 líneas · lo usa Drive.tsx — Las versiones guardadas de un archivo: encenderlas, subir una nueva, verlas y volver a una. Dentro: `Versiones`.
 - [editor.ts](../../../apps/web/src/workspaces/drive-v1/editor.ts) · 21 líneas · lo usa Documento.tsx · 1 prueba — Qué sabe hacer el editor (Tiptap, MIT). Es lo mismo que el servidor acepta guardar. Dentro: `extensions`, `tidy`, `webLink`.
 - [enviar.ts](../../../apps/web/src/workspaces/drive-v1/enviar.ts) · 19 líneas · lo usan 2 · 1 prueba — Prepara un archivo o un documento de Drive para mandarlo a un agente, a redes o a la mediateca. Dentro: `escritoDe`, `envioDe`.
 - [hojas.tsx](../../../apps/web/src/workspaces/drive-v1/hojas.tsx) · 56 líneas · lo usan 3 — Hojas de compartir, elegir y mover. Dentro: `Icono`, `Compartir`, `Mover`, `Elegir`.
-- [modelo.ts](../../../apps/web/src/workspaces/drive-v1/modelo.ts) · 16 líneas · lo usan 10 · 1 prueba — Lo que no depende de la pantalla. Dentro: `lookOf`, `sizeOf`, `dayOf`, `lineOf`, `sorted`.
+- [modelo.ts](../../../apps/web/src/workspaces/drive-v1/modelo.ts) · 20 líneas · lo usan 10 · 1 prueba — Lo que no depende de la pantalla. Dentro: `lookOf`, `sizeOf`, `dayOf`, `lineOf`, `sorted`.
 
 ## apps/web/src/workspaces/elia-v1
 

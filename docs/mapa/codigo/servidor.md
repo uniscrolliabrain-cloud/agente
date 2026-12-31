@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 180 archivos, 32.001 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 181 archivos, 32.211 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -19,7 +19,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [agent.ts](../../../apps/server/src/agent.ts) · 54 líneas · lo usan 2 · 1 prueba — Prepara la conexión de los agentes con la app y dice si hay modelo configurado. Dentro: `agentConfigured`, `chatAgent`, `makeRuntime`.
 - [agntia-notebook-seed.ts](../../../apps/server/src/agntia-notebook-seed.ts) · 842 líneas · lo usan 2 · 1 prueba — Contenido inicial del cuaderno de Mi Empresa, generado desde `clientes/agntia`. Dentro: `agntiaNotebookSeed`, `agntiaInitialBlocks`.
 - [antesala.ts](../../../apps/server/src/antesala.ts) · 37 líneas · lo usa app.ts · 1 prueba — Encender o apagar la antesala desde Ajustes. Solo quien fundó la empresa. Dentro: `interruptor`, `antesalaRoutes`.
-- [app.ts](../../../apps/server/src/app.ts) · 2414 líneas · lo usan 5 · 76 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
+- [app.ts](../../../apps/server/src/app.ts) · 2413 líneas · lo usan 5 · 76 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
 - [asistente-modelos.ts](../../../apps/server/src/asistente-modelos.ts) · 95 líneas · lo usa app.ts · 1 prueba — Los dos modelos que usa el móvil para oír «hey Laia» y reconocer una voz. Dentro: `VOICE_MODELS`, `tarFromZip`, `voiceModelRoutes`.
 - [auth-routes.ts](../../../apps/server/src/auth-routes.ts) · 480 líneas · lo usa app.ts — Rutas de entrar, salir y consultar la sesión. Dentro: `authRoutes`, `AuthRouteOptions`.
 - [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
@@ -51,7 +51,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [crear-tools.ts](../../../apps/server/src/crear-tools.ts) · 111 líneas · lo usan 5 · 2 pruebas — Pedir una imagen o un vídeo en el chat, y llevar un archivo del chat al Drive o a la mediateca. Dentro: `CREACIONES`, `lleva`, `crearToolset`, `creacionesDe`, `CreacionServida`.
 - [db-rls.ts](../../../apps/server/src/db-rls.ts) · 148 líneas · lo usan 14 · 2 pruebas — Reglas de la base de datos que impiden leer filas de otra empresa. Dentro: `enableRls`, `assertRecordsRls`, `withTenantRls`.
 - [db-tenant.ts](../../../apps/server/src/db-tenant.ts) · 415 líneas · lo usan 104 · 68 pruebas — Envuelve la base de datos para que cada empresa solo vea lo suyo. Dentro: `TenantScopedStore`.
-- [db.ts](../../../apps/server/src/db.ts) · 875 líneas · lo usan 215 · 309 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
+- [db.ts](../../../apps/server/src/db.ts) · 875 líneas · lo usan 215 · 310 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
 - [despertador.ts](../../../apps/server/src/despertador.ts) · 175 líneas · lo usan 3 · 2 pruebas — Alarmas de la agenda: a su hora despiertan a un agente, hace su tarea con un tiempo máximo y se vuelve a apagar. Dentro: `DESPERTAR_KIND`, `enAlarma`, `despiertoAhora`, `enSuReloj`, `zonaValida`.
 - [document-content-integrity.ts](../../../apps/server/src/document-content-integrity.ts) · 11 líneas · lo usa document-read-routes.ts · 1 prueba — Comprueba que un documento no ha cambiado desde que se guardó. Dentro: `verifyDocumentBytes`.
 - [document-read-routes.ts](../../../apps/server/src/document-read-routes.ts) · 70 líneas · lo usa app.ts — Rutas para listar y abrir documentos con permiso. Dentro: `documentReadRoutes`.
@@ -98,7 +98,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [libro.ts](../../../apps/server/src/libro.ts) · 34 líneas · lo usan 3 · 1 prueba — Abre el libro que se hizo al publicar, decide qué páginas ve cada persona y lee el código que el libro nombra. Dentro: `LibroDeAgntia`, `visible`, `Abierto`.
 - [llm-config.ts](../../../apps/server/src/llm-config.ts) · 55 líneas · lo usan 13 · 1 prueba — Lee qué modelo y qué llave usa cada carril (rápido, lento, código…). Dentro: `OPENROUTER_BASE_URL`, `META_BASE_URL`, `DEFAULT_FAST_MODEL`, `DEFAULT_SLOW_MODEL`, `laneEnvironment`.
 - [lo-hizo.ts](../../../apps/server/src/lo-hizo.ts) · 14 líneas · lo usan 6 · 2 pruebas — Lo que un agente hace en cualquier app queda en el diario, con su nombre, y de ahí pasa a su memoria. Dentro: `loHizo`, `LoHizo`.
-- [log.ts](../../../apps/server/src/log.ts) · 202 líneas · lo usan 63 · 1 prueba — Registro técnico con su hilo de seguimiento y los secretos tapados. Dentro: `logContext`, `withLogContext`, `redact`, `logInfo`, `logWarn`.
+- [log.ts](../../../apps/server/src/log.ts) · 202 líneas · lo usan 65 · 1 prueba — Registro técnico con su hilo de seguimiento y los secretos tapados. Dentro: `logContext`, `withLogContext`, `redact`, `logInfo`, `logWarn`.
 - [media-routes.ts](../../../apps/server/src/media-routes.ts) · 206 líneas · lo usan 4 · 2 pruebas — Biblioteca de medios de Conocimiento: vídeos, reels, fotos, marca (brand guide, logos), audio y documentos. Dentro: `MEDIA_COLLECTIONS`, `defaultCollection`, `fichaDeMedio`, `MEDIA_KIND`, `mediaRoutes`.
 - [metrics-exporter.ts](../../../apps/server/src/metrics-exporter.ts) · 56 líneas · lo usa app.ts · 2 pruebas — Publica las métricas en formato Prometheus. Dentro: `metricsRoutes`.
 - [modelos-chat.ts](../../../apps/server/src/modelos-chat.ts) · 194 líneas · lo usa app.ts · 1 prueba — Hablar directamente con cada modelo, tal como sale de fábrica: sin herramientas, sin conectores y sin datos de la empresa. Dentro: `deFabrica`, `loQueCabe`, `peticion`, `lee`, `modelosChatRoutes`.
@@ -155,9 +155,10 @@ Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 
 - [archivos.ts](../../../apps/server/src/espacio/archivos.ts) · 74 líneas · lo usan 12 — Junta lo de Drive, lo que comparten con la persona y lo de Conocimiento, para abrirlo todo por el mismo sitio. Dentro: `Archivos`, `contiene`, `Archivo`, `Conocimiento`.
 - [cuenta.ts](../../../apps/server/src/espacio/cuenta.ts) · 209 líneas · lo usan 2 · 1 prueba — La cuenta propia de cada persona: su dirección de la empresa y una contraseña. Dentro: `FRESH_MS`, `personal`, `password`, `accountDomain`, `Accounts`.
-- [damask-drive.ts](../../../apps/server/src/espacio/damask-drive.ts) · 152 líneas · lo usan 2 — Une Drive con Damask: solo los archivos elegidos guardan versiones en Damask. Drive manda: permisos y bytes siguen en Drive; Damask va detrás. Dentro: `DAMASK_DRIVE_LINKS`, `DAMASK_DRIVE_MAX_BYTES`, `DamaskDrive`, `DamaskDriveLink`, `DamaskDriveVersion`.
+- [damask-cliente.ts](../../../apps/server/src/espacio/damask-cliente.ts) · 66 líneas · lo usa damask-drive.ts — Cómo habla Drive con Damask: dar de alta, guardar una versión, bajarla, su miniatura y borrar. Dentro: `DAMASK_MAX_BYTES`, `DamaskCliente`, `SesionDamask`.
+- [damask-drive.ts](../../../apps/server/src/espacio/damask-drive.ts) · 283 líneas · lo usan 2 · 1 prueba — Une Drive con Damask: solo los archivos elegidos guardan versiones en Damask. Drive manda: permisos y bytes siguen en Drive; Damask va detrás. Dentro: `DAMASK_DRIVE_LINKS`, `DAMASK_DRIVE_MAX_BYTES`, `DamaskDrive`, `Pendiente`, `Huella`.
 - [documento.ts](../../../apps/server/src/espacio/documento.ts) · 186 líneas · lo usan 8 · 4 pruebas — El contenido de un documento: qué se admite, cómo lo lee y lo escribe la IA y cómo sale en PDF. Dentro: `docSchema`, `inline`, `blocksOf`, `plainText`, `toMarkdown`.
-- [drive.ts](../../../apps/server/src/espacio/drive.ts) · 383 líneas · lo usan 14 · 5 pruebas — Los archivos de cada persona: carpetas, documentos, papelera y compartir, con 5 GB por cuenta. Dentro: `QUOTA`, `nodeName`, `shareSchema`, `typeOf`, `INLINE`.
+- [drive.ts](../../../apps/server/src/espacio/drive.ts) · 395 líneas · lo usan 14 · 6 pruebas — Los archivos de cada persona: carpetas, documentos, papelera y compartir, con 5 GB por cuenta. Dentro: `QUOTA`, `nodeName`, `shareSchema`, `typeOf`, `INLINE`.
 - [ficha-archivo.ts](../../../apps/server/src/espacio/ficha-archivo.ts) · 70 líneas · lo usan 6 — La ficha de cada archivo: la escribe la persona o la propone la IA, y al guardarla pasa a la memoria en tarjetas. Dentro: `FICHAS`, `fichaSchema`, `deModelo`, `FichasArchivo`, `Propuesta`.
 - [herramientas.ts](../../../apps/server/src/espacio/herramientas.ts) · 110 líneas · lo usan 2 · 2 pruebas — Lo que un agente puede hacer con los archivos desde el chat, siempre dentro de los permisos que le da la persona. Dentro: `driveToolset`.
 - [ia.ts](../../../apps/server/src/espacio/ia.ts) · 129 líneas · lo usan 7 — Lo que la IA puede hacer con archivos, documentos, PDF y perfil. Dentro: `fence`, `writeDoc`, `stepSchema`, `stepsSchema`, `runSteps`.
@@ -165,7 +166,7 @@ Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 - [perfil.ts](../../../apps/server/src/espacio/perfil.ts) · 58 líneas · lo usan 2 — La página de cada persona y lo que publica para su equipo. Solo se ve dentro de la empresa. Dentro: `profileEdit`, `postInput`, `Profiles`, `Profile`, `Post`.
 - [permisos.ts](../../../apps/server/src/espacio/permisos.ts) · 107 líneas · lo usan 11 — Guarda y hace cumplir lo que la persona deja hacer a cada agente con sus archivos. Dentro: `partition`, `NODES`, `TIRADOS`, `cadenaEn`, `cadenaEmpresa`.
 - [rutas-archivos.ts](../../../apps/server/src/espacio/rutas-archivos.ts) · 79 líneas · lo usa app.ts — Rutas de los permisos de los agentes, las fichas de los archivos y las preguntas a Neo. Dentro: `archivosRoutes`, `ArchivosDeps`.
-- [rutas.ts](../../../apps/server/src/espacio/rutas.ts) · 158 líneas · lo usan 3 — Rutas de Drive, documentos, PDF y perfil. Siempre hay una persona con sesión detrás. Dentro: `SIGNED_SPACE_PATHS`, `read`, `human`, `driveRoutes`, `profileRoutes`.
+- [rutas.ts](../../../apps/server/src/espacio/rutas.ts) · 160 líneas · lo usan 3 — Rutas de Drive, documentos, PDF y perfil. Siempre hay una persona con sesión detrás. Dentro: `SIGNED_SPACE_PATHS`, `read`, `human`, `driveRoutes`, `profileRoutes`.
 
 ## apps/server/src/mail
 

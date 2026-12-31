@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Capacidades y ejecución
 
-Lo que se puede hacer, con qué permiso y con qué justificante; paquetes de los repositorios hijos. 64 archivos, 7237 líneas. [Volver al mapa](../CODIGO.md).
+Lo que se puede hacer, con qué permiso y con qué justificante; paquetes de los repositorios hijos. 64 archivos, 7238 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine/capabilities
 
@@ -14,7 +14,7 @@ Capacidades: lo que los agentes saben hacer, y los paquetes de los repositorios 
 - [child-bindings.ts](../../../apps/server/src/engine/capabilities/child-bindings.ts) · 30 líneas · ningún archivo lo importa — Compara las capacidades de los repositorios hijos con las registradas. Dentro: `reconcileChildBindings`.
 - [clientes-package.ts](../../../apps/server/src/engine/capabilities/clientes-package.ts) · 81 líneas · lo usa capability-installations.ts · 1 prueba — Paquete de clientes: leer y abrir casos. Dentro: `CLIENTES_CASE_READ`, `CLIENTES_CASE_OPEN`, `createClientesCapabilityPackage`, `ClientesOpeningPort`, `ClientesReadPort`.
 - [cyber-package.ts](../../../apps/server/src/engine/capabilities/cyber-package.ts) · 64 líneas · lo usa capability-installations.ts · 1 prueba — Paquete de seguridad informática. Dentro: `createCyberCapabilityPackage`, `installCyberCapabilityPackage`.
-- [damask-package.ts](../../../apps/server/src/engine/capabilities/damask-package.ts) · 484 líneas · lo usan 4 · 1 prueba — Paquete C8 nativo de Agntia Damask: 4 capacidades de lectura y 2 de escritura de versiones sobre el gestor de archivos privado Damask. Dentro: `DAMASK_PACKAGE`, `DAMASK_PACKAGE_NAME`, `redPrivada`, `resolveDamaskHostPortsFromEnv`, `createDamaskCapabilityPackage`.
+- [damask-package.ts](../../../apps/server/src/engine/capabilities/damask-package.ts) · 485 líneas · lo usan 5 · 1 prueba — Paquete C8 nativo de Agntia Damask: 4 capacidades de lectura y 2 de escritura de versiones sobre el gestor de archivos privado Damask. Dentro: `DAMASK_PACKAGE`, `DAMASK_PACKAGE_NAME`, `redPrivada`, `resolveDamaskHostPortsFromEnv`, `normalizePorts`.
 - [domain-publication.ts](../../../apps/server/src/engine/capabilities/domain-publication.ts) · 82 líneas · lo usan 4 · 1 prueba — Lee y comprueba el dominio publicado de una empresa y sus capacidades. Dentro: `validateDomainPublication`, `readPublishedDomain`, `resolvePublishedDomainCapabilities`.
 - [final-child-packages.ts](../../../apps/server/src/engine/capabilities/final-child-packages.ts) · 129 líneas · lo usan 2 · 2 pruebas — Instala los paquetes definitivos de los repositorios hijos. Dentro: `childReleaseArchives`, `createFinalChildPackage`, `installFinalChildPackage`, `ClientesPgPorts`, `FinalChildHostPorts`.
 - [formacion-catalog.generated.ts](../../../apps/server/src/engine/capabilities/formacion-catalog.generated.ts) · 5 líneas · lo usa formacion-package.ts · 1 prueba — Generado por scripts/export_capacidades_c8.mjs. No editar a mano. Dentro: `FORMACION_CATALOG_VERSION`, `FORMACION_CATALOG_DIGEST`, `FORMACION_FICHAS`.

@@ -2,7 +2,7 @@
 
 Damask ([vincent/damask](https://github.com/vincent/damask), servidor propio, sin fork) se añade detrás de Drive, en privado, como motor de versiones de archivos, vistas previas y lectura de escaneos. Drive sigue decidiendo carpetas, permisos y a quién se comparte. El plan y el relevo viven en el repositorio privado `agntia-wisdom`, rama `campana-damask-c8`.
 
-Esta pieza cubre **MT1 (Leer), MT2 (Escribir), MT3 (unirlo a Drive) y MT4 (escanear)** en código. En modo gobernado las capacidades se usan como herramientas de los agentes a través del registro C8 (MT5); la pantalla la desarrolla otra instancia con el contrato de abajo (MT6). Falta encender y probar con el servidor real (MT7–MT8).
+Esta pieza cubre **MT1 (Leer), MT2 (Escribir), MT3 (unirlo a Drive) y MT4 (escanear)** en código, y la pantalla de versiones de Drive. En modo gobernado las capacidades se usan como herramientas de los agentes a través del registro C8 (MT5); el contrato de abajo es para quien haga más pantallas (MT6). Falta certificar en el servidor real (MT7–MT8).
 
 ## Piezas en este repositorio
 
@@ -11,10 +11,12 @@ Esta pieza cubre **MT1 (Leer), MT2 (Escribir), MT3 (unirlo a Drive) y MT4 (escan
 | Paquete nativo C8 (manifiesto + 9 ejecutores) | `apps/server/src/engine/capabilities/damask-package.ts` |
 | Instalador nativo registrado (`agntia-damask`) | `apps/server/src/capability-installations.ts` |
 | Puente Drive ↔ Damask (solo archivos elegidos) | `apps/server/src/espacio/damask-drive.ts` |
+| Cliente de Damask para Drive (archivos enteros, hasta 100 MB) | `apps/server/src/espacio/damask-cliente.ts` |
 | Rutas de Drive para versiones | `apps/server/src/espacio/rutas.ts` (`/:id/damask`) |
 | Lector de escaneos (imagen o PDF) con Gemini | `apps/server/src/engine/scan-reading.ts` |
 | Pin del paquete | `scripts/pin-damask.ts` |
-| Pruebas unitarias | `tests/capacidades/damask-package.test.ts` |
+| Pantalla de versiones | `apps/web/src/workspaces/drive-v1/Versiones.tsx` |
+| Pruebas | `tests/capacidades/damask-package.test.ts`, `tests/damask-drive.test.ts` |
 
 ## Capacidades
 
@@ -32,24 +34,30 @@ Esta pieza cubre **MT1 (Leer), MT2 (Escribir), MT3 (unirlo a Drive) y MT4 (escan
 
 Cada ejecución empieza por `GET /api/v1/workspace/me` y comprueba que el espacio de trabajo y el usuario son los del vínculo del tenant. Las respuestas con `workspace_id` de otro espacio se rechazan (`DAMASK_RESPONSE_SCOPE_DENIED`). Subir una versión conserva la anterior: es un efecto `write` reversible. Restaurar solo cambia cuál es la actual.
 
-Límites de esta versión: subida por base64 de hasta 8 MB (Damask admite 100 MB; los más grandes siguen en Drive), miniatura hasta 2 MB, escaneo hasta 15 MB y 200 000 caracteres de texto, tiempo máximo 20 s de lectura y 60 s de escritura.
+Límites de las capacidades (Drive usa su propio cliente, hasta 100 MB): subida por base64 de hasta 8 MB (Damask admite 100 MB; los más grandes siguen en Drive), miniatura hasta 2 MB, escaneo hasta 15 MB y 200 000 caracteres de texto, tiempo máximo 20 s de lectura y 60 s de escritura.
 
 ### Lectura de escaneos (MT4)
 
 `damask.asset.text` acepta un PDF o una imagen (`image/png`, `image/jpeg`, `image/webp`) de Damask, descarga el original y pide el texto a Gemini. Usa el perfil de lectura que ya tenga la empresa (`KNOWLEDGE_RECORDING_LLM_MODEL` / `KNOWLEDGE_RECORDING_LLM_API_KEY`); nunca una clave global. Si no hay lector configurado falla sin red (`DAMASK_SCAN_READER_REQUIRED`); si el archivo no es imagen ni PDF, `DAMASK_UNSUPPORTED_SCAN`; si el proveedor falla, `DAMASK_SCAN_READ_FAILED`. El modelo trata el documento como datos y solo devuelve texto.
 
-## Unión con Drive (MT3)
+## Unión con Drive
 
-Solo los archivos elegidos guardan versiones en Damask. Drive manda: permisos, papelera, cuota y bytes siguen en Drive.
+Solo los archivos elegidos guardan versiones en Damask. Drive manda: permisos, papelera, cuota y bytes siguen en Drive. En Damask cada archivo se llama con su id de Drive, nunca con su título.
 
 | Ruta | Qué hace |
 |---|---|
-| `GET /api/drive/:id/damask` | Estado: `{ activo, archivoId, archivo, assetId?, versiones }`. Con `activo: true` llama a `damask.version.list`. |
-| `POST /api/drive/:id/damask` `{ activo: true }` | Alta: crea el asset en Damask con el contenido actual (`damask.asset.create`) y guarda el enlace en el store del tenant (`drive-damask`). Exige permiso de editar. Solo archivos de hasta 8 MB. |
-| `POST /api/drive/:id/damask` `{ activo: false }` | Deja de guardar versiones. Lo que ya está en Damask no se borra. |
-| `POST /api/drive/:id/damask/restaurar` `{ versionId }` | Solo el dueño del archivo. Descarga esa versión de Damask, la guarda en Drive como cambio de bytes y la marca como actual en Damask. |
+| `GET /api/drive/:id/damask` | `{ activo, archivoId, archivo, assetId?, esperando, versiones }`. Antes de contestar intenta subir lo que esperaba. Con `activo: false` enseña también la historia de antes. |
+| `POST /api/drive/:id/damask` `{ activo: true }` | Guarda la versión de ahora y las que vengan. Si ya tuvo versiones, sigue con la misma historia. Exige permiso de editar. |
+| `POST /api/drive/:id/damask` `{ activo: false }` | Deja de guardar versiones nuevas. No borra ninguna. |
+| `POST /api/drive/:id/damask/restaurar` `{ versionId }` | Solo el dueño. Antes de volver atrás guarda la de ahora, si no estaba. Después pone la elegida en Drive y la marca como actual en Damask. |
 
-Cuando cambian los bytes de un archivo enlazado (subida que reemplaza o guardado), Drive avisa y se sube una versión nueva a Damask (`damask.version.upload`) en segundo plano. Ese aviso nunca frena ni rompe Drive: si Damask falla, el archivo queda igual en Drive. El restaurado no genera otra versión nueva.
+**Ninguna versión se pierde.** Al cambiar un archivo con versiones, Drive no borra los bytes de antes hasta que Damask confirma que los tiene. Mientras tanto quedan apuntados en la ficha del archivo (`drive-damask`, campo `pendientes`) y suben en orden. Se reintenta al abrir las versiones y, como mucho una vez por minuto, al abrir Drive; también tras reiniciar el servidor. Si se corta la respuesta, Damask contesta 409 (idéntica) y no se repite.
+
+**Borrar para siempre** borra también la copia de Damask. Si Damask no contesta, queda apuntado (`drive-damask-borrar`) y se termina después. En la papelera no se borra nada.
+
+**Tope.** Con versiones, 100 MB por archivo: más grande se rechaza antes de subir. Sin versiones, el de Drive. La cola de espera ocupa disco en Drive hasta que Damask vuelve.
+
+**Huellas.** Cada versión guardada apunta su SHA-256 y los `blob` de Drive que la tuvieron. `huellaActual` y `bytesDeHuella` permiten a las ramas citar un contenido exacto; las dos pasan por los permisos de Drive.
 
 Las versiones de texto de los documentos de Drive (los que no son archivo) no se enlazan con Damask.
 
@@ -92,4 +100,4 @@ Estados y errores: `DAMASK_HTTP_<código>` (401 credencial, 403 rol, 404 no est�
 
 ## Estado
 
-En el código, con pruebas unitarias del paquete contra un Damask simulado. **No encendido**: el servidor aún no tiene variables de Damask ni el vínculo de ningún tenant. No se ha probado contra un servidor Damask real ni contra Drive. MT7–MT8 (certificar y encender) van en el servidor, con el sí del fundador.
+31 de diciembre de 2026. La unión con Drive está probada con un Damask simulado que se cae y se corta (`tests/damask-drive.test.ts`) y en local con el Damask real: versiones, volver atrás con los mismos bytes, 99 MB, apagarlo a media subida, y borrar uno de dos archivos con el mismo contenido. **NOT_RUN:** el servidor de producción, con su versión de Damask, y la lectura de escaneos con Gemini.

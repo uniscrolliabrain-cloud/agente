@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-833 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+834 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -105,7 +105,7 @@
 - [cultura.test.ts](../../../apps/web/tests/cultura.test.ts) · 2 — cada libro tiene su texto, con capítulos y con los acentos bien
 - [entrada-mundo.test.ts](../../../apps/web/tests/entrada-mundo.test.ts) · 7 — un corte corto del servidor se espera y se abre el mundo de siempre
 - [escritorio.test.ts](../../../apps/web/tests/escritorio.test.ts) · 6 — cada aplicación abre algo que funciona o dice qué falta, y ninguna se queda fuera
-- [espacio.test.ts](../../../apps/web/tests/espacio.test.ts) · 4 — los archivos se nombran, miden y ordenan como los contaría una persona
+- [espacio.test.ts](../../../apps/web/tests/espacio.test.ts) · 5 — los archivos se nombran, miden y ordenan como los contaría una persona
 - [fichas.test.ts](../../../apps/web/tests/fichas.test.ts) · 7 — los números se escriben como en España
 - [formato-chat.test.ts](../../../apps/web/tests/formato-chat.test.ts) · 2 — pasos separados por líneas en blanco son una lista; una sublista no reinicia los números
 - [gran-mundo-ia.test.ts](../../../apps/web/tests/gran-mundo-ia.test.ts) · 11 — construir en el gran mundo: el catálogo tiene formas propias y se guarda delante del…
@@ -311,6 +311,7 @@
 - [correo.test.ts](../../../tests/correo.test.ts) · 6 — correo entrante: texto, partes peligrosas y citas
 - [crash-recovery.test.ts](../../../tests/crash-recovery.test.ts) · 1 — el proceso worker muere a mitad de tarea y la tarea queda running con lease
 - [crear-en-el-chat.test.ts](../../../tests/crear-en-el-chat.test.ts) · 2 — Crear en el chat: la imagen sale en su tarjeta, se guarda y se apunta lo que cuesta
+- [damask-drive.test.ts](../../../tests/damask-drive.test.ts) · 8 — cada cambio es una versión, se vuelve a cualquiera y en el disco solo queda la de ahora
 - [database-pool-config.test.ts](../../../tests/database-pool-config.test.ts) · 1 — PostgreSQL pool has bounded acquisition and accepts per-process limits
 - [dead-letter.test.ts](../../../tests/dead-letter.test.ts) · 6 — enqueue mueve 10 tareas al dead-letter
 - [deferred-actions.test.ts](../../../tests/deferred-actions.test.ts) · 6 — importe pequeno: 1 firma programa y ejecuta tras la ventana

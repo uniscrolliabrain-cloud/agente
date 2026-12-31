@@ -13,3 +13,7 @@ export const lineOf = (n: DriveItem): string => [n.kind === "archivo" ? sizeOf(n
 /** Carpetas primero y, dentro de cada grupo, como contaría una persona: 2 antes que 10. */
 export const sorted = (items: DriveItem[]): DriveItem[] => [...items].sort((a, b) => Number(b.kind === "carpeta") - Number(a.kind === "carpeta") || a.name.localeCompare(b.name, "es", { numeric: true, sensitivity: "base" }));
 export const freshName = (name: string, taken: string[]): string => { const used = new Set(taken.map((x) => x.toLowerCase())); let out = name; for (let i = 2; used.has(out.toLowerCase()); i++) out = `${name} ${i}`; return out; };
+/** Una versión nueva es el mismo archivo cambiado: mismo tipo y hasta 100 MB. Vacío si vale; si no, lo que se le dice a la persona. */
+const mismo: Record<string, string> = { jpeg: "jpg", htm: "html", tiff: "tif" }, finDe = (name: string) => { const f = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? ""; return mismo[f] ?? f; };
+export const valeComoVersion = (name: string, file: Pick<File, "name" | "size">): string =>
+  finDe(name) !== finDe(file.name) ? `Tiene que ser del mismo tipo${finDe(name) ? `: .${finDe(name)}` : ""}. Si es otra cosa, súbela como archivo nuevo.` : file.size > 100 * 1024 * 1024 ? "Una versión puede pesar hasta 100 MB." : !file.size ? "Ese archivo está vacío." : "";
