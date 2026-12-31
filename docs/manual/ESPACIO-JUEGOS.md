@@ -32,6 +32,8 @@ Portada, barra lateral y barra de abajo propias, siempre en oscuro: `apps/web/sr
 
 La portada baja como un muro (`PORTADA_MURO_V1`): entre lo de siempre salen los cursos en grande, primero el que se tiene abierto y al final los acabados; Nácar y Aérea; y «Dentro del juego», que dice dónde está cada cosa. Al volver sigue por donde se dejó. Algo nuevo en el espacio tiene que verse también aquí.
 
+Entre los cursos salen también los mundos de Luau Academy, primero el que toca, y seis carruseles de consejos (`CONSEJOS_MURO_V1`): los personajes de las portadas de los cursos hablan encima de su foto. Los textos se corrigen en `apps/web/src/juego/consejos-datos.ts`; no piden nada al servidor ni usan imágenes nuevas.
+
 Para jugar juntos se pone el mismo código de sala en todos los aparatos: caben ocho. Entre dos, la voz va directa de un aparato a otro; con más, pasa por el servidor sin guardarse. En Rodaje, «mi compañero» sigue pensado para dos.
 
 El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
@@ -67,7 +69,7 @@ En **Academia**, en el menú y en la portada. Es un camino de 14 mundos al estil
 - El dominio necesita aciertos repetidos en varios formatos y sin pistas. El repaso sale de las lecciones ya hechas, primero de lo que más ha costado y mezclando formatos.
 - El avance es de cada persona (`juego-casa`/`academia`). Se pausa y se continúa en el mismo ejercicio. Abrir un curso de Gonzo cierra la clase de la Academia, y al revés.
 - Con una clase abierta, Gonzo recibe su tarjeta en el chat. Sin clase, sigue con su taller de siempre.
-- Contenido: `apps/server/src/juego-academia-datos.ts`, `juego-academia-m0.ts` a `m3.ts` y `juego-academia.ts`. Pantalla: `apps/web/src/juego/Academia.tsx`. Portadas: de momento degradados y texto; faltan las ilustraciones de cada mundo.
+- Contenido: `apps/server/src/juego-academia-datos.ts`, `juego-academia-m0.ts` a `m3.ts` y `juego-academia.ts`. Pantalla: `apps/web/src/juego/Academia.tsx`. Portadas: `apps/web/src/juego/img/academia/`, con el nombre del mundo (`m0` a `m13`).
 
 Pruebas: `tests/juego-academia.test.ts`.
 

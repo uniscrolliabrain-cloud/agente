@@ -113,12 +113,24 @@
 }
 @media (max-width: 400px) { .jg-marca .jg-logo { display: none; } }
 
+/* CONSEJOS_MURO_V1 - carruseles de consejos: la foto llena la tarjeta y el personaje habla encima */
+.jg-consejos { display: grid; gap: 12px; padding: 16px 0; border: 1px solid var(--l); border-radius: 24px; background: rgba(28, 14, 54, .72); overflow: hidden; }
+.jg-consejos > header { display: flex; align-items: center; gap: 8px; padding: 0 16px; } .jg-consejos > header > div { flex: 1; min-width: 0; } .jg-consejos em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--o); } .jg-consejos h2 { font-size: 20px; line-height: 1.2; font-weight: 800; color: #fff; }
+.jg-consejos ul { position: relative; display: flex; gap: 12px; padding: 0 16px; scroll-padding-left: 16px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; list-style: none; scrollbar-width: none; } .jg-consejos ul::-webkit-scrollbar { display: none; }
+.jg-consejos li { position: relative; flex: 0 0 min(84%, 330px); aspect-ratio: 4 / 5; scroll-snap-align: start; border-radius: 20px; overflow: hidden; background: var(--t); } .jg-consejos li img { width: 100%; height: 100%; object-fit: cover; }
+.jg .jg-consejos li > small { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 99px; font-weight: 700; color: #fff; background: rgba(8, 4, 18, .72); }
+.jg-consejos li p { position: absolute; inset: auto 10px 10px; padding: 11px 13px 12px; border-radius: 16px; font-size: 16px; line-height: 1.35; font-weight: 600; color: #160b2b; background: #fff; box-shadow: 0 6px 22px rgba(0, 0, 0, .45); } .jg-consejos li p b { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 800; color: #6a2fd0; }
+.jg-consejos li p::before { content: ""; position: absolute; top: -9px; left: 30px; border: solid transparent; border-width: 0 9px 10px; border-bottom-color: #fff; }
+.jg-consejos li[data-arriba] p { inset: 10px 10px auto; } .jg .jg-consejos li[data-arriba] > small { top: auto; bottom: 10px; } .jg-consejos li[data-arriba] p::before { top: auto; bottom: -9px; left: calc(50% - 9px); border-width: 10px 9px 0; border-color: #fff transparent transparent; }
+.jg-consejos > .jg-accion { margin: 0 16px; justify-self: start; }
+
 /* LUAU_ACADEMIA_V1 - el mapa de mundos, la clase y el resumen. Estilo oscuro y táctil, sin tocar el resto. */
 .ac { flex: 1; min-height: 0; overflow-y: auto; padding: 16px max(16px, calc(50% - 390px)) 32px; display: flex; flex-direction: column; gap: 16px; }
 .ac > * { flex: none; } .ac-cabeza { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; } .ac-cabeza h2 { font-size: 24px; font-weight: 800; color: #fff; } .ac-cabeza p { margin-top: 3px; color: var(--s); }
 .ac-datos { display: flex; gap: 8px; } .ac-datos > span { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 5px; padding: 7px 11px; border: 1px solid var(--l); border-radius: 15px; background: rgba(28, 14, 54, .72); } .ac-datos svg { color: var(--o); } .ac-datos b { font-size: 16px; } .ac-datos small { grid-column: 1 / -1; font-size: 11px; } .ac-datos [data-apagada] { opacity: .55; }
 .ac-mundos { margin: 0; padding: 0; list-style: none; display: grid; gap: 18px; }
 .ac-mundo { --ac-color: var(--v); display: grid; gap: 12px; padding: 15px; border: 1px solid var(--l); border-top: 3px solid var(--ac-color); border-radius: 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--ac-color) 12%, transparent), rgba(28, 14, 54, .72) 42%); }
+.ac-portada { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 15px; }
 .ac-mundo > header { display: flex; align-items: center; gap: 11px; } .ac-mundo-icono { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 15px; color: #fff; background: color-mix(in srgb, var(--ac-color) 55%, #1a0d33); box-shadow: 0 0 20px -6px var(--ac-color); }
 .ac-mundo > header > div { flex: 1; min-width: 0; } .ac-mundo h3 { margin: 1px 0 2px; font-size: 19px; font-weight: 800; color: #fff; } .ac-mundo header p { color: var(--s); font-size: 14px; line-height: 1.35; } .ac-mundo header em { flex: none; padding: 4px 10px; border-radius: 99px; font-style: normal; font-size: 13px; font-weight: 700; color: var(--ac-color); background: rgba(10, 5, 20, .5); }
 .ac-mundo[data-pronto] { opacity: .72; border-top-color: var(--l); }

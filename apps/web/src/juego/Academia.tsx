@@ -1,13 +1,24 @@
 // Luau Academy: el mapa de mundos, la clase con ejercicios y el resumen de fin.
 // LUAU_ACADEMIA_V1 - una pregunta por pantalla; el servidor corrige, da el XP y guarda el avance.
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, BookOpen, Check, CodeXml, Flame, Lightbulb, Lock, MessageCircleMore, Play, Star, Trophy } from "lucide-react";
-import { abreAcademia, leeAcademia, respondeAcademia, type Academia as Vista, type EstadoAcademia, type FinAcademia, type InsigniaAcademia, type RespuestaAcademia, type SesionAcademia } from "../api/juego";
+import { abreAcademia, leeAcademia, respondeAcademia, type Academia as Vista, type EstadoAcademia, type FinAcademia, type InsigniaAcademia, type MundoAcademia, type RespuestaAcademia, type SesionAcademia } from "../api/juego";
 import { CARAS } from "./Piezas";
-import { useEffect } from "react";
 
+const PORTADAS = import.meta.glob<{ default: string }>("./img/academia/*.webp", { eager: true, query: "?url" });
+const portada = (mundo: string) => PORTADAS[`./img/academia/${mundo}.webp`]?.default;
 const dicho = (e: unknown) => e instanceof Error ? e.message : "No ha salido. Prueba otra vez.";
 const ESTADO: Record<EstadoAcademia, string> = { introducida: "Empezando", practicando: "Practicando", consolidando: "Consolidando", dominada: "Dominada", necesita_repaso: "Para repasar" };
+
+/** PORTADA_MURO_V1 - un mundo en grande, para la portada del espacio. */
+export function TarjetaMundo({ m, sigue, abrir }: { m: MundoAcademia; sigue: boolean; abrir: () => void }) {
+  return (
+    <button type="button" className="jg-tarjeta" onClick={abrir}>
+      <img src={portada(m.id)} alt="" loading="lazy" width={840} height={560} />
+      <span><em>{m.pronto ? "LUAU ACADEMY · PRÓXIMAMENTE" : sigue ? "LUAU ACADEMY · SIGUES AQUÍ" : `LUAU ACADEMY · MUNDO ${m.n}`}</em><b>{m.titulo}</b><small>{m.hechos === 0 ? m.lema : m.hechos === m.total ? "Acabado" : `${m.hechos} de ${m.total} lecciones`}</small></span>
+      {m.hechos > 0 && <span className="jg-avance" role="progressbar" aria-label="Lecciones hechas" aria-valuemin={0} aria-valuemax={m.total} aria-valuenow={m.hechos}><i style={{ width: `${m.hechos / m.total * 100}%` }} /></span>}
+    </button>);
+}
 
 function IconoMundo({ nombre }: { nombre: string }) {
   if (nombre === "code") return <CodeXml size={22} aria-hidden="true" />;
@@ -16,26 +27,30 @@ function IconoMundo({ nombre }: { nombre: string }) {
   return <BookOpen size={22} aria-hidden="true" />;
 }
 
-export default function Academia({ hablar }: { hablar: (texto: string) => void }) {
+export default function Academia({ abre: mundo = null, hablar }: { /** Entrar con este mundo delante. */ abre?: string | null; hablar: (texto: string) => void }) {
   const [vista, setVista] = useState<Vista | null>(null), [mal, setMal] = useState(""), [yendo, setYendo] = useState(false), [fin, setFin] = useState<FinAcademia | null>(null), [detalle, setDetalle] = useState<string | null>(null);
-  useEffect(() => { let vivo = true; leeAcademia().then((v) => { if (vivo) { setVista(v); setMal(""); } }, (e) => { if (vivo) setMal(dicho(e)); }); return () => { vivo = false; }; }, []);
+  // Tocar en el muro otro mundo distinto del de la clase abierta enseña el mapa; la clase queda en pausa.
+  useEffect(() => { let vivo = true; leeAcademia().then((v) => { if (vivo) { setVista(mundo && v.sesion?.mundo !== mundo ? { ...v, sesion: null } : v); setMal(""); } }, (e) => { if (vivo) setMal(dicho(e)); }); return () => { vivo = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Al venir del muro, el mapa se abre por el mundo que se ha tocado, una sola vez.
+  const mapa = useRef<HTMLOListElement>(null), visto = useRef(false), cargado = Boolean(vista);
+  useEffect(() => { if (!cargado || !mundo || visto.current) return; visto.current = true; mapa.current?.querySelector(`[data-mundo="${mundo}"]`)?.scrollIntoView({ block: "start" }); }, [cargado, mundo]);
   const abre = async (nodo: string) => {
     setYendo(true); setMal("");
     try { setFin(null); setVista(await abreAcademia(nodo)); } catch (e) { setMal(dicho(e)); } finally { setYendo(false); }
   };
   if (!vista) return <div className="ac"><p className="jg-suave" role="status">{mal || "Un momento…"}</p></div>;
   if (!fin && vista.sesion) return (
-    <div className="ac">
+    <div key="clase" className="ac">
       <Clase key={vista.sesion.ejercicio.id} sesion={vista.sesion} yendo={yendo} mal={mal} hablar={hablar}
         alPausar={() => { setMal(""); setVista((v) => v && { ...v, sesion: null }); }}
         responde={async (respuesta, pista) => { setYendo(true); setMal(""); try { return await respondeAcademia(vista.sesion!.ejercicio.id, respuesta, pista); } catch (e) { setMal(dicho(e)); return null; } finally { setYendo(false); } }}
         alSeguir={(r) => { setVista(r.vista); if (r.fin) setFin(r.fin); }} />
     </div>
   );
-  if (fin) return <div className="ac"><Fin fin={fin} yendo={yendo} alSeguir={() => fin.siguiente ? void abre(fin.siguiente.id) : setFin(null)} alMapa={() => setFin(null)} /></div>;
+  if (fin) return <div key="fin" className="ac"><Fin fin={fin} yendo={yendo} alSeguir={() => fin.siguiente ? void abre(fin.siguiente.id) : setFin(null)} alMapa={() => setFin(null)} /></div>;
   const ganadas = vista.insignias.filter((i) => i.ganada).length, conDatos = vista.competencias.filter((c) => c.intentos > 0);
   return (
-    <div className="ac">
+    <div key="mapa" className="ac">
       <header className="ac-cabeza">
         <div><h2>Tu camino</h2><p>Aprende Luau desde cero con Gonzo, un pasito cada vez.</p></div>
         <div className="ac-datos" aria-label="Tu progreso">
@@ -45,9 +60,10 @@ export default function Academia({ hablar }: { hablar: (texto: string) => void }
         </div>
       </header>
       {mal && <p className="jg-fallo" role="alert">{mal}</p>}
-      <ol className="ac-mundos">
+      <ol className="ac-mundos" ref={mapa}>
         {vista.mundos.map((m) => (
-          <li key={m.id} className="ac-mundo" data-pronto={m.pronto || undefined} style={{ "--ac-color": m.color } as CSSProperties}>
+          <li key={m.id} className="ac-mundo" data-mundo={m.id} data-pronto={m.pronto || undefined} style={{ "--ac-color": m.color } as CSSProperties}>
+            <img className="ac-portada" src={portada(m.id)} alt="" loading="lazy" width={840} height={560} />
             <header>
               <span className="ac-mundo-icono"><IconoMundo nombre={m.icono} /></span>
               <div><small>Mundo {m.n}</small><h3>{m.titulo}</h3><p>{m.lema}</p></div>
