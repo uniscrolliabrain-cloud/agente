@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 258 archivos, 24.965 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 258 archivos, 24.975 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -63,7 +63,7 @@ Peticiones al servidor, una por tema.
 - [company.ts](../../../apps/web/src/api/company.ts) · 72 líneas · lo usan 24 · 1 prueba — Pide los datos del espacio «Hoy». Dentro: `getCompanyOverview`, `addCompanyMember`, `CompanyRole`, `CompanyMember`, `CompanyAgent`.
 - [correo.ts](../../../apps/web/src/api/correo.ts) · 100 líneas · lo usan 7 · 1 prueba — Cliente del correo. La guía con ejemplos está en docs/manual/CORREO.md. Dentro: `mailHome`, `prepareBoxes`, `createBox`, `editBox`, `chooseAssistant`.
 - [elia.ts](../../../apps/web/src/api/elia.ts) · 21 líneas · lo usan 3 — Hablar con Elia y ver o borrar lo que recuerda. Dentro: `readElia`, `wakeElia`, `tellElia`, `clearElia`, `readEliaMemories`.
-- [espacio.ts](../../../apps/web/src/api/espacio.ts) · 114 líneas · lo usan 17 · 2 pruebas — Cliente de Drive, documentos, PDF, perfil y cuenta. La guía está en docs/manual/ESPACIO.md. Dentro: `listDrive`, `openItem`, `createFolder`, `changeItem`, `shareItem`.
+- [espacio.ts](../../../apps/web/src/api/espacio.ts) · 124 líneas · lo usan 21 · 2 pruebas — Cliente de Drive, documentos, PDF, perfil y cuenta. La guía está en docs/manual/ESPACIO.md. Dentro: `listDrive`, `openItem`, `createFolder`, `changeItem`, `shareItem`.
 - [fichas.ts](../../../apps/web/src/api/fichas.ts) · 18 líneas · lo usan 7 · 1 prueba — Cliente de las fichas de la empresa. Dentro: `listFichas`, `listAvisos`, `linkPortal`, `createFicha`, `changeFicha`.
 - [files.ts](../../../apps/web/src/api/files.ts) · 106 líneas · lo usan 2 — Sube archivos, con progreso. Dentro: `uploadFile`, `uploadFileWithProgress`, `UploadedFile`.
 - [gift.ts](../../../apps/web/src/api/gift.ts) · 19 líneas · lo usan 4 — El enlace con el que el hijo del fundador entra en la aplicación. Dentro: `giftToken`, `openGift`, `choosePassword`, `readGift`, `createGift`.

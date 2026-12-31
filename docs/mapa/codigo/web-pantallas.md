@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 348 archivos, 37.639 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 352 archivos, 37.830 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -207,15 +207,19 @@ Explorador de documentos.
 
 Drive propio.
 
+- [Cara.tsx](../../../apps/web/src/workspaces/drive-v1/Cara.tsx) · 33 líneas · lo usan 2 — La foto pequeña de cada archivo en las listas de Drive: la suya si se puede enseñar; si no, una bonita de su tema. Dentro: `Cara`.
 - [Documento.tsx](../../../apps/web/src/workspaces/drive-v1/Documento.tsx) · 121 líneas · lo usa Drive.tsx — Escribir como en un procesador de textos, con la IA dentro. Se guarda solo. Dentro: `Documento`.
-- [Drive.tsx](../../../apps/web/src/workspaces/drive-v1/Drive.tsx) · 155 líneas · lo usan 3 — Los archivos de cada persona: subir, ordenar, buscar, compartir. Lo que hace un dedo, lo hace la IA. Dentro: `download`, `Drive`, `Nombre`, `Seguro`, `Only`.
+- [Drive.tsx](../../../apps/web/src/workspaces/drive-v1/Drive.tsx) · 157 líneas · lo usan 3 — Los archivos de cada persona: subir, ordenar, buscar, compartir. Lo que hace un dedo, lo hace la IA. Dentro: `download`, `Drive`, `Nombre`, `Seguro`, `Only`.
 - [Firma.tsx](../../../apps/web/src/workspaces/drive-v1/Firma.tsx) · 31 líneas · lo usa LectorPdf.tsx — La firma se hace con el dedo. Vive solo en la memoria de esta pestaña: ni se guarda aparte ni la usa la IA. Dentro: `trim`, `Firma`, `Trazo`.
+- [Icono.tsx](../../../apps/web/src/workspaces/drive-v1/Icono.tsx) · 8 líneas · lo usan 2 — El dibujo de cada tipo de archivo. Dentro: `ICONS`, `Icono`.
 - [LectorPdf.tsx](../../../apps/web/src/workspaces/drive-v1/LectorPdf.tsx) · 75 líneas · lo usa Drive.tsx — Leer, subrayar, escribir encima, rellenar y firmar a mano (EmbedPDF, MIT). Todo pasa en el navegador: nada sale a otras webs. Dentro: `viewerConfig`, `LectorPdf`.
 - [Versiones.tsx](../../../apps/web/src/workspaces/drive-v1/Versiones.tsx) · 36 líneas · lo usa Drive.tsx — Las versiones guardadas de un archivo: encenderlas, subir una nueva, verlas y volver a una. Dentro: `Versiones`.
 - [editor.ts](../../../apps/web/src/workspaces/drive-v1/editor.ts) · 21 líneas · lo usa Documento.tsx · 1 prueba — Qué sabe hacer el editor (Tiptap, MIT). Es lo mismo que el servidor acepta guardar. Dentro: `extensions`, `tidy`, `webLink`.
 - [enviar.ts](../../../apps/web/src/workspaces/drive-v1/enviar.ts) · 19 líneas · lo usan 2 · 1 prueba — Prepara un archivo o un documento de Drive para mandarlo a un agente, a redes o a la mediateca. Dentro: `escritoDe`, `envioDe`.
-- [hojas.tsx](../../../apps/web/src/workspaces/drive-v1/hojas.tsx) · 56 líneas · lo usan 3 — Hojas de compartir, elegir y mover. Dentro: `Icono`, `Compartir`, `Mover`, `Elegir`.
-- [modelo.ts](../../../apps/web/src/workspaces/drive-v1/modelo.ts) · 20 líneas · lo usan 10 · 1 prueba — Lo que no depende de la pantalla. Dentro: `lookOf`, `sizeOf`, `dayOf`, `lineOf`, `sorted`.
+- [hojas.tsx](../../../apps/web/src/workspaces/drive-v1/hojas.tsx) · 54 líneas · lo usan 3 — Hojas de compartir, elegir y mover. Dentro: `Compartir`, `Mover`, `Elegir`.
+- [miniaturas.ts](../../../apps/web/src/workspaces/drive-v1/miniaturas.ts) · 82 líneas · lo usa Cara.tsx — Hace la foto pequeña de una foto, un vídeo o un PDF en el propio navegador. Nada sale a otras webs. Dentro: `conMini`, `miniDe`.
+- [modelo.ts](../../../apps/web/src/workspaces/drive-v1/modelo.ts) · 20 líneas · lo usan 13 · 1 prueba — Lo que no depende de la pantalla. Dentro: `lookOf`, `sizeOf`, `dayOf`, `lineOf`, `sorted`.
+- [temas.ts](../../../apps/web/src/workspaces/drive-v1/temas.ts) · 64 líneas · lo usa Cara.tsx · 1 prueba — De qué tema es un archivo que no se puede enseñar en pequeño, por su nombre y su tipo. Dentro: `temasDe`, `fotoDe`, `porTemas`.
 
 ## apps/web/src/workspaces/elia-v1
 
@@ -377,7 +381,7 @@ Aspecto común de los espacios propios.
 - [acciones.css](../../../apps/web/src/workspaces/piel-v1/acciones.css) · 34 líneas · lo usan 2 — El botón de crear, editar, borrar y enviar, y la ventana de enviar.
 - [cuadros.css](../../../apps/web/src/workspaces/piel-v1/cuadros.css) · 31 líneas · lo usan 7 — Grupos, tarjetas y etiquetas de Tareas, Proyectos, Equipo, Analítica, Archivos, Conocimiento y Estudio.
 - [envio.ts](../../../apps/web/src/workspaces/piel-v1/envio.ts) · 44 líneas · lo usan 6 · 1 prueba — Lo que se puede enviar y a dónde: redes, zonas de la mediateca y el texto que recibe un agente. Dentro: `REDES`, `dicho`, `enlaceRed`, `zonas`, `paraAgente`.
-- [espacio.css](../../../apps/web/src/workspaces/piel-v1/espacio.css) · 70 líneas · lo usan 16 — Piezas de Drive, documentos, PDF y perfil. Usa los colores de piel.css.
+- [espacio.css](../../../apps/web/src/workspaces/piel-v1/espacio.css) · 74 líneas · lo usan 16 — Piezas de Drive, documentos, PDF y perfil. Usa los colores de piel.css.
 - [piel.css](../../../apps/web/src/workspaces/piel-v1/piel.css) · 68 líneas · lo usa Piel.tsx — Piel de «Nuevo correo» y de las hojas de cálculo. Claro y oscuro solo cambian los valores.
 
 ## apps/web/src/workspaces/smart-ux

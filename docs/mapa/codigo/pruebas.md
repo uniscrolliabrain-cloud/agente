@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-835 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+836 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -105,7 +105,7 @@
 - [cultura.test.ts](../../../apps/web/tests/cultura.test.ts) · 2 — cada libro tiene su texto, con capítulos y con los acentos bien
 - [entrada-mundo.test.ts](../../../apps/web/tests/entrada-mundo.test.ts) · 7 — un corte corto del servidor se espera y se abre el mundo de siempre
 - [escritorio.test.ts](../../../apps/web/tests/escritorio.test.ts) · 6 — cada aplicación abre algo que funciona o dice qué falta, y ninguna se queda fuera
-- [espacio.test.ts](../../../apps/web/tests/espacio.test.ts) · 5 — los archivos se nombran, miden y ordenan como los contaría una persona
+- [espacio.test.ts](../../../apps/web/tests/espacio.test.ts) · 6 — los archivos se nombran, miden y ordenan como los contaría una persona
 - [fichas.test.ts](../../../apps/web/tests/fichas.test.ts) · 7 — los números se escriben como en España
 - [formato-chat.test.ts](../../../apps/web/tests/formato-chat.test.ts) · 2 — pasos separados por líneas en blanco son una lista; una sublista no reinicia los números
 - [gran-mundo-ia.test.ts](../../../apps/web/tests/gran-mundo-ia.test.ts) · 11 — construir en el gran mundo: el catálogo tiene formas propias y se guarda delante del…
@@ -324,6 +324,7 @@
 - [elia.test.ts](../../../tests/elia.test.ts) · 5 — Elia: contesta siempre ella, y lo que sabe lo lee antes
 - [engine.test.ts](../../../tests/engine.test.ts) · 6 — two workers claim one task only once
 - [entity-resolver.test.ts](../../../tests/entity-resolver.test.ts) · 1 — entity resolver encuentra por CIF
+- [espacio-miniaturas.test.ts](../../../tests/espacio-miniaturas.test.ts) · 1 — miniaturas: las guarda el dueño, las ve quien ve el archivo y se van con él
 - [espacio.test.ts](../../../tests/espacio.test.ts) · 11 — cuenta: el enlace se usa una vez, la contraseña es de la persona y entrar no revela…
 - [event-bus-dedupe.test.ts](../../../tests/event-bus-dedupe.test.ts) · 1 — emit con dedupeKey no duplica; sin dedupeKey, siempre escribe
 - [event-bus-stress.test.ts](../../../tests/event-bus-stress.test.ts) · 1 — 500 emisiones rápidas sin pérdida

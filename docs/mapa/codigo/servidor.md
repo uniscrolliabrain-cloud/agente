@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 182 archivos, 32.244 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 182 archivos, 32.262 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -36,7 +36,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [call-history.ts](../../../apps/server/src/call-history.ts) · 43 líneas · lo usa calls.ts · 1 prueba — Guarda cuánto tardó cada respuesta de las llamadas y lo resume: lo normal, lo peor y cuánto acierta la respuesta adelantada. Dentro: `callTimesInput`, `addTimes`, `historyText`, `CallTimes`, `CallHistory`.
 - [call-voices.ts](../../../apps/server/src/call-voices.ts) · 26 líneas · lo usa calls.ts · 1 prueba — Voz de partida de cada profesional de AgntiaPro. Dentro: `HOME_VOICE`, `STARTING_VOICES`, `TOOL_SPEAKERS`, `SIMLI_RUBY`, `STARTING_FACES`.
 - [calls.ts](../../../apps/server/src/calls.ts) · 336 líneas · lo usa app.ts · 4 pruebas — Voz (la de este servidor) y cara (Anam o Simli) de cada profesional en las llamadas del chat. Dentro: `VIVA`, `JUEGO_SPEAKERS`, `callsRoutes`, `CallAgent`, `CallsDeps`.
-- [canonical-owner.ts](../../../apps/server/src/canonical-owner.ts) · 62 líneas · lo usan 5 · 11 pruebas — Une la cuenta verificada del fundador con la empresa real, `agntia`. Dentro: `CANONICAL_TENANT_ID`, `CANONICAL_TENANT_NAME`, `CANONICAL_OWNER_EMAIL`, `isCanonicalOwnerEmail`, `bindCanonicalOwner`.
+- [canonical-owner.ts](../../../apps/server/src/canonical-owner.ts) · 62 líneas · lo usan 5 · 12 pruebas — Une la cuenta verificada del fundador con la empresa real, `agntia`. Dentro: `CANONICAL_TENANT_ID`, `CANONICAL_TENANT_NAME`, `CANONICAL_OWNER_EMAIL`, `isCanonicalOwnerEmail`, `bindCanonicalOwner`.
 - [capability-installations.ts](../../../apps/server/src/capability-installations.ts) · 255 líneas · lo usan 5 · 14 pruebas — Decide qué paquetes de capacidades se instalan al arrancar, con su versión fijada. Dentro: `readCapabilityPackagePins`, `buildCapabilityInstallations`, `installCapabilityBatch`, `CapabilityInstallationContext`, `ChildCapabilityPorts`.
 - [chat-sop-catalog-routes.ts](../../../apps/server/src/chat-sop-catalog-routes.ts) · 28 líneas · lo usa app.ts — Lista de procedimientos visibles desde el chat. Dentro: `chatSopCatalogRoutes`.
 - [cognition-routes.ts](../../../apps/server/src/cognition-routes.ts) · 57 líneas · lo usa app.ts · 1 prueba — API de tarjetas cognitivas del owner autenticado. Dentro: `cognitionRoutes`.
@@ -158,7 +158,7 @@ Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 - [damask-cliente.ts](../../../apps/server/src/espacio/damask-cliente.ts) · 66 líneas · lo usa damask-drive.ts — Cómo habla Drive con Damask: dar de alta, guardar una versión, bajarla, su miniatura y borrar. Dentro: `DAMASK_MAX_BYTES`, `DamaskCliente`, `SesionDamask`.
 - [damask-drive.ts](../../../apps/server/src/espacio/damask-drive.ts) · 283 líneas · lo usan 2 · 1 prueba — Une Drive con Damask: solo los archivos elegidos guardan versiones en Damask. Drive manda: permisos y bytes siguen en Drive; Damask va detrás. Dentro: `DAMASK_DRIVE_LINKS`, `DAMASK_DRIVE_MAX_BYTES`, `DamaskDrive`, `Pendiente`, `Huella`.
 - [documento.ts](../../../apps/server/src/espacio/documento.ts) · 186 líneas · lo usan 8 · 5 pruebas — El contenido de un documento: qué se admite, cómo lo lee y lo escribe la IA y cómo sale en PDF. Dentro: `docSchema`, `inline`, `blocksOf`, `plainText`, `toMarkdown`.
-- [drive.ts](../../../apps/server/src/espacio/drive.ts) · 395 líneas · lo usan 14 · 6 pruebas — Los archivos de cada persona: carpetas, documentos, papelera y compartir, con 5 GB por cuenta. Dentro: `QUOTA`, `nodeName`, `shareSchema`, `typeOf`, `INLINE`.
+- [drive.ts](../../../apps/server/src/espacio/drive.ts) · 410 líneas · lo usan 14 · 7 pruebas — Los archivos de cada persona: carpetas, documentos, papelera y compartir, con 5 GB por cuenta. Dentro: `QUOTA`, `nodeName`, `shareSchema`, `typeOf`, `INLINE`.
 - [ficha-archivo.ts](../../../apps/server/src/espacio/ficha-archivo.ts) · 70 líneas · lo usan 6 — La ficha de cada archivo: la escribe la persona o la propone la IA, y al guardarla pasa a la memoria en tarjetas. Dentro: `FICHAS`, `fichaSchema`, `deModelo`, `FichasArchivo`, `Propuesta`.
 - [herramientas.ts](../../../apps/server/src/espacio/herramientas.ts) · 110 líneas · lo usan 2 · 2 pruebas — Lo que un agente puede hacer con los archivos desde el chat, siempre dentro de los permisos que le da la persona. Dentro: `driveToolset`.
 - [ia.ts](../../../apps/server/src/espacio/ia.ts) · 129 líneas · lo usan 7 — Lo que la IA puede hacer con archivos, documentos, PDF y perfil. Dentro: `fence`, `writeDoc`, `stepSchema`, `stepsSchema`, `runSteps`.
@@ -166,7 +166,7 @@ Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 - [perfil.ts](../../../apps/server/src/espacio/perfil.ts) · 58 líneas · lo usan 2 — La página de cada persona y lo que publica para su equipo. Solo se ve dentro de la empresa. Dentro: `profileEdit`, `postInput`, `Profiles`, `Profile`, `Post`.
 - [permisos.ts](../../../apps/server/src/espacio/permisos.ts) · 107 líneas · lo usan 11 — Guarda y hace cumplir lo que la persona deja hacer a cada agente con sus archivos. Dentro: `partition`, `NODES`, `TIRADOS`, `cadenaEn`, `cadenaEmpresa`.
 - [rutas-archivos.ts](../../../apps/server/src/espacio/rutas-archivos.ts) · 79 líneas · lo usa app.ts — Rutas de los permisos de los agentes, las fichas de los archivos y las preguntas a Neo. Dentro: `archivosRoutes`, `ArchivosDeps`.
-- [rutas.ts](../../../apps/server/src/espacio/rutas.ts) · 160 líneas · lo usan 3 — Rutas de Drive, documentos, PDF y perfil. Siempre hay una persona con sesión detrás. Dentro: `SIGNED_SPACE_PATHS`, `read`, `human`, `driveRoutes`, `profileRoutes`.
+- [rutas.ts](../../../apps/server/src/espacio/rutas.ts) · 163 líneas · lo usan 3 — Rutas de Drive, documentos, PDF y perfil. Siempre hay una persona con sesión detrás. Dentro: `SIGNED_SPACE_PATHS`, `read`, `human`, `driveRoutes`, `profileRoutes`.
 
 ## apps/server/src/mail
 

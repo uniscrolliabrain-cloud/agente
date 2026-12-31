@@ -6,6 +6,7 @@ import { apiFetch, ApiError, captureSession, handleUnauthorized, isSyntheticWork
 export interface DriveShare { quien: "nadie" | "empresa" | "personas"; personas: string[]; editar: boolean }
 export interface DriveItem {
   id: string; kind: "carpeta" | "archivo" | "documento"; name: string; parent: string | null; mime: string; size: number; starred: boolean; trashedAt: string | null; createdAt: string; updatedAt: string;
+  version?: number; /** Ya hay una foto pequeña guardada. */ mini?: boolean;
   mio: boolean; editar: boolean; /** De quién es, si no es tuyo. */ de?: string; share?: DriveShare; /** Dirección temporal para verlo o reproducirlo. */ enlace?: string;
 }
 export type DriveView = "carpeta" | "recientes" | "destacados" | "compartidos" | "papelera" | "documentos" | "pdf";
@@ -36,6 +37,15 @@ export const askDrive = (pedido: string, carpeta: string | null, signal?: AbortS
 export const runDrive = (pasos: DriveStep[]) => post<{ hechos: number; deshacer: DriveUndo }>(`${root}/ordenar`, { pasos: pasos.map(({ dice: _dice, ...p }) => p) });
 export const undoDrive = (pasos: DriveUndo) => post<{ ok: boolean; fallos: number }>(`${root}/deshacer`, { pasos });
 export const askItem = (n: Who, pedido: string, signal?: AbortSignal) => post<{ respuesta: string }>(at(n, "/preguntar"), { pedido }, signal);
+
+/** La foto pequeña de un archivo, como bytes: leerla y, si es tuyo, guardarla. */
+async function mini(n: Who, extra: string, init: RequestInit): Promise<Response> {
+  const { session, assertCurrent } = captureSession(); if (isSyntheticWorkspace()) throw new ApiError(404, "En la demo no hay miniaturas");
+  const res = await fetch(`${at(n, "/miniatura")}${extra}`, { ...init, cache: "no-store", headers: { Authorization: `Bearer ${session?.token ?? ""}`, ...(session?.tenantId ? { "X-Tenant-Id": session.tenantId } : {}), ...(init.body ? { "Content-Type": "image/jpeg" } : {}) } });
+  assertCurrent(); if (!res.ok) throw new ApiError(res.status, "Sin miniatura"); return res;
+}
+export const leeMini = async (n: Who, signal: AbortSignal) => (await mini(n, "", { signal })).blob();
+export const guardaMini = async (n: DriveItem, foto: Blob) => { await mini(n, `?version=${n.version ?? 0}`, { method: "PUT", body: foto }); };
 
 const CHUNK = 4 * 1024 * 1024;
 /** Sube por trozos: si se corta la conexión, sigue por donde iba. */

@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Drive: una foto pequeña en cada archivo
+
+- Las fotos, los vídeos y los PDF enseñan la suya en lugar del icono, también los que ya estaban.
+- Documentos, Word, hojas y sonidos enseñan una foto de su tema, con su tipo en la esquina.
+
 ### Drive: versiones de archivos seguras (sin probar en el servidor de producción)
 
 - «Versiones guardadas» tiene botón para subir una versión nueva. Hasta 100 MB por archivo; antes, 8.

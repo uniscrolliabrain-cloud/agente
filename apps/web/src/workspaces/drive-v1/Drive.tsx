@@ -5,9 +5,11 @@ import { askDrive, askItem, changeItem, createDoc, createFolder, emptyTrash, era
 import { useAppBridge } from "../../lib/app-bridge";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
 import { Hecho, Pedir, said, useAsk } from "../piel-v1/Pedir";
-import { Compartir, Elegir, Icono, Mover } from "./hojas";
+import { Compartir, Elegir, Mover } from "./hojas";
+import { Icono } from "./Icono";
 import { freshName, lineOf, lookOf, sizeOf, sorted } from "./modelo";
 import Versiones from "./Versiones";
+import Cara from "./Cara";
 import Acciones from "../piel-v1/Acciones";
 import { envioDe } from "./enviar";
 import "../piel-v1/espacio.css";
@@ -63,7 +65,7 @@ function Lista({ start, only, onOpen }: { start: DriveItem | null; only?: Only |
   const items = !data ? [] : text.trim() || only || view === "recientes" || view === "papelera" ? data.items : sorted(data.items), path = view === "carpeta" && !text.trim() ? data?.camino ?? [] : [], canAdd = mine && view !== "papelera";
   const row = (n: DriveItem) => (
     <div className="es-row" key={`${n.de ?? ""}${n.id}`}>
-      <button type="button" onClick={() => enter(n)}><Icono item={n} /><span><b>{n.name}</b><small>{lineOf(n)}</small></span></button>
+      <button type="button" onClick={() => enter(n)}><Cara item={n} /><span><b>{n.name}</b><small>{lineOf(n)}</small></span></button>
       {n.starred && <Star size={16} aria-label="Destacado" fill="currentColor" color="var(--pz-violet)" />}
       <button type="button" className="es-more" aria-label={`Opciones de ${n.name}`} onClick={() => setSheet({ do: "menu", item: n })}><MoreVertical size={20} /></button>
     </div>

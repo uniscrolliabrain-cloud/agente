@@ -21,10 +21,14 @@
 .es-path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0 -8px 6px; color: var(--pz-muted); font-size: 15px; }
 .pz-root .es-path button { min-height: 40px; padding: 0 8px; font-weight: 600; } .es-path button:last-child { color: var(--pz-ink); }
 .es-row { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--pz-line); }
-.pz-root .es-row > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 0; text-align: left; }
+.pz-root .es-row > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 74px; padding: 9px 4px 9px 0; text-align: left; }
 .es-row > button:first-child > span:last-child { min-width: 0; display: grid; gap: 2px; }
 .es-row b { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .es-row small { color: var(--pz-muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .es-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--pz-soft-2); color: var(--pz-violet); } .es-icon[data-kind="pdf"] { background: var(--pz-gold); color: var(--pz-gold-ink); }
+/* DRIVE_MINIATURAS_V1 - la foto pequeña de cada archivo, con su tipo en la esquina. */
+.es-cara { position: relative; flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: var(--pz-soft-2); color: var(--pz-violet); } .es-cara img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; animation: es-cara .18s ease; } .es-cara::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--pz-line-2); border-radius: inherit; pointer-events: none; } .es-cara[data-look="pdf"] img { object-position: top; }
+.es-cara i { position: absolute; z-index: 1; right: -4px; bottom: -4px; display: grid; place-items: center; width: 21px; height: 21px; border: 2px solid var(--pz-bg); border-radius: 50%; background: var(--pz-violet); color: #fff; }
+.es-row .es-icon { width: 56px; height: 56px; } @keyframes es-cara { from { opacity: 0; } } @media (prefers-reduced-motion: reduce) { .es-cara img { animation: none; } }
 .pz-root .es-more { flex: none; display: grid; place-items: center; width: 44px; height: 48px; color: var(--pz-muted); }
 .es-row[data-picked] { background: var(--pz-soft); }
 .es-up { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--pz-line); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; } .es-up small { color: var(--pz-muted); font-weight: 500; }

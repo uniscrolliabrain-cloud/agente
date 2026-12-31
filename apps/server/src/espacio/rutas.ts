@@ -85,6 +85,9 @@ export function driveRoutes({ drive, profiles, auth, users, complete, address, d
     }
     return new Response(Readable.toWeb(drive.stream(a)) as ReadableStream, { headers: { ...headers, "content-length": String(total) } });
   });
+  // DRIVE_MINIATURAS_V1 - la foto pequeña: la lee quien puede ver el archivo y la guarda solo su dueño.
+  app.get("/:id/miniatura", async (c) => { const m = await drive.mini(await node(c)); if (!m) throw new AppError("Aún no tiene miniatura", 404); return new Response(new Uint8Array(m), { headers: { "content-type": "image/jpeg", "cache-control": "private, no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox" } }); });
+  app.put("/:id/miniatura", async (c) => { const a = await node(c, "mio"); await drive.ponMini(me(c), a.node.id, new Uint8Array(await c.req.arrayBuffer()), z.coerce.number().int().positive().parse(c.req.query("version"))); return c.json({ ok: true }); });
   /** Preguntar por un archivo o un documento. */
   app.post("/:id/preguntar", async (c) => { const a = await paraLaia(c, await node(c)), i = await read(c, z.strictObject({ pedido: pedido.default("") })); return c.json(await askFile(ask(c), a.node.name, await drive.text(a, toMarkdown), i.pedido)); });
 
