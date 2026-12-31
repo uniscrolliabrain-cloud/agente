@@ -31,6 +31,12 @@ Lo que va contando el fundador, para escribir después una campaña profesional.
 
 No se empieza a construir antes. No se da por entendido el repositorio por haber leído una parte: es muy grande.
 
+### Tests: código y procesos no son lo mismo
+
+- Los tests **de código** se escriben al final.
+- Los tests **de procesos profesionales** no tienen por qué escribirse al final.
+- Ahora se empieza a trabajar en procesos profesionales, y ahí cambian muchas cosas respecto al código.
+
 ### Apuntes de Claude, para mirar en los audits
 
 - La frontera entre código y empresa se puede buscar intentando hacer un trabajo de CEO solo desde fuera. Lo que obligue a abrir el código está mezclado.
