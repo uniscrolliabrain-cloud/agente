@@ -4,13 +4,20 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Render 3D, dentro del Estudio (sin encender en el servidor)
+
+- Se montan piezas en 3D con formas, letras, materiales y luces, desde la pantalla o pidiéndoselo a un agente. Todo se puede deshacer.
+- «Hacer la pieza» la hace Blender en el propio servidor, sin gastar en IA. El archivo 3D, el de Blender, una foto y su recibo quedan en Drive, y la aprueba una persona.
+- Un agente no entra si su persona no le da permiso con la llave de Render 3D. Quien dirige decide qué personas de la empresa entran.
+- Kaggle, Colab y TripoSR salen como «En preparación»: aún no están conectados.
+
 ### Luau Academy y consejos en el muro del espacio de juegos (sin probar en un móvil real)
 
-- «Academia», en el menú y en la portada: mapa de 14 mundos. Los Mundos 0 a 3 ya se juegan, con 22 microlecciones y su reto; los demás se ven como «Próximamente».
+- «Academia», en el menú y en la portada: mapa de 14 mundos. Ya se juegan todos, con 72 microlecciones y 14 retos: de «El código no es magia» a «Proyecto final».
 - Una pregunta por pantalla: elegir, verdadero/falso, parejas, huecos, ordenar piezas o líneas, predecir y escribir código. Corrige el servidor; no ejecuta código.
 - XP, racha sin castigo, insignias, dominio por competencia y repaso de lo que más ha costado. Cada persona lleva su propio avance.
 - Gonzo recibe en el chat la clase abierta para explicar sin resolver el ejercicio. Abrir un curso cierra la clase de la Academia, y al revés.
-- Cada mundo tiene su portada, en el mapa y en el muro. Los mundos 4 a 13 se ven, pero sus lecciones siguen pospuestas.
+- Cada mundo tiene su portada, en el mapa y en el muro.
 - El muro mezcla los mundos de la Academia con los cursos y lo demás. Tocar un mundo abre el mapa por él.
 - Seis carruseles de consejos para crear juegos, usar la IA y crear en Roblox: los dicen los personajes de las portadas, encima de su foto.
 
@@ -18,7 +25,9 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - Cada proyecto tiene sus tareas en un tablero, sus documentos, sus decisiones, sus aplicaciones a mano y sus páginas de El libro.
 - «Nuevo proyecto» lo crea vacío o a partir de una lista pegada, con su carpeta de Drive.
-- Los agentes apuntan y mueven tareas. Darlas por hechas es de la persona.
+- Todo se puede pedir hablando a cualquier agente, y deshacer y rehacer. Darlo por hecho es de la persona.
+- Si un agente quiere terminar un proyecto, cambiar quién lo ve o sacar algo de Hecho, lo pide y espera tu sí.
+- Arreglado: un agente podía poner algo en Hecho cambiando el proyecto por otro camino.
 - AgntiaPro viene escrito como primer proyecto: se pone con un toque.
 - Los proyectos de la versión anterior no se pierden: se traen uno a uno.
 

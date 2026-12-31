@@ -302,7 +302,7 @@ export function CommandCenterSpatial({
               {movil && <>
                 <InicioBloques overview={overview} atencion={next ? [next, ...attention.filter((task) => task.id !== next.id)] : []} marcha={running} feed={feed} hechas={done} whoFor={whoFor}
                   abre={filter === "todo" ? null : filter} onCerrado={() => setFilter("todo")}
-                  cuadros={cuadros(overview)} onOpenTask={onOpenTask} onReviewTask={onReviewTask} onOpenTeamView={onOpenTeamView} onOpenAgentsView={onOpenAgentsView} onOpenChat={onOpenChat} onOpenTasksView={onOpenTasksView} />
+                  cuadros={cuadros(overview)} onOpenTask={onOpenTask} onReviewTask={onReviewTask} onOpenTeamView={onOpenTeamView} onOpenAgentsView={onOpenAgentsView} onOpenChat={onOpenChat} onOpenTasksView={onOpenTasksView} onAddAgent={overview.canManageMembers ? () => setAgentModal(true) : undefined} />
                 {overview.canManageMembers && <div className="cms-manage">
                   <button type="button" className="cce-btn" onClick={() => setMemberModal(true)}><UserPlus size={18} aria-hidden="true" /> Añadir persona</button>
                   <button type="button" className="cce-btn" onClick={() => setAgentModal(true)}><Bot size={18} aria-hidden="true" /> Añadir agente</button>

@@ -4,7 +4,7 @@ import type { FichaArchivo } from "../../../../packages/domain/src/ficha-archivo
 import type { Operacion, Quien, Regla, Valor } from "../../../../packages/domain/src/permisos-agentes";
 import { apiFetch } from "./client";
 
-export interface PedidoPermiso { id: string; agente: ChatAgent; op: Operacion; clave: string; nombre: string; at: string }
+export interface PedidoPermiso { id: string; agente: ChatAgent; op: Operacion | "persona"; clave: string; nombre: string; /** Con `persona`: lo que haría en tu nombre. */ que?: string; at: string }
 export interface EstadoPermisos { reglas: Regla[]; pedidos: PedidoPermiso[]; camino?: { en: string; nombre: string }[]; carpeta?: boolean; ajeno?: boolean }
 export interface FichaVista { nombre: string; mio: boolean; ficha: FichaArchivo | null; autor: string; version: number; updatedAt: string | null; propuesta: { ficha: FichaArchivo; autor: string; at: string } | null }
 export type FichaEnLista = Omit<FichaVista, "mio"> & { clave: string; at: string };

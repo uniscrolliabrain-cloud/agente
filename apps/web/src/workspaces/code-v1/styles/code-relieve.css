@@ -1,0 +1,55 @@
+/* RELIEVE_V1 - Agntia Code, su Estudio y su editor de vídeo con el blanco con volumen del resto de la app. El terminal y el de El Mundo siguen a oscuras. */
+.agcode-shell:not([data-juego]){--rc-f:#f5f4f7;--rc-c:#fff;--rc-b:#edebf0;--rc-t:#231a2b;--rc-s:#6f6878;--rc-l:#e9e6ed;--rc-a:#6a2fc4;--rc-borde:rgba(35,24,48,.05);--rc-vol:0 1px 2px rgba(35,24,48,.07),0 10px 24px -10px rgba(35,24,48,.28);--rc-top:0 -2px 5px rgba(35,24,48,.07),0 -18px 36px -12px rgba(35,24,48,.3);background:var(--rc-f);color:var(--rc-t)}
+.agcode-shell:not([data-juego]) .agcode-top{background:linear-gradient(#f5f4f7 55%,#f5f4f700)}
+.agcode-shell:not([data-juego]) .agcode-top[data-quiet=true]{background:transparent}
+.agcode-shell:not([data-juego]) .agcode-top .agcode-icon{border-radius:50%;background:var(--rc-c);color:var(--rc-t);box-shadow:var(--rc-vol)}
+.agcode-shell:not([data-juego]) .agcode-top[data-quiet=true] .agcode-icon{box-shadow:none}
+.agcode-shell:not([data-juego]) .agcode-composer{border-color:var(--rc-borde);background:var(--rc-c);box-shadow:var(--rc-vol)}
+.agcode-shell:not([data-juego]) .agcode-send{background:var(--rc-t)!important}
+.agcode-shell:not([data-juego]) .agcode-rail{background:var(--rc-f);border-color:var(--rc-l)}
+.agcode-shell:not([data-juego]) .agcode-card{border-color:var(--rc-borde);border-radius:22px;background:var(--rc-c);box-shadow:var(--rc-vol)}
+.agcode-shell:not([data-juego]) .agcode-nav button[aria-current]{background:var(--rc-c);box-shadow:var(--rc-vol)}
+.agcode-shell:not([data-juego]) .agcode-message{background:var(--rc-c);box-shadow:var(--rc-vol)}
+.agcode-shell:not([data-juego]) .agcode-plus-menu{border-color:var(--rc-borde);box-shadow:var(--rc-vol)}
+.agcode-shell:not([data-juego]) .agcode-context>*,.agcode-shell:not([data-juego]) .agcode-connection button{background:var(--rc-c);color:var(--rc-t);box-shadow:var(--rc-vol)}
+.agcode-shell:not([data-juego]) :is(.agcode-codeblock,.agcode-codeblock header){background:var(--rc-c);border-color:var(--rc-l)}
+
+/* Estudio: mismas piezas, en blanco. Lo elegido va en tinta para que se distinga. */
+:root[data-theme=light] .agcode-shell .agest{--f:var(--rc-f);--c:var(--rc-c);--b:var(--rc-c);--t:var(--rc-t);--s:var(--rc-s);--l:var(--rc-l);--v:#7950c7;--a:var(--rc-a)}
+:root[data-theme=dark] .agcode-shell .agest{background:var(--f);--f:#121013;--c:#1e1b21;--b:#2a272e;--t:#f4eff9;--s:#b9b2c2;--l:#3a3540;--h:#17151a;--rc-vol:0 1px 0 rgba(255,255,255,.05) inset,0 12px 26px -12px #000;--rc-borde:rgba(255,255,255,.08);--rc-a:#b592f7;--rc-t:#f4eff9;--rc-c:#1e1b21}
+.agcode-shell:not([data-juego]) :is(.agest,.agvid){border-radius:28px 28px 0 0;box-shadow:var(--rc-top)}
+:root[data-theme=light] .agcode-shell:not([data-juego]) :is(.agest,.agvid) .agterm-grip i{background:#cfc9d6}
+.agcode-shell .agest .agterm-title>span:first-child{font-size:21px;font-weight:800;letter-spacing:-.02em;color:var(--t)}
+.agcode-shell .agest .agterm-title{min-height:58px;padding-left:20px}
+.agcode-shell .agest .agterm-corner{top:9px;right:14px;background:var(--rc-c);box-shadow:var(--rc-vol)}
+.agcode-shell .agest .agest-vista{padding:4px 14px}
+.agcode-shell .agest .agest-menu{gap:12px;padding:6px 4px 22px;margin:0 -4px}
+.agcode-shell .agest .agest-menu button{min-height:164px;gap:5px;padding:16px;border:1px solid var(--rc-borde);border-radius:24px;box-shadow:var(--rc-vol)}
+.agcode-shell .agest .agest-menu svg{box-sizing:border-box;width:46px;height:46px;margin-bottom:6px;padding:12px;border-radius:50%;background:var(--rc-c);color:var(--rc-a);box-shadow:var(--rc-vol),inset 0 0 0 1px var(--rc-borde)}
+.agcode-shell .agest .agest-menu b{font-size:16px;letter-spacing:-.01em}.agcode-shell .agest .agest-menu small{font-size:13.5px}
+.agcode-shell .agest :is(.agest-botones,.agest-opciones,.agest-subir,.agest-lista,.agest-orden,.agest-tira) button:not(.agest-fila,.agest-uno,.agest-asa,.agest-fuera),.agcode-shell .agest :is(.agest-icono,.agterm-title select){border:1px solid var(--rc-borde);box-shadow:var(--rc-vol)}
+.agcode-shell .agest .agest-icono{border-radius:50%;background:var(--rc-c)}
+.agcode-shell .agest :is(.agest-caja,.agest-lista li,.agest-orden li,.agest-aviso){border:1px solid var(--rc-borde);border-radius:20px;background:var(--rc-c);box-shadow:var(--rc-vol)}
+.agcode-shell .agest :is(.agest-hojas,.agest-mandos){padding-inline:4px;margin-inline:-4px}.agcode-shell .agest .agest-hojas{padding-block:6px 18px}
+.agcode-shell .agvid.agest button[data-main],:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid .agvid-keys button[data-main],:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid button[data-main]{border:1px solid var(--rc-borde);background:var(--rc-c);color:var(--rc-t);box-shadow:var(--rc-vol)}.agcode-shell .agvid.agest button[data-main] svg,:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid button[data-main] svg{color:var(--rc-a)}
+.agcode-shell .agest :is(.agest-botones,.agest-opciones,.agest-lista) button[aria-pressed=true]{background:var(--rc-t);color:var(--rc-c)}
+
+/* Vídeo: el fondo y los botones pasan a blanco; la imagen y las pistas conservan su color. */
+:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest){background:var(--rc-f);color:var(--rc-t)}
+:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) :is(.agterm-title,.agvid-total,.agvid-time,.agvid-hint,.agvid-slider,.agvid-status,.agvid-sheet small,.agvid-files>div,.agvid-covers a,.agvid-ruler span){color:var(--rc-s)}
+:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) :is(.agvid-tools,.agvid-sheet,.agvid-agentbar,.agvid-back,.agterm-title) :is(button,select):not(.agvid-swatch),:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) :is(.agterm-corner,.agvid-back,.agvid-status button){border:1px solid var(--rc-borde);background:var(--rc-c);color:var(--rc-t);box-shadow:var(--rc-vol)}
+:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) .agvid-delete{color:#a3213b}
+:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) :is(.agvid-sheet,.agvid-timeline){background:var(--rc-c);box-shadow:var(--rc-vol)}
+:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) :is(.agvid-labels,.agvid-track:not([data-track=video])){background:var(--rc-f)}
+:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) .agvid-text{border-color:var(--rc-l);background:var(--rc-c);color:var(--rc-t)}
+:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) .agvid-word{background:var(--rc-f);color:var(--rc-t)}
+:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) .agvid-agentbar{background:var(--rc-c);box-shadow:var(--rc-vol)}:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) .agvid-agentbar :is(p,b){color:var(--rc-t)}
+:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) :is(.agvid-tools,.agvid-sheet) button:is([aria-expanded=true],[aria-pressed=true]):not(.agvid-swatch){background:var(--rc-t);color:var(--rc-c)}
+:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) .agvid-empty{background:var(--rc-c);color:var(--rc-s);box-shadow:var(--rc-vol)}
+:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid:not(.agest) .agvid-progress{background:var(--rc-b)}
+
+/* La fila de abajo, igual en los dos. */
+.agcode-shell:not([data-juego]) .agvid .agvid-keys{gap:8px;padding:10px 14px 12px;background:none}
+.agcode-shell:not([data-juego]) .agvid.agest .agvid-keys button,:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid .agvid-keys button{min-height:54px;border:1px solid var(--rc-borde);border-radius:18px;background:var(--rc-c);color:var(--rc-t);box-shadow:var(--rc-vol)}
+.agcode-shell:not([data-juego]) .agvid.agest .agvid-keys button[aria-pressed=true],:root[data-theme=light] .agcode-shell:not([data-juego]) .agvid .agvid-keys button:is([aria-pressed=true],[aria-expanded=true]){background:var(--rc-t);color:var(--rc-c)}
+.agcode-shell:not([data-juego]) .agcode-bottom{background:none}
