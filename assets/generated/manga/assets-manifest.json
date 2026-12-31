@@ -33,6 +33,17 @@
       "model": "openai/gpt-image-2",
       "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
       "status": "review-required"
+    },
+    {
+      "id": "protas",
+      "courseId": null,
+      "path": "assets/generated/manga/protas.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Seis protagonistas: una repartidora con casco de moto, flequillo negro y sonrisa de lado; un inventor flaco con gafas gordas, pelo tieso chamuscado y guantes enormes; una portera de fútbol con venda en la frente, mirada de fuego y guantes gastados; un chico dormilón con capucha y un gato gordo dormido encima de la cabeza; una robot novata de metal blanco, coleta de cables y un tornillo suelto en la sien; un cocinero grandote de pelo rizado con delantal y un cucharón al hombro como si fuera una espada.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
     }
   ]
 }
