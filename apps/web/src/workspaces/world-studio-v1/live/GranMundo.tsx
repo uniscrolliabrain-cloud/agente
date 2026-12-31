@@ -1,5 +1,7 @@
 // GRAN_MUNDO_V2 - la pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla.
 // Un solo mundo: aquí se juega, se construye, se habla con los personajes IA y se juegan misiones.
+import { MapaCampus } from "./campus/MapaCampus"; // CAMPUS_V1
+import { MandosCriatura, PanelCriaturas } from "./campus/MandosCriatura";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as Ptr } from "react";
 import type { BigDoc, BigPiece, WorldSummary } from "../../../../../../packages/domain/src/world-doc";
 import type { CharacterDraft } from "../contracts";
@@ -31,7 +33,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
   const [stats, setStats] = useState<BigStats | null>(null), [prompt, setPrompt] = useState("Saltar"), [quality, setQuality] = useState<"auto" | Quality>("auto");
   const [saving, setSaving] = useState<"guardado" | "guardando" | "error">("guardado"), [problem, setProblem] = useState<string | null>(null);
   const [mode, setMode] = useState<"jugar" | "construir">("jugar");
-  const [panel, setPanel] = useState<"construir" | "misiones" | "sonido" | "sala" | "personaje" | "mundos" | null>(null);
+  const [panel, setPanel] = useState<"construir" | "mapa" | "criaturas" | "misiones" | "sonido" | "sala" | "personaje" | "mundos" | null>(null);
   const [dialogue, setDialogue] = useState<{ name: string; text: string; n: number } | null>(null), [notice, setNotice] = useState<{ text: string; n: number } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null), [editor, setEditor] = useState<EditorState | null>(null);
   const [progress, setProgress] = useState<QuestProgress>(() => emptyProgress(doc.done ?? [])), [answer, setAnswer] = useState("");
@@ -374,6 +376,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
           {stats && <span>{stats.fps} fps</span>}
         </div>
         <div className="gm-menu" role="toolbar" aria-label="Juego">
+          {engineRef.current?.campus && <button type="button" aria-pressed={panel === "mapa"} onClick={() => setPanel(panel === "mapa" ? null : "mapa")}>Mapa</button>}{/* CAMPUS_V1 */}
+          {engineRef.current?.campus && <button type="button" aria-pressed={panel === "criaturas"} onClick={() => setPanel(panel === "criaturas" ? null : "criaturas")}>Criaturas</button>}
           <button type="button" aria-pressed={panel === "misiones"} onClick={() => setPanel(panel === "misiones" ? null : "misiones")}>Misiones</button>
           <button type="button" aria-pressed={panel === "sonido"} onClick={() => { ensureAudio(); setPanel(panel === "sonido" ? null : "sonido"); }}>Sonido</button>
           <button type="button" aria-pressed={panel === "sala"} onClick={() => setPanel(panel === "sala" ? null : "sala")}>Sala</button>
@@ -387,6 +391,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
         {near && mode === "jugar" && !dialogue && !notice && <div className="gm-near">Cerca: <b>{near.name}</b> · {thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}{heard ? ` · «${heard}»` : ""}</div>}
         <span className="gm-prompt" aria-hidden="true">{prompt}</span>
 
+        {panel === "mapa" && engineRef.current && <MapaCampus motor={engineRef.current} cerrar={() => setPanel(null)} />}
+        {panel === "criaturas" && engineRef.current && <PanelCriaturas motor={engineRef.current} cerrar={() => setPanel(null)} />}
+        {engineRef.current?.campus && <MandosCriatura motor={engineRef.current} />}
         {panel === "misiones" && (
           <section className="gm-panel" aria-label="Misiones">
             <header><h2>Misiones, escapes y tesoros</h2><button type="button" onClick={() => setPanel(null)} aria-label="Cerrar">✕</button></header>

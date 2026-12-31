@@ -3,6 +3,7 @@
 import * as pc from "playcanvas";
 import type { BigPiece } from "../../../../../../packages/domain/src/world-doc";
 import type { CharacterDraft } from "../contracts";
+import { alturaCampus, cabeCampus, Campus, dentroCampus, hundido, ORIGEN } from "./campus/campus"; // CAMPUS_V1
 import { colorsOf } from "./build-catalog";
 import type { WorldCharacter } from "./characters";
 import { makeDoll, type Doll } from "./doll";
@@ -173,7 +174,7 @@ export interface BigHooks {
   /** SONIDO_V1 - inteligencia sonora: cada paso, salto, tala o pájaro avisa de lo que suena. */ onSound?(event: GameSoundEvent): void;
   /** MISIONES_V1 - al caer sobre una seta que rebota. */ onBounce?(color: string): void;
 }
-export interface BigOptions { seed: number; who: CharacterDraft; cut?: Iterable<string>; built?: readonly BigPiece[]; quality?: Quality | "auto"; hooks: BigHooks }
+export interface BigOptions { seed: number; who: CharacterDraft; cut?: Iterable<string>; built?: readonly BigPiece[]; quality?: Quality | "auto"; hooks: BigHooks; /** CAMPUS_V1 - `false` lo quita. */ campus?: boolean; hour?: number }
 export interface PeerView { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; who: CharacterDraft }
 interface Chunk { key: string; cx: number; cz: number; lod: Lod; entity: pc.Entity; mesh: pc.Mesh; others: (pc.Mesh | pc.VertexBuffer)[]; tris: number; props: Prop[]; minY: number; maxY: number }
 
@@ -245,8 +246,20 @@ export class BigEngine {
   private slow = 0;
   private statsAt = 0;
   private readonly resize: ResizeObserver;
+  /** CAMPUS_V1 - el campus, si cabe en este mundo. */
+  readonly campus: Campus | null;
+  private readonly conCampus: boolean;
+  private sentado = false;
+  private lejosCam = 9;
+  private alto(x: number, z: number): number { const h = heightAt(this.seed, x, z); return this.conCampus ? alturaCampus(x, z, h) : h; }
+  /** Altura con la que se dibuja el prado: bajo el campus va hundido, porque el campus pinta su propio suelo. */
+  private altoPrado(x: number, z: number): number { return this.alto(x, z) - (this.conCampus ? hundido(x, z) : 0); }
+  /** Hora del día, de 0 a 24 (solo con campus). */
+  setHour(h: number) { this.campus?.hora(h); }
+  /** Llevar al jugador a un sitio: el mapa del campus lo usa. */
+  goTo(x: number, z: number, ry = 0) { const pl = this.player; if (this.boat.aboard) return; this.campus?.criaturas.suelta(); this.ride = null; this.climb = null; this.sentado = false; this.campus?.cargaYa(x, z); pl.x = x; pl.z = z; pl.y = this.alto(x, z) + 0.3; pl.vy = 0; pl.ry = ry; pl.swim = false; this.camYaw = ry + 180; this.camPitch = 14; this.planAt = 0; }
   constructor(canvas: HTMLCanvasElement, opts: BigOptions) {
-    this.seed = opts.seed; this.cut = new Set(opts.cut ?? []); this.built = opts.built ? opts.built.slice() : []; this.hooks = opts.hooks;
+    this.seed = opts.seed; this.conCampus = opts.campus !== false && cabeCampus(opts.built ?? []); this.cut = new Set(opts.cut ?? []); this.built = opts.built ? opts.built.slice() : []; this.hooks = opts.hooks;
     this.autoQuality = !opts.quality || opts.quality === "auto";
     this.qualityKey = this.autoQuality ? this.guessQuality() : (opts.quality as Quality);
     const app = this.app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias: true, alpha: false, powerPreference: "high-performance" } });
@@ -265,8 +278,9 @@ export class BigEngine {
     // El agua: una malla con olas bajas encima de todo el mundo, a la altura del lago.
     const wg = new Geo(), step = 50, n = 80;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      if (this.conCampus && dentroCampus(-BIG_HALF + (i + 0.5) * step, -BIG_HALF + (j + 0.5) * step, -20) && heightAt(this.seed, -BIG_HALF + (i + 1) * step, -BIG_HALF + (j + 0.5) * step) > 2) continue;
       const x0 = -BIG_HALF + i * step, z0 = -BIG_HALF + j * step, y = (x: number, z: number) => WATER_Y + waveAt(x, z, 0) * 1.1;
-      const hex = mix("#2e86b8", "#8fd8ee", clamp(waveAt(x0 + step / 2, z0 + step / 2, 0) * 2 + 0.5, 0, 1));
+      const hex = mix("#2e86b8", "#8fd8ee", clamp(waveAt(x0 + step / 2, z0 + step / 2, 0) * (this.conCampus ? 0.5 : 2) + 0.5, 0, 1));
       wg.quad(at(x0, y(x0, z0), z0), at(x0 + step, y(x0 + step, z0), z0), at(x0 + step, y(x0 + step, z0 + step), z0 + step), at(x0, y(x0, z0 + step), z0 + step), hex, 1, [x0 + step / 2, WATER_Y - 10, z0 + step / 2]);
     }
     const waterMesh = wg.mesh(app.graphicsDevice), waterEntity = new pc.Entity("lago", app);
@@ -296,10 +310,10 @@ export class BigEngine {
     for (const path of this.paths) for (const tile of path.tiles) { this.tileById.set(tile.id, tile); const r = 1.7, y = tile.y; pg.quad(at(tile.x - r, y, tile.z - r), at(tile.x + r, y, tile.z - r), at(tile.x + r, y, tile.z + r), at(tile.x - r, y, tile.z + r), mix(tile.color, "#3a4a52", 0.42), 1, [tile.x, y - 5, tile.z]); }
     this.pathsMesh = pg.mesh(app.graphicsDevice); this.pathsEntity = new pc.Entity("caminos", app); const pmi = new pc.MeshInstance(this.pathsMesh, this.mat); pmi.castShadows = false; pmi.receiveShadows = false; this.pathsEntity.addComponent("render", { meshInstances: [pmi] }); app.root.addChild(this.pathsEntity);
     this.zip = zipLineOf(this.seed);
-    const zg = new Geo(), zl = this.zip, gb = heightAt(this.seed, zl.b.x, zl.b.z);
+    const zg = new Geo(), zl = this.zip, gb = this.alto(zl.b.x, zl.b.z);
     // Salida en el mirador: tarima baja con sus postes y el anclaje del cable.
     box(zg, zl.a.x, zl.deckA - 0.26, zl.a.z, 3.4, 0.26, 3.4, "#b98556");
-    for (const [dx, dz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]] as const) { const gy = heightAt(this.seed, zl.a.x + dx, zl.a.z + dz); box(zg, zl.a.x + dx, gy - 0.4, zl.a.z + dz, 0.26, zl.deckA - 0.26 - gy + 0.4, 0.26, "#8a5f3a"); }
+    for (const [dx, dz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]] as const) { const gy = this.alto(zl.a.x + dx, zl.a.z + dz); box(zg, zl.a.x + dx, gy - 0.4, zl.a.z + dz, 0.26, zl.deckA - 0.26 - gy + 0.4, 0.26, "#8a5f3a"); }
     for (const dz of [-1.5, 1.5]) box(zg, zl.a.x, zl.deckA, zl.a.z + dz, 0.32, 2.3, 0.32, "#8a5f3a");
     box(zg, zl.a.x, zl.a.y - 0.12, zl.a.z, 0.5, 0.24, 2.9, "#5a4630");
     // Llegada junto al camino del muelle: torre de madera con su plataforma.
@@ -315,13 +329,14 @@ export class BigEngine {
 
     // El jugador: el mismo muñeco de bloques de Personajes.
     this.doll = makeDoll(app, opts.who); app.root.addChild(this.doll.root);
-    this.player.y = heightAt(this.seed, this.player.x, this.player.z);
+    this.player.y = this.alto(this.player.x, this.player.z);
+    this.campus = this.conCampus ? new Campus(app, this.eye, this.sun, this.qualityKey, opts.hour ?? 11) : null; this.campus?.conecta((x, z) => this.alto(x, z));
     this.applyQuality(false);
     app.on("update", this.update, this); app.start();
     this.resize = new ResizeObserver(() => { const { clientWidth: w, clientHeight: h } = canvas.parentElement ?? canvas; if (w && h) { app.resizeCanvas(w, h); } }); this.resize.observe(canvas.parentElement ?? canvas);
     this.updatePrompt();
   }
-  destroy() { this.dead = true; this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
+  destroy() { this.dead = true; this.campus?.destroy(); this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
   get quality(): Quality { return this.qualityKey; }
   private guessQuality(): Quality {
     const nav = navigator as Navigator & { deviceMemory?: number; hardwareConcurrency?: number };
@@ -330,7 +345,7 @@ export class BigEngine {
   private applyQuality(rebuild: boolean) {
     const q = QUALITY[this.qualityKey], device = this.app.graphicsDevice;
     device.maxPixelRatio = Math.min(devicePixelRatio || 1, q.dpr);
-    const light = this.sun.light!; light.castShadows = q.shadows > 0; if (q.shadows > 0) light.shadowResolution = q.shadows; light.shadowDistance = Math.max(1, q.shadowDistance);
+    const light = this.sun.light!; light.castShadows = q.shadows > 0; if (q.shadows > 0) light.shadowResolution = q.shadows; light.shadowDistance = Math.max(1, q.shadowDistance); this.campus?.ponCalidad(this.qualityKey);
     if (rebuild) { for (const k of [...this.chunks.keys()]) this.dropChunk(k); this.plan = []; this.far = null; this.planAt = 0; }
   }
   /** Elige calidad a mano: `auto` deja que la app baje sola si va lenta. */
@@ -355,10 +370,10 @@ export class BigEngine {
     const device = this.app.graphicsDevice, g = new Geo(), q = QUALITY[this.qualityKey], seg = lod === 0 ? q.terrainSeg : lod === 1 ? 12 : 6;
     const cell = BIG_CHUNK / seg, stride = seg + 1, ox = cx * BIG_CHUNK - BIG_HALF, oz = cz * BIG_CHUNK - BIG_HALF, e = 1.6;
     const hs: number[] = [], ss_: Surface[] = []; let minY = Infinity, maxY = -Infinity;
-    for (let j = 0; j < stride; j++) for (let i = 0; i < stride; i++) { const x = ox + i * cell, z = oz + j * cell, y = heightAt(this.seed, x, z); hs.push(y); ss_.push(surfaceAt(this.seed, x, z)); if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    for (let j = 0; j < stride; j++) for (let i = 0; i < stride; i++) { const x = ox + i * cell, z = oz + j * cell, y = this.altoPrado(x, z); hs.push(y); ss_.push(surfaceAt(this.seed, x, z)); if (y < minY) minY = y; if (y > maxY) maxY = y; }
     for (let j = 0; j < stride; j++) for (let i = 0; i < stride; i++) {
       const x = ox + i * cell, z = oz + j * cell, y = hs[j * stride + i]!, s = ss_[j * stride + i]!;
-      const nx = -(heightAt(this.seed, x + e, z) - heightAt(this.seed, x - e, z)) / (2 * e), nz = -(heightAt(this.seed, x, z + e) - heightAt(this.seed, x, z - e)) / (2 * e), l = Math.hypot(nx, 1, nz), ny = 1 / l;
+      const nx = -(this.alto(x + e, z) - this.alto(x - e, z)) / (2 * e), nz = -(this.alto(x, z + e) - this.alto(x, z - e)) / (2 * e), l = Math.hypot(nx, 1, nz), ny = 1 / l;
       g.pos.push(x, y, z); g.nor.push(nx / l, ny, nz / l);
       let hex: string;
       if (y < 0) hex = mix("#d9c38a", "#2a6c94", ss(0, -7, y));
@@ -370,9 +385,9 @@ export class BigEngine {
       const speck = 1 + (((i * 73 + j * 151 + cx * 17 + cz * 31) % 11) - 5) * 0.012, c = rgb(hex);
       g.col.push(c[0] * speck, c[1] * speck, c[2] * speck, 1);
     }
-    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) { const k = j * stride + i; g.idx.push(k, k + stride, k + stride + 1, k, k + stride + 1, k + 1); }
+    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) { if (this.conCampus && dentroCampus(ox + (i + 0.5) * cell, oz + (j + 0.5) * cell, -cell * 1.1)) continue; const k = j * stride + i; g.idx.push(k, k + stride, k + stride + 1, k, k + stride + 1, k + 1); }
 
-    const props = lod === 2 ? [] : chunkProps(this.seed, cx, cz).filter((p) => !this.cut.has(p.id));
+    const props = lod === 2 ? [] : chunkProps(this.seed, cx, cz).filter((p) => !this.cut.has(p.id) && !(this.conCampus && dentroCampus(p.x, p.z, 4))).map((p) => (this.conCampus ? { ...p, y: this.alto(p.x, p.z) } : p));
     const groups = new Map<string, Prop[]>(), rest: Prop[] = [];
     for (const p of props) {
       if (p.kind === "hierba" || p.kind === "flor" || p.kind === "junco" || p.kind === "concha") {
@@ -402,7 +417,11 @@ export class BigEngine {
     const old = this.far; if (old) { old.entity.destroy(); old.mesh.destroy(); }
     const radius = QUALITY[this.qualityKey].radius, cells = farCells(this.seed, playerX, playerZ, farHideRadius(radius)), g = new Geo(), half = 50;
     for (const cell of cells) {
-      const x0 = cell.x - half, x1 = cell.x + half, z0 = cell.z - half, z1 = cell.z + half, h = (x: number, z: number) => Math.max(heightAt(this.seed, x, z), cell.color === "#3f8fb0" ? WATER_Y - 0.4 : -100);
+      if (this.conCampus && dentroCampus(cell.x, cell.z, 80)) { // junto al campus, el mapa lejano se hace más fino para no asomar por encima
+        for (let b = 0; b < 10; b++) for (let a = 0; a < 10; a++) { const x = cell.x - half + a * 10, z = cell.z - half + b * 10; if (dentroCampus(x + 5, z + 5, -11)) continue; const H = (p: number, q: number) => Math.max(this.altoPrado(p, q), cell.color === "#3f8fb0" ? WATER_Y - 0.4 : -100); g.quad(at(x, H(x, z), z), at(x + 10, H(x + 10, z), z), at(x + 10, H(x + 10, z + 10), z + 10), at(x, H(x, z + 10), z + 10), H(x + 5, z + 5) < 0.9 ? "#e6c488" : "#7dbb4f", 1, [x, cell.y + 400, z]); }
+        continue;
+      }
+      const x0 = cell.x - half, x1 = cell.x + half, z0 = cell.z - half, z1 = cell.z + half, h = (x: number, z: number) => Math.max(this.alto(x, z), cell.color === "#3f8fb0" ? WATER_Y - 0.4 : -100);
       const y00 = h(x0, z0), y10 = h(x1, z0), y11 = h(x1, z1), y01 = h(x0, z1);
       g.quad(at(x0, y00, z0), at(x1, y10, z0), at(x1, y11, z1), at(x0, y01, z1), cell.color, 1, [cell.x, cell.y + 400, cell.z]);
     }
@@ -433,14 +452,20 @@ export class BigEngine {
   move(x: number, y: number) { this.joy.x = clamp(x, -1, 1); this.joy.y = clamp(y, -1, 1); }
   rotate(dx: number, dy: number) { this.camYaw -= dx * 0.26; this.camPitch = clamp(this.camPitch + dy * 0.2, 6, 68); }
   zoom(k: number) { this.zoomTo = clamp((this.zoomTo ?? 9) * k, 4, 24); }
-  key(code: string, down: boolean) { if (down) { this.keys.add(code); if (code === "Space" || code === "KeyE" || code === "KeyF") this.use(); } else this.keys.delete(code); }
+  key(code: string, down: boolean) { if (code === "KeyR" || code === "KeyC") this.campus?.criaturas.ponAltura(down ? (code === "KeyR" ? 1 : -1) : 0); if (down) { this.keys.add(code); if (code === "Space" || code === "KeyE" || code === "KeyF") this.use(); } else this.keys.delete(code); }
   private bump(n = 8) { try { navigator.vibrate?.(n); } catch { /* sin vibración */ } }
   /** El botón único: se suelta de la tirolina o del árbol, sube al barco, trepa, corta o coge; si no hay nada, salta. */
   use() {
     const pl = this.player, boat = this.boat;
+    if (this.campus?.criaturas.montada) { this.bajaDeCriatura(); return; }
     if (this.ride) { this.ride = null; pl.vy = 2.4; pl.grounded = false; this.bump(8); this.updatePrompt(); return; }
     if (this.climb) { this.climb = null; pl.vy = 0; this.bump(6); this.updatePrompt(); return; }
     if (boat.aboard) { boat.aboard = false; pl.x = boat.x; pl.z = boat.z; pl.y = Math.max(this.walkY(pl.x, pl.z), WATER_Y - 0.55); pl.vy = 0; pl.ry = boat.ry; this.sound({ type: "barco" }); this.bump(10); this.updatePrompt(); return; }
+    if (this.sentado) { this.sentado = false; pl.vy = 2; pl.grounded = false; this.updatePrompt(); return; }
+    const enCampus = pl.grounded ? this.campus?.accion(pl.x, pl.y, pl.z) : null;
+    if (enCampus) { const r = enCampus.hacer(); if (r) { pl.x = r.x; pl.y = r.y; pl.z = r.z; pl.vy = 0; if (r.ry !== undefined) pl.ry = r.ry; this.sentado = !!r.sentado; pl.walk = 0; } this.bump(8); this.updatePrompt(); return; }
+    const criatura = this.campus?.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z);
+    if (criatura && this.campus!.criaturas.montar(criatura.d.id)) { this.lejosCriatura = criatura.p.camara * criatura.k; this.camYaw = criatura.ry + 180; this.bump(12); this.updatePrompt(); return; }
     if (this.nearZip()) { this.ride = { t: 0, speed: 3 }; this.sound({ type: "tirolina" }); this.bump(10); this.updatePrompt(); return; }
     const tree = this.nearTree();
     if (tree) { this.startClimb(tree.p, tree.fromTop); return; }
@@ -449,6 +474,9 @@ export class BigEngine {
     if (near) { this.cut.add(near.p.id); this.sound({ type: "coger", kind: near.p.kind }); this.hooks.onCut(near.p.id, near.p.kind); this.rebuildChunkAt(near.cx, near.cz); this.updatePrompt(); return; }
     if (pl.grounded) { pl.vy = 7.8; pl.grounded = false; this.sound({ type: "salto" }); this.bump(8); }
   }
+  /** CAMPUS_V1 - bajarse de la criatura; si va volando, primero aterriza sola. */
+  private bajaDeCriatura() { const r = this.campus!.criaturas.bajar(), pl = this.player; if (r) { pl.x = r.x + ORIGEN.x; pl.y = r.y; pl.z = r.z + ORIGEN.z; pl.ry = r.ry; pl.vy = 0; } this.bump(8); this.updatePrompt(); }
+  private lejosCriatura = 14;
   private nearProp(): { p: Prop; cx: number; cz: number } | null {
     let best: { p: Prop; cx: number; cz: number; d: number } | null = null;
     for (const c of this.chunks.values()) {
@@ -505,15 +533,16 @@ export class BigEngine {
     let text: string;
     const pl = this.player, boat = this.boat;
     if (this.ride || this.climb) text = "Soltarse";
-    else if (boat.aboard) text = heightAt(this.seed, this.boat.x, this.boat.z) > -1.0 ? "Bajar del barco" : "Tirarse al agua";
-    else if (this.nearZip()) text = "Lanzarse por la tirolina";
+    else if (boat.aboard) text = this.alto(this.boat.x, this.boat.z) > -1.0 ? "Bajar del barco" : "Tirarse al agua";
+    else if (this.campus?.criaturas.montada) text = `Bajarse de ${this.campus.criaturas.montada.d.nombre}`; else if (this.sentado) text = "Levantarse"; else if (pl.grounded && this.campus?.accion(pl.x, pl.y, pl.z)) text = this.campus.accion(pl.x, pl.y, pl.z)!.texto;
+    else if (this.campus?.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)) text = `Montar en ${this.campus.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)!.d.nombre}`; else if (this.nearZip()) text = "Lanzarse por la tirolina";
     else if (Math.hypot(boat.x - pl.x, boat.z - pl.z) < 3.6) text = "Subir al barco";
     else { const tree = this.nearTree(), near = tree ? null : this.nearProp(); text = tree ? (tree.fromTop ? "Bajar del árbol" : "Trepar") : near ? CUTTABLE[near.p.kind]! : "Saltar"; }
     if (text !== this.prompt) { this.prompt = text; this.hooks.onPrompt(text); }
   }
   /** Altura donde se pisa: el suelo, la tarima del muelle, la torre de la tirolina o la copa de un árbol gigante. */
   private walkY(x: number, z: number, yNow = this.player.y): number {
-    let y = heightAt(this.seed, x, z); const d = dockOf(this.seed), zp = this.zip;
+    let y = this.alto(x, z); const d = dockOf(this.seed), zp = this.zip;
     if (Math.abs(z - d.z) <= d.width / 2 && x >= d.x - d.length / 2 && x <= d.x + d.length / 2) y = Math.max(y, 1.0);
     if (yNow > zp.deckA - 1.4 && Math.hypot(x - zp.a.x, z - zp.a.z) <= 2.1) y = Math.max(y, zp.deckA);
     if (yNow > zp.platB - 1.4 && Math.hypot(x - zp.b.x, z - zp.b.z) <= 2.4) y = Math.max(y, zp.platB);
@@ -525,7 +554,7 @@ export class BigEngine {
         if (yNow > tc.restY - 1.4 && Math.hypot(x - p.x, z - p.z) <= tc.platform) y = Math.max(y, tc.restY);
       }
     }
-    return y;
+    return this.campus ? this.campus.suelo(x, z, yNow, y) : y;
   }
   playerAt() { return { x: this.player.x, y: this.player.y, z: this.player.z, aboard: this.boat.aboard, ry: this.player.ry, walking: this.player.walk > 0.3 }; }
   boatAt() { return { ...this.boat }; }
@@ -540,7 +569,7 @@ export class BigEngine {
     const g = new Geo();
     for (const p of this.built) {
       if (p.kind === "personaje") continue;
-      const y = Math.max(heightAt(this.seed, p.x, p.z), WATER_Y - 0.15) + 0.02;
+      const y = Math.max(this.alto(p.x, p.z), WATER_Y - 0.15) + 0.02;
       emitBuilt(g, p, y);
     }
     if (!g.tris) return;
@@ -556,7 +585,7 @@ export class BigEngine {
       const have = this.characters.get(c.id);
       if (have) { have.c = c; continue; }
       const doll = makeDoll(this.app, c.who); this.app.root.addChild(doll.root);
-      doll.root.setPosition(c.x, Math.max(heightAt(this.seed, c.x, c.z), WATER_Y - 0.1), c.z); doll.root.setEulerAngles(0, 180, 0);
+      doll.root.setPosition(c.x, Math.max(this.alto(c.x, c.z), WATER_Y - 0.1), c.z); doll.root.setEulerAngles(0, 180, 0);
       this.characters.set(c.id, { c, doll });
     }
   }
@@ -574,7 +603,7 @@ export class BigEngine {
   /** Punto delante del jugador (hacia donde mira la cámara): ahí se pone lo que construyes. */
   frontSpot(dist = 4.5): { x: number; z: number; y: number; ry: number } {
     const yaw = this.camYaw * rad, x = clamp(this.player.x - Math.sin(yaw) * dist, -BIG_HALF + 2, BIG_HALF - 2), z = clamp(this.player.z - Math.cos(yaw) * dist, -BIG_HALF + 2, BIG_HALF - 2);
-    return { x, z, y: heightAt(this.seed, x, z), ry: ((this.camYaw + 180) % 360 + 360) % 360 };
+    return { x, z, y: this.alto(x, z), ry: ((this.camYaw + 180) % 360 + 360) % 360 };
   }
 
   /** La capa de luces: baldosas de los caminos y plantas del bosque de setas que se encienden al pasar. */
@@ -640,14 +669,18 @@ export class BigEngine {
         const out = tc.platform * 0.62;
         pl.x = p.x + Math.sin(c.a) * out; pl.z = p.z + Math.cos(c.a) * out; pl.y = tc.restY; pl.vy = 0; pl.grounded = true; pl.walk = 0;
         this.climb = null; this.bump(8);
-      } else if (c.h <= 0.01 && up < -0.1) { this.climb = null; pl.y = heightAt(seed, pl.x, pl.z); pl.vy = 0; pl.grounded = true; }
+      } else if (c.h <= 0.01 && up < -0.1) { this.climb = null; pl.y = this.alto(pl.x, pl.z); pl.vy = 0; pl.grounded = true; }
+    } else if (this.campus?.criaturas.montada) {
+      const f = this.campus.criaturas, c = f.montada!, r = f.lleva(dt, jx, jy, sprint, this.camYaw); pl.x = clamp(r.x + ORIGEN.x, -BIG_HALF + 2, BIG_HALF - 2); pl.y = r.y; pl.z = clamp(r.z + ORIGEN.z, -BIG_HALF + 2, BIG_HALF - 2); pl.ry = r.ry; pl.vy = 0; pl.walk = 0; pl.swim = false; pl.grounded = false;
+      if (walk > 0.08 && jy < 0.3) { const g = ((r.ry + 180 - this.camYaw + 540) % 360 + 360) % 360 - 180; this.camYaw += clamp(g, -60, 60) * Math.min(1, dt * 0.9); }
+      if (f.tocoSuelo) this.bajaDeCriatura(); else this.lejosCriatura = c.p.camara * c.k;
     } else if (boat.aboard) {
       const top = sprint ? 15 : 11, throttle = -jy, turn = -jx;
       boat.speed += (throttle * top - boat.speed) * Math.min(1, dt * (throttle ? 0.85 : 1.8));
       if (Math.abs(throttle) < 0.05 && Math.abs(boat.speed) < 0.05) boat.speed = 0;
       boat.ry += turn * dt * 75 * Math.min(1, Math.abs(boat.speed) / 3 + 0.12) * (boat.speed < -0.1 ? -1 : 1);
       const a = boat.ry * rad, nx = boat.x + Math.sin(a) * boat.speed * dt, nz = boat.z + Math.cos(a) * boat.speed * dt;
-      if (heightAt(seed, nx, nz) > -0.35) { boat.speed *= -0.25; } else { boat.x = clamp(nx, -BIG_HALF + 2, BIG_HALF - 2); boat.z = clamp(nz, -BIG_HALF + 2, BIG_HALF - 2); }
+      if (this.alto(nx, nz) > -0.35) { boat.speed *= -0.25; } else { boat.x = clamp(nx, -BIG_HALF + 2, BIG_HALF - 2); boat.z = clamp(nz, -BIG_HALF + 2, BIG_HALF - 2); }
       pl.x = boat.x; pl.z = boat.z; pl.ry = boat.ry; pl.walk = 0; pl.swim = false;
       pl.y = WATER_Y + waveAt(boat.x, boat.z, this.time) * 0.9 + 0.1;
       if (Math.abs(boat.speed) > 1 && this.time - this.oarAt > 0.85) { this.oarAt = this.time; this.sound({ type: "remo" }); }
@@ -657,8 +690,9 @@ export class BigEngine {
         const n = Math.hypot(jx, jy) || 1, ux = jx / n, uy = jy / n, yaw = this.camYaw * rad;
         const mx = ux * Math.cos(yaw) + uy * Math.sin(yaw), mz = -ux * Math.sin(yaw) + uy * Math.cos(yaw);
         pl.x = clamp(pl.x + mx * speed * dt * walk, -BIG_HALF + 2, BIG_HALF - 2); pl.z = clamp(pl.z + mz * speed * dt * walk, -BIG_HALF + 2, BIG_HALF - 2);
-        pl.ry = Math.atan2(mx, mz) / rad;
+        pl.ry = Math.atan2(mx, mz) / rad; this.sentado = false;
       }
+      const libre = this.sentado ? null : this.campus?.empuja(pl.x, pl.z, pl.y); if (libre) { pl.x = libre.x; pl.z = libre.z; }
       this.stepMeters += speed * dt * walk;
       if (this.stepMeters >= 2.3) {
         this.stepMeters = 0;
@@ -667,7 +701,8 @@ export class BigEngine {
       }
       pl.walk += ((walk > 0.08 ? walk * (pl.swim ? 0.4 : 1) : 0) - pl.walk) * Math.min(1, dt * 10);
       const beforeY = pl.y, ground = this.walkY(pl.x, pl.z, pl.y), swimY = WATER_Y - 0.55 + waveAt(pl.x, pl.z, this.time) * 0.25;
-      if (ground < swimY) { if (!pl.swim) this.sound({ type: "agua" }); pl.swim = true; pl.y = swimY; pl.vy = 0; pl.grounded = false; }
+      if (this.sentado) { pl.vy = 0; pl.grounded = true; pl.swim = false; }
+      else if (ground < swimY) { if (!pl.swim) this.sound({ type: "agua" }); pl.swim = true; pl.y = swimY; pl.vy = 0; pl.grounded = false; }
       else {
         pl.swim = false; pl.vy -= 23 * dt; pl.y += pl.vy * dt;
         // Caer sobre una seta de rebote lanza hacia arriba: cada color, una altura.
@@ -675,17 +710,17 @@ export class BigEngine {
         if (pl.y <= ground) { if (!pl.grounded) { if (pl.vy < -6) this.bump(6); if (pl.vy < -2) this.sound({ type: "aterrizaje" }); } pl.y = ground; pl.vy = 0; pl.grounded = true; } else if (pl.vy > 0) pl.grounded = false;
       }
       // La barca queda donde la dejes, meciéndose en el agua.
-      if (heightAt(seed, boat.x, boat.z) > -0.35) { const a = boat.ry * rad, bx = boat.x + Math.sin(a) * 0.6, bz = boat.z + Math.cos(a) * 0.6; if (heightAt(seed, bx, bz) > -0.5) { boat.x = bx; boat.z = bz; } }
+      if (this.alto(boat.x, boat.z) > -0.35) { const a = boat.ry * rad, bx = boat.x + Math.sin(a) * 0.6, bz = boat.z + Math.cos(a) * 0.6; if (this.alto(bx, bz) > -0.5) { boat.x = bx; boat.z = bz; } }
     }
     const boatY = WATER_Y + waveAt(boat.x, boat.z, this.time) * 0.9 + 0.08;
     this.boatEntity.setPosition(boat.x, boatY, boat.z); this.boatEntity.setEulerAngles(Math.sin(this.time * 1.5) * 2.2, boat.ry, Math.sin(this.time * 1.15 + 1) * 2.6);
     this.doll.root.setPosition(pl.x, pl.y + (boat.aboard ? 0.62 : 0), pl.z); // en la barca va de pie sobre las tablas
     this.doll.root.setEulerAngles(0, pl.ry, 0);
-    this.doll.pose(this.time, pl.walk, climbing ? "Trepar" : "Quieto", riding || (!pl.grounded && !pl.swim && !climbing));
+    this.doll.pose(this.time, pl.walk, climbing ? "Trepar" : this.sentado || this.campus?.criaturas.montada ? "Sentarse" : "Quieto", riding || (!this.campus?.criaturas.montada && (!pl.grounded && !pl.swim && !climbing)));
     // Personajes con IA: en su sitio, mirando a quien pasa y saludando si te acercas.
     for (const { c, doll } of this.characters.values()) {
       const d = Math.hypot(pl.x - c.x, pl.z - c.z);
-      doll.root.setPosition(c.x, Math.max(this.walkY(c.x, c.z, heightAt(seed, c.x, c.z)), WATER_Y - 0.1), c.z);
+      doll.root.setPosition(c.x, Math.max(this.walkY(c.x, c.z, this.alto(c.x, c.z)), WATER_Y - 0.1), c.z);
       if (d < 30) doll.root.setEulerAngles(0, Math.atan2(pl.x - c.x, pl.z - c.z) / rad, 0);
       const gesture = this.gestures.get(c.id);
       doll.pose(this.time, 0, gesture && gesture.until > this.time ? gesture.g : d < 12 && Math.sin(this.time * 0.9) > 0.55 ? "Saludar" : "Quieto", false);
@@ -697,13 +732,15 @@ export class BigEngine {
       doll.pose(this.time, p.walking ? 1 : 0, "Quieto", false);
     }
 
-    const tx = pl.x, ty = pl.y + 1.5, tz = pl.z, dist = this.zoomTo ?? (this.ride ? 12 : boat.aboard ? 14 : climbing ? 8 : 9), yaw = this.camYaw * rad, pitch = this.camPitch * rad;
+    const techo = this.campus ? this.campus.bajoTecho(pl.x, pl.y, pl.z) : Infinity; let dist = this.zoomTo ?? (this.ride ? 12 : this.campus?.criaturas.montada ? this.lejosCriatura : boat.aboard ? 14 : climbing ? 8 : techo < 4.5 ? 4.6 : techo < 9 ? 6 : 9);
+    if (this.campus) { const y0 = this.camYaw * rad, p0 = this.camPitch * rad, h = pl.y + 1.55, f = (k: number) => [pl.x + Math.sin(y0) * Math.cos(p0) * k, h + Math.sin(p0) * k, pl.z + Math.cos(y0) * Math.cos(p0) * k] as const, libre = Math.max(0.9, this.campus.vista([pl.x, h, pl.z], f(dist))); dist = Math.min(dist, libre); this.lejosCam += (dist - this.lejosCam) * Math.min(1, dt * (dist < this.lejosCam ? 16 : 3.5)); dist = Math.min(this.lejosCam, libre + 0.25); }
+    const tx = pl.x, ty = pl.y + 1.5, tz = pl.z, yaw = this.camYaw * rad, pitch = this.camPitch * rad;
     let cx = tx + Math.sin(yaw) * Math.cos(pitch) * dist, cz = tz + Math.cos(yaw) * Math.cos(pitch) * dist, cy = ty + Math.sin(pitch) * dist;
-    const floor = heightAt(seed, cx, cz) + 1.3; if (cy < floor) cy = floor;
+    const floor = this.alto(cx, cz) + (this.campus ? 0.5 : 1.3); if (cy < floor) cy = floor;
     this.eye.setPosition(cx, cy, cz); this.eye.lookAt(tx, ty, tz);
 
     this.velX = (pl.x - this.lastX) / Math.max(dt, 1e-3) * 2.2; this.velZ = (pl.z - this.lastZ) / Math.max(dt, 1e-3) * 2.2; this.lastX = pl.x; this.lastZ = pl.z;
-    this.syncChunks();
+    this.syncChunks(); this.campus?.actualiza(dt, this.time, pl.x, pl.y, pl.z);
     // Los caminos de colores y las plantas de luz se encienden al pisarlos y se apagan solos detrás.
     if (!this.ride && !this.climb) {
       for (const tile of nearPathTiles(this.paths, pl.x, pl.z, 3.6)) this.trail.set(tile.id, this.time);
@@ -716,7 +753,7 @@ export class BigEngine {
       this.natureAt = this.time + 4 + (Math.sin(this.time * 7.3) + 1) * 4;
       const hour = new Date().getHours();
       if (hour >= 21 || hour < 7) this.sound({ type: "grillo" });
-      else if (heightAt(seed, pl.x, pl.z) < 2) this.sound({ type: "lago" });
+      else if (this.alto(pl.x, pl.z) < 2) this.sound({ type: "lago" });
       else this.sound({ type: "pajaro" });
     }
 
@@ -733,7 +770,7 @@ export class BigEngine {
         this.statsAt = now;
         const stats = this.app.stats as unknown as { drawCalls?: { total?: number }; frame?: { triangles?: number } }, perf = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
         const spot = whereAt(pl.x, pl.z, boat.aboard, seed);
-        this.hooks.onStats({ fps: Math.round(this.fps), chunks: this.chunks.size, drawCalls: stats.drawCalls?.total ?? 0, triangles: stats.frame?.triangles ?? 0, memoryMB: perf ? Math.round(perf.usedJSHeapSize / 1048576) : 0, quality: this.qualityKey, heading: spot.heading, at: spot.at });
+        this.hooks.onStats({ fps: Math.round(this.fps), chunks: this.chunks.size, drawCalls: stats.drawCalls?.total ?? 0, triangles: stats.frame?.triangles ?? 0, memoryMB: perf ? Math.round(perf.usedJSHeapSize / 1048576) : 0, quality: this.qualityKey, heading: this.conCampus && dentroCampus(pl.x, pl.z) ? "Campus AgntiaPro" : spot.heading, at: this.campus && dentroCampus(pl.x, pl.z) ? this.campus.donde(pl.x, pl.z) : spot.at });
       }
     }
   }
