@@ -1,7 +1,7 @@
 // Equipo y agentes: mismos datos, mismos permisos y mismos enlaces de salida
 // que la vista original. El alta solo aparece cuando `canManageMembers`.
 import { ChangeMark } from "../PresentationChanges";
-import { ArrowUpRight, Bot, Users } from "lucide-react";
+import { ArrowUpRight, Bot, Plus, Users } from "lucide-react";
 import type { CompanyAgent, CompanyMember } from "../../../api/company";
 import { ROLE_LABEL } from "../../../components/command-center/labels";
 
@@ -33,8 +33,8 @@ export function EditorialPanels({
               <Users size={16} aria-hidden="true" /> Equipo
             </h2>
             {onOpenTeam && (
-              <button type="button" className="cce-btn cce-btn--quiet cce-btn--small" onClick={onOpenTeam}>
-                Ver <ArrowUpRight size={13} aria-hidden="true" />
+              <button type="button" className="cce-volumen" onClick={onOpenTeam} aria-label="Ver el equipo" title="Ver el equipo">
+                <ArrowUpRight size={18} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -67,8 +67,8 @@ export function EditorialPanels({
               <Bot size={16} aria-hidden="true" /> Agentes
             </h2>
             {onOpenAgents && (
-              <button type="button" className="cce-btn cce-btn--quiet cce-btn--small" onClick={onOpenAgents}>
-                Ver <ArrowUpRight size={13} aria-hidden="true" />
+              <button type="button" className="cce-volumen" onClick={onOpenAgents} aria-label="Ver los agentes" title="Ver los agentes">
+                <ArrowUpRight size={18} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -77,8 +77,8 @@ export function EditorialPanels({
             <div className="cce-empty" style={{ flexDirection: "column", alignItems: "flex-start" }}>
               <span>Sin agentes todavía.</span>
               {canManageMembers && (
-                <button type="button" className="cce-btn cce-btn--small" onClick={onAddAgent}>
-                  Crear el primero
+                <button type="button" className="cce-btn cce-btn--small cce-crear" onClick={onAddAgent}>
+                  <i className="cce-volumen" aria-hidden="true"><Plus size={18} /></i> Crear el primero
                 </button>
               )}
             </div>

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-843 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+844 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -124,6 +124,7 @@
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
 - [orilla.test.ts](../../../apps/web/tests/orilla.test.ts) · 6 — hay casa para los cinco, siempre en el mismo sitio, llana, seca, separada y fuera del…
+- [otro.test.ts](../../../apps/web/tests/otro.test.ts) · 3 — una tarjeta es un bloque; un botón, un círculo o algo sin fondo, no
 - [patrimonio.test.ts](../../../apps/web/tests/patrimonio.test.ts) · 6 — cada archivo cae en su tipo y los 3D van a Otros
 - [personajes-guion.test.ts](../../../apps/web/tests/personajes-guion.test.ts) · 7 — se entienden las órdenes como se dicen de verdad
 - [piezas-propias.test.ts](../../../apps/web/tests/piezas-propias.test.ts) · 2 — cada figura tiene cuerpo y foto

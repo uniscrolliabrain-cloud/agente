@@ -38,10 +38,10 @@ function Tarea({ id }: { id: string }) {
   </>;
 }
 
-export function InicioBloques({ overview, atencion, marcha, feed, hechas, cuadros, whoFor, abre, onCerrado, onOpenTask, onReviewTask, onOpenTeamView, onOpenAgentsView, onOpenChat, onOpenTasksView }: {
+export function InicioBloques({ overview, atencion, marcha, feed, hechas, cuadros, whoFor, abre, onCerrado, onOpenTask, onReviewTask, onOpenTeamView, onOpenAgentsView, onOpenChat, onOpenTasksView, onAddAgent }: {
   overview: CompanyOverview; atencion: CompanyTask[]; marcha: CompanyTask[]; feed: CompanyTask[]; hechas: CompanyTask[]; /** Las cuatro cifras. */ cuadros: ReactNode; whoFor: (t: CompanyTask) => string;
   /** El cuadro de arriba que se ha tocado: abre su cortina. */ abre: Grupo | null; onCerrado: () => void;
-  onOpenTask?: ((id: string) => void) | undefined; onReviewTask?: ((id: string) => void) | undefined; onOpenTeamView?: (() => void) | undefined; onOpenAgentsView?: (() => void) | undefined; onOpenChat?: (() => void) | undefined; onOpenTasksView?: (() => void) | undefined;
+  onOpenTask?: ((id: string) => void) | undefined; onReviewTask?: ((id: string) => void) | undefined; onOpenTeamView?: (() => void) | undefined; onOpenAgentsView?: (() => void) | undefined; onOpenChat?: (() => void) | undefined; onOpenTasksView?: (() => void) | undefined; /** Solo si puede dar de alta. */ onAddAgent?: (() => void) | undefined;
 }) {
   const { data: equipo } = useTeamToday(), bridge = useAppBridge();
   const carta = (t: CompanyTask): Carta => {
@@ -55,6 +55,7 @@ export function InicioBloques({ overview, atencion, marcha, feed, hechas, cuadro
     ? { id: "fuera", titulo: "Hay asuntos pendientes en Tareas", texto: `${fuera} no caben en esta lista.`, icono: CircleHelp, hacer: onOpenTasksView ? { texto: "Abrir Tareas", abre: onOpenTasksView } : undefined }
     : { id: "nada", titulo: overview.tasks.total ? "No hay decisiones pendientes" : "Empieza tu primera tarea", texto: "Cuéntale a LAIA qué quieres resolver.", icono: CheckCircle2, hacer: onOpenChat ? { texto: "Hablar con LAIA", abre: onOpenChat } : undefined }];
   const agentes = overview.agents.map((a): Carta => ({ id: a.id, titulo: a.name, texto: a.active ? "Trabajando para tu empresa" : "Parado", icono: Bot, hacer: onOpenAgentsView ? { texto: "Abrir Equipo", abre: onOpenAgentsView } : undefined }));
+  if (!agentes.length) agentes.push({ id: "ninguno", titulo: "Sin agentes todavía", texto: "Crea el primero y dile a qué se dedica.", icono: Bot, hacer: onAddAgent ? { texto: "Crear el primero", abre: onAddAgent } : undefined });
   const personas = overview.members.map((m): Carta => ({ id: m.userId, titulo: m.name, texto: `${ROLE_LABEL[m.role]}${m.active ? "" : " · cuenta apagada"}`, icono: UserRound, hacer: onOpenTeamView ? { texto: "Abrir Equipo", abre: onOpenTeamView } : undefined }));
   return <div className="cms-bloques">
     <Mazo nombre="decidir" titulo="Tu próximo paso" cartas={pendiente} abierta={abre === "aprobaciones"} onCerrada={onCerrado} />
@@ -64,7 +65,7 @@ export function InicioBloques({ overview, atencion, marcha, feed, hechas, cuadro
     <Mazo nombre="perdido" titulo="Lo que te has perdido" cartas={feed.map(carta)} />
     <CompanyChanges pinta={(cambios, ir) => <Mazo nombre="novedades" titulo="Novedades de la empresa" cartas={cambios.map((c): Carta => ({ id: `${c.view}:${c.id}`, titulo: c.title, texto: c.kind, icono: c.view === "documents" ? FileText : FolderKanban, cuando: hace(c.at), hacer: { texto: c.view === "documents" ? "Abrir Archivos" : "Abrir Proyectos", abre: () => ir(c) } }))} />} />
     <Mazo nombre="hecho" titulo="Lo que ha hecho tu equipo" cartas={hechas.map(carta)} />
-    {abre === "agentes" && <Mazo nombre="agentes" titulo="Agentes" cartas={agentes} vacio="Tu empresa todavía no tiene agentes propios." abierta onCerrada={onCerrado} />}
-    {abre === "equipo" && <Mazo nombre="personas" titulo="Equipo" cartas={personas} vacio="Todavía estás a solas en tu empresa." abierta onCerrada={onCerrado} />}
+    <Mazo nombre="agentes" titulo="Agentes" cartas={agentes} ver={onOpenAgentsView && { texto: "Ver los agentes", abre: onOpenAgentsView }} abierta={abre === "agentes"} onCerrada={onCerrado} />
+    <Mazo nombre="personas" titulo="Equipo" cartas={personas} vacio="Todavía estás a solas en tu empresa." ver={onOpenTeamView && { texto: "Ver el equipo", abre: onOpenTeamView }} abierta={abre === "equipo"} onCerrada={onCerrado} />
   </div>;
 }

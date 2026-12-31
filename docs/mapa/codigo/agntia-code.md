@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agntia Code
 
-Programar desde la app: puente, Computer, terminales y vídeo. 125 archivos, 14.984 líneas. [Volver al mapa](../CODIGO.md).
+Programar desde la app: puente, Computer, terminales y vídeo. 126 archivos, 15.041 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/code
 
@@ -122,7 +122,7 @@ Pantallas y piezas de Agntia Code.
 - [CanonicalCodeChat.tsx](../../../apps/web/src/workspaces/code-v1/components/CanonicalCodeChat.tsx) · 30 líneas · lo usan 2 — Chat de Agntia Code dentro de la app. Dentro: `CanonicalCodeChat`, `CanonicalCodeChatProps`.
 - [CanonicalCodeExecution.tsx](../../../apps/web/src/workspaces/code-v1/components/CanonicalCodeExecution.tsx) · 76 líneas · lo usa CanonicalCodeChat.tsx — Encargar trabajos de código al runtime. Dentro: `CanonicalCodeExecution`.
 - [CodeBrand.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeBrand.tsx) · 38 líneas · lo usan 2 — Emblema de Agntia Code. Dentro: `CodeBrand`.
-- [CodeChatShell.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeChatShell.tsx) · 229 líneas · lo usa CodeApp.tsx — Armazón del chat de Agntia Code. Dentro: `CodeChatShell`.
+- [CodeChatShell.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeChatShell.tsx) · 230 líneas · lo usa CodeApp.tsx — Armazón del chat de Agntia Code. Dentro: `CodeChatShell`.
 - [CodeComposer.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeComposer.tsx) · 109 líneas · lo usan 6 — Caja de escritura, modelo y adjuntos. Dentro: `previewModels`, `ETHICAL_HACKER`, `CodeComposer`, `CodeEngine`, `CodeModel`.
 - [CodeMessage.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeMessage.tsx) · 51 líneas · lo usan 4 — Un mensaje, su actividad y sus aprobaciones. Dentro: `ApprovalCard`, `CodeMessage`, `CodeActivity`, `CodeApproval`, `CodeMessageData`.
 - [CodePermissions.tsx](../../../apps/web/src/workspaces/code-v1/components/CodePermissions.tsx) · 36 líneas · lo usan 3 — Permisos y autonomía. Dentro: `permissionGroups`, `CodePermissions`, `PermissionMode`, `PermissionPolicy`, `AutonomyControls`.
@@ -183,6 +183,7 @@ Estilos de Agntia Code.
 
 - [code-estudio.css](../../../apps/web/src/workspaces/code-v1/styles/code-estudio.css) · 64 líneas · lo usa EstudioPanel.tsx — La mesa del Estudio. Mismo marco que el terminal y el vídeo, con su versión clara.
 - [code-juego.css](../../../apps/web/src/workspaces/code-v1/styles/code-juego.css) · 14 líneas · lo usa CodeChatShell.tsx — Agntia Code dentro de El Mundo: a oscuras, como todo ese espacio. Fuera de allí no cambia nada.
+- [code-relieve.css](../../../apps/web/src/workspaces/code-v1/styles/code-relieve.css) · 56 líneas · lo usa CodeChatShell.tsx — Agntia Code, su Estudio y su editor de vídeo con el blanco con volumen del resto de la app.
 - [code-shell.css](../../../apps/web/src/workspaces/code-v1/styles/code-shell.css) · 92 líneas · lo usan 2 — Estilos del armazón de Agntia Code.
 - [code-terminal.css](../../../apps/web/src/workspaces/code-v1/styles/code-terminal.css) · 30 líneas · lo usan 3 — Panel del terminal, dentro de Agentia Code.
 - [code-video.css](../../../apps/web/src/workspaces/code-v1/styles/code-video.css) · 103 líneas · lo usan 2 — Panel de video: reproductor instantaneo, linea de tiempo y barra del agente.

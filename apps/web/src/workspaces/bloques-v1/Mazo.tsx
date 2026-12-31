@@ -2,7 +2,7 @@
 //
 // BLOQUES_V1 - lo apartado no se borra: se va al final del mazo y se recuerda en este móvil, para poder aprender de ello más adelante.
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
 import { captureSession } from "../../api/client";
 import { aparta, baraja, sigue, type Menos } from "../../lib/mazo";
 import { useTira } from "../../lib/tira";
@@ -32,14 +32,14 @@ export function useMazo(cartas: readonly Carta[], nombre: string, primera?: stri
 }
 export type Barajado = ReturnType<typeof useMazo>;
 
-export function Mazo({ nombre, titulo, cartas, vacio, abierta, onCerrada }: { nombre: string; titulo?: string; cartas: readonly Carta[]; vacio?: string; /** Abre la cortina desde fuera. */ abierta?: boolean; onCerrada?: () => void }) {
+export function Mazo({ nombre, titulo, cartas, vacio, abierta, onCerrada, ver }: { nombre: string; titulo?: string; cartas: readonly Carta[]; vacio?: string; /** Abre la cortina desde fuera. */ abierta?: boolean; onCerrada?: () => void; /** Abre la pantalla entera. */ ver?: { texto: string; abre: () => void } | undefined }) {
   const m = useMazo(cartas, nombre), [abre, setAbre] = useState(false), varias = m.total > 1, c = m.carta;
   const { pieza, tira, fueTiron } = useTira<HTMLButtonElement>({ vuela: true, derecha: varias ? m.siguiente : undefined, izquierda: varias ? m.menos : undefined });
   useEffect(() => { if (abierta) setAbre(true); }, [abierta]);
   if (!c && !vacio) return null;
   const Icono = c?.icono;
   return <section className="bl-mazo" aria-label={titulo ?? nombre}>
-    {titulo && <header><h2>{titulo}</h2>{varias && <button type="button" onClick={m.siguiente} aria-label={`${m.at + 1} de ${m.total}. Ver el siguiente`}>{m.at + 1} de {m.total}<ChevronRight size={16} aria-hidden="true" /></button>}</header>}
+    {titulo && <header><h2>{titulo}</h2><span>{varias && <button type="button" onClick={m.siguiente} aria-label={`${m.at + 1} de ${m.total}. Ver el siguiente`}>{m.at + 1} de {m.total}<ChevronRight size={16} aria-hidden="true" /></button>}{ver && <button type="button" className="bl-boton" onClick={ver.abre} aria-label={ver.texto} title={ver.texto}><ArrowUpRight size={18} aria-hidden="true" /></button>}</span></header>}
     {!c ? <p className="bl-vacio">{vacio}</p> : <div className="bl-pila" data-detras={Math.min(2, m.total - 1)}>
       <button key={c.id} ref={pieza} type="button" className="bl-carta" {...tira} aria-haspopup="dialog" aria-keyshortcuts="ArrowRight ArrowLeft"
         onClick={() => { if (!fueTiron()) setAbre(true); }} onKeyDown={(e) => { if (varias && e.key === "ArrowRight") { e.preventDefault(); m.siguiente(); } else if (varias && e.key === "ArrowLeft") { e.preventDefault(); m.menos(); } }}>

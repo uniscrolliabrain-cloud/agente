@@ -24,6 +24,7 @@ import { switchCompany } from "./api/auth";
 import { canUseCompanyNotebook } from "./api/company-notebook";
 import { useReturnHome } from "./lib/return-home";
 import { useAtras } from "./hooks/useAtras";
+import { enciendeOtro } from "./lib/otro";
 import { AppBridgeContext, leaveDraft, rememberScreen } from "./lib/app-bridge";
 import { isSpaceConnected, isMetaappConnected, isPilotSpace, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
@@ -104,6 +105,7 @@ function useTheme() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#121013" : "#f5f4f7");
   }, [dark]);
   useEffect(() => installPointerLight(), []);
+  useEffect(() => enciendeOtro(), []);
   useEffect(() => installExitGhosts(), []);
   useEffect(() => installSceneDirector(), []);
   // MOTION_V1 - el tema cambia con un círculo de luz que se abre desde el botón.

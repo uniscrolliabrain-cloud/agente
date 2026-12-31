@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 356 archivos, 38.300 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 356 archivos, 38.306 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -71,7 +71,7 @@ Contenido de esas demostraciones.
 
 - [Cortina.tsx](../../../apps/web/src/workspaces/bloques-v1/Cortina.tsx) · 52 líneas · lo usan 4 — La cortina que sale de abajo al 60%: enseña un bloque entero y deja pasar al siguiente sin cerrarla. Dentro: `useAsa`, `Cortina`, `Dato`.
 - [Mazo.tsx](../../../apps/web/src/workspaces/bloques-v1/Mazo.tsx) · 55 líneas · lo usan 4 — Un bloque de la pantalla como una notificación: a la derecha sale el siguiente, a la izquierda importa menos y tocar abre su cortina. Dentro: `useMazo`, `Mazo`, `Carta`, `Barajado`.
-- [bloques.css](../../../apps/web/src/workspaces/bloques-v1/bloques.css) · 43 líneas · lo usan 2 — Bloques como notificaciones, su mazo y la cortina de abajo.
+- [bloques.css](../../../apps/web/src/workspaces/bloques-v1/bloques.css) · 48 líneas · lo usan 2 — Bloques como notificaciones, su mazo y la cortina de abajo.
 
 ## apps/web/src/workspaces/business-command-studio
 
@@ -141,7 +141,7 @@ Bloques del Centro de mando.
 Centro de mando en vista espacial.
 
 - [CommandCenterSpatial.tsx](../../../apps/web/src/workspaces/command-center-spatial/CommandCenterSpatial.tsx) · 448 líneas · lo usa visual-composition.tsx — Composición del Centro de Mando con el lenguaje de la portada de Agntia Code: un protagonista, una acción principal y objetos 3D. Dentro: `CommandCenterSpatial`.
-- [InicioBloques.tsx](../../../apps/web/src/workspaces/command-center-spatial/InicioBloques.tsx) · 71 líneas · lo usa CommandCenterSpatial.tsx — El Inicio del móvil: cada parte es un bloque como una notificación, con su mazo detrás. Dentro: `InicioBloques`, `Grupo`.
+- [InicioBloques.tsx](../../../apps/web/src/workspaces/command-center-spatial/InicioBloques.tsx) · 72 líneas · lo usa CommandCenterSpatial.tsx — El Inicio del móvil: cada parte es un bloque como una notificación, con su mazo detrás. Dentro: `InicioBloques`, `Grupo`.
 - [command-center-spatial.css](../../../apps/web/src/workspaces/command-center-spatial/command-center-spatial.css) · 147 líneas · lo usa CommandCenterSpatial.tsx — Materiales de los iconos 3D (marfil, violeta, oro) y profundidad con sombra, no con bordes ni brillos.
 - [spatial-copy.ts](../../../apps/web/src/workspaces/command-center-spatial/spatial-copy.ts) · 44 líneas · lo usa CommandCenterSpatial.tsx · 1 prueba — Textos del Centro de Mando espacial. Solo frases derivadas de CompanyOverview. Tipos estructurales mínimos: no depende del cliente HTTP (se prueba en Node). Dentro: `greetingFor`, `attentionSentence`, `nextTask`.
 
