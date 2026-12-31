@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "outputDir": "assets/generated/conocete",
+  "images": [
+    {
+      "id": "portada",
+      "refs": [
+        "maya",
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Un salón de espejos de feria, de noche. Maya se parte de risa delante de un espejo que la refleja como una astronauta; a su lado, Gonzo se queda de piedra porque su reflejo es un caballero con armadura que le saca la lengua. Más espejos al fondo devuelven versiones absurdas de los dos.",
+      "prompt": "Ilustración de unos cuestionarios divertidos y un diario para público familiar: Un salón de espejos de feria, de noche. Maya se parte de risa delante de un espejo que la refleja como una astronauta; a su lado, Gonzo se queda de piedra porque su reflejo es un caballero con armadura que le saca la lengua. Más espejos al fondo devuelven versiones absurdas de los dos.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las ocho imágenes de una misma colección, así que comparte acabado con las demás. Color dominante: violeta y turquesa. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "estudiante",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Una mesa de estudio de noche convertida en campo de batalla: una montaña de apuntes a punto de derrumbarse, un despertador con patas que corre en círculos y Maya, tranquilísima en medio, sujetando la montaña con un solo dedo.",
+      "prompt": "Ilustración de unos cuestionarios divertidos y un diario para público familiar: Una mesa de estudio de noche convertida en campo de batalla: una montaña de apuntes a punto de derrumbarse, un despertador con patas que corre en círculos y Maya, tranquilísima en medio, sujetando la montaña con un solo dedo.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las ocho imágenes de una misma colección, así que comparte acabado con las demás. Color dominante: ámbar. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "motor",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Un taller. Gonzo abre el capó de un coche destartalado y dentro, en vez de motor, hay un volcán en miniatura, un pulpo que toca varios instrumentos y una bombilla gigante encendida; se le levanta la gorra del susto.",
+      "prompt": "Ilustración de unos cuestionarios divertidos y un diario para público familiar: Un taller. Gonzo abre el capó de un coche destartalado y dentro, en vez de motor, hay un volcán en miniatura, un pulpo que toca varios instrumentos y una bombilla gigante encendida; se le levanta la gorra del susto.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las ocho imágenes de una misma colección, así que comparte acabado con las demás. Color dominante: naranja. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "fallo",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Una cocina después de una explosión de masa. Una tarta torcidísima de cinco pisos se cae a cámara lenta; Maya, con masa en el pelo, le hace una foto muy orgullosa y tres criaturas pequeñas puntúan la caída como un jurado, con caras muy serias.",
+      "prompt": "Ilustración de unos cuestionarios divertidos y un diario para público familiar: Una cocina después de una explosión de masa. Una tarta torcidísima de cinco pisos se cae a cámara lenta; Maya, con masa en el pelo, le hace una foto muy orgullosa y tres criaturas pequeñas puntúan la caída como un jurado, con caras muy serias.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las ocho imágenes de una misma colección, así que comparte acabado con las demás. Color dominante: rojo coral. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "bateria",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Gonzo tirado boca abajo en un sofá, sin fuerzas, con un cable de cargador gigante enchufado a la espalda de la sudadera; alrededor, criaturas diminutas intentan recargarlo con una manivela, una pizza, una manta y una pelota.",
+      "prompt": "Ilustración de unos cuestionarios divertidos y un diario para público familiar: Gonzo tirado boca abajo en un sofá, sin fuerzas, con un cable de cargador gigante enchufado a la espalda de la sudadera; alrededor, criaturas diminutas intentan recargarlo con una manivela, una pizza, una manta y una pelota.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las ocho imágenes de una misma colección, así que comparte acabado con las demás. Color dominante: verde. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "equipo",
+      "refs": [
+        "maya",
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Una barca hecha con muebles en mitad de un lago. Maya mira un mapa del revés, Gonzo rema con una guitarra, una criatura grande tapa un agujero con el trasero y otra muy pequeña da órdenes subida a una silla. Contra todo pronóstico, avanzan.",
+      "prompt": "Ilustración de unos cuestionarios divertidos y un diario para público familiar: Una barca hecha con muebles en mitad de un lago. Maya mira un mapa del revés, Gonzo rema con una guitarra, una criatura grande tapa un agujero con el trasero y otra muy pequeña da órdenes subida a una silla. Contra todo pronóstico, avanzan.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las ocho imágenes de una misma colección, así que comparte acabado con las demás. Color dominante: azul. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "brujula",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "En lo alto de una colina al anochecer, Maya sostiene una brújula enorme de la que salen, en lugar de aguja, varios caminos de luz de distintos colores hacia el paisaje; una cabra con mochila señala muy segura el camino equivocado.",
+      "prompt": "Ilustración de unos cuestionarios divertidos y un diario para público familiar: En lo alto de una colina al anochecer, Maya sostiene una brújula enorme de la que salen, en lugar de aguja, varios caminos de luz de distintos colores hacia el paisaje; una cabra con mochila señala muy segura el camino equivocado.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las ocho imágenes de una misma colección, así que comparte acabado con las demás. Color dominante: dorado y azul noche. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "diario",
+      "refs": [
+        "maya",
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "De noche, en el tejado de una casa, Maya y Gonzo escuchan con mucha atención a una grabadora antigua con patas que gesticula contando su día; de su altavoz salen, en el aire, escenas pequeñas de luz: un autobús, un balón y un bocadillo que huye.",
+      "prompt": "Ilustración de unos cuestionarios divertidos y un diario para público familiar: De noche, en el tejado de una casa, Maya y Gonzo escuchan con mucha atención a una grabadora antigua con patas que gesticula contando su día; de su altavoz salen, en el aire, escenas pequeñas de luz: un autobús, un balón y un bocadillo que huye.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las ocho imágenes de una misma colección, así que comparte acabado con las demás. Color dominante: violeta cálido. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    }
+  ]
+}
