@@ -909,14 +909,13 @@ export async function createApp(
     const ids = (await accounts.all(tenantId)).map((a) => a.userId), papeles = await Promise.all(ids.map((id) => tenantService.findMembership(id, tenantId)));
     return ids.filter((id, i) => id !== quien && papeles[i]?.role === "member");
   };
-  // MT3 DAMASK_DRIVE_V1 - los archivos elegidos guardan versiones en Damask; Drive sigue mandando.
+  // MT3 DAMASK_DRIVE_V2 - los archivos elegidos guardan versiones en Damask; Drive sigue mandando.
   const damaskDriveRef: { actual?: DamaskDrive } = {};
   const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()), documentos: rag, aCargoDe,
-    archivoCambiado: (owner, node, motivo) => {
-      const actual = damaskDriveRef.actual;
-      if (!actual) return;
-      const tenantId = inTenant();
-      return actual.archivoCambiado(owner, node, motivo, tenantId).catch((error: unknown) => backgroundFailure("damask drive", error));
+    versiones: {
+      admite: async (owner, id, size) => damaskDriveRef.actual?.admite(owner, id, size),
+      cambiado: async (owner, node, antes, apunta) => await damaskDriveRef.actual?.cambiado(owner, node, antes, apunta) ?? false,
+      borrado: async (owner, id) => damaskDriveRef.actual?.borrado(owner, id),
     } });
   const damaskDrive = new DamaskDrive({ db: tdb, drive, ...(options.childCapabilityPorts?.damask ? { ports: options.childCapabilityPorts.damask } : {}) });
   damaskDriveRef.actual = damaskDrive;

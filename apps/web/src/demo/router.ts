@@ -114,7 +114,7 @@ export async function demoRequest<T>(
   if (p.startsWith("/api/patrimonio/tandas")) return clone(demoTandas(method, url, body)) as T;
   if (p === "/api/patrimonio" || p.startsWith("/api/patrimonio/")) return clone(demoPatrimonio(method, p, body)) as T;
   if (p === "/api/hojas" || p.startsWith("/api/hojas/")) return clone(demoSheets(method, p, body)) as T;
-  if (/^\/api\/drive\/[^/]+\/damask/.test(p)) { if (method !== "GET") throw new Error("Las versiones no se guardan en la demo"); return { activo: false, archivoId: "demo", archivo: "", versiones: [] } as T; }
+  if (/^\/api\/drive\/[^/]+\/damask/.test(p)) { if (method !== "GET") throw new Error("Las versiones no se guardan en la demo"); return { activo: false, archivoId: "demo", archivo: "", esperando: 0, versiones: [] } as T; }
   if (/^\/api\/(?:drive|perfil|cuenta)(?:\/|$)/.test(p)) return clone(demoSpace(method, url, body)) as T;
   if (p === "/api/agenda" || p.startsWith("/api/agenda/")) return clone(demoAgenda(method, p, body)) as T;
 

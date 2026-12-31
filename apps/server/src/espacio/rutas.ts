@@ -5,6 +5,7 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import type { Auth } from "../auth.ts";
 import { AppError } from "../errors.ts";
+import { backgroundFailure } from "../log.ts";
 import type { Complete } from "../mail/agent.ts";
 import type { UserService } from "../users.ts";
 import { Archivos } from "./archivos.ts";
@@ -41,6 +42,7 @@ export function driveRoutes({ drive, profiles, auth, users, complete, address, d
     const q = z.object({ carpeta: z.uuid().optional(), vista: z.enum(["carpeta", "recientes", "destacados", "papelera", "compartidos", "documentos", "pdf"]).default("carpeta"), buscar: z.string().trim().max(200).optional(), de: z.string().max(200).optional() }).safeParse(c.req.query());
     if (!q.success) throw new AppError("Datos no válidos", 422);
     const [found, espacio] = await Promise.all([drive.list(me(c), { carpeta: q.data.carpeta ?? null, vista: q.data.vista, ...(q.data.buscar ? { buscar: q.data.buscar } : {}), ...(q.data.de ? { de: q.data.de } : {}) }), drive.usage(me(c))]);
+    void damask?.repasa(me(c)).catch((error: unknown) => backgroundFailure("damask drive", error));
     return c.json({ ...found, espacio });
   });
   app.post("/carpetas", async (c) => { const i = await read(c, z.strictObject({ nombre: nodeName, carpeta: folder })); return c.json(seen(c, await drive.createFolder(me(c), i.nombre, i.carpeta)), 201); });
@@ -111,7 +113,7 @@ export function driveRoutes({ drive, profiles, auth, users, complete, address, d
   app.post("/:id/damask", async (c) => {
     if (!damask) throw new AppError("El historial de versiones no está disponible ahora mismo", 503);
     const i = await read(c, z.strictObject({ activo: z.boolean() })), a = await node(c, "editar");
-    if (!i.activo) return c.json(await damask.desactivar(me(c), a.node.id));
+    if (!i.activo) return c.json(await damask.desactivar(me(c), a.node.id, c.get("ctx").tenantId));
     return c.json(await damask.activar(me(c), a.node.id, c.get("ctx").tenantId));
   });
   app.post("/:id/damask/restaurar", async (c) => {
