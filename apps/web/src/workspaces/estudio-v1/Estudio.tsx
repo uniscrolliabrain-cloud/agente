@@ -1,5 +1,5 @@
 // ESTUDIO_PORTADA_V1 - la puerta del Estudio Creativo: sus herramientas y lo último hecho. Se trabaja dentro de Agntia Code.
-import { txt } from "../../i18n";
+import { local, txt } from "../../i18n";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { AudioLines, Box, Compass, Image, Music, Network, Palette, PanelsTopLeft, PersonStanding, ScrollText, Sparkles, StickyNote } from "lucide-react";
 import { HERRAMIENTAS, type HerramientaId, type VistaEstudio } from "../../../../../packages/domain/src/estudio/tipos";
@@ -42,7 +42,7 @@ export default function Estudio() {
         {bad && (v ? <p className="pz-error" role="alert">{bad}</p> : <div className="pz-empty"><p role="alert">{bad}</p><button type="button" className="pz-second" onClick={() => setAgain((n) => n + 1)}>{txt("Probar otra vez")}</button></div>)}
         {!v && !bad && <p className="pz-quiet" role="status">{txt("Abriendo…")}</p>}
         {v && <>
-          {recent.length > 0 && <><h2 className="cu-title">{txt("Sigue donde lo dejaste")}</h2>{recent.map((p) => { const I = ICONOS[p.herramienta]; return <div className="es-row" key={p.id}><button type="button" onClick={() => enter(p.id)}><span className="es-icon"><I size={20} /></span><span><b>{p.nombre}</b><small>{HERRAMIENTA.get(p.herramienta)?.nombre} · {new Date(p.cambiado).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</small></span></button></div>; })}</>}
+          {recent.length > 0 && <><h2 className="cu-title">{txt("Sigue donde lo dejaste")}</h2>{recent.map((p) => { const I = ICONOS[p.herramienta]; return <div className="es-row" key={p.id}><button type="button" onClick={() => enter(p.id)}><span className="es-icon"><I size={20} /></span><span><b>{p.nombre}</b><small>{HERRAMIENTA.get(p.herramienta)?.nombre} · {new Date(p.cambiado).toLocaleDateString(local(), { day: "numeric", month: "long" })}</small></span></button></div>; })}</>}
           <h2 className="cu-title">{txt("Crea algo")}</h2>
           <div className="cu-cards">{puerta}{HERRAMIENTAS.map((h) => { const I = ICONOS[h.id], off = h.id === "navegador" && !v.puede.navegador; return (
             <button key={h.id} type="button" className="cu-card" disabled={off || busy !== null} aria-busy={busy === h.id} onClick={() => void start(h.id)}><span className="es-icon"><I size={22} /></span><b>{h.nombre}</b><small>{busy === h.id ? txt("Abriendo…") : h.que}</small>{off && <span className="cu-tag" data-warn>{txt("En preparación")}</span>}</button>); })}</div>
