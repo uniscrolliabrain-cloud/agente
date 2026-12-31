@@ -1,6 +1,7 @@
 // Piezas que comparten la portada y las pantallas del espacio de juegos: la cara de cada persona, las de los agentes, la hora y un mensaje.
 import type { Creacion } from "../api/chat-views";
 import type { Casa as Datos, Mensaje, Persona, Quien } from "../api/juego";
+import { DibujoAcciones } from "./Copiar";
 import gonzo from "./img/gonzo.webp";
 import maya from "./img/maya.webp";
 
@@ -13,7 +14,7 @@ export function Globo({ m, casa }: { m: Mensaje; casa: Datos }) {
   const de = casa.personas.find((p) => p.id === m.de), mio = m.de === casa.yo;
   return <div className="jg-globo" data-mio={mio || undefined}><Cara persona={de} size={34} /><div><p>{m.texto}</p><small>{de?.nombre.split(" ")[0] ?? "Alguien"} • {hora(m.at)}</small></div></div>;
 }
-/** MAYA_IMAGEN_V1 - un dibujo pedido a Maya: haciéndose, hecho o por qué no ha salido. */
-export function Dibujo({ d }: { d: Creacion }) {
-  return <div className="jg-globo jg-dibujo"><span className="jg-cara" style={{ width: 34, height: 34 }}><img src={maya} alt="" /></span><div className="jg-dice">{d.estado === "hecho" && d.url ? <><img src={d.url} alt="Dibujo de Maya" /><a href={d.url} download={d.nombre}>Descargar</a></> : <p role="status">{d.estado === "marcha" ? "Dibujando…" : d.error ?? "No ha salido."}</p>}</div></div>;
+/** MAYA_IMAGEN_V1 - un dibujo pedido a Maya o a Gonzo: haciéndose, hecho o por qué no ha salido. */
+export function Dibujo({ d, quien = "maya" }: { d: Creacion; quien?: Quien }) {
+  return <div className="jg-globo jg-dibujo"><span className="jg-cara" style={{ width: 34, height: 34 }}><img src={CARAS[quien]} alt="" /></span><div className="jg-dice">{d.estado === "hecho" && d.url ? <><img src={d.url} alt={`Dibujo de ${quien === "maya" ? "Maya" : "Gonzo"}`} /><DibujoAcciones url={d.url} nombre={d.nombre ?? "Dibujo.png"} /></> : <p role="status">{d.estado === "marcha" ? "Dibujando…" : d.error ?? "No ha salido."}</p>}</div></div>;
 }
