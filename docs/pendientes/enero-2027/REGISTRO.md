@@ -37,8 +37,19 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 - Los tests **de procesos profesionales** no tienen por qué escribirse al final.
 - Ahora se empieza a trabajar en procesos profesionales, y ahí cambian muchas cosas respecto al código.
 
+### Para qué existe la cognición
+
+- Convertir el *chain of thought* en algo **tipado**.
+- Tener procesos que se consideran **excelentes para cualquier situación** y tratarlos prácticamente **como código**. Por eso hay SOP tipados con *thought* y por eso hay un runtime.
+
+### A dónde quiere llegar: el grafo
+
+- Un **grafo multicapa** con Neo4j que se reorganiza y se va creando **desde el punto de vista y el ángulo** de un agente, un actor, un cliente o un evento.
+- Como un **motor de ontologías que se taxonomiza polimórficamente en tiempo real.**
+
 ### Apuntes de Claude, para mirar en los audits
 
 - La frontera entre código y empresa se puede buscar intentando hacer un trabajo de CEO solo desde fuera. Lo que obligue a abrir el código está mezclado.
 - Que la API lo pueda todo y qué puede cada llave son dos decisiones distintas.
 - Pregunta abierta: si quien entra como CEO también aprueba, o si aprobar queda para una persona.
+- El grafo se reorganiza en tiempo real y a la vez todo debe poder repetirse. Mirar si basta con que los hechos no cambien y cada vista guarde desde quién, cuándo y con qué versión de la ontología se hizo.
