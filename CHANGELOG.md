@@ -19,12 +19,18 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Las canciones propias se limpian, se igualan de volumen y, a partir de seis, sustituyen a las de la casa.
 - Los temas cortos, de unos 40 segundos, suenan casi enteros.
 
-### Render 3D, dentro del Estudio (sin encender en el servidor)
+### Render 3D con palabras o con una foto (sin probar en un móvil real)
+
+- «Con palabras» y «Con una foto» hacen una pieza 3D entera sin montarla. Las hacen dos modelos instalados en el servidor, sin gastar en IA, de una en una.
+- El fondo de la foto se quita en el móvil: se ve el resultado antes de mandarla y se toca lo que sobre para borrarlo.
+- Avisa al acabar, y si no sale dice por qué.
+
+### Render 3D, dentro del Estudio
 
 - Se montan piezas en 3D con formas, letras, materiales y luces, desde la pantalla o pidiéndoselo a un agente. Todo se puede deshacer.
 - «Hacer la pieza» la hace Blender en el propio servidor, sin gastar en IA. El archivo 3D, el de Blender, una foto y su recibo quedan en Drive, y la aprueba una persona.
 - Un agente no entra si su persona no le da permiso con la llave de Render 3D. Quien dirige decide qué personas de la empresa entran.
-- Kaggle, Colab y TripoSR salen como «En preparación»: aún no están conectados.
+- Kaggle y Colab salen como «En preparación»: aún no están conectados.
 
 ### Luau Academy y consejos en el muro del espacio de juegos (sin probar en un móvil real)
 

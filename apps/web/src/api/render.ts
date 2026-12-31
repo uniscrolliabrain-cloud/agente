@@ -1,5 +1,5 @@
 // Habla con el servidor de Agntia Render: proyectos 3D, cambios, piezas y permisos. Nada de esto llama a una IA.
-import type { Cambio3D, Nivel, Permisos3D, Portada3D, Vista3D } from "@agente/domain/render";
+import type { Cambio3D, Encargo3D, Nivel, Permisos3D, Portada3D, Vista3D } from "@agente/domain/render";
 import { ApiError, apiFetch, captureSession } from "./client";
 
 const root = "/api/render", con = (method: string, body: unknown = {}) => ({ method, body }), e = encodeURIComponent;
@@ -11,6 +11,7 @@ export const deshaz3d = (id: string, version: number) => apiFetch<Vista3D>(`${ro
 export const ajusta3d = (id: string, c: { nombre?: string; empresa?: boolean }) => apiFetch<Vista3D>(`${root}/${id}`, con("PATCH", c));
 export const borra3d = (id: string) => apiFetch<{ ok: true }>(`${root}/${id}`, { method: "DELETE" });
 export const haz3d = (id: string) => apiFetch<Vista3D>(`${root}/${id}/piezas`, con("POST"));
+export const encarga3d = (id: string, encargo: Encargo3D) => apiFetch<Vista3D>(`${root}/${id}/encargos`, con("POST", encargo));
 export const para3d = (id: string, pieza: string) => apiFetch<Vista3D>(`${root}/${id}/piezas/${e(pieza)}/parar`, con("POST"));
 export const aprueba3d = (id: string, pieza: string) => apiFetch<Vista3D>(`${root}/${id}/piezas/${e(pieza)}/aprobar`, con("POST"));
 export const permisos3d = (signal?: AbortSignal) => apiFetch<Permisos3D>(`${root}/permisos`, { ...(signal ? { signal } : {}) });
