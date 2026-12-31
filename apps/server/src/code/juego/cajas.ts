@@ -13,7 +13,7 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-import { SESION, Versiones } from "./carpeta.ts";
+import { SESION, scriptsRoblox, Versiones } from "./carpeta.ts";
 import { abreModelo, enchufe, Gasto } from "./modelo.ts";
 
 export const PERSONA = /^[a-f0-9]{32}$/;
@@ -141,6 +141,11 @@ export function creaReparto(token: string, cajas: Cajas) {
     const persona = c.get("persona"), s = await cajas.sitio(persona), sesion = c.req.param("sesion"), publico = c.req.query("publico") === "1"; if (!s || !SESION.test(sesion)) return c.json({ error: "not_found" }, 404);
     if (!publico) await alDia(persona, s);
     const html = publico ? await s.versiones.publico(sesion) : await s.versiones.actual(sesion); return html === null ? c.json({ error: "not_found" }, 404) : c.json({ html });
+  });
+  // SCRIPTS_ROBLOX_V1 - los scripts que ha dejado Agntia Code, para copiarlos. Mientras trabaja no se leen a medias.
+  app.get("/juegos/:sesion/scripts", async (c) => {
+    const persona = c.get("persona"), s = await cajas.sitio(persona), sesion = c.req.param("sesion"); if (!s || !SESION.test(sesion)) return c.json({ scripts: [] });
+    return await cajas.construye(persona) ? c.json({ error: "busy" }, 409) : c.json({ scripts: await scriptsRoblox(join(s.carpeta, REPO), sesion) });
   });
   app.post("/juegos/:sesion/atras", async (c) => {
     const persona = c.get("persona"), s = await cajas.sitio(persona), sesion = c.req.param("sesion"); if (!s || !SESION.test(sesion)) return c.json({ error: "not_found" }, 404);
