@@ -100,3 +100,14 @@
   .vw-wait-card[data-leaving] { animation: mo-exit 240ms var(--mo-leave) forwards; }
 }
 @media (prefers-reduced-motion: no-preference) { .vw-card[data-enter] { animation: mo-settle-in 460ms var(--mo-out) backwards; } }
+/* RECIBOS_DEL_CHAT_V1 */
+.vw-recibo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.vw-recibo li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.vw-recibo li > svg { margin-top: 3px; }
+.vw-recibo p { margin: 0; overflow-wrap: anywhere; }
+.vw-recibo li:is([data-estado="no_hecho"], [data-estado="espera_si"]) p { text-decoration: line-through; color: var(--cv3-muted); }
+.vw-recibo small { display: block; color: var(--cv3-muted); font-size: 13px; overflow-wrap: anywhere; }
+.vw-recibo li button { background: var(--cv3-card); box-shadow: var(--cv3-lift); }
+.vw-recibo li:is([data-estado="no_hecho"], [data-estado="no_se_sabe"], [data-estado="a_medias"]) > svg, .vw-sin-recibo svg { color: #b3261e; }
+.vw-sin-recibo { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; font-size: 14px; }
+.vw-sin-recibo svg { flex: none; }

@@ -65,6 +65,18 @@ Ejemplo: si una petición de escritura se interrumpe después de despacharse, co
 
 Lo incierto y lo aceptado se aclaran con `POST …/receipts/:id/reconcile` y `outcome` (`executed` o `not_executed`). Solo quien puede aprobar, una vez, y sin repetir ni deshacer nada. La reserva conserva lo que demostró; al lado queda quien lo aclaró.
 
+### El recibo de cada orden en el chat
+
+Cada vez que un agente usa una herramienta que hace algo, [recibos.ts](../../apps/server/src/recibos.ts) deja un recibo debajo de su respuesta. Vale igual para LAIA y para los demás. Lo escribe el servidor con lo que contestó la herramienta, no el agente. Es para verlo, no para aprobarlo.
+
+- **Sin recibo, no está hecho.** Se abre antes de hacer nada; si no se puede abrir, la orden no se ejecuta. Si el agente cuenta que ha hecho algo y no hay recibo, la pantalla lo dice. Reconocer la frase es aproximado; que no hay recibo, no.
+- **Repetido.** Lo que crea algo nuevo no se hace dos veces en el mismo mensaje con los mismos datos. En otro mensaje sí se hace, y el recibo avisa de que es igual que uno anterior. Con otros datos no se reconoce como repetido. El agente lee los últimos recibos del chat antes de contestar.
+- **Encargos.** Un trabajo de fondo, una imagen o algo preparado dicen cómo están al mirarlo, no cómo estaban al pedirlos. Lo preparado en `correo_preparar` y `prepare_whatsapp`, los encargos de Patrimonio y las piezas de Render no se actualizan solos.
+- **Herramienta nueva.** Si solo mira, va en `LECTURAS`. Si no, deja recibo sola; en `ESCRITURAS` se dice con qué palabras. `tests/chat-views.test.ts` falla si se olvida.
+- **Fuera de aquí:** Elia, Agntia Code, las charlas del juego y lo que un agente hace por una alarma.
+
+Se guardan en `chat-recibos`, de cada persona, y se borran con «Borrar y olvidar».
+
 ### Publicar y retirar un procedimiento v2
 
 Solo el dueño de la empresa, y nunca un agente. `POST /api/operations/procedures` enseña qué cambiaría; con `confirm: true` lo publica. `POST …/procedures/:id/retire` lo retira. `GET /api/operations/procedures` da el historial con autor.

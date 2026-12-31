@@ -70,7 +70,7 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
   useEffect(() => { const take = () => { const text = takeDraft(); if (text) setSeed(text); }; take(); return onDraft(take); }, []);
   // CODE_WORK_UI_V1 - trabajos de codigo encargados desde este chat.
   const codeWork = useCodeWork();
-  const views = useChatViews(chat.threadId, chat.streaming, chat.messages);
+  const views = useChatViews(chat.threadId, chat.streaming, chat.messages, setSeed);
   const starts = useMemo(() => pieceStarts(chat.agent ?? null, chat.messages), [chat.agent, chat.messages]);
   const before = <AgentTimeline agent={chat.agent ?? null} threadId={chat.threadId} {...(chat.timeline ? { actions: chat.timeline } : {})} />;
   const isEmpty = chat.messages.length === 0 && !chat.streaming;
