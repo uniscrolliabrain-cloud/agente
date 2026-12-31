@@ -45,3 +45,10 @@ test("sin permiso no entra nadie y sin llave lo dice", async () => {
   const cerrado = abre({ allowed: async () => false }); for (const r of [await cerrado("/"), await cerrado("/entrevista", encargo), await cerrado("/turno", { dicho: "a" })]) assert.equal(r.status, 403);
   const sin = abre({ key: undefined }); assert.equal((await sin("/entrevista", encargo)).status, 503); assert.equal((await (await sin("/")).json() as { listo: boolean }).listo, false);
 });
+test("la clave de Nuance se encuentra con el nombre que tiene en Doppler", async () => {
+  const { execFileSync } = await import("node:child_process"), config = new URL("../apps/server/src/config.ts", import.meta.url).href;
+  for (const nombre of ["MUANCELABS_API_KEY", "NUANCELABS_API_KEY", "NUANCE_API_KEY"]) {
+    const env: NodeJS.ProcessEnv = { ...process.env, [nombre]: "de-prueba" }; for (const otro of ["MUANCELABS_API_KEY", "NUANCELABS_API_KEY", "NUANCE_API_KEY"]) if (otro !== nombre) delete env[otro];
+    assert.match(execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", `await import(${JSON.stringify(config)}); console.log("clave=" + process.env.NUANCE_API_KEY)`], { env, encoding: "utf8" }), /clave=de-prueba/, nombre);
+  }
+});

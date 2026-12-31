@@ -32,7 +32,7 @@ Son nombres propuestos. Todavía no están en el registro de capacidades: hoy so
 
 | Variable | Para qué |
 |---|---|
-| `NUANCE_API_KEY` | La cara. Sin ella se puede grabar la voz, pero no hay entrevista |
+| `NUANCE_API_KEY` | La cara. Sin ella se puede grabar la voz, pero no hay entrevista. En Doppler está como `MUANCELABS_API_KEY`; también vale `NUANCELABS_API_KEY` |
 | `PODCAST_MINUTOS_DIA` | Minutos de entrevista al día, 60 de serie. Se cuentan en memoria: al publicar una versión empiezan de cero |
 
 ## Lo que hay que saber

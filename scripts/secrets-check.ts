@@ -142,6 +142,7 @@ const ALIASES: Record<string, string[]> = {
   GEMINI_API_KEY: ["GOOGLE_API_KEY"],
   SUPABASE_SECRET_KEY: ["SUPABASE_SECRET"],
   EMAIL_FROM: ["RESEND_FROM", "RESEND_FROM_EMAIL"],
+  NUANCE_API_KEY: ["MUANCELABS_API_KEY", "NUANCELABS_API_KEY"],
 };
 
 function present(name: string): string | null {

@@ -55,7 +55,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Cada voz lleva su volumen, sonido de estudio, efectos y autotune. La grabación original no se toca.
 - Las descargas salen comprimidas (MP3 y vídeo ligero), o en calidad original si se pide.
 - «Llevar al editor» crea el montaje en Vídeo con la imagen de quien habla. No publica nada.
-- Falta poner `NUANCE_API_KEY` en el servidor. Solo la abre quien dirige.
+- La clave de Nuance se lee de Doppler como `MUANCELABS_API_KEY`. Solo la abre quien dirige.
 
 ### Llamar a Maya y a Gonzo en el espacio de juegos (sin probar con un móvil ni con la voz real)
 
