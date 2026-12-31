@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Música bajita y un poco de eco al hablar con Maya y Gonzo (sin probar en un móvil real)
+
+- En las llamadas de El Mundo suena música tranquila de fondo, que baja sola cuando alguien habla. El botón de la nota abre un reproductor pequeño: parar, otra canción y volumen. También pone las canciones subidas en la mesa de DJ de ese aparato.
+- Las voces de Maya y Gonzo llevan un eco muy pequeño, como de habitación. Las de las personas no cambian.
+
 ### Drive: una foto pequeña en cada archivo
 
 - Las fotos, los vídeos y los PDF enseñan la suya en lugar del icono, también los que ya estaban.

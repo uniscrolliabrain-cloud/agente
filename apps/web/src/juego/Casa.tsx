@@ -110,7 +110,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
               {sitio === "caras" && <Suspense fallback={<p className="jg-suave" role="status">Un momento…</p>}><Retratos casa={casa} refresca={() => void refresca()} /></Suspense>}
             </div>}
         </main>
-        {enGrupo && casa && <Suspense fallback={null}><Llamada casa={casa} cierra={() => setEnGrupo(false)} /></Suspense>}
+        {enGrupo && casa && <Suspense fallback={null}><Llamada casa={casa} jugando={sitio === "gaming"} cierra={() => setEnGrupo(false)} /></Suspense>}
         <nav className="jg-abajo" aria-label="Principal">{abajo.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={sitio === id ? "page" : undefined} onClick={() => ir(id)}>{id === "mundo" ? <BrandMark size={26} /> : <Icon size={24} aria-hidden="true" />}<span>{label}</span>{id === "familia" && nuevo && <i role="img" aria-label="Mensajes nuevos" />}</button>)}</nav>
       </div>
     </AppBridgeContext.Provider>
