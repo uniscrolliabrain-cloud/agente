@@ -1,7 +1,7 @@
 /* PULGAR_V1 - lo de abajo en el móvil: botones redondos, caja del chat y pestaña de la pantalla. */
 .pu-chat, .pu-via, .pu-dock { display: none; }
 @media (max-width: 900px) {
-  .shell__main { --pu-card: #fff; --pu-line: rgba(58, 30, 84, .07); --pu-alto: 46px; --pu-t: 0px; --pu-sombra: 0 8px 22px -9px rgba(40, 24, 60, .34), 0 1px 3px rgba(40, 24, 60, .1); --pu-arriba: 0 -14px 34px -20px rgba(40, 24, 60, .38); --pu-va: .44s cubic-bezier(.22, 1, .36, 1); }
+  .shell__main { --pu-card: #fff; --pu-line: rgba(58, 30, 84, .07); --pu-alto: 46px; --pu-t: 0px; --pu-sombra: 0 8px 22px -9px rgba(40, 24, 60, .34), 0 1px 3px rgba(40, 24, 60, .1); --pu-arriba: 0 -2px 5px rgba(35, 24, 48, .07), 0 -18px 36px -12px rgba(35, 24, 48, .32); --pu-va: .44s cubic-bezier(.22, 1, .36, 1); }
   html[data-theme="dark"] .shell__main { --pu-card: #221e27; --pu-line: rgba(255, 255, 255, .09); --pu-sombra: 0 10px 24px -10px #000, 0 1px 2px rgba(0, 0, 0, .5); --pu-arriba: 0 -16px 34px -18px #000; }
   html[data-hoja-suelta] .shell__main:not(:has(> .pu-dock[data-juego])) { --pu-t: var(--pu-alto); }
 

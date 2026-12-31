@@ -1,5 +1,5 @@
 /* MENU_ABAJO_V1 - lista de dos bloques que sube desde abajo, con el chat encima. */
-.ma-menu { display: flex; flex-direction: column; height: calc(60dvh - 72px - env(safe-area-inset-bottom)); min-height: 0; border-top: 1px solid var(--pu-line); background: var(--cv3-bg); color: var(--cv3-ink); transition: height .3s cubic-bezier(.22, 1, .36, 1); }
+.ma-menu { position: relative; z-index: 1; box-shadow: 0 -2px 5px rgba(35, 24, 48, .06), 0 -14px 28px -14px rgba(35, 24, 48, .26); display: flex; flex-direction: column; height: calc(60dvh - 72px - env(safe-area-inset-bottom)); min-height: 0; border-top: 1px solid var(--pu-line); background: var(--cv3-bg); color: var(--cv3-ink); transition: height .3s cubic-bezier(.22, 1, .36, 1); }
 .ma-menu[data-alto] { height: calc(82dvh - 72px - env(safe-area-inset-bottom)); }
 .ma-menu > header { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 4px 22px; }
 .ma-menu h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
@@ -13,7 +13,7 @@
 .ma-nombre { min-width: 0; display: flex; align-items: center; gap: 12px; } .ma-nombre svg { flex: none; color: var(--cv3-accent); }
 .ma-nombre b { min-width: 0; font-size: 16px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
 .ma-va small { color: var(--cv3-muted); font-size: 14px; line-height: 1.3; }
-.ma-mas { flex: none; display: grid; place-items: center; width: 44px; padding: 0; border: 0; background: none; color: var(--cv3-muted); } .ma-mas svg { transition: rotate .22s; }
+.ma-mas { flex: none; display: grid; place-items: center; width: 44px; padding: 0; border: 0; background: none; color: var(--cv3-muted); } .ma-mas svg { transition: rotate .22s; box-sizing: border-box; width: 36px; height: 36px; padding: 9px; border-radius: 50%; background: var(--rel-carta, var(--cv3-card)); color: var(--cv3-ink); box-shadow: var(--rel); }
 [data-abierta] > .ma-fila .ma-mas svg { rotate: 90deg; }
 .ma-lista > li + li > .ma-fila { border-top: 1px solid transparent; }
 .ma-lista [data-nivel="1"] .ma-va { padding-left: 26px; } .ma-lista [data-nivel="2"] .ma-va { padding-left: 42px; }

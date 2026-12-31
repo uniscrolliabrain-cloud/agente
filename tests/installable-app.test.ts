@@ -17,7 +17,9 @@ test("manifiesto usa solo la marca pública de la instalación y asset links val
   const manifest = await app.request("/manifest.webmanifest");
   assert.match(manifest.headers.get("content-type") ?? "", /application\/manifest\+json/);
   assert.equal(manifest.headers.get("cache-control"), "no-store");
-  assert.equal((await manifest.json()).name, "AgntiaPro");
+  const base = await manifest.json();
+  assert.equal(base.name, "AgntiaPro");
+  assert.equal(base.theme_color, "#f5f4f7", "sin marca, el borde del móvil es claro como la app");
   brand = { name: "Empresa Alfa", version: 1, entryText: "", primary: "#7739b9", secondary: "#298156", logo: null, icon: "AAAA" };
   const themed = await (await app.request("/manifest.webmanifest")).json();
   assert.equal(themed.name, "Empresa Alfa");

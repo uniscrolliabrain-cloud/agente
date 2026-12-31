@@ -59,3 +59,10 @@ html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side
 html[data-agntia-visual]:not([data-theme="dark"]) .cux-user-inner.v2-user-bubble-inner { border-color: transparent; background: var(--rel-carta); color: var(--cv3-ink); box-shadow: var(--rel); }
 html[data-agntia-visual] :is(.tt li button, .py-listo, .fi-count button) { border: 1px solid var(--rel-borde); background: var(--rel-carta); box-shadow: var(--rel); }
 html[data-agntia-visual] .minimal-side-chat.pu-caja { background: transparent !important; }
+
+/* Iconos con volumen: lo que abre o sigue un bloque es un redondo blanco que flota, nunca una flecha suelta. */
+html[data-agntia-visual] :is(.cms-drawer summary > svg, .pt-aviso > svg:last-child, .vi-gestoria > svg:last-child, .lb-sigue > svg:last-child, .pt-titulo button > svg:last-child, .agcode-perm-group summary > svg:last-child),
+html[data-agntia-visual] .cce-volumen { box-sizing: border-box; flex: none; width: 42px; height: 42px; padding: 11px; border: 0; border-radius: 50%; background: var(--rel-carta); color: var(--rel-tinta); box-shadow: var(--rel), inset 0 0 0 1px var(--rel-borde); }
+html[data-agntia-visual] .cce-volumen { display: inline-grid; place-items: center; padding: 0; cursor: pointer; }
+html[data-agntia-visual] .cce-root .cce-crear { min-height: 48px; padding: 0 18px 0 4px; gap: 10px; } html[data-agntia-visual] .cce-crear .cce-volumen { width: 40px; height: 40px; }
+html[data-agntia-visual] .cce-root .cce-btn:not(.cce-btn--quiet) { box-shadow: var(--rel); }
