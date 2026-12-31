@@ -47,9 +47,19 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 - Un **grafo multicapa** con Neo4j que se reorganiza y se va creando **desde el punto de vista y el ángulo** de un agente, un actor, un cliente o un evento.
 - Como un **motor de ontologías que se taxonomiza polimórficamente en tiempo real.**
 
+### El motor generativo
+
+- Al final será un **motor generativo que simula**, como la mente cuando simula la realidad (*predictive processing*).
+- La ontología **representa realidades** y el motor **las genera.** Como si la empresa, o el software, fuera una IA a la que se le pregunta y da lo que haga falta.
+- Sirve para un proceso que se ejecuta **en el presente o en el futuro**, o para el **replay de uno del pasado**, desde los puntos de vista que se quiera.
+- **Preguntar dos veces lo mismo es como recordar dos veces el mismo recuerdo:** no es el mismo, pero más o menos lo es. Se repite porque las piezas están ahí. Será incluso matemático: se consigue lo mismo, aunque realmente no sea lo mismo.
+
 ### Apuntes de Claude, para mirar en los audits
 
 - La frontera entre código y empresa se puede buscar intentando hacer un trabajo de CEO solo desde fuera. Lo que obligue a abrir el código está mezclado.
 - Que la API lo pueda todo y qué puede cada llave son dos decisiones distintas.
 - Pregunta abierta: si quien entra como CEO también aprueba, o si aprobar queda para una persona.
 - El grafo se reorganiza en tiempo real y a la vez todo debe poder repetirse. Mirar si basta con que los hechos no cambien y cada vista guarde desde quién, cuándo y con qué versión de la ontología se hizo.
+- Separar qué tiene que salir idéntico (hechos, cifras, orden, decisiones) y qué puede variar (cómo se cuenta).
+- Recordar no debería cambiar lo recordado, y una simulación del futuro no debería poder confundirse con algo que pasó.
+- En *predictive processing* la simulación se corrige con el error. Mirar dónde se guardaría aquí lo previsto frente a lo ocurrido.
