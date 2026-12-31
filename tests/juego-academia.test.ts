@@ -31,8 +31,8 @@ const buena = (e: Ejercicio): unknown => {
 test("el currículo está entero, sin respuestas filtradas y con todos los nodos que se enseñan", () => {
   assert.deepEqual(MUNDOS.map((m) => m.n), Array.from({ length: 14 }, (_, i) => i));
   const jugables = MUNDOS.filter((m) => !m.pronto);
-  assert.deepEqual(jugables.map((m) => m.id), ["m0", "m1", "m2", "m3"]);
-  assert.equal(jugables.flatMap((m) => m.lecciones).length, 22);
+  assert.deepEqual(jugables.map((m) => m.id), ["m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10", "m11", "m12", "m13"]);
+  assert.equal(jugables.flatMap((m) => m.lecciones).length, 72);
   assert.equal(new Set(MUNDOS.flatMap((m) => [...m.lecciones, ...(m.reto ? [m.reto] : [])]).flatMap((l) => l.ejercicios.map((e) => e.id))).size, EJERCICIOS.size);
   assert.ok(EJERCICIOS.size >= 60);
   for (const m of MUNDOS) {
@@ -207,6 +207,27 @@ test("racha: suma días seguidos, se cuida sin castigar y se guarda la mejor", a
   assert.equal(floja.racha, 0); assert.equal(floja.mejorRacha, 3); assert.equal(floja.mundos[0].nodos.find((n: any) => n.id === "m0-l1").estado, "hecho");
   await pide("hijo", "/academia/abrir", "POST", { nodo: "m0-l2" });
   assert.equal((await contesta("m0-l2-e1")).vista.racha, 1);
+});
+
+test("los Mundos 4 a 13 están completos y el Mundo 4 se abre al acabar hasta el Mundo 3", async () => {
+  const { pide } = casa();
+  const contesta = async (id: string) => { const e = EJERCICIOS.get(id)!; return (await pide("hijo", "/academia/responder", "POST", { ejercicio: id, respuesta: buena(e), pista: 0 })).json; };
+  for (const m of MUNDOS.slice(0, 4)) for (const l of m.lecciones) {
+    assert.equal((await pide("hijo", "/academia/abrir", "POST", { nodo: l.id })).status, 200, l.id);
+    for (let i = 0; i < l.ejercicios.length; i++) {
+      const id = (await pide("hijo", "/academia")).json.sesion.ejercicio.id;
+      assert.equal((await contesta(id)).correcto, true, id);
+    }
+  }
+  const v = (await pide("hijo", "/academia")).json;
+  assert.equal(v.mundos[4].nodos[0].id, "m4-l1");
+  assert.equal(v.mundos[4].nodos[0].estado, "ahora", "el Mundo 4 ya está abierto");
+  assert.equal(v.mundos[5].nodos[0].estado, "bloqueado", "el Mundo 5 espera al 4");
+  const abre = await pide("hijo", "/academia/abrir", "POST", { nodo: "m4-l1" });
+  assert.equal(abre.status, 200);
+  assert.equal(abre.json.sesion.ejercicio.id, "m4-l1-e1");
+  assert.ok(abre.json.sesion.guion.length > 0);
+  assert.equal(abre.json.sesion.ejercicio.respuesta, undefined, "sigue sin filtrarse la respuesta");
 });
 
 test("acabar los mundos abre el siguiente y da las insignias que tocan", async () => {

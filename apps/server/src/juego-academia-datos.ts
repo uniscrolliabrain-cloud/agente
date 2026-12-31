@@ -7,6 +7,16 @@ import { MUNDO_0 } from "./juego-academia-m0.ts";
 import { MUNDO_1 } from "./juego-academia-m1.ts";
 import { MUNDO_2 } from "./juego-academia-m2.ts";
 import { MUNDO_3 } from "./juego-academia-m3.ts";
+import { MUNDO_4 } from "./juego-academia-m4.ts";
+import { MUNDO_5 } from "./juego-academia-m5.ts";
+import { MUNDO_6 } from "./juego-academia-m6.ts";
+import { MUNDO_7 } from "./juego-academia-m7.ts";
+import { MUNDO_8 } from "./juego-academia-m8.ts";
+import { MUNDO_9 } from "./juego-academia-m9.ts";
+import { MUNDO_10 } from "./juego-academia-m10.ts";
+import { MUNDO_11 } from "./juego-academia-m11.ts";
+import { MUNDO_12 } from "./juego-academia-m12.ts";
+import { MUNDO_13 } from "./juego-academia-m13.ts";
 
 export type { Formato, Ejercicio, Leccion, Mundo } from "./juego-academia-tipos.ts";
 
@@ -28,23 +38,42 @@ export const COMPETENCIAS: Readonly<Record<string, string>> = {
   "luau.booleanos": "true y false",
   "luau.operaciones": "Sumar, restar y multiplicar",
   "luau.comparaciones": "Comparar valores",
+  "code.decisiones": "Tomar decisiones con if",
+  "luau.else": "Else y elseif",
+  "luau.condiciones": "Combinar condiciones",
+  "code.bucles": "Qué es un bucle",
+  "luau.while": "Repetir con while",
+  "luau.for": "Contar con for",
+  "code.funciones": "Qué es una función",
+  "luau.funciones": "Crear y llamar funciones",
+  "luau.parametros": "Parámetros y return",
+  "code.tablas": "Qué es una tabla",
+  "luau.tablas": "Listas y posiciones",
+  "luau.diccionarios": "Diccionarios con nombre",
+  "luau.recorrer": "Recorrer tablas",
+  "roblox.instancia": "Objetos de Roblox (Instance)",
+  "roblox.propiedades": "Propiedades de un objeto",
+  "roblox.eventos": "Eventos y Connect",
+  "roblox.plataformas": "Plataformas con código",
+  "roblox.monedas": "Monedas que se recogen",
+  "roblox.mecanicas": "Mecánicas de juego",
+  "roblox.checkpoints": "Checkpoints",
+  "roblox.jugadores": "El servicio Players",
+  "roblox.humanoid": "Humanoid y velocidad",
+  "roblox.interfaz": "Interfaz en pantalla",
+  "code.orden": "Ordenar el código",
+  "luau.modulos": "ModuleScript y require",
+  "code.nombres": "Nombres claros y comentarios",
+  "roblox.cliente_servidor": "Cliente y servidor",
+  "roblox.remotes": "RemoteEvent",
+  "roblox.seguridad": "Seguridad en el servidor",
+  "proyecto.planear": "Planear el juego",
+  "proyecto.construir": "Construir por partes",
+  "proyecto.publicar": "Probar y publicar",
 };
 
-/** Los mundos que aún no tienen lecciones se ven en el mapa como «Próximamente». */
-export const MUNDOS_PRÓXIMOS: readonly Mundo[] = [
-  { id: "m4", n: 4, titulo: "Decisiones", lema: "if, else y puertas con llave", icono: "split", color: "#ff8a4c", pronto: true, lecciones: [] },
-  { id: "m5", n: 5, titulo: "Repetir tareas", lema: "while, for y cuenta atrás", icono: "repeat", color: "#f2c94c", pronto: true, lecciones: [] },
-  { id: "m6", n: 6, titulo: "Funciones", lema: "Recetas que se llaman cuando quieres", icono: "function", color: "#54d6a0", pronto: true, lecciones: [] },
-  { id: "m7", n: 7, titulo: "Tablas", lema: "Listas e inventarios", icono: "table", color: "#39c6e8", pronto: true, lecciones: [] },
-  { id: "m8", n: 8, titulo: "Objetos y eventos", lema: "Instance, .Touched y Connect en Roblox", icono: "blocks", color: "#5b8cff", pronto: true, lecciones: [] },
-  { id: "m9", n: 9, titulo: "Construir mecánicas", lema: "Plataformas, monedas y checkpoints", icono: "wrench", color: "#9a6bff", pronto: true, lecciones: [] },
-  { id: "m10", n: 10, titulo: "Jugadores y experiencia", lema: "Players, Humanoid y una interfaz sencilla", icono: "users", color: "#e06bd6", pronto: true, lecciones: [] },
-  { id: "m11", n: 11, titulo: "Código organizado", lema: "ModuleScript, require y orden", icono: "folder", color: "#f06b8a", pronto: true, lecciones: [] },
-  { id: "m12", n: 12, titulo: "Multijugador y seguridad", lema: "Cliente, servidor y RemoteEvent", icono: "shield", color: "#4fd0c0", pronto: true, lecciones: [] },
-  { id: "m13", n: 13, titulo: "Proyecto final", lema: "Tu primer juego de Roblox", icono: "rocket", color: "#ffc75a", pronto: true, lecciones: [] },
-];
-
-export const MUNDOS: readonly Mundo[] = [MUNDO_0, MUNDO_1, MUNDO_2, MUNDO_3, ...MUNDOS_PRÓXIMOS];
+/** Los catorce mundos, en orden. Todos tienen ya sus lecciones y su reto. */
+export const MUNDOS: readonly Mundo[] = [MUNDO_0, MUNDO_1, MUNDO_2, MUNDO_3, MUNDO_4, MUNDO_5, MUNDO_6, MUNDO_7, MUNDO_8, MUNDO_9, MUNDO_10, MUNDO_11, MUNDO_12, MUNDO_13];
 
 /** Todos los ejercicios por su número, para corregir sin fiarse de lo que manda el aparato. */
 export const EJERCICIOS: ReadonlyMap<string, Ejercicio> = new Map(

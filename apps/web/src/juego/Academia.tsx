@@ -1,7 +1,7 @@
 // Luau Academy: el mapa de mundos, la clase con ejercicios y el resumen de fin.
 // LUAU_ACADEMIA_V1 - una pregunta por pantalla; el servidor corrige, da el XP y guarda el avance.
 import { useState, type CSSProperties } from "react";
-import { ArrowLeft, BookOpen, Check, CodeXml, Flame, Lightbulb, Lock, MessageCircleMore, Play, Star, Trophy } from "lucide-react";
+import { ArrowLeft, Blocks, BookOpen, Check, CodeXml, Flame, Folder, GitBranch, Lightbulb, Lock, MessageCircleMore, Play, Repeat, Rocket, Shield, Star, Table, Trophy, Users, Wrench, type LucideIcon } from "lucide-react";
 import { abreAcademia, leeAcademia, respondeAcademia, type Academia as Vista, type EstadoAcademia, type FinAcademia, type InsigniaAcademia, type RespuestaAcademia, type SesionAcademia } from "../api/juego";
 import { CARAS } from "./Piezas";
 import { useEffect } from "react";
@@ -9,11 +9,13 @@ import { useEffect } from "react";
 const dicho = (e: unknown) => e instanceof Error ? e.message : "No ha salido. Prueba otra vez.";
 const ESTADO: Record<EstadoAcademia, string> = { introducida: "Empezando", practicando: "Practicando", consolidando: "Consolidando", dominada: "Dominada", necesita_repaso: "Para repasar" };
 
+const ICONO_MUNDO: Record<string, LucideIcon> = {
+  code: CodeXml, print: MessageCircleMore, calc: Star, box: BookOpen, split: GitBranch, repeat: Repeat, function: CodeXml,
+  table: Table, blocks: Blocks, wrench: Wrench, users: Users, folder: Folder, shield: Shield, rocket: Rocket,
+};
 function IconoMundo({ nombre }: { nombre: string }) {
-  if (nombre === "code") return <CodeXml size={22} aria-hidden="true" />;
-  if (nombre === "print") return <MessageCircleMore size={22} aria-hidden="true" />;
-  if (nombre === "calc") return <Star size={22} aria-hidden="true" />;
-  return <BookOpen size={22} aria-hidden="true" />;
+  const Icono = ICONO_MUNDO[nombre] ?? BookOpen;
+  return <Icono size={22} aria-hidden="true" />;
 }
 
 export default function Academia({ hablar }: { hablar: (texto: string) => void }) {
@@ -26,7 +28,7 @@ export default function Academia({ hablar }: { hablar: (texto: string) => void }
   if (!vista) return <div className="ac"><p className="jg-suave" role="status">{mal || "Un momento…"}</p></div>;
   if (!fin && vista.sesion) return (
     <div className="ac">
-      <Clase key={vista.sesion.ejercicio.id} sesion={vista.sesion} yendo={yendo} mal={mal} hablar={hablar}
+      <Clase key={vista.sesion.ejercicio.id} sesion={vista.sesion} mundoN={vista.mundos.find((m) => m.id === vista.sesion!.mundo)?.n ?? 0} yendo={yendo} mal={mal} hablar={hablar}
         alPausar={() => { setMal(""); setVista((v) => v && { ...v, sesion: null }); }}
         responde={async (respuesta, pista) => { setYendo(true); setMal(""); try { return await respondeAcademia(vista.sesion!.ejercicio.id, respuesta, pista); } catch (e) { setMal(dicho(e)); return null; } finally { setYendo(false); } }}
         alSeguir={(r) => { setVista(r.vista); if (r.fin) setFin(r.fin); }} />
@@ -85,8 +87,8 @@ function Insignia({ i }: { i: InsigniaAcademia }) {
   return <span className="ac-insignia">{i.ganada ? <Trophy size={18} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />}<b>{i.nombre}</b><small>{i.como}</small></span>;
 }
 
-function Clase({ sesion, yendo, mal, hablar, alPausar, responde, alSeguir }: {
-  sesion: SesionAcademia; yendo: boolean; mal: string; hablar: (texto: string) => void; alPausar: () => void;
+function Clase({ sesion, mundoN, yendo, mal, hablar, alPausar, responde, alSeguir }: {
+  sesion: SesionAcademia; mundoN: number; yendo: boolean; mal: string; hablar: (texto: string) => void; alPausar: () => void;
   responde: (respuesta: unknown, pista: number) => Promise<RespuestaAcademia | null>; alSeguir: (r: RespuestaAcademia) => void;
 }) {
   const e = sesion.ejercicio;
@@ -101,7 +103,7 @@ function Clase({ sesion, yendo, mal, hablar, alPausar, responde, alSeguir }: {
     <div className="ac-clase">
       <header className="ac-clase-cabeza">
         <button type="button" className="jg-icono" aria-label="Pausar y volver al mapa" title="Pausar (puedes continuar después)" onClick={alPausar}><ArrowLeft size={20} /></button>
-        <div><small>{sesion.tipo === "leccion" ? "Lección" : sesion.tipo === "reto" ? "Reto" : "Repaso"} · Mundo {vistaMundo(sesion)}</small><b>{sesion.titulo}</b></div>
+        <div><small>{sesion.tipo === "leccion" ? "Lección" : sesion.tipo === "reto" ? "Reto" : "Repaso"} · Mundo {mundoN}</small><b>{sesion.titulo}</b></div>
         <span className="ac-cuenta">{Math.min(hechos + 1, sesion.total)}/{sesion.total}</span>
       </header>
       <span className="jg-avance ac-progreso" role="progressbar" aria-label="Avance de la lección" aria-valuemin={0} aria-valuemax={sesion.total} aria-valuenow={hechos}><i style={{ width: `${hechos / sesion.total * 100}%` }} /></span>
@@ -139,7 +141,6 @@ function Clase({ sesion, yendo, mal, hablar, alPausar, responde, alSeguir }: {
     </div>
   );
 }
-const vistaMundo = (s: SesionAcademia) => ({ m0: 0, m1: 1, m2: 2, m3: 3 } as Record<string, number>)[s.mundo] ?? s.mundo;
 
 function Fin({ fin, yendo, alSeguir, alMapa }: { fin: FinAcademia; yendo: boolean; alSeguir: () => void; alMapa: () => void }) {
   return (
