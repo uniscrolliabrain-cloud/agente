@@ -155,3 +155,5 @@ Cada cosa necesita que el fundador la decida aparte:
 ## Añadir otro idioma
 
 Cuando el inglés esté entero: una línea en `IDIOMAS` (`i18n/index.ts`), un archivo nuevo en `catalogos/` y la puerta. Orden previsto: francés e italiano, griego, alemán y portugués. Árabe y hebreo se leen de derecha a izquierda y piden una campaña propia.
+
+- **Francés (rama `traduccion/frances`):** catálogo `fr.json` completo (5.663 claves, voz de empresa); la voz de niños (`juego|`) queda pendiente de `traduccion/arreglos`.

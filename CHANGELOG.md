@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Francés: app entera traducida (voz de empresa; falta la voz de niños)
+
+- Catálogo `fr.json` con las 5.663 claves de `en.json`, idioma «Français» en Ajustes y la puerta en verde; las claves `juego|` de la app del niño llegarán con `traduccion/arreglos`.
+
 ### Agntia Code en El Mundo, solo para juegos (sin instalar en el servidor y sin probar con el modelo real)
 
 - Se piensa con Gonzo, él entrega el encargo listo para copiar, se pega en «Código» y Agntia Code hace el juego. Si se le pide otra cosa, no la hace.
