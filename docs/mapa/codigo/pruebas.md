@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-834 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+835 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -391,6 +391,7 @@
 - [operational-facts.test.ts](../../../tests/operational-facts.test.ts) · 1 — operational facts group persisted events in an explicit tenant and half-open period
 - [oyentes-recuperan.test.ts](../../../tests/oyentes-recuperan.test.ts) · 2 — una reacción perdida se propone al volver, una sola vez y sin avisar dos veces
 - [papelera-archivos.test.ts](../../../tests/papelera-archivos.test.ts) · 1 — la papelera quita, devuelve y borra de verdad, también de la memoria de los agentes
+- [patrimonio-ramas-documento.test.ts](../../../tests/patrimonio-ramas-documento.test.ts) · 3 — un documento con subrayado, fotos y celdas unidas va y vuelve igual; uno sencillo se…
 - [patrimonio-sala.test.ts](../../../tests/patrimonio-sala.test.ts) · 5 — quién ve cada cosa: lo personal no sale, el departamento llega a quien está y la…
 - [pdf.test.ts](../../../tests/pdf.test.ts) · 7 — sample is an actual two-page PDF with blank fillable fields
 - [permisos-archivos.test.ts](../../../tests/permisos-archivos.test.ts) · 11 — reglas: manda lo más cercano, y en el mismo sitio, lo dicho para ese agente

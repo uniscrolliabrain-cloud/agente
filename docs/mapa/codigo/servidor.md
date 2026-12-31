@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 181 archivos, 32.211 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 182 archivos, 32.244 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -157,7 +157,7 @@ Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 - [cuenta.ts](../../../apps/server/src/espacio/cuenta.ts) · 209 líneas · lo usan 2 · 1 prueba — La cuenta propia de cada persona: su dirección de la empresa y una contraseña. Dentro: `FRESH_MS`, `personal`, `password`, `accountDomain`, `Accounts`.
 - [damask-cliente.ts](../../../apps/server/src/espacio/damask-cliente.ts) · 66 líneas · lo usa damask-drive.ts — Cómo habla Drive con Damask: dar de alta, guardar una versión, bajarla, su miniatura y borrar. Dentro: `DAMASK_MAX_BYTES`, `DamaskCliente`, `SesionDamask`.
 - [damask-drive.ts](../../../apps/server/src/espacio/damask-drive.ts) · 283 líneas · lo usan 2 · 1 prueba — Une Drive con Damask: solo los archivos elegidos guardan versiones en Damask. Drive manda: permisos y bytes siguen en Drive; Damask va detrás. Dentro: `DAMASK_DRIVE_LINKS`, `DAMASK_DRIVE_MAX_BYTES`, `DamaskDrive`, `Pendiente`, `Huella`.
-- [documento.ts](../../../apps/server/src/espacio/documento.ts) · 186 líneas · lo usan 8 · 4 pruebas — El contenido de un documento: qué se admite, cómo lo lee y lo escribe la IA y cómo sale en PDF. Dentro: `docSchema`, `inline`, `blocksOf`, `plainText`, `toMarkdown`.
+- [documento.ts](../../../apps/server/src/espacio/documento.ts) · 186 líneas · lo usan 8 · 5 pruebas — El contenido de un documento: qué se admite, cómo lo lee y lo escribe la IA y cómo sale en PDF. Dentro: `docSchema`, `inline`, `blocksOf`, `plainText`, `toMarkdown`.
 - [drive.ts](../../../apps/server/src/espacio/drive.ts) · 395 líneas · lo usan 14 · 6 pruebas — Los archivos de cada persona: carpetas, documentos, papelera y compartir, con 5 GB por cuenta. Dentro: `QUOTA`, `nodeName`, `shareSchema`, `typeOf`, `INLINE`.
 - [ficha-archivo.ts](../../../apps/server/src/espacio/ficha-archivo.ts) · 70 líneas · lo usan 6 — La ficha de cada archivo: la escribe la persona o la propone la IA, y al guardarla pasa a la memoria en tarjetas. Dentro: `FICHAS`, `fichaSchema`, `deModelo`, `FichasArchivo`, `Propuesta`.
 - [herramientas.ts](../../../apps/server/src/espacio/herramientas.ts) · 110 líneas · lo usan 2 · 2 pruebas — Lo que un agente puede hacer con los archivos desde el chat, siempre dentro de los permisos que le da la persona. Dentro: `driveToolset`.
@@ -190,6 +190,7 @@ Patrimonio: ideas, uniones, pruebas, ramas, búsqueda, notas, equipos, lectura d
 
 - [busca.ts](../../../apps/server/src/patrimonio/busca.ts) · 45 líneas · lo usan 4 — Busca en todo a la vez por palabras y por significado, entiende «qué decidimos», «quién trabajó» o «qué lo contradice», y contesta diciendo de dónde sale. Dentro: `intencion`, `Busca`, `Hallado`, `Intencion`.
 - [conocimiento.ts](../../../apps/server/src/patrimonio/conocimiento.ts) · 58 líneas · lo usan 3 — Saca ideas, decisiones, conceptos y tareas de una conversación o de un archivo, cada una con la frase exacta de la que sale. Dentro: `Conocimiento`.
+- [documentos.ts](../../../apps/server/src/patrimonio/documentos.ts) · 31 líneas · lo usa ramas.ts · 1 prueba — Un documento dentro de una rama: conserva su formato y sus fotos, y se une por bloques. Dentro: `fijo`, `deDoc`, `docDe`, `reponer`, `aBloques`.
 - [equipo.ts](../../../apps/server/src/patrimonio/equipo.ts) · 120 líneas · lo usan 3 — Una frase lanza el encargo: varios agentes investigan, escriben, revisan y juntan, cada uno en su rama; JEV puntúa y la persona elige. Dentro: `ENFOQUES`, `Equipo`, `Papeles`, `Encargo`, `Version`.
 - [evidencia.ts](../../../apps/server/src/patrimonio/evidencia.ts) · 98 líneas · lo usan 8 — Parte cada archivo en trozos con su sitio (página, minuto o apartado) y abre el punto exacto del que sale una afirmación. Dentro: `sha`, `Evidencia`, `apartados`, `PerfilLector`, `EvidenciaDeps`.
 - [expedientes.ts](../../../apps/server/src/patrimonio/expedientes.ts) · 47 líneas · lo usan 2 — Junta lo que tiene que ver con algo en apartados que se guardan: por temas, por personas, por tiempo o como mesa de trabajo. Dentro: `FORMAS`, `Expedientes`, `esquemaMapa`, `Forma`.
@@ -200,7 +201,7 @@ Patrimonio: ideas, uniones, pruebas, ramas, búsqueda, notas, equipos, lectura d
 - [nucleo.ts](../../../apps/server/src/patrimonio/nucleo.ts) · 165 líneas · lo usan 14 · 1 prueba — Guarda las piezas del patrimonio y sus uniones, con su ámbito, sus versiones y quién las ve. Dentro: `autorDe`, `soloPersona`, `CASA`, `TOPE`, `TODO`.
 - [operaciones.ts](../../../apps/server/src/patrimonio/operaciones.ts) · 128 líneas · lo usa index.ts — La lista única de lo que se puede hacer con el patrimonio. Dentro: `operaciones`, `sinCitasAjenas`, `firma`, `Piezas`, `Operacion`.
 - [pensar.ts](../../../apps/server/src/patrimonio/pensar.ts) · 50 líneas · lo usan 8 · 1 prueba — La única forma en que el patrimonio pregunta a un modelo, y cómo se lleva un trabajo largo sin perderlo si se corta. Dentro: `Pensar`, `conAgente`, `Faenas`, `porTandas`, `porQue`.
-- [ramas.ts](../../../apps/server/src/patrimonio/ramas.ts) · 227 líneas · lo usan 6 · 1 prueba — Ramas, cambios, propuestas, uniones y fotos con nombre para cualquier conjunto de documentos, ideas, uniones, procedimientos y permisos. Dentro: `huellaContenido`, `lineas`, `idPropuesta`, `parteId`, `Ramas`.
+- [ramas.ts](../../../apps/server/src/patrimonio/ramas.ts) · 229 líneas · lo usan 6 · 1 prueba — Ramas, cambios, propuestas, uniones y fotos con nombre para cualquier conjunto de documentos, ideas, uniones, procedimientos y permisos. Dentro: `huellaContenido`, `lineas`, `idPropuesta`, `parteId`, `Ramas`.
 - [red.ts](../../../apps/server/src/patrimonio/red.ts) · 123 líneas · lo usan 7 — Une todo lo que hay (archivos, chats, procedimientos, tareas, fichas, personas, ideas y decisiones) en una sola red, y lo enseña como árbol, grafo o línea del tiempo. Dentro: `Red`, `Mensaje`, `Conversacion`, `RedDeps`, `Panorama`.
 - [repasos.ts](../../../apps/server/src/patrimonio/repasos.ts) · 86 líneas · lo usan 3 — Mira el patrimonio y dice qué falta, qué se repite, qué se contradice y qué se ha quedado viejo. Dentro: `PROCESOS`, `Repasos`, `ClaseHallazgo`, `Hallazgo`, `Proceso`.
 - [tandas.ts](../../../apps/server/src/patrimonio/tandas.ts) · 64 líneas · lo usan 2 — Varias versiones de un mismo documento, una por agente y cada una en su rama, para quedarse con lo mejor de cada una. Dentro: `Tandas`.

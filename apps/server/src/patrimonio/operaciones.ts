@@ -86,7 +86,7 @@ export function operaciones(p: Piezas): Operacion[] {
 
   // ---- ramas, propuestas y fotos
   op("ramas", "Los borradores abiertos y las propuestas", {}, async (q) => ({ ...await p.ramas.portada(q), conjuntos: (await p.ramas.lista(q)).map((g) => ({ id: g.id, nombre: g.nombre, ramas: Object.keys(g.ramas), versiones: Object.keys(g.publicadas), cambiado: g.cambiado })) }));
-  op("rama_leer", "Lo que hay en una rama o en una versión", { repo, rama: opc(rama) }, async (q, a) => { const r = await p.ramas.lee(q, a.repo, a.rama); return { cabeza: r.cambio.id, cosas: r.cosas }; });
+  op("rama_leer", "Lo que hay en una rama o en una versión", { repo, rama: opc(rama) }, async (q, a) => { const r = await p.ramas.lee(q, a.repo, a.rama); return { cabeza: r.cambio.id, cosas: r.cosas.map((c) => c.contenido?.que === "documento" ? { ...c, contenido: { que: c.contenido.que, texto: c.contenido.texto } } : c) }; });
   op("rama_historial", "Los cambios de una rama, con autor y fecha", { repo, rama: opc(rama) }, async (q, a) => ({ cambios: await p.ramas.historial(q, a.repo, a.rama) }));
   op("comparar", "Qué cambia entre dos ramas o versiones", { repo, a: rama, b: rama }, async (q, a) => ({ cambios: await p.ramas.compara(q, a.repo, a.a, a.b) }));
   op("propuesta", "Una propuesta: qué cambia, qué choca y qué falta", { id: propuesta }, (q, a) => p.ramas.vista(q, a.id));

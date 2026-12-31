@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 145 archivos, 13.519 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 145 archivos, 13.520 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -150,10 +150,10 @@ Las reglas del patrimonio: relaciones, historia, mapas, vistas y notas.
 - [activo.ts](../../../packages/domain/src/patrimonio/activo.ts) · 42 líneas · lo usan 2 — Qué es un archivo de verdad: su identidad, su huella, el tipo que dicen sus bytes (no su nombre) y si está repetido. Dentro: `huellaDe`, `tipoReal`, `comprueba`, `repetidos`, `puedeUnirse`.
 - [busqueda.ts](../../../packages/domain/src/patrimonio/busqueda.ts) · 26 líneas · lo usa evidencia.ts — Busca en nombres, fichas y texto, con filtros, y dice en qué punto del archivo está cada cosa. Dentro: `busca`, `Trozo`, `Buscable`, `Filtros`, `Hallazgo`.
 - [evaluacion.ts](../../../packages/domain/src/patrimonio/evaluacion.ts) · 22 líneas · lo usa juez.ts — Pone nota a varias versiones con los mismos criterios. Ordena y explica; elegir, elige una persona. Dentro: `evalua`, `loMejor`, `Criterio`, `Nota`, `Resultado`.
-- [historia.ts](../../../packages/domain/src/patrimonio/historia.ts) · 122 líneas · lo usa ramas.ts — Ramas, cambios, propuestas y versiones publicadas para un conjunto de documentos, como en Git pero en cristiano. Dentro: `PRINCIPAL`, `intacto`, `empieza`, `abreRama`, `guarda`.
+- [historia.ts](../../../packages/domain/src/patrimonio/historia.ts) · 122 líneas · lo usan 2 — Ramas, cambios, propuestas y versiones publicadas para un conjunto de documentos, como en Git pero en cristiano. Dentro: `PRINCIPAL`, `intacto`, `empieza`, `abreRama`, `guarda`.
 - [mapa.ts](../../../packages/domain/src/patrimonio/mapa.ts) · 42 líneas · lo usan 4 — Mapas conceptuales: ideas y archivos colocados por alguien. Se guardan en JSON Canvas, un formato abierto que abren otros programas. Dentro: `TOPE_MAPA`, `errores`, `aCanvas`, `deCanvas`, `porProponer`.
 - [relaciones.ts](../../../packages/domain/src/patrimonio/relaciones.ts) · 45 líneas · lo usan 17 — Cómo se une un archivo con otro, o con una persona, un tema o un proceso: con su porqué, su prueba y si alguien lo ha confirmado. Dentro: `CLASES`, `nudo`, `idDe`, `propone`, `decide`.
-- [tipos.ts](../../../packages/domain/src/patrimonio/tipos.ts) · 60 líneas · lo usan 17 — Las piezas del patrimonio: ideas, decisiones, conceptos, mapas, expedientes y mesas, con su ámbito, su estado y sus pruebas. Dentro: `CLASES_PIEZA`, `NOMBRE_CLASE`, `ESTADOS_PIEZA`, `NOMBRE_ESTADO`, `nudoDe`.
+- [tipos.ts](../../../packages/domain/src/patrimonio/tipos.ts) · 61 líneas · lo usan 18 — Las piezas del patrimonio: ideas, decisiones, conceptos, mapas, expedientes y mesas, con su ámbito, su estado y sus pruebas. Dentro: `CLASES_PIEZA`, `NOMBRE_CLASE`, `ESTADOS_PIEZA`, `NOMBRE_ESTADO`, `nudoDe`.
 - [vistas.ts](../../../packages/domain/src/patrimonio/vistas.ts) · 50 líneas · lo usa red.ts — El mismo patrimonio visto como grafo, árbol, línea del tiempo o carpetas. Son miradas: ninguna copia ni guarda nada. Dentro: `visibles`, `alrededor`, `camino`, `arbolCarpetas`, `arbolTemas`.
 
 ## packages/integrations/src
