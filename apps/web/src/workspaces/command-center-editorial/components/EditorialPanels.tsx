@@ -1,6 +1,7 @@
 // Equipo y agentes: mismos datos, mismos permisos y mismos enlaces de salida
 // que la vista original. El alta solo aparece cuando `canManageMembers`.
 import { ChangeMark } from "../PresentationChanges";
+import { txt } from "../../../i18n";
 import { ArrowUpRight, Bot, Users } from "lucide-react";
 import type { CompanyAgent, CompanyMember } from "../../../api/company";
 import { ROLE_LABEL } from "../../../components/command-center/labels";
@@ -30,17 +31,16 @@ export function EditorialPanels({
         <section className="cce-panel" aria-labelledby="cce-team-title">
           <div className="cce-panel-head">
             <h2 className="cce-panel-title" id="cce-team-title">
-              <Users size={16} aria-hidden="true" /> Equipo
-            </h2>
+              <Users size={16} aria-hidden="true" /> {" "}{txt("Equipo")}</h2>
             {onOpenTeam && (
               <button type="button" className="cce-btn cce-btn--quiet cce-btn--small" onClick={onOpenTeam}>
-                Ver <ArrowUpRight size={13} aria-hidden="true" />
+                {txt("Ver")}{" "}<ArrowUpRight size={13} aria-hidden="true" />
               </button>
             )}
           </div>
 
           {members.length === 0 ? (
-            <div className="cce-empty">Sin personas todavía.</div>
+            <div className="cce-empty">{txt("Sin personas todavía.")}</div>
           ) : (
             members.map((member) => (
               <div key={member.userId} className="cce-person">
@@ -64,22 +64,20 @@ export function EditorialPanels({
         <section className="cce-panel" aria-labelledby="cce-agents-title">
           <div className="cce-panel-head">
             <h2 className="cce-panel-title" id="cce-agents-title">
-              <Bot size={16} aria-hidden="true" /> Agentes
-            </h2>
+              <Bot size={16} aria-hidden="true" /> {" "}{txt("Agentes")}</h2>
             {onOpenAgents && (
               <button type="button" className="cce-btn cce-btn--quiet cce-btn--small" onClick={onOpenAgents}>
-                Ver <ArrowUpRight size={13} aria-hidden="true" />
+                {txt("Ver")}{" "}<ArrowUpRight size={13} aria-hidden="true" />
               </button>
             )}
           </div>
 
           {agents.length === 0 ? (
             <div className="cce-empty" style={{ flexDirection: "column", alignItems: "flex-start" }}>
-              <span>Sin agentes todavía.</span>
+              <span>{txt("Sin agentes todavía.")}</span>
               {canManageMembers && (
                 <button type="button" className="cce-btn cce-btn--small" onClick={onAddAgent}>
-                  Crear el primero
-                </button>
+                  {txt("Crear el primero")}</button>
               )}
             </div>
           ) : (
@@ -90,12 +88,12 @@ export function EditorialPanels({
                 </span>
                 <span className="cce-row-body">
                   <span className="cce-person-name">{agent.name}<ChangeMark observation={`agent:${agent.id}`} /></span>
-                  <span className="cce-person-meta">{agent.active ? "Activo" : "En pausa"}</span>
+                  <span className="cce-person-meta">{agent.active ? txt("Activo") : txt("En pausa")}</span>
                 </span>
                 <span
                   className={`cce-state-dot ${agent.active ? "cce-state-dot--on" : ""}`.trim()}
                   role="img"
-                  aria-label={agent.active ? "Activo" : "En pausa"}
+                  aria-label={agent.active ? "Activo" : txt("En pausa")}
                 />
               </div>
             ))

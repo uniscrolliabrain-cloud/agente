@@ -7,6 +7,7 @@
 // Para volver a la vista anterior basta con cambiar el import en
 // `config/visual-composition.tsx`.
 import InkTitle from "../../components/InkTitle";
+import { txt } from "../../i18n";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Bot, Check, ChevronDown, RefreshCw, UserPlus } from "lucide-react";
 import type { CompanyOverview, CompanyTask } from "../../api/company";
@@ -84,28 +85,28 @@ function NextStep({
     const outside = overview.tasks.waiting + overview.tasks.failed;
     return (
       <section className="cms-next" aria-labelledby="cms-next-title">
-        <p className="cms-next-label">Tu próximo paso</p>
+        <p className="cms-next-label">{txt("Tu próximo paso")}</p>
         <h2 id="cms-next-title">
           {outside > 0
-            ? "Hay asuntos pendientes en Tareas"
+            ? txt("Hay asuntos pendientes en Tareas")
             : overview.tasks.total === 0
-              ? "Empieza tu primera tarea"
-              : "No hay decisiones pendientes"}
+              ? txt("Empieza tu primera tarea")
+              : txt("No hay decisiones pendientes")}
         </h2>
         <p className="cms-next-context">
           {outside > 0
-            ? `${outside} no aparecen en la lista reciente.`
+            ? txt("{n} no aparecen en la lista reciente.", { n: outside })
             : overview.tasks.total === 0
-              ? "Cuéntale a LAIA qué quieres resolver."
-              : "Puedes empezar algo nuevo con LAIA."}
+              ? txt("Cuéntale a LAIA qué quieres resolver.")
+              : txt("Puedes empezar algo nuevo con LAIA.")}
         </p>
         {outside > 0 && onOpenTasksView ? (
           <button type="button" className="cms-main-action" onClick={onOpenTasksView}>
-            Abrir Tareas <ArrowRight size={20} aria-hidden="true" />
+            {txt("Abrir Tareas")}{" "}<ArrowRight size={20} aria-hidden="true" />
           </button>
         ) : onOpenChat ? (
           <button type="button" className="cms-main-action" onClick={onOpenChat}>
-            Hablar con LAIA <ArrowRight size={20} aria-hidden="true" />
+            {txt("Hablar con LAIA")}{" "}<ArrowRight size={20} aria-hidden="true" />
           </button>
         ) : null}
       </section>
@@ -117,7 +118,7 @@ function NextStep({
   return (
     <section className="cms-next" aria-labelledby="cms-next-title">
       <div className="cms-next-top">
-        <p className="cms-next-label">Tu próximo paso</p>
+        <p className="cms-next-label">{txt("Tu próximo paso")}</p>
         <span className={`cce-tag ${taskToneClass(task.status)}`.trim()}>{statusLabel(task.status, task.state)}</span>
       </div>
       <h2 id="cms-next-title">
@@ -131,17 +132,16 @@ function NextStep({
       {canReview ? (
         <>
           <button type="button" className="cms-main-action" onClick={() => onReviewTask?.(task.id)}>
-            Revisar y decidir <ArrowRight size={20} aria-hidden="true" />
+            {txt("Revisar y decidir")}{" "}<ArrowRight size={20} aria-hidden="true" />
           </button>
           {onOpenTask && (
             <button type="button" className="cms-text-action" onClick={() => onOpenTask(task.id)}>
-              Ver la tarea completa
-            </button>
+              {txt("Ver la tarea completa")}</button>
           )}
         </>
       ) : onOpenTask ? (
         <button type="button" className="cms-main-action" onClick={() => onOpenTask(task.id)}>
-          {task.status === "failed" ? "Ver qué ha fallado" : "Abrir la tarea"}{" "}
+          {task.status === "failed" ? txt("Ver qué ha fallado") : txt("Abrir la tarea")}{" "}
           <ArrowRight size={20} aria-hidden="true" />
         </button>
       ) : null}
@@ -180,7 +180,7 @@ export function CommandCenterSpatial({
     return map;
   }, [overview]);
   const whoFor = (task: CompanyTask) =>
-    task.assignedTo ? names.get(task.assignedTo) ?? "Responsable no resuelto" : "Sin asignar";
+    task.assignedTo ? names.get(task.assignedTo) ?? txt("Responsable no resuelto") : txt("Sin asignar");
 
   const recent = overview?.tasks.recent ?? [];
   const attention = recent.filter((task) => isAttention(task.status));
@@ -212,20 +212,20 @@ export function CommandCenterSpatial({
     ? [
         {
           id: "aprobaciones" as const,
-          label: "Para ti",
+          label: txt("Para ti"),
           value: overview.tasks.waiting + overview.tasks.failed,
-          hint: overview.tasks.failed > 0 ? `${overview.tasks.failed} con error` : "Decisiones y datos",
+          hint: overview.tasks.failed > 0 ? txt("{n} con error", { n: overview.tasks.failed }) : txt("Decisiones y datos"),
           art: decisionsArt,
         },
-        { id: "en-marcha" as const, label: "En marcha", value: overview.tasks.running, hint: `${overview.tasks.total} tareas en total`, art: runningArt },
+        { id: "en-marcha" as const, label: txt("En marcha"), value: overview.tasks.running, hint: txt("{n} tareas en total", { n: overview.tasks.total }), art: runningArt },
         {
           id: "agentes" as const,
           label: "Agentes",
           value: overview.agents.filter((agent) => agent.active).length,
-          hint: `${overview.agents.length} en la empresa`,
+          hint: txt("{n} en la empresa", { n: overview.agents.length }),
           art: agentsArt,
         },
-        { id: "equipo" as const, label: "Equipo", value: overview.members.length, hint: "Personas con acceso", art: teamArt },
+        { id: "equipo" as const, label: "Equipo", value: overview.members.length, hint: txt("Personas con acceso"), art: teamArt },
       ]
     : [];
 
@@ -243,7 +243,7 @@ export function CommandCenterSpatial({
               {overview && <p className="cms-lead">{attentionSentence(overview)}</p>}
               {onOpenChat && (
                 <button type="button" className="cms-ask" onClick={onOpenChat}>
-                  <span>Pregúntale algo a LAIA</span>
+                  <span>{txt("Pregúntale algo a LAIA")}</span>
                   <i aria-hidden="true"><ArrowRight size={20} /></i>
                 </button>
               )}
@@ -267,12 +267,12 @@ export function CommandCenterSpatial({
           {loading && !overview ? (
             <LoadingState />
           ) : !overview ? (
-            <ErrorState message={error ?? "No se pudo cargar el estado de la empresa."} onRetry={onRefresh} />
+            <ErrorState message={error ?? txt("No se pudo cargar el estado de la empresa.")} onRetry={onRefresh} />
           ) : showSample ? (
             <SampleDashboardLegacy {...(onOpenChat ? { onOpenChat } : {})} />
           ) : (
             <>
-              <section className="cms-tiles" aria-label={`Resumen de ${overview.tenant.name}`}>
+              <section className="cms-tiles" aria-label={txt("Resumen de {empresa}", { empresa: overview.tenant.name })}>
                 {tiles.map((tile) => (
                   <button
                     key={tile.id}
@@ -296,8 +296,7 @@ export function CommandCenterSpatial({
               <div className="cms-detail" ref={detail} tabIndex={-1}>
                 {!all && (
                   <button type="button" className="cms-reset" onClick={() => setFilter("todo")}>
-                    <Check size={18} aria-hidden="true" /> Solo {tiles.find((tile) => tile.id === filter)?.label} · ver todo
-                  </button>
+                    <Check size={18} aria-hidden="true" /> {" "}{txt("Solo")}{" "}{tiles.find((tile) => tile.id === filter)?.label} {" "}{txt("· ver todo")}</button>
                 )}
 
                 {(filter === "aprobaciones" || (all && listed.length > 0)) && (
@@ -332,11 +331,9 @@ export function CommandCenterSpatial({
                     {overview.canManageMembers && (
                       <div className="cms-manage">
                         <button type="button" className="cce-btn" onClick={() => setMemberModal(true)}>
-                          <UserPlus size={18} aria-hidden="true" /> Añadir persona
-                        </button>
+                          <UserPlus size={18} aria-hidden="true" /> {" "}{txt("Añadir persona")}</button>
                         <button type="button" className="cce-btn" onClick={() => setAgentModal(true)}>
-                          <Bot size={18} aria-hidden="true" /> Añadir agente
-                        </button>
+                          <Bot size={18} aria-hidden="true" /> {" "}{txt("Añadir agente")}</button>
                       </div>
                     )}
                   </>
@@ -344,7 +341,7 @@ export function CommandCenterSpatial({
               </div>
 
               <div className="cms-drawers">
-                <Drawer title="Estado operativo" hint="Agentes, aprobaciones, incidencias y actividad">
+                <Drawer title={txt("Estado operativo")} hint={txt("Agentes, aprobaciones, incidencias y actividad")}>
                   <EditorialOperational
                     overview={overview}
                     onOpenTasks={onOpenTasksView}
@@ -353,7 +350,7 @@ export function CommandCenterSpatial({
                   />
                 </Drawer>
                 {!demoSession && (
-                  <Drawer title="Revisiones de seguridad" hint="Operaciones que necesitan un control adicional">
+                  <Drawer title={txt("Revisiones de seguridad")} hint={txt("Operaciones que necesitan un control adicional")}>
                     <GovernedReviewInbox />
                   </Drawer>
                 )}
@@ -363,7 +360,7 @@ export function CommandCenterSpatial({
 
           {!demoSession && (
             <div className="cms-drawers">
-              <Drawer title="Ideas para avanzar" hint="Actividades guiadas; no crean tareas">
+              <Drawer title={txt("Ideas para avanzar")} hint={txt("Actividades guiadas; no crean tareas")}>
                 <RealityJourney onOpenChat={onOpenChat} />
               </Drawer>
             </div>
@@ -378,18 +375,18 @@ export function CommandCenterSpatial({
                 aria-disabled={refreshing}
               >
                 <RefreshCw size={17} className={refreshing ? "cce-spin" : undefined} aria-hidden="true" />
-                {refreshing ? "Actualizando" : "Actualizar"}
+                {refreshing ? txt("Actualizando") : txt("Actualizar")}
               </button>
-              {age && <span>Actualizado {age === "ahora" ? "ahora" : `hace ${age}`}.</span>}
+              {age && <span>{txt("Actualizado")}{" "}{age === "ahora" ? txt("ahora") : `hace ${age}`}.</span>}
               {demoSession ? (
                 <>
-                  <span>Estás viendo datos de demostración.</span>
+                  <span>{txt("Estás viendo datos de demostración.")}</span>
                   <button type="button" onClick={() => setShowSample((value) => !value)}>
-                    {showSample ? "Volver a la demo actual" : "Ver el ejemplo anterior"}
+                    {showSample ? txt("Volver a la demo actual") : txt("Ver el ejemplo anterior")}
                   </button>
                 </>
               ) : (
-                <span>El resumen cuenta como máximo las 500 tareas más recientes de {overview.tenant.name}.</span>
+                <span>{txt("El resumen cuenta como máximo las 500 tareas más recientes de")}{" "}{overview.tenant.name}.</span>
               )}
             </footer>
           )}
@@ -401,7 +398,7 @@ export function CommandCenterSpatial({
           onClose={() => setAgentModal(false)}
           onCreated={async (agent) => {
             setAgentModal(false);
-            setNotice(`Agente "${agent.name}" creado. Ya aparece en la empresa.`);
+            setNotice(txt("Agente «{nombre}» creado. Ya aparece en la empresa.", { nombre: agent.name }));
             await onReload();
           }}
         />
@@ -412,12 +409,12 @@ export function CommandCenterSpatial({
           onClose={() => setMemberModal(false)}
           onCreated={async (result) => {
             setMemberModal(false);
-            const company = overview?.tenant.name ?? "la empresa";
+            const company = overview?.tenant.name ?? txt("la empresa");
             const role = ROLE_LABEL[result.role];
             setNotice(
               result.created
-                ? `${result.user.name} tiene cuenta nueva y ya forma parte de ${company} como ${role}. Puede entrar con su email y contraseña; más adelante con Google o GitHub usando el mismo email.`
-                : `${result.user.name} ya tenía cuenta; se ha añadido a ${company} como ${role}.`,
+                ? txt("{nombre} tiene cuenta nueva y ya forma parte de {empresa} como {rol}. Puede entrar con su email y contraseña; más adelante con Google o GitHub usando el mismo email.", { nombre: result.user.name, empresa: company, rol: role })
+                : txt("{nombre} ya tenía cuenta; se ha añadido a {empresa} como {rol}.", { nombre: result.user.name, empresa: company, rol: role }),
             );
             await onReload();
           }}

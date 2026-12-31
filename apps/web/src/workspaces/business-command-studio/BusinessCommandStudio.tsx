@@ -1,4 +1,5 @@
 import InkTitle from "../../components/InkTitle";
+import { txt, txtDato } from "../../i18n";
 import {
   BarChart3,
   Box,
@@ -64,28 +65,28 @@ export default function BusinessCommandStudio() {
         <div>
           <div className="bcs-header-context">
             <span>ACME</span>
-            <span className="bcs-demo-tag">Entorno demo</span>
-            <span className="bcs-header-caption">Observar. Dirigir. Conectar.</span>
+            <span className="bcs-demo-tag">{txt("Entorno demo")}</span>
+            <span className="bcs-header-caption">{txt("Observar. Dirigir. Conectar.")}</span>
           </div>
           <h1><InkTitle>
-            Estudio de operaciones<span>.</span>
+            {txt("Estudio de operaciones")}<span>.</span>
           </InkTitle></h1>
         </div>
         <div className="bcs-header-actions">
           <button
             className="bcs-mode"
             aria-label={state.editing ? "Modo Game Master" : "Modo Observar"}
-            title={state.editing ? "Game Master: edición local habilitada" : "Observar: edición deshabilitada"}
+            title={state.editing ? txt("Game Master: edición local habilitada") : txt("Observar: edición deshabilitada")}
             aria-pressed={state.editing}
             onClick={() => dispatch({ type: "editing", value: !state.editing })}
           >
             {state.editing ? <Gamepad2 size={16} /> : <Eye size={16} />}
-            <span>{state.editing ? "Game Master" : "Observar"}</span>
+            <span>{state.editing ? txt("Game Master") : txt("Observar")}</span>
             <span className="bcs-switch" data-on={state.editing} />
           </button>
           <button
             className="bcs-icon-button"
-            aria-label="Reiniciar escenario demo"
+            aria-label={txt("Reiniciar escenario demo")}
             ref={resetButtonRef}
             onClick={() => setResetPrompt(true)}
           >
@@ -93,7 +94,7 @@ export default function BusinessCommandStudio() {
           </button>
           <button className="bcs-button bcs-dark" disabled={!state.editing} onClick={openCreate}>
             <Plus size={16} />
-            <span>Nueva actividad</span>
+            <span>{txt("Nueva actividad")}</span>
           </button>
         </div>
       </header>
@@ -101,25 +102,25 @@ export default function BusinessCommandStudio() {
         <div className="bcs-inspector-wrap" ref={inspectorRef} data-mobile-open={mobileInspector}>
           <Inspector state={state} dispatch={send} creating={creating} setCreating={setCreating} />
         </div>
-        <section className="bcs-preview bcs-panel" aria-label="Visualizador de operaciones">
+        <section className="bcs-preview bcs-panel" aria-label={txt("Visualizador de operaciones")}>
           <header className="bcs-preview-header">
             <div className="bcs-preview-heading">
-              <span className="bcs-eyebrow">VISUALIZADOR</span>
+              <span className="bcs-eyebrow">{txt("VISUALIZADOR")}</span>
               <h2>
                 {state.view === "Kanban"
-                  ? "El trabajo, en perspectiva."
+                  ? txt("El trabajo, en perspectiva.")
                   : state.view === "Grafo"
-                    ? "Todo está conectado."
+                    ? txt("Todo está conectado.")
                     : state.view === "Digital Twin"
-                      ? "El pulso de tu empresa."
-                      : "La visión completa."}
+                      ? txt("El pulso de tu empresa.")
+                      : txt("La visión completa.")}
               </h2>
             </div>
             <div className="bcs-preview-tools">
               <button
                 className="bcs-icon-button bcs-mobile-detail"
                 aria-expanded={mobileInspector}
-                aria-label="Mostrar u ocultar inspector"
+                aria-label={txt("Mostrar u ocultar inspector")}
                 onClick={() => setMobileInspector((v) => !v)}
               >
                 <SlidersHorizontal size={17} />
@@ -134,7 +135,7 @@ export default function BusinessCommandStudio() {
             </div>
           </header>
           <div className="bcs-view-toolbar">
-            <div className="bcs-tabs" aria-label="Vistas del estudio">
+            <div className="bcs-tabs" aria-label={txt("Vistas del estudio")}>
               {views.map(({ name, icon: Icon }) => (
                 <button
                   key={name}
@@ -147,25 +148,25 @@ export default function BusinessCommandStudio() {
               ))}
             </div>
             <label className="bcs-scope">
-              <span className="bcs-sr-only">Ámbito del visualizador</span>
+              <span className="bcs-sr-only">{txt("Ámbito del visualizador")}</span>
               <select value={state.scope} onChange={(e) => send({ type: "scope", scope: e.target.value })}>
-                <option value="all">Toda la empresa</option>
-                <optgroup label="Proyectos">
+                <option value="all">{txt("Toda la empresa")}</option>
+                <optgroup label={txt("Proyectos")}>
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name}
+                      {txtDato(p.name)}
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="Personas y agentes">
+                <optgroup label={txt("Personas y agentes")}>
                   {actors.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.name} · {a.kind}
+                      {txtDato(a.name)} · {txtDato(a.kind)}
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="Clientes">
-                  <option>Estudio Norte</option>
+                <optgroup label={txt("Clientes")}>
+                  <option>{txt("Estudio Norte")}</option>
                   <option>ACME</option>
                 </optgroup>
               </select>
@@ -180,8 +181,8 @@ export default function BusinessCommandStudio() {
       <Timeline state={state} dispatch={send} />
       <span className="bcs-sr-only" role="status" aria-live="polite">
         {state.revision
-          ? `Escenario local actualizado. ${state.activities.length} actividades. Cambio ${state.revision}.`
-          : "Escenario ACME de demostración cargado."}
+          ? txt("Escenario local actualizado. {n} actividades. Cambio {cambio}.", { n: state.activities.length, cambio: state.revision })
+          : txt("Escenario ACME de demostración cargado.")}
       </span>
       {resetPrompt && (
         <div className="bcs-reset-overlay">
@@ -204,12 +205,11 @@ export default function BusinessCommandStudio() {
               }
             }}
           >
-            <h2 id="bcs-reset-title">Volver al escenario inicial</h2>
-            <p>Se descartarán los cambios de esta demo. Los datos de tu empresa no se modifican.</p>
+            <h2 id="bcs-reset-title">{txt("Volver al escenario inicial")}</h2>
+            <p>{txt("Se descartarán los cambios de esta demo. Los datos de tu empresa no se modifican.")}</p>
             <div>
               <button autoFocus className="bcs-button" onClick={closeReset}>
-                Conservar cambios
-              </button>
+                {txt("Conservar cambios")}</button>
               <button
                 className="bcs-button bcs-primary"
                 onClick={() => {
@@ -218,8 +218,7 @@ export default function BusinessCommandStudio() {
                   closeReset();
                 }}
               >
-                Reiniciar demo
-              </button>
+                {txt("Reiniciar demo")}</button>
             </div>
           </section>
         </div>

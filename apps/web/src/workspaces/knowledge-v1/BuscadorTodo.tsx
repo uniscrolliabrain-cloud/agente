@@ -1,5 +1,6 @@
 // BUSCADOR_V1 - "Buscar en todo": repositorios, chats y mediateca en una sola caja.
 import { Fragment, useEffect, useState } from "react";
+import { txt } from "../../i18n";
 import { FileText, Image as ImageIcon, MessageCircle, Search } from "lucide-react";
 import { searchAll, type SearchHit } from "../../api/mediateca";
 
@@ -32,13 +33,13 @@ export default function BuscadorTodo() {
     <section className="mt-root">
       <label className="mt-search mt-search--big">
         <Search size={18} aria-hidden="true" />
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="¿Qué estás buscando?" />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder={txt("¿Qué estás buscando?")} />
       </label>
-      {state === "loading" && hits.length === 0 && <p className="mt-note" role="status">Buscando…</p>}
-      {state === "empty-index" && <p className="mt-note">El buscador todavía no ha recorrido la información de la empresa.</p>}
-      {state === "error" && <p className="mt-note" role="alert">No he podido buscar ahora mismo.</p>}
-      {state === "done" && hits.length === 0 && <p className="mt-note">No he encontrado nada con «{q.trim()}».</p>}
-      {hits.length > 0 && <p className="mt-count">{hits.length} resultados entre {total.toLocaleString("es-ES")} documentos</p>}
+      {state === "loading" && hits.length === 0 && <p className="mt-note" role="status">{txt("Buscando…")}</p>}
+      {state === "empty-index" && <p className="mt-note">{txt("El buscador todavía no ha recorrido la información de la empresa.")}</p>}
+      {state === "error" && <p className="mt-note" role="alert">{txt("No he podido buscar ahora mismo.")}</p>}
+      {state === "done" && hits.length === 0 && <p className="mt-note">{txt("No he encontrado nada con «")}{q.trim()}».</p>}
+      {hits.length > 0 && <p className="mt-count">{hits.length} {" "}{txt("resultados entre")}{" "}{total.toLocaleString("es-ES")} {" "}{txt("documentos")}</p>}
       <ol className="mt-results">
         {hits.map(h => (
           <li key={h.id}>

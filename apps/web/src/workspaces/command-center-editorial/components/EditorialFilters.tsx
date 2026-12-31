@@ -2,10 +2,11 @@
 // mismo estado y las mismas etiquetas: solo cambia la lectura visual.
 import type { CommandFilter } from "../../../components/command-center/labels";
 
+import { txt } from "../../../i18n";
 const FILTERS: { id: CommandFilter; label: string }[] = [
   { id: "todo", label: "Todo" },
   { id: "aprobaciones", label: "Solo aprobaciones" },
-  { id: "en-marcha", label: "En marcha" },
+  { id: "en-marcha", label: txt("En marcha") },
   { id: "agentes", label: "Agentes" },
   { id: "equipo", label: "Equipo" },
 ];
@@ -19,7 +20,7 @@ export function EditorialFilters({
 }) {
   return (
     <div className="cce-filters-wrap">
-      <div className="cce-filters" role="group" aria-label="Filtrar el centro de mando">
+      <div className="cce-filters" role="group" aria-label={txt("Filtrar el centro de mando")}>
         {FILTERS.map((item) => (
           <button
             key={item.id}

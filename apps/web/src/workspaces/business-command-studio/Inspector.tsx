@@ -1,4 +1,5 @@
 import { Check, ChevronRight, CirclePlus, Clock3, Eye, Flag, Layers3, Pencil, X } from "lucide-react";
+import { txt, txtDato, txtN } from "../../i18n";
 import { useEffect, useRef, useState, type Dispatch, type FormEvent } from "react";
 import {
   actors,
@@ -45,7 +46,7 @@ export default function Inspector({
     (p) => p.id === (state.selection.kind === "project" ? state.selection.id : item?.project),
   );
   const heading =
-    item?.title ?? actor?.name ?? project?.name ?? (state.selection.kind === "client" ? state.selection.id : "ACME");
+    txtDato(item?.title ?? actor?.name ?? project?.name ?? (state.selection.kind === "client" ? state.selection.id : "ACME"));
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -59,12 +60,12 @@ export default function Inspector({
       start: timeValue(String(data.get("start"))),
       end: timeValue(String(data.get("end"))),
       detail: String(data.get("detail") ?? ""),
-      output: editing && item ? item.output : "Entrega por definir",
+      output: editing && item ? item.output : txt("Entrega por definir"),
       priority: data.get("priority") as Activity["priority"],
       ...(editing && item?.dependsOn ? { dependsOn: item.dependsOn } : {}),
     };
     if (!validActivity(activity)) {
-      setError("Revisa el horario: entre 08:00 y 18:00, con el final posterior al inicio.");
+      setError(txt("Revisa el horario: entre 08:00 y 18:00, con el final posterior al inicio."));
       return;
     }
     dispatch({ type: "save", activity });
@@ -73,13 +74,13 @@ export default function Inspector({
     setError("");
   };
   return (
-    <aside className="bcs-inspector bcs-panel" aria-label="Inspector contextual">
+    <aside className="bcs-inspector bcs-panel" aria-label={txt("Inspector contextual")}>
       <header>
         <span className="bcs-eyebrow">{formOpen ? "CREAR Y ORGANIZAR" : "INSPECTOR · CONTEXTO"}</span>
         {formOpen ? (
           <button
             className="bcs-icon-button"
-            aria-label="Cerrar formulario"
+            aria-label={txt("Cerrar formulario")}
             onClick={() => {
               setCreating(false);
               setEditing(false);
@@ -89,12 +90,12 @@ export default function Inspector({
             <X size={16} />
           </button>
         ) : (
-          <span className="bcs-live-label">Demo</span>
+          <span className="bcs-live-label">{txt("Demo")}</span>
         )}
       </header>
       {formOpen ? (
         <form key={editing ? item?.id : "new"} onSubmit={save} className="bcs-editor">
-          <h2>{editing ? "Editar actividad" : "Una nueva pieza."}</h2>
+          <h2>{editing ? txt("Editar actividad") : txt("Una nueva pieza.")}</h2>
           {!editing && (
             <div className="bcs-kind-picker">
               {(["Tarea", "Evento", "Proyecto", "SOP"] as ActivityKind[]).map((k) => (
@@ -105,40 +106,36 @@ export default function Inspector({
             </div>
           )}
           <label>
-            Título
-            <input
+            {txt("Título")}<input
               ref={titleRef}
               name="title"
               required
               maxLength={100}
-              placeholder="¿Qué hay que hacer?"
+              placeholder={txt("¿Qué hay que hacer?")}
               defaultValue={editing ? item?.title : ""}
             />
           </label>
           <label>
-            Responsable
-            <select name="actor" defaultValue={editing ? item?.actor : (actor?.id ?? "laia")}>
+            {txt("Responsable")}<select name="actor" defaultValue={editing ? item?.actor : (actor?.id ?? "laia")}>
               {actors.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name} · {a.kind}
+                  {txtDato(a.name)} · {txtDato(a.kind)}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Proyecto
-            <select name="project" defaultValue={editing ? item?.project : (project?.id ?? "campaign")}>
+            {txt("Proyecto")}<select name="project" defaultValue={editing ? item?.project : (project?.id ?? "campaign")}>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name}
+                  {txtDato(p.name)}
                 </option>
               ))}
             </select>
           </label>
           <div className="bcs-form-pair">
             <label>
-              Inicio
-              <input
+              {txt("Inicio")}<input
                 type="time"
                 name="start"
                 required
@@ -148,8 +145,7 @@ export default function Inspector({
               />
             </label>
             <label>
-              Final
-              <input
+              {txt("Final")}<input
                 type="time"
                 name="end"
                 required
@@ -161,28 +157,25 @@ export default function Inspector({
           </div>
           <div className="bcs-form-pair">
             <label>
-              Estado
-              <select name="stage" defaultValue={editing ? item?.stage : "Pendiente"}>
+              {txt("Estado")}<select name="stage" defaultValue={editing ? item?.stage : "Pendiente"}>
                 {stages.map((s) => (
-                  <option key={s}>{s}</option>
+                  <option key={s}>{txtDato(s)}</option>
                 ))}
               </select>
             </label>
             <label>
-              Prioridad
-              <select name="priority" defaultValue={editing ? item?.priority : "Normal"}>
-                <option>Normal</option>
-                <option>Alta</option>
+              {txt("Prioridad")}<select name="priority" defaultValue={editing ? item?.priority : "Normal"}>
+                <option>{txt("Normal")}</option>
+                <option>{txt("Alta")}</option>
               </select>
             </label>
           </div>
           <label>
-            Contexto
-            <textarea
+            {txt("Contexto")}<textarea
               name="detail"
               rows={2}
               maxLength={1000}
-              placeholder="Lo que el equipo debe saber…"
+              placeholder={txt("Lo que el equipo debe saber…")}
               defaultValue={editing ? item?.detail : ""}
             />
           </label>
@@ -193,37 +186,37 @@ export default function Inspector({
           )}
           <button className="bcs-button bcs-primary" type="submit" disabled={!state.editing}>
             <Check size={15} />
-            {editing ? "Guardar cambios" : "Crear en la demo"}
+            {editing ? txt("Guardar cambios") : txt("Crear en la demo")}
           </button>
-          <p className="bcs-fineprint">Se añade al escenario local. No ejecuta trabajo real.</p>
+          <p className="bcs-fineprint">{txt("Se añade al escenario local. No ejecuta trabajo real.")}</p>
         </form>
       ) : (
         <div className="bcs-inspector-content">
           <div className="bcs-inspector-symbol">{actor ? <Avatar actor={actor} /> : <Layers3 size={21} />}</div>
           <span className="bcs-inspector-type">
             {item
-              ? `${item.kind} · ${item.stage}`
+              ? `${txtDato(item.kind)} · ${txtDato(item.stage)}`
               : actor
-                ? `${actor.kind} · ${actor.role}`
+                ? `${txtDato(actor.kind)} · ${txtDato(actor.role)}`
                 : state.selection.kind === "client"
-                  ? "Cuenta de cliente"
+                  ? txt("Cuenta de cliente")
                   : project
-                    ? "Proyecto"
-                    : "Vista de empresa"}
+                    ? txt("Proyecto")
+                    : txt("Vista de empresa")}
           </span>
           <h2>{heading}</h2>
           <p className="bcs-inspector-description">
             {item?.detail ??
               (actor
-                ? `Actividad de ${actor.name} en la jornada de ACME. Selecciona una pieza para ver su contexto.`
+                ? txt("Actividad de {nombre} en la jornada de ACME. Selecciona una pieza para ver su contexto.", { nombre: actor.name })
                 : (project?.output ??
-                  "Observa el trabajo del equipo, sus dependencias y las decisiones que necesitan tu atención."))}
+                  txt("Observa el trabajo del equipo, sus dependencias y las decisiones que necesitan tu atención.")))}
           </p>
           {item && (
             <>
               <dl className="bcs-properties">
                 <div>
-                  <dt>Responsable</dt>
+                  <dt>{txt("Responsable")}</dt>
                   <dd>
                     <button onClick={() => dispatch({ type: "select", selection: { kind: "actor", id: item.actor } })}>
                       {actor?.name}
@@ -232,7 +225,7 @@ export default function Inspector({
                   </dd>
                 </div>
                 <div>
-                  <dt>Proyecto</dt>
+                  <dt>{txt("Proyecto")}</dt>
                   <dd>
                     <button
                       onClick={() => dispatch({ type: "select", selection: { kind: "project", id: item.project } })}
@@ -242,21 +235,20 @@ export default function Inspector({
                   </dd>
                 </div>
                 <div>
-                  <dt>Horario</dt>
+                  <dt>{txt("Horario")}</dt>
                   <dd>
                     {timeLabel(item.start)}–{timeLabel(item.end)}
                   </dd>
                 </div>
                 <div>
-                  <dt>Prioridad</dt>
+                  <dt>{txt("Prioridad")}</dt>
                   <dd>{item.priority}</dd>
                 </div>
               </dl>
               <div className="bcs-output">
                 <span>
                   <Flag size={13} />
-                  Entrega esperada
-                </span>
+                  {txt("Entrega esperada")}</span>
                 <strong>{item.output}</strong>
               </div>
               {item.dependsOn && (
@@ -264,19 +256,17 @@ export default function Inspector({
                   className="bcs-dependency"
                   onClick={() => dispatch({ type: "select", selection: { kind: "activity", id: item.dependsOn! } })}
                 >
-                  Depende de <strong>{state.activities.find((a) => a.id === item.dependsOn)?.title}</strong>
+                  {txt("Depende de")}{" "}<strong>{state.activities.find((a) => a.id === item.dependsOn)?.title}</strong>
                   <ChevronRight size={13} />
                 </button>
               )}
               <div className="bcs-inspector-buttons">
                 <button className="bcs-button bcs-primary" disabled={!state.editing} onClick={() => setEditing(true)}>
                   <Pencil size={14} />
-                  Editar
-                </button>
+                  {txt("Editar")}</button>
                 <button className="bcs-button" onClick={() => dispatch({ type: "clock", clock: item.start })}>
                   <Clock3 size={14} />
-                  Situar
-                </button>
+                  {txt("Situar")}</button>
               </div>
               {item.stage === "Aprobación" && (
                 <button
@@ -285,14 +275,13 @@ export default function Inspector({
                   onClick={() => dispatch({ type: "save", activity: { ...item, stage: "Completado" } })}
                 >
                   <Check size={14} />
-                  Simular aprobación
-                </button>
+                  {txt("Simular aprobación")}</button>
               )}
             </>
           )}
           {!item && (
             <div className="bcs-related">
-              <span className="bcs-eyebrow">{related.length} ACTIVIDADES VINCULADAS</span>
+              <span className="bcs-eyebrow">{txtN(related.length, "{n} actividad vinculada", "{n} actividades vinculadas")}</span>
               {related.map((a) => (
                 <button
                   key={a.id}
@@ -312,13 +301,11 @@ export default function Inspector({
           {!state.editing && (
             <p className="bcs-observe-note">
               <Eye size={14} />
-              Modo observar. Activa Game Master para editar la demo.
-            </p>
+              {txt("Modo observar. Activa Game Master para editar la demo.")}</p>
           )}
           <button className="bcs-new-context" disabled={!state.editing} onClick={() => setCreating(true)}>
             <CirclePlus size={16} />
-            Crear nueva actividad
-          </button>
+            {txt("Crear nueva actividad")}</button>
         </div>
       )}
     </aside>

@@ -3,6 +3,7 @@
 // es inline en escritorio y hoja inferior en móvil; la acción solo existe si hay
 // callback real.
 import { ChangeMark } from "../PresentationChanges";
+import { txt } from "../../../i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { Activity, AlertTriangle, Bot, CheckCircle2, Play, Users } from "lucide-react";
 import type { CompanyOverview } from "../../../api/company";
@@ -54,61 +55,61 @@ export function EditorialOperational({
       id: "agentes",
       icon: <Bot size={16} aria-hidden="true" />,
       title: "Agentes",
-      desc: "Quién trabaja y quién está en pausa",
-      num: `${activeAgents} activos`,
-      detail: `${activeAgents} de ${overview.agents.length} agentes están activos en ${overview.tenant.name}. Los que están en pausa no reciben trabajo nuevo.`,
-      ...(onOpenAgents ? { action: { label: "Abrir agentes", run: onOpenAgents } } : {}),
+      desc: txt("Quién trabaja y quién está en pausa"),
+      num: txt("{n} activos", { n: activeAgents }),
+      detail: txt("{activos} de {total} agentes están activos en {empresa}. Los que están en pausa no reciben trabajo nuevo.", { activos: activeAgents, total: overview.agents.length, empresa: overview.tenant.name }),
+      ...(onOpenAgents ? { action: { label: txt("Abrir agentes"), run: onOpenAgents } } : {}),
     },
     {
       id: "en-marcha",
       icon: <Play size={16} aria-hidden="true" />,
-      title: "En marcha",
-      desc: "Trabajo ejecutándose ahora",
-      num: `${running} tareas`,
-      detail: `${running} tareas en ejecución de ${total} registradas. ${succeeded} cerradas hasta ahora.`,
-      ...(onOpenTasks ? { action: { label: "Abrir tareas", run: onOpenTasks } } : {}),
+      title: txt("En marcha"),
+      desc: txt("Trabajo ejecutándose ahora"),
+      num: txt("{n} tareas", { n: running }),
+      detail: txt("{enmarcha} tareas en ejecución de {total} registradas. {cerradas} cerradas hasta ahora.", { enmarcha: running, total, cerradas: succeeded }),
+      ...(onOpenTasks ? { action: { label: txt("Abrir tareas"), run: onOpenTasks } } : {}),
     },
     {
       id: "aprobaciones",
       icon: <CheckCircle2 size={16} aria-hidden="true" />,
       title: "Aprobaciones",
-      desc: "Decisiones pendientes del owner",
-      num: waiting === 0 ? "Sin pendientes" : `${waiting} pendientes`,
+      desc: txt("Decisiones pendientes del owner"),
+      num: waiting === 0 ? txt("Sin pendientes") : txt("{n} pendientes", { n: waiting }),
       detail:
         waiting === 0
-          ? "No hay tareas esperando tu autorización."
-          : `${waiting} tareas esperan una decisión o información. Se revisan desde «Requiere tu atención» o desde Tareas.`,
-      ...(onOpenTasks ? { action: { label: "Ver pendientes", run: onOpenTasks } } : {}),
+          ? txt("No hay tareas esperando tu autorización.")
+          : txt("{n} tareas esperan una decisión o información. Se revisan desde «Requiere tu atención» o desde Tareas.", { n: waiting }),
+      ...(onOpenTasks ? { action: { label: txt("Ver pendientes"), run: onOpenTasks } } : {}),
     },
     {
       id: "equipo",
       icon: <Users size={16} aria-hidden="true" />,
       title: "Equipo",
-      desc: "Personas con acceso a la empresa",
-      num: `${overview.members.length} personas`,
-      detail: `${overview.members.length} personas tienen acceso a ${overview.tenant.name}. El alta de personas la gestiona el owner.`,
-      ...(onOpenTeam ? { action: { label: "Abrir equipo", run: onOpenTeam } } : {}),
+      desc: txt("Personas con acceso a la empresa"),
+      num: txt("{n} personas", { n: overview.members.length }),
+      detail: txt("{n} personas tienen acceso a {empresa}. El alta de personas la gestiona el owner.", { n: overview.members.length, empresa: overview.tenant.name }),
+      ...(onOpenTeam ? { action: { label: txt("Abrir equipo"), run: onOpenTeam } } : {}),
     },
     {
       id: "incidencias",
       icon: <AlertTriangle size={16} aria-hidden="true" />,
       title: "Incidencias",
-      desc: "Tareas fallidas o bloqueadas",
-      num: failed === 0 ? "Sin incidencias" : `${failed} con error`,
+      desc: txt("Tareas fallidas o bloqueadas"),
+      num: failed === 0 ? txt("Sin incidencias") : txt("{n} con error", { n: failed }),
       detail:
         failed === 0
-          ? "Ninguna tarea ha fallado."
-          : `${failed} tareas han fallado. Ábrelas para ver el error y volver a lanzarlas.`,
+          ? txt("Ninguna tarea ha fallado.")
+          : txt("{n} tareas han fallado. Ábrelas para ver el error y volver a lanzarlas.", { n: failed }),
       ...(onOpenTasks ? { action: { label: "Revisar fallos", run: onOpenTasks } } : {}),
     },
     {
       id: "actividad",
       icon: <Activity size={16} aria-hidden="true" />,
       title: "Actividad",
-      desc: "Tareas registradas en la empresa",
-      num: `${total} en total`,
-      detail: `${total} tareas registradas: ${running} en marcha, ${waiting} esperando decisión, ${succeeded} cerradas y ${failed} con error.`,
-      ...(onOpenTasks ? { action: { label: "Abrir tareas", run: onOpenTasks } } : {}),
+      desc: txt("Tareas registradas en la empresa"),
+      num: txt("{n} en total", { n: total }),
+      detail: txt("{total} tareas registradas: {enmarcha} en marcha, {esperando} esperando decisión, {cerradas} cerradas y {conerror} con error.", { total, enmarcha: running, esperando: waiting, cerradas: succeeded, conerror: failed }),
+      ...(onOpenTasks ? { action: { label: txt("Abrir tareas"), run: onOpenTasks } } : {}),
     },
   ];
 
@@ -132,8 +133,8 @@ export function EditorialOperational({
     <section className="cce-section" aria-labelledby="cce-operational-title">
       <SectionHeader
         id="cce-operational-title"
-        title="Estado operativo de la empresa"
-        sub="Toda la empresa, no solo correo y calendario"
+        title={txt("Estado operativo de la empresa")}
+        sub={txt("Toda la empresa, no solo correo y calendario")}
       />
 
       <div className="cce-blocks">

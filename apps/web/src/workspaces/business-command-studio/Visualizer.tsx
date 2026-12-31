@@ -1,4 +1,5 @@
 import { ArrowUpRight, Bot, Check, Clock3, GitBranch, Layers3, LockKeyhole, Users } from "lucide-react";
+import { txt, txtDato, txtN } from "../../i18n";
 import type { Dispatch } from "react";
 import {
   actors,
@@ -31,15 +32,15 @@ function Card({ item, state, dispatch }: { item: Activity; state: StudioState; d
       aria-pressed={selected}
     >
       <span className="bcs-card-top">
-        <span>{item.kind}</span>
+        <span>{txtDato(item.kind)}</span>
         {item.priority === "Alta" ? (
-          <span className="bcs-priority">Prioridad alta</span>
+          <span className="bcs-priority">{txt("Prioridad alta")}</span>
         ) : (
           <span>{timeLabel(item.start)}</span>
         )}
       </span>
-      <strong>{item.title}</strong>
-      <span className="bcs-card-project">{projects.find((p) => p.id === item.project)?.name}</span>
+      <strong>{txtDato(item.title)}</strong>
+      <span className="bcs-card-project">{txtDato(projects.find((p) => p.id === item.project)?.name ?? "")}</span>
       <span className="bcs-card-footer">
         <span>
           <Avatar actor={actor} small />
@@ -50,7 +51,7 @@ function Card({ item, state, dispatch }: { item: Activity; state: StudioState; d
         ) : item.stage === "Aprobación" ? (
           <LockKeyhole size={14} />
         ) : (
-          <span className="bcs-card-duration">{item.end - item.start} min</span>
+          <span className="bcs-card-duration">{item.end - item.start} {" "}{txt("min")}</span>
         )}
       </span>
     </button>
@@ -68,12 +69,12 @@ export default function Visualizer({
 }) {
   if (state.view === "Kanban")
     return (
-      <div className="bcs-kanban" aria-label="Tablero de actividades ACME">
+      <div className="bcs-kanban" aria-label={txt("Tablero de actividades ACME")}>
         {stages.map((stage) => (
-          <section className="bcs-column" key={stage} data-stage={stage}>
+          <section className="bcs-column" key={txtDato(stage)} data-stage={txtDato(stage)}>
             <h3>
               <span className="bcs-stage-dot" />
-              {stage}
+              {txtDato(stage)}
               <span className="bcs-count">{items.filter((a) => a.stage === stage).length}</span>
             </h3>
             <div className="bcs-column-items">
@@ -82,7 +83,7 @@ export default function Visualizer({
                 .map((item) => (
                   <Card key={item.id} item={item} state={state} dispatch={dispatch} />
                 ))}
-              {!items.some((a) => a.stage === stage) && <p className="bcs-column-empty">Sin actividades</p>}
+              {!items.some((a) => a.stage === stage) && <p className="bcs-column-empty">{txt("Sin actividades")}</p>}
             </div>
           </section>
         ))}
@@ -129,19 +130,18 @@ export default function Visualizer({
               >
                 <span>
                   <GitBranch size={13} />
-                  {item.stage}
+                  {txtDato(item.stage)}
                 </span>
-                <strong>{item.title}</strong>
+                <strong>{txtDato(item.title)}</strong>
                 <small>{actors.find((a) => a.id === item.actor)?.name}</small>
               </button>
             );
           })}
-          {!items.length && <p>No hay relaciones en este ámbito.</p>}
+          {!items.length && <p>{txt("No hay relaciones en este ámbito.")}</p>}
         </div>
         <p className="bcs-view-note">
           <GitBranch size={13} />
-          Las líneas indican dependencias del escenario. Selecciona un nodo para inspeccionarlo.
-        </p>
+          {txt("Las líneas indican dependencias del escenario. Selecciona un nodo para inspeccionarlo.")}</p>
       </div>
     );
   }
@@ -151,8 +151,8 @@ export default function Visualizer({
       <div className="bcs-twin">
         <div className="bcs-twin-heading">
           <div>
-            <span className="bcs-eyebrow">ACME · Modelo operativo</span>
-            <h3>Una empresa. Un mismo pulso.</h3>
+            <span className="bcs-eyebrow">{txt("ACME · Modelo operativo")}</span>
+            <h3>{txt("Una empresa. Un mismo pulso.")}</h3>
           </div>
           <span className="bcs-badge">
             <Clock3 size={13} />
@@ -161,16 +161,16 @@ export default function Visualizer({
         </div>
         <div className="bcs-rooms">
           {[
-            { title: "Coordinación", subtitle: "Del contexto a la acción", ids: ["laia", "marcos"], icon: Bot },
+            { title: txt("Coordinación"), subtitle: txt("Del contexto a la acción"), ids: ["laia", "marcos"], icon: Bot },
             {
-              title: "Personas y finanzas",
-              subtitle: "Decisiones con criterio",
+              title: txt("Personas y finanzas"),
+              subtitle: txt("Decisiones con criterio"),
               ids: ["antonio", "pilar"],
               icon: Users,
             },
             {
               title: "Estudio creativo",
-              subtitle: "Ideas que se convierten en entregas",
+              subtitle: txt("Ideas que se convierten en entregas"),
               ids: ["manuel"],
               icon: Layers3,
             },
@@ -195,7 +195,7 @@ export default function Visualizer({
                       <Avatar actor={actor} />
                       <span>
                         <strong>{actor.name}</strong>
-                        <small>{active?.title ?? "Sin actividad en este intervalo"}</small>
+                        <small>{active?.title ?? txt("Sin actividad en este intervalo")}</small>
                       </span>
                       <span className="bcs-person-dot" data-active={!!active} />
                     </button>
@@ -205,9 +205,7 @@ export default function Visualizer({
           ))}
         </div>
         <p className="bcs-view-note">
-          Modelo visual de demostración. La actividad cambia al mover el reloj; no representa presencia ni predicciones
-          reales.
-        </p>
+          {txt("Modelo visual de demostración. La actividad cambia al mover el reloj; no representa presencia ni predicciones reales.")}</p>
       </div>
     );
 
@@ -218,10 +216,10 @@ export default function Visualizer({
     <div className="bcs-overview">
       <div className="bcs-metrics">
         {[
-          { label: "Actividades", value: items.length, note: "En el ámbito seleccionado" },
-          { label: "En curso", value: active, note: "Trabajo en marcha" },
-          { label: "Decisiones", value: approval, note: "Requieren aprobación" },
-          { label: "Completadas", value: done, note: "Con entrega preparada" },
+          { label: txt("Actividades"), value: items.length, note: txt("En el ámbito seleccionado") },
+          { label: txt("En curso"), value: active, note: txt("Trabajo en marcha") },
+          { label: txt("Decisiones"), value: approval, note: txt("Requieren aprobación") },
+          { label: txt("Completadas"), value: done, note: txt("Con entrega preparada") },
         ].map((metric) => (
           <div key={metric.label}>
             <span>{metric.label}</span>
@@ -250,8 +248,7 @@ export default function Visualizer({
               <span>
                 <strong>{project.name}</strong>
                 <small>
-                  {project.client} · {projectItems.length} actividades
-                </small>
+                  {project.client} · {projectItems.length} {" "}{txt("actividades")}</small>
               </span>
               <span className="bcs-progress">
                 <span style={{ width: `${progress}%` }} />
@@ -263,7 +260,7 @@ export default function Visualizer({
         })}
       </div>
       <div className="bcs-client-row">
-        <span>Mirar por cliente</span>
+        <span>{txt("Mirar por cliente")}</span>
         {["Estudio Norte", "ACME"].map((client) => (
           <button key={client} onClick={() => dispatch({ type: "select", selection: { kind: "client", id: client } })}>
             {client}
@@ -287,7 +284,7 @@ export function SelectionPreview({ state }: { state: StudioState }) {
           ? projects.find((p) => p.id === state.selection.id)?.name
           : state.selection.kind === "client"
             ? state.selection.id
-            : "Toda la empresa";
+            : txt("Toda la empresa");
   return (
     <div className="bcs-selection-summary">
       <span className="bcs-selection-indicator" />
@@ -295,7 +292,7 @@ export function SelectionPreview({ state }: { state: StudioState }) {
       <span>
         {state.selection.kind === "activity" && first
           ? phase(first, state.clock)
-          : `${selected.length} actividades vinculadas`}
+          : txtN(selected.length, "{n} actividad vinculada", "{n} actividades vinculadas")}
       </span>
     </div>
   );

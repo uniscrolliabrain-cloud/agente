@@ -1,4 +1,5 @@
 import type {Ref} from "../base/contracts.ts";
+import { txt } from "../../i18n";
 import {refKey} from "../base/contracts.ts";
 import type {PortfolioProject} from "../../workspaces/cartera-v1/live-portfolio-model.ts";
 export type DirectoryEntry=Readonly<{ref:Ref;name:string;kind:"person"|"department"|"project"|"client";description?:string;enabled?:boolean;clientRef?:Ref}>;
@@ -10,12 +11,12 @@ export function searchDirectory<T extends DirectoryEntry>(entries:readonly T[],q
  return entries.filter(e=>(!kind||e.kind===kind)&&normalized(e.name+" "+(e.description??"")).includes(q));
 }
 export function peopleFromCompany(data:CompanyPeople,tenant:string):DirectoryEntry[]{
- if(data.tenant.id!==tenant)throw Error("Company mismatch");
+ if(data.tenant.id!==tenant)throw Error(txt("Company mismatch"));
  const seen=new Set<string>();
  return data.members.map(member=>{
-  if(!member.userId||seen.has(member.userId)||typeof member.name!=="string"||typeof member.active!=="boolean")throw Error("Invalid member");
+  if(!member.userId||seen.has(member.userId)||typeof member.name!=="string"||typeof member.active!=="boolean")throw Error(txt("Invalid member"));
   seen.add(member.userId);
-  const description=member.role==="owner"?"Propietario":member.role==="admin"?"Administrador":member.role==="member"?"Miembro":"Función no confirmada";
+  const description=member.role==="owner"?txt("Propietario"):member.role==="admin"?txt("Administrador"):member.role==="member"?txt("Miembro"):txt("Función no confirmada");
   return {ref:{source:"company-members",kind:"person",id:member.userId},name:member.name,kind:"person",description,enabled:member.active};
  });
 }
@@ -34,17 +35,17 @@ export function matchingProjects(project:DirectoryEntry,entries:readonly Directo
  return entries.filter(e=>e.kind==="project"&&refKey(e.ref)!==refKey(project.ref)&&e.clientRef&&refKey(e.clientRef)===key);
 }
 export function projectStatus(status:string):string{
- switch(status){case "active":return "Activo";case "completed":return "Finalizado";case "archived":return "Archivado";case "draft":return "Borrador";case "paused":return "En pausa";default:return "Estado no confirmado";}
+ switch(status){case "active":return txt("Activo");case "completed":return txt("Finalizado");case "archived":return txt("Archivado");case "draft":return txt("Borrador");case "paused":return txt("En pausa");default:return txt("Estado no confirmado");}
 }
 export type Identity={id:string;name:string;role:string};
 /** Published work identities of one company. Never presence, never a running process. */
 export function readIdentities(raw:unknown,tenant:string):Identity[]{
- if(!raw||typeof raw!=="object")throw Error("Invalid identities");
+ if(!raw||typeof raw!=="object")throw Error(txt("Invalid identities"));
  const p=raw as {tenantId?:unknown;personas?:unknown};
- if(p.tenantId!==tenant||!Array.isArray(p.personas))throw Error("Invalid scope");
+ if(p.tenantId!==tenant||!Array.isArray(p.personas))throw Error(txt("Invalid scope"));
  const seen=new Set<string>();
  return p.personas.map(r=>{
-  if(!r||typeof r.personaId!=="string"||!r.personaId||seen.has(r.personaId)||typeof r.displayName!=="string"||typeof r.role!=="string"||[r.personaId,r.displayName,r.role].includes("[REDACTED]"))throw Error("Invalid identity");
+  if(!r||typeof r.personaId!=="string"||!r.personaId||seen.has(r.personaId)||typeof r.displayName!=="string"||typeof r.role!=="string"||[r.personaId,r.displayName,r.role].includes("[REDACTED]"))throw Error(txt("Invalid identity"));
   seen.add(r.personaId);return {id:r.personaId,name:r.displayName,role:r.role};
  });
 }
