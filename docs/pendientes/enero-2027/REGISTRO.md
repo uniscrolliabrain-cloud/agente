@@ -95,6 +95,11 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 
 - Cuando el código esté más estable, para cambiarlo **se presenta una propuesta.** Pasa por unos procesos y, **si llega aprobada, entonces se cambia el código.** Pronto, no ahora.
 
+### Los clientes, con su propia entrada
+
+- La primera vez se hace **para todo lo que tiene el fundador.** En el futuro, **cada empresa cliente** podrá dejar entrar a sus agentes en su propio software, con API, MCP y SDK.
+- Duda abierta del fundador: cómo se separa la API que gestiona la infraestructura de la que usa cada cliente para manejar sus cosas.
+
 ### Apuntes de Claude, para mirar en los audits
 
 - La frontera entre código y empresa se puede buscar intentando hacer un trabajo de CEO solo desde fuera. Lo que obligue a abrir el código está mezclado.
@@ -115,3 +120,4 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 - Claude no está encendido siempre: al empezar, lee dentro lo que haya nuevo.
 - Propuestas de código: que el PR haga solo lo aprobado y, si crece, vuelva a pedir permiso, como ya hace el kernel cuando cambia el contenido. Que lo imponga GitHub y no la costumbre.
 - Prever un camino corto para una urgencia: se arregla o se vuelve atrás primero y la propuesta se escribe después.
+- Respuesta propuesta a esa duda: **dos puertas.** Plataforma (crear empresas, planes, servidores), solo el fundador. Empresa (fichas, procesos, agentes), cada cliente con sus llaves. Un solo MCP para todos: la llave dice de qué empresa es, y nunca puede más que quien la creó.
