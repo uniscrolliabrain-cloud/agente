@@ -135,7 +135,7 @@ export default function SidebarChat({
       {chat.interlocutor && <InterlocutorLine interlocutor={chat.interlocutor} streaming={chat.streaming} />}
       <CodeWorkDock items={codeWork.items} busy={codeWork.busy} error={codeWork.error} onDecide={codeWork.decide} />
       <ChatInput
-        {...(suelta ? { seed, onSeedConsumed: () => setSeed(""), placeholder: `Escribe a ${nombre}` } : {})}
+        {...(suelta ? { seed, onSeedConsumed: () => setSeed(""), placeholder: txt("Escribe a {app}", { app: nombre }) } : {})}
         {...(codeWork.enabled ? { onDelegateCode: codeWork.delegate } : {})}
         multimodal={multimodal}
         onSend={(text, attachment) => {

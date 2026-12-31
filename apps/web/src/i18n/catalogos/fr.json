@@ -6866,5 +6866,11 @@
   "dato|Estados, progreso, evidencias y errores.": "États, progression, preuves et erreurs.",
   "dato|SOP tipado, versión y activación.": "SOP typée, version et activation.",
   "dato|Resultados inciertos, reintentos y soporte.": "Résultats incertains, nouveaux essais et support.",
-  "dato|Recorrido completo y medición de aprendizaje.": "Parcours complet et mesure de l’apprentissage."
+  "dato|Recorrido completo y medición de aprendizaje.": "Parcours complet et mesure de l’apprentissage.",
+  "juego|No he podido abrir su conversación. Prueba otra vez.": "Impossible d’ouvrir son chat. Réessaie.",
+  "juego|Se ha abierto otra conversación. Lo que conteste estará en su chat.": "Un autre chat s’est ouvert. Sa réponse sera dans son chat.",
+  "juego|No ha podido contestar. Prueba otra vez.": "Pas de réponse cette fois. Réessaie.",
+  "juego|Aún se está contestando a lo anterior. Espera un momento.": "La réponse d’avant arrive encore. Attends deux secondes.",
+  "juego|No he podido abrir su conversación.": "Impossible d’ouvrir son chat.",
+  "juego|Su conversación tarda en abrirse. Prueba otra vez.": "Son chat met du temps à s’ouvrir. Réessaie."
 }

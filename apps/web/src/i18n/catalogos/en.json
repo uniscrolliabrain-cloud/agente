@@ -6834,5 +6834,11 @@
   "dato|Estados, progreso, evidencias y errores.": "States, progress, evidence and errors.",
   "dato|SOP tipado, versión y activación.": "Typed SOP, version and activation.",
   "dato|Resultados inciertos, reintentos y soporte.": "Uncertain results, retries and support.",
-  "dato|Recorrido completo y medición de aprendizaje.": "The full journey and measuring what you learn."
+  "dato|Recorrido completo y medición de aprendizaje.": "The full journey and measuring what you learn.",
+  "juego|No he podido abrir su conversación. Prueba otra vez.": "Couldn't open their chat. Try again.",
+  "juego|Se ha abierto otra conversación. Lo que conteste estará en su chat.": "Another chat has opened. The reply will be in their chat.",
+  "juego|No ha podido contestar. Prueba otra vez.": "Couldn't reply. Try again.",
+  "juego|Aún se está contestando a lo anterior. Espera un momento.": "Still replying to the last one. Hang on a sec.",
+  "juego|No he podido abrir su conversación.": "Couldn't open their chat.",
+  "juego|Su conversación tarda en abrirse. Prueba otra vez.": "Their chat is taking a while to open. Try again."
 }

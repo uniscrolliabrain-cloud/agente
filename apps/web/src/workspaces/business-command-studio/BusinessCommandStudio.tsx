@@ -143,7 +143,7 @@ export default function BusinessCommandStudio() {
                   onClick={() => send({ type: "view", view: name })}
                 >
                   <Icon size={14} />
-                  <span>{name}</span>
+                  <span>{txtDato(name)}</span>
                 </button>
               ))}
             </div>
