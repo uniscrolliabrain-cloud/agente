@@ -1,0 +1,54 @@
+name: Traducción al día
+
+# TRADUCCION_DIARIA_V1 - una vez al día mira el código de main y crea o actualiza un issue con las
+# frases y los datos que quedan sin traducir en cada idioma. Cuando no falta nada, lo cierra.
+# No gasta modelos, no toca main ni antesala y no despliega nada.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: traduccion-diaria
+  cancel-in-progress: false
+
+jobs:
+  tarea:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: ./.github/actions/preparar
+      - name: Preparar la tarea
+        id: tarea
+        run: corepack pnpm exec tsx scripts/traduccion/tarea.ts --salida /tmp/traduccion-tarea.md
+      - name: Crear o actualizar el issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAY: ${{ steps.tarea.outputs.hay }}
+          TOTAL: ${{ steps.tarea.outputs.total }}
+        run: |
+          titulo="Traducción al día: frases sin traducir"
+          numero=$(gh issue list --state open --limit 200 --json number,title --jq '.[] | select(.title == "'"$titulo"'") | .number' | head -n 1)
+          if [ "$HAY" = "true" ]; then
+            if [ -n "$numero" ]; then
+              gh issue edit "$numero" --body-file /tmp/traduccion-tarea.md
+              echo "Issue #$numero actualizado: faltan $TOTAL cosas por traducir." >> "$GITHUB_STEP_SUMMARY"
+            else
+              url=$(gh issue create --title "$titulo" --body-file /tmp/traduccion-tarea.md)
+              echo "Issue nuevo: $url (faltan $TOTAL cosas por traducir)." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          elif [ -n "$numero" ]; then
+            gh issue edit "$numero" --body-file /tmp/traduccion-tarea.md
+            gh issue close "$numero" --comment "Ya no falta ninguna traducción. Este issue se vuelve a abrir solo si el código pide frases nuevas."
+            echo "Issue #$numero cerrado: no falta ninguna traducción." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No falta ninguna traducción y no había issue abierto." >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -109,6 +109,17 @@ Abre la app con `?idioma=<código>` (la entrada con `/?acceso=1&idioma=<código>
 
 Si la web crece después y pide frases nuevas, se añaden a `<código>.json` con `comprueba.ts <código> --faltan` en otra rama; no hace falta rehacer el idioma.
 
+### La tarea diaria de GitHub
+
+La acción [Traducción al día](../../.github/workflows/traduccion-diaria.yml) corre cada día a las 05:17 UTC sobre `main` (y a mano desde Actions → «Traducción al día» → Run workflow). No usa modelos, no toca `main` ni `antesala` y no despliega.
+
+- Lee el código de la web y compara con cada catálogo de `apps/web/src/i18n/catalogos/` con el mismo criterio que `comprueba.ts` (frases, plurales, variables, `dato|…` y frases que el código no puede leer).
+- Crea o actualiza un issue abierto con el título «Traducción al día: frases sin traducir». El texto lo prepara `scripts/traduccion/tarea.ts` y lleva la lista por idioma y los pasos para hacerla.
+- Cuando no falta nada, cierra el issue solo y lo vuelve a abrir si el código pide frases nuevas.
+- Solo cuida los idiomas que ya tienen catálogo; empezar un idioma nuevo sigue siendo cosa de esta campaña.
+
+GitHub solo ejecuta las acciones programadas desde la rama principal (`main`): la tarea empieza a correr cuando esta rama esté integrada en `main`. Se puede lanzar a mano en cuanto esté en `main` (o en la rama que la tenga) con el botón de Actions.
+
 ## Mensaje para pegar al agente
 
 > Lee `AGENTS.md`, `docs/pendientes/TRADUCCION-RELEVO.md` y `docs/pendientes/TRADUCCION-IDIOMAS.md`. Trabaja en una rama nueva `traduccion/<código>` que salga de `origin/traduccion/arreglos` (o de `main` actualizada si ya está integrada). Haz el idioma <nombre> (`<código>`, `<local>`) y nada más. Sigue la plantilla: todas las claves de `en.json`, voz de empresa y voz de niños (`juego|`), bloques de unas 300 frases con un commit por bloque. Cuando pase la puerta, añade la línea en `CHANGELOG.md` y en el relevo, haz commit, sube la rama y para. No toques `main` ni `antesala`, no publiques, no cambies el diseño y no uses modelos de pago. Dime en español sencillo qué has hecho, qué pruebas has pasado, qué no has probado, los términos que no estaban en el léxico y 10 frases de ejemplo de empresa y 10 de la app del hijo.
