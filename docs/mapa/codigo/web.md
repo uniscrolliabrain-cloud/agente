@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 261 archivos, 25.225 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 262 archivos, 25.281 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -63,7 +63,7 @@ Peticiones al servidor, una por tema.
 - [company.ts](../../../apps/web/src/api/company.ts) · 72 líneas · lo usan 24 · 1 prueba — Pide los datos del espacio «Hoy». Dentro: `getCompanyOverview`, `addCompanyMember`, `CompanyRole`, `CompanyMember`, `CompanyAgent`.
 - [correo.ts](../../../apps/web/src/api/correo.ts) · 100 líneas · lo usan 7 · 1 prueba — Cliente del correo. La guía con ejemplos está en docs/manual/CORREO.md. Dentro: `mailHome`, `prepareBoxes`, `createBox`, `editBox`, `chooseAssistant`.
 - [elia.ts](../../../apps/web/src/api/elia.ts) · 21 líneas · lo usan 3 — Hablar con Elia y ver o borrar lo que recuerda. Dentro: `readElia`, `wakeElia`, `tellElia`, `clearElia`, `readEliaMemories`.
-- [espacio.ts](../../../apps/web/src/api/espacio.ts) · 124 líneas · lo usan 21 · 2 pruebas — Cliente de Drive, documentos, PDF, perfil y cuenta. La guía está en docs/manual/ESPACIO.md. Dentro: `listDrive`, `openItem`, `createFolder`, `changeItem`, `shareItem`.
+- [espacio.ts](../../../apps/web/src/api/espacio.ts) · 124 líneas · lo usan 22 · 2 pruebas — Cliente de Drive, documentos, PDF, perfil y cuenta. La guía está en docs/manual/ESPACIO.md. Dentro: `listDrive`, `openItem`, `createFolder`, `changeItem`, `shareItem`.
 - [fichas.ts](../../../apps/web/src/api/fichas.ts) · 18 líneas · lo usan 7 · 1 prueba — Cliente de las fichas de la empresa. Dentro: `listFichas`, `listAvisos`, `linkPortal`, `createFicha`, `changeFicha`.
 - [files.ts](../../../apps/web/src/api/files.ts) · 106 líneas · lo usan 2 — Sube archivos, con progreso. Dentro: `uploadFile`, `uploadFileWithProgress`, `UploadedFile`.
 - [gift.ts](../../../apps/web/src/api/gift.ts) · 19 líneas · lo usan 4 — El enlace con el que el hijo del fundador entra en la aplicación. Dentro: `giftToken`, `openGift`, `choosePassword`, `readGift`, `createGift`.
@@ -212,16 +212,17 @@ Datos y estado que comparten las pantallas.
 ## apps/web/src/juego
 
 - [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 194 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
+- [Copiar.tsx](../../../apps/web/src/juego/Copiar.tsx) · 46 líneas · lo usan 2 · 1 prueba — Copiar un mensaje, una conversación entera o un dibujo del espacio de juegos, y guardar el dibujo en Drive. Dentro: `CARPETA`, `conversacion`, `Copiar`, `DibujoAcciones`, `Dicho`.
 - [Cursos.tsx](../../../apps/web/src/juego/Cursos.tsx) · 92 líneas · lo usa Casa.tsx — Los cursos de Gonzo: la portada de cada juego, su camino de módulos y pasitos, y la tira del curso abierto encima del chat. Dentro: `TarjetaCurso`, `Cursos`, `TiraCurso`.
 - [Llamada.tsx](../../../apps/web/src/juego/Llamada.tsx) · 61 líneas · lo usan 2 — La pantalla de la llamada de la familia. En pequeño se queda arriba mientras se juega. Dentro: `CaraViva`, `Llamada`.
 - [Musica.tsx](../../../apps/web/src/juego/Musica.tsx) · 37 líneas · lo usan 4 — El botón de música y su reproductor pequeño, que se abre encima. Es el mismo en el chat, en las llamadas y en el juego. Dentro: `Mandos`, `Musica`.
-- [Pantallas.tsx](../../../apps/web/src/juego/Pantallas.tsx) · 142 líneas · lo usa Casa.tsx — Las pantallas propias del espacio de juegos: chat de la familia, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige. Dentro: `Familia`, `conDibujos`, `Hablar`, `CrearJuego`, `SinCode`.
-- [Piezas.tsx](../../../apps/web/src/juego/Piezas.tsx) · 20 líneas · lo usan 5 — Piezas que comparten la portada y las pantallas del espacio de juegos: la cara de cada persona, las de los agentes, la hora y un mensaje. Dentro: `CARAS`, `hora`, `Cara`, `Globo`, `Dibujo`.
+- [Pantallas.tsx](../../../apps/web/src/juego/Pantallas.tsx) · 148 líneas · lo usa Casa.tsx — Las pantallas propias del espacio de juegos: chat de la familia, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige. Dentro: `Familia`, `conDibujos`, `Hablar`, `CrearJuego`, `SinCode`.
+- [Piezas.tsx](../../../apps/web/src/juego/Piezas.tsx) · 21 líneas · lo usan 5 — Piezas que comparten la portada y las pantallas del espacio de juegos: la cara de cada persona, las de los agentes, la hora y un mensaje. Dentro: `CARAS`, `hora`, `Cara`, `Globo`, `Dibujo`.
 - [Retratos.tsx](../../../apps/web/src/juego/Retratos.tsx) · 55 líneas · lo usa Casa.tsx — Poner la cara que habla: se sube un dibujo y se tocan seis sitios. Quien dirige puede dejar una de regalo. Dentro: `deMuestra`, `Retratos`.
 - [caras.ts](../../../apps/web/src/juego/caras.ts) · 11 líneas · lo usan 2 — Los retratos que hablan en el espacio de juegos y dónde tienen la boca y los ojos. Dentro: `RETRATOS`.
 - [grupo-reglas.ts](../../../apps/web/src/juego/grupo-reglas.ts) · 17 líneas · lo usa grupo.ts · 1 prueba — Las reglas de la llamada de la familia: a qué agente le hablan y quién de ellos está dentro. Dentro: `paraQuien`, `juntaAgentes`.
 - [grupo.ts](../../../apps/web/src/juego/grupo.ts) · 115 líneas · lo usa Llamada.tsx — La llamada de la familia: todos se oyen y cada uno mueve su retrato con su voz. Maya y Gonzo entran si se les invita. Dentro: `AGENTES`, `AGENTE_VOZ`, `Grupo`, `Dentro`, `Vista`.
-- [juego.css](../../../apps/web/src/juego/juego.css) · 112 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
+- [juego.css](../../../apps/web/src/juego/juego.css) · 115 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
 - [musica-fondo.ts](../../../apps/web/src/juego/musica-fondo.ts) · 104 líneas · lo usan 2 · 1 prueba — La música de fondo de El Mundo, en el chat y en las llamadas: una sola para todo, con las canciones de la casa y las que haya subido la persona. Dentro: `TRANQUILAS`, `MOVIDAS`, `leeGustos`, `guardaGustos`, `volumen`.
 - [musica.css](../../../apps/web/src/juego/musica.css) · 23 líneas · lo usa Musica.tsx — El reproductor flota encima de los botones de la llamada.
 

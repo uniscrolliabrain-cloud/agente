@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-837 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+838 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -99,6 +99,7 @@
 - [company-read-model.test.ts](../../../apps/web/tests/company-read-model.test.ts) · 2 — publication is descriptive and scope exact
 - [composer-keys.test.ts](../../../apps/web/tests/composer-keys.test.ts) · 2 — enviar funciona al primer toque: ningún botón del cajón roba el foco ni la barra…
 - [comunicacion.test.ts](../../../apps/web/tests/comunicacion.test.ts) · 3 — los correos se agrupan por día en la hora de aquí
+- [copiar-juego.test.ts](../../../apps/web/tests/copiar-juego.test.ts) · 1 — la conversación sale entera, en orden y diciendo quién habla
 - [corona-juego.test.ts](../../../apps/web/tests/corona-juego.test.ts) · 2 — la corona es de quien está dentro
 - [correo.test.ts](../../../apps/web/tests/correo.test.ts) · 3 — el correo ajeno se enseña sin programas y sin imágenes que delatan la apertura
 - [cortinas-juego.test.ts](../../../apps/web/tests/cortinas-juego.test.ts) · 6 — la cortina no tiene paradas: cualquier apertura de 0 a 100 se conserva

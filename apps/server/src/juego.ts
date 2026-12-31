@@ -56,12 +56,12 @@ export interface JuegoDeps {
   foto(viewer: string, userId: string): Promise<string | null>;
   /** LLAMADA_GRUPO_V1 - para que Maya y Gonzo contesten en la llamada de la familia, y el aviso si algo pide cuidado. */
   completa?: GrupoDeps["completa"]; avisa?: GrupoDeps["avisa"];
-  /** Los dibujos que Maya ha hecho en un chat de esa persona. */
+  /** Los dibujos que Maya o Gonzo han hecho en un chat de esa persona. */
   dibujos(userId: string, hilo: string): Promise<CreacionServida[]>;
 }
 const persona = z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal, clave: password });
 const alta = z.strictObject({ nombre: z.string().trim().min(1, "Escribe el nombre del espacio").max(80), dueno: persona, colaborador: persona });
-interface Hilo { id: string; title: string; updatedAt: string; messageCount: number }
+interface Hilo { id: string; agent?: string; title: string; updatedAt: string; messageCount: number }
 
 export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, foto, dibujos, completa, avisa }: JuegoDeps) {
   const app = new Hono<Env>();
@@ -126,7 +126,7 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, 
     const de = c.req.param("persona"), id = c.req.param("chat"), dentro = await deCasa(de, c.get("owner"));
     const [hilo, charla] = await dentro(() => Promise.all([records.get<Hilo>(de, "threads", id), records.get<{ messages: unknown[] }>(de, "conversations", id)]));
     if (!hilo || !charla) throw new AppError("Ese chat no existe", 404);
-    return c.json({ id, title: hilo.title, updatedAt: hilo.updatedAt, messages: charla.messages, dibujos: await dentro(() => dibujos(de, id)) });
+    return c.json({ id, title: hilo.title, quien: hilo.agent === "laia" ? "maya" : "gonzo", updatedAt: hilo.updatedAt, messages: charla.messages, dibujos: await dentro(() => dibujos(de, id)) });
   });
   return app;
 }
