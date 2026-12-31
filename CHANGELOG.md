@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Espacio de juegos: la portada baja como un muro
+
+- Al bajar salen los 27 cursos con su portada en grande, el mundo de Nácar y Aérea y una lista de lo que hay dentro del juego. Tocar un curso lo abre. Al volver, sigues por donde ibas.
+
 ### Drive: una foto pequeña en cada archivo
 
 - Las fotos, los vídeos y los PDF enseñan la suya en lugar del icono, también los que ya estaban.
