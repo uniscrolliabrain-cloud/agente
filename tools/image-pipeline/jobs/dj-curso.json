@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "outputDir": "assets/generated/dj",
+  "images": [
+    {
+      "id": "portada",
+      "refs": [
+        "gonzo",
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Fiesta en un anfiteatro al aire libre junto a un lago, de noche. Gonzo pincha en una mesa de DJ con dos platos, uno ámbar y otro turquesa, una mano en el disco y otra en los cascos; Maya, a su lado, sube un deslizador con cara de «ahora». Delante baila un público de criaturas inventadas y un cangrejo lleva el ritmo con las pinzas.",
+      "prompt": "Portada de un curso de DJ para público familiar: Fiesta en un anfiteatro al aire libre junto a un lago, de noche. Gonzo pincha en una mesa de DJ con dos platos, uno ámbar y otro turquesa, una mano en el disco y otra en los cascos; Maya, a su lado, sube un deslizador con cara de «ahora». Delante baila un público de criaturas inventadas y un cangrejo lleva el ritmo con las pinzas.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las nueve imágenes de un mismo curso, así que comparte acabado con las demás. Color dominante: violeta y turquesa. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m1",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Un garaje de noche. Gonzo acaba de encender una mesa de DJ con dos platos y todas sus luces se reflejan en su cara; detrás, una pila de altavoces enorme le echa la gorra a volar con el primer golpe de sonido.",
+      "prompt": "Portada de un curso de DJ para público familiar: Un garaje de noche. Gonzo acaba de encender una mesa de DJ con dos platos y todas sus luces se reflejan en su cara; detrás, una pila de altavoces enorme le echa la gorra a volar con el primer golpe de sonido.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las nueve imágenes de un mismo curso, así que comparte acabado con las demás. Color dominante: ámbar. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m2",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Maya marca el compás con el pie sobre cuatro baldosas de luz en fila; en la primera, más grande, salta un bombo con patas y en las otras tres aplauden tres criaturas pequeñas muy concentradas.",
+      "prompt": "Portada de un curso de DJ para público familiar: Maya marca el compás con el pie sobre cuatro baldosas de luz en fila; en la primera, más grande, salta un bombo con patas y en las otras tres aplauden tres criaturas pequeñas muy concentradas.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las nueve imágenes de un mismo curso, así que comparte acabado con las demás. Color dominante: rosa. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m3",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Dos tortugas con ruedas y un tocadiscos en el caparazón corren igualadas por una pista; Gonzo, subido entre las dos con un pie en cada una, frena a la que se adelanta tirando de una rienda.",
+      "prompt": "Portada de un curso de DJ para público familiar: Dos tortugas con ruedas y un tocadiscos en el caparazón corren igualadas por una pista; Gonzo, subido entre las dos con un pie en cada una, frena a la que se adelanta tirando de una rienda.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las nueve imágenes de un mismo curso, así que comparte acabado con las demás. Color dominante: turquesa. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m4",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Primer plano de Gonzo con la lengua fuera de pura concentración, rozando con un solo dedo el borde de un disco que gira; dos ondas de luz, una ámbar y otra turquesa, se alinean en el aire delante de sus ojos.",
+      "prompt": "Portada de un curso de DJ para público familiar: Primer plano de Gonzo con la lengua fuera de pura concentración, rozando con un solo dedo el borde de un disco que gira; dos ondas de luz, una ámbar y otra turquesa, se alinean en el aire delante de sus ojos.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las nueve imágenes de un mismo curso, así que comparte acabado con las demás. Color dominante: azul. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m5",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Maya, en un trampolín sobre una piscina de olas de sonido luminosas, espera el momento exacto de saltar a la ola que empieza; una rana socorrista levanta una banderita.",
+      "prompt": "Portada de un curso de DJ para público familiar: Maya, en un trampolín sobre una piscina de olas de sonido luminosas, espera el momento exacto de saltar a la ola que empieza; una rana socorrista levanta una banderita.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las nueve imágenes de un mismo curso, así que comparte acabado con las demás. Color dominante: verde menta. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m6",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Un altavoz de graves gordo y peludo y otro igual intentan pasar a la vez por la misma puerta y se quedan atascados; Gonzo, de portero de discoteca, levanta la mano para que entre solo uno.",
+      "prompt": "Portada de un curso de DJ para público familiar: Un altavoz de graves gordo y peludo y otro igual intentan pasar a la vez por la misma puerta y se quedan atascados; Gonzo, de portero de discoteca, levanta la mano para que entre solo uno.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las nueve imágenes de un mismo curso, así que comparte acabado con las demás. Color dominante: rojo coral. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m7",
+      "refs": [
+        "maya",
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Un puente de luz une dos islas flotantes, cada una con un plato de DJ gigante, una ámbar y otra turquesa; Maya y Gonzo empujan juntos un deslizador enorme por el puente y la fiesta entera cruza bailando de una isla a la otra.",
+      "prompt": "Portada de un curso de DJ para público familiar: Un puente de luz une dos islas flotantes, cada una con un plato de DJ gigante, una ámbar y otra turquesa; Maya y Gonzo empujan juntos un deslizador enorme por el puente y la fiesta entera cruza bailando de una isla a la otra.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las nueve imágenes de un mismo curso, así que comparte acabado con las demás. Color dominante: dorado. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m8",
+      "refs": [
+        "gonzo",
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Amanecer en el escenario del lago. Gonzo y Maya, sentados en el borde con los cascos al cuello, chocan los puños agotados y felices; la mesa de DJ sigue encendida detrás y el público de criaturas inventadas duerme amontonado, menos un cangrejo que sigue bailando.",
+      "prompt": "Portada de un curso de DJ para público familiar: Amanecer en el escenario del lago. Gonzo y Maya, sentados en el borde con los cascos al cuello, chocan los puños agotados y felices; la mesa de DJ sigue encendida detrás y el público de criaturas inventadas duerme amontonado, menos un cangrejo que sigue bailando.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las nueve imágenes de un mismo curso, así que comparte acabado con las demás. Color dominante: violeta. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni película conocida; todos vestidos; sin alcohol ni tabaco; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    }
+  ]
+}
