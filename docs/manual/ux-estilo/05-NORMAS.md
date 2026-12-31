@@ -31,6 +31,7 @@ Las aprobó el responsable el 27 de diciembre de 2026, después de que un arregl
 | Icono con volumen (`cce-volumen`, `relieve-v1.css`) | Redondo blanco de 38 a 42 px que flota | [Antes y después](referencias/41-volumen-y-bloques-que-pasan.jpg). Abrir, desplegar, ver o pasar un bloque. Nunca una flecha suelta ni la palabra «Ver» |
 | Cualquier bloque (`lib/otro`) | La tarjeta sigue al dedo y sale otra en su sitio | En el móvil, toda tarjeta se aparta a los lados: derecha, otro; izquierda, me importa menos. Se reconoce por su forma, sin apuntarla en ningún sitio. Solo cambia el orden en pantalla. No vale en conversaciones, en el juego ni donde ya se desliza a los lados |
 | Agntia Code (`code-relieve.css`) | El mismo blanco con volumen; lo elegido, en tinta | Código, Estudio y vídeo. El terminal y el de El Mundo siguen a oscuras |
+| Franja de abajo del móvil (`theme_color`, `installation-web.ts`) | Morado `#752cbf` | Los botones de Android, en la app instalada. Al responsable le gusta así. Arriba, en cambio, claro y sin nada (`theme-color` de `index.html`) |
 | Bloques (`bloques-v1`: `Mazo`, `Cortina`) | Montón de tarjetas como notificaciones; al tocar, cortina al 60 % | Avisos y novedades que se pasan uno a uno en el móvil. Derecha, el siguiente; izquierda, el siguiente y este importa menos. No es para listas que se consultan, como Drive o Clientes |
 | Blanco con relieve (`design-system/relieve-v1.css`) | Botones y bloques blancos que flotan; el morado, solo en iconos y detalles | Toda la app menos el juego y Agntia Code |
 
