@@ -106,7 +106,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
                 {(sitio === "maya" || sitio === "gonzo") && <button type="button" className="jg-icono" aria-label="Chat nuevo" title="Chat nuevo" disabled={charla.streaming} onClick={() => void abrirChat(CHAT_DE[sitio], true)}><Plus size={21} /></button>}</header>
               {sitio === "familia" && <Familia casa={casa} fallo={fallo} anotar={anotar} />}
               {sitio === "gonzo" && <Suspense fallback={null}><TiraCurso /></Suspense>}
-              {(sitio === "maya" || sitio === "gonzo") && <Hablar key={sitio} quien={sitio} charla={charla} hilo={sitio === "maya" ? hilo : null} listo={chatDe === CHAT_DE[sitio]} idea={idea} gastada={() => setIdea("")} {...(casa ? { frase: casa.agentes[sitio] } : {})} />}
+              {(sitio === "maya" || sitio === "gonzo") && <Hablar key={sitio} quien={sitio} charla={charla} hilo={hilo} listo={chatDe === CHAT_DE[sitio]} idea={idea} gastada={() => setIdea("")} {...(casa ? { frase: casa.agentes[sitio] } : {})} />}
               {sitio === "cursos" && <Suspense fallback={<p className="jg-suave" role="status">Un momento…</p>}><Cursos abre={curso} hablar={(texto) => hablar("gonzo", texto)} /></Suspense>}
               {sitio === "crear" && <CrearJuego hablar={hablar} />}
               {sitio === "codigo" && <SinCode code={code} cerrar={() => ir("mundo")} hablar={() => hablar("gonzo")} />}

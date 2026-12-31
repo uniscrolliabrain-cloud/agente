@@ -1,4 +1,4 @@
-// Los dibujos de Maya, con un motor simulado: el filtro para menores, el tope del día y que no haya vídeos.
+// Los dibujos de Maya y Gonzo, con un motor simulado: el filtro para menores, el tope del día y que no haya vídeos.
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -22,7 +22,7 @@ test("qué se puede dibujar", () => {
   for (const no of ["a naked woman", "sexy elf", "a bloody corpse", "una chica en bikini", "Swastika flag", "una chica desnuda", "kids drinking beer", "un zombi con mucha sangre"]) assert.ok(!dibujable(no), no);
 });
 
-test("Maya dibuja con filtro y tope; Gonzo no dibuja", async (t) => {
+test("Maya y Gonzo dibujan con filtro y un solo tope", async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "maya-")); t.after(() => rm(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
   const config = testConfig({ dataDir }), raw = await createStore({ dataDir: "memory://" }), db = new TenantScopedStore(raw, async () => "juego"), auth = await createAuth(raw, config), scope = { tenantId: "juego", actorId: "hijo" };
   t.after(() => raw.close());
@@ -43,7 +43,7 @@ test("Maya dibuja con filtro y tope; Gonzo no dibuja", async (t) => {
     const dibuja = async () => null, con = (hilo: string, d?: typeof dibuja) => agenteDelChat(db, "hijo", hilo, undefined, d);
     const maya = await con("maya", dibuja), gonzo = await con("gonzo", dibuja), sin = await con("maya");
     assert.ok(maya.suyas); assert.match(maya.prompt, /crear_imagen[\s\S]*LÍMITES/);
-    assert.ok(!gonzo.suyas); assert.doesNotMatch(gonzo.prompt, /crear_imagen/);
+    assert.ok(gonzo.suyas); assert.match(gonzo.prompt, /crear_imagen[\s\S]*LÍMITES/);
     assert.ok(!sin.suyas); assert.doesNotMatch(sin.prompt, /crear_imagen/);
   });
 });

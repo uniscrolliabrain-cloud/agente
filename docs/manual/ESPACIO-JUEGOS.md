@@ -44,7 +44,7 @@ Antes de llamar al modelo se mira lo escrito (`apps/server/src/juego-cuidado.ts`
 
 Contestan por el chat normal, no por Cognition V2: no hace falta tocar `COGNITION_V2_TENANTS`. Aparte de dibujar, no tienen herramientas de correo, archivos de empresa ni tareas.
 
-Maya hace dibujos (`apps/server/src/juego-imagen.ts`): solo imágenes, con el modelo más barato (menos de un céntimo), ocho por persona y día y dentro del tope diario del Estudio. Antes de pagar se mira la descripción en español y en inglés; es una lista de palabras, no revisa la imagen ya hecha. Salen debajo de su respuesta (`GET /api/juego/casa/dibujos/:hilo`) y quien dirige los ve al leer ese chat. Hace falta `ESTUDIO_IA=1`; sin él, Maya no tiene la herramienta.
+Maya y Gonzo hacen dibujos (`apps/server/src/juego-imagen.ts`): solo imágenes, con el modelo más barato (menos de un céntimo), ocho por persona y día entre los dos y dentro del tope diario del Estudio. Antes de pagar se mira la descripción en español y en inglés; es una lista de palabras, no revisa la imagen ya hecha. Salen debajo de su respuesta (`GET /api/juego/casa/dibujos/:hilo`) y quien dirige los ve al leer ese chat. Hace falta `ESTUDIO_IA=1`; sin él, ninguno tiene la herramienta.
 
 Copiar y guardar (`COPIAR_JUEGO_V1`, `apps/web/src/juego/Copiar.tsx`): cada mensaje tiene «Copiar» y al final del chat está «Copiar toda la conversación», que pone quién dice cada cosa y conserva el código tal cual. Un dibujo se copia (siempre como PNG), se descarga o se guarda en la carpeta «Descargas» del Drive de quien toca; si no existe, se crea. En un mensaje caben 30.000 letras: el servidor guarda hasta 32.000.
 
