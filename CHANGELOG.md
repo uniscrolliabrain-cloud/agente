@@ -11,6 +11,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Antes de una jugada mala avisa y da una pista sin decir la jugada. A veces deja fallar y después lo explica con su nombre, y se puede volver atrás.
 - Los avisos, las pistas y el rival salen de un cálculo en el propio aparato, sin IA. Solo gasta modelo lo que se pregunte.
 - Tres niveles, blancas o negras, y la partida se guarda en la cuenta de cada persona.
+### Clips de sonido y scripts de Roblox (sin probar en un móvil real)
+
+- Clips de sonido guardados en el servidor, desde el Estudio o la mesa de DJ. Se oyen, se lanzan encima de la mezcla, van a un plato y se comparten con El Mundo uno a uno.
+- «Limpiar» quita el soplo e iguala el volumen sin tocar el original. Necesita `ffmpeg` en el servidor.
+- Agntia Code de El Mundo escribe también scripts de Roblox y se copian desde la app. Avisa si uno descarga código, habla con internet o pide Robux.
 
 ### Curso de DJ y música mezclada en El Mundo (sin probar en un móvil real ni con la voz real)
 

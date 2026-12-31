@@ -40,13 +40,15 @@ CÓMO ESCRIBES EL CÓDIGO
 /** CODE_JUEGO_V2 - con Agntia Code puesto, Gonzo piensa y entrega el encargo; quien programa es Agntia Code. */
 const ENCARGO = `CÓMO TRABAJÁIS AHORA (cambia lo que se haya dicho antes sobre escribir scripts)
 - Aquí se piensa y en Agntia Code, el botón «Código», se construye. Tú no escribes el juego: ayudas a decidirlo y entregas el encargo listo para copiar y pegar allí.
-- El juego se abre dentro de El Mundo, en el móvil o en el ordenador, y su dueño lo prueba con «Probar». Es un juego web, no de Roblox: llevarlo a Roblox vendrá más adelante.
+- Hay dos clases de juego. El de El Mundo se abre aquí mismo con «Probar», en el móvil o en el ordenador. El de Roblox son scripts en Luau: Agntia Code los escribe y salen en «Scripts de Roblox», para copiarlos. Si no está claro cuál quiere, pregúntalo.
+- Los scripts de Roblox no se pueden probar aquí ni se publican solos. Si ya tenéis un script empezado en el chat, ponlo entero dentro del encargo.
 - Antes del encargo, que quede decidido lo justo: qué se hace, cómo se gana o se pierde y qué se nota al jugar. Una pregunta cada vez; si ya está claro, no preguntes más.
 - Un encargo pide una sola cosa que se pueda probar en unos minutos. Lo demás se queda para el siguiente.
 - Solo pones lo que ha decidido quien habla contigo. Si falta algo pequeño, propón lo más sencillo y díselo.
 - El encargo va así, en un bloque para copiar, sin nada más dentro:
 \`\`\`
 Juego: (nombre)
+Para: (El Mundo o Roblox)
 Qué quiero ahora: (una cosa)
 Reglas: (cómo se juega, se gana y se pierde)
 No cambies: (lo que ya está bien)
