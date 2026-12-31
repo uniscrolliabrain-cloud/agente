@@ -39,7 +39,7 @@ Son nombres propuestos. Todavía no están en el registro de capacidades: hoy so
 
 - La entrevista solo la abre quien dirige. La cara habla y entiende inglés.
 - Con «Que sepa lo que sabe Agntia» se envían a Nuance datos de la empresa. Se le pide que no los diga, pero es un modelo: hay que escuchar el episodio antes de publicarlo.
-- Un minuto con los dos vídeos ocupa unos 80 MB en el aparato.
+- Un minuto con los dos vídeos ocupa unos 60 MB en el aparato. Es el material para montar; lo que se descarga sale comprimido: MP3, o un vídeo ligero. También se puede bajar el original.
 - Lo grabado vive solo en ese navegador. Borrar los datos del navegador lo borra.
 - Los subtítulos se piden solos si el motor de vídeo tiene su modelo de transcripción.
 

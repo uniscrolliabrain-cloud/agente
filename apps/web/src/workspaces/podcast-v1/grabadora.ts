@@ -5,8 +5,8 @@ import { apunta, guarda, type Canal, type Toma } from "./almacen";
 import type { Quien } from "./turnos";
 
 export const HZ = 48_000;
-/** Bits por segundo de cada vídeo. */
-const PESO: Record<Quien, number> = { tu: 5_000_000, ella: 4_000_000 };
+/** Bits por segundo de cada vídeo. El suyo ya llega comprimido: darle más solo ocupa. */
+const PESO: Record<Quien, number> = { tu: 4_000_000, ella: 2_500_000 };
 /** Lo que ocupa un minuto con los dos vídeos y las dos voces. */
 export const MINUTO = (PESO.tu + PESO.ella) / 8 * 60 + HZ * 4 * 60;
 // Junta las dos voces en trozos de dos segundos, una detrás de otra.

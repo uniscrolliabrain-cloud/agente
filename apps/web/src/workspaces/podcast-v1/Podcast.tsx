@@ -1,7 +1,7 @@
 // Podcast: te entrevistan con cara o grabas solo tu voz, le pones efectos y lo llevas al editor de vídeo.
 // PODCAST_V1 - lo grabado vive en este aparato hasta que la persona lo lleva al editor. Aquí no se publica nada.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AudioLines, Clapperboard, Download, Mic, Play, Square, Trash2, UserRound, Video } from "lucide-react";
+import { AudioLines, Clapperboard, Download, Mic, Play, Square, Trash2, Video } from "lucide-react";
 import { useAppBridge } from "../../lib/app-bridge";
 import { MandosVoz, type Receta } from "../../voz-fx/MandosVoz";
 import { download, fileName } from "../world-studio-v1/live/rodaje-salida";
@@ -9,6 +9,7 @@ import { Chips, Segments, Slider, Toggle } from "../world-studio-v1/parts";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
 import { borra, DE_SERIE, guarda, pelicula, sitio, tomas, type Toma } from "./almacen";
 import { abreNuance, estado, type Cara, type Encargo } from "./cara";
+import { aMp3, ligero } from "./comprime";
 import { alEditor } from "./entrega";
 import { abreMicro, Grabadora, HZ, MINUTO } from "./grabadora";
 import { prueba, saca } from "./mezcla";
@@ -26,6 +27,7 @@ const lee = <T,>(clave: string, serie: T): T => { try { const v: unknown = JSON.
 const escribe = (clave: string, v: unknown) => { try { localStorage.setItem(clave, JSON.stringify(v)); } catch { /* solo esta vez */ } };
 const reloj = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const porque = (e: unknown, serie: string) => e instanceof Error && e.message ? e.message : serie;
+const megas = (n: number) => `${(n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: n < 1e7 ? 1 : 0 })} MB`;
 const cuando = (at: number) => new Date(at).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
 
 export default function Podcast() {
@@ -127,7 +129,7 @@ function Graba({ clase, onGrabando, onHecha }: { clase: Clase; onGrabando(si: bo
 
 const PISTAS: Record<Quien, string> = { tu: "Tu voz", ella: "Su voz" }, TROZO = 12;
 function Edita({ toma: inicial, onBorrada }: { toma: Toma; onBorrada(): void }) {
-  const bridge = useAppBridge(), [t, setT] = useState(inicial), [quien, setQuien] = useState<Quien>("tu"), [desde, setDesde] = useState(0), [mias, setMias] = useState<Receta[]>(() => lee(RECETAS, [] as Receta[])), [hace, setHace] = useState(""), [dicho, setDicho] = useState(""), [mal, setMal] = useState(""), [suena, setSuena] = useState(false), [seguro, setSeguro] = useState(false), [lleva, setLleva] = useState(false);
+  const bridge = useAppBridge(), [t, setT] = useState(inicial), [quien, setQuien] = useState<Quien>("tu"), [desde, setDesde] = useState(0), [mias, setMias] = useState<Receta[]>(() => lee(RECETAS, [] as Receta[])), [hace, setHace] = useState(""), [dicho, setDicho] = useState(""), [mal, setMal] = useState(""), [suena, setSuena] = useState(false), [seguro, setSeguro] = useState(false), [lleva, setLleva] = useState(false), [baja, setBaja] = useState(false);
   const ctx = useRef<AudioContext | null>(null), fuente = useRef<AudioBufferSourceNode | null>(null), corta = useRef<AbortController | null>(null), ahora = useRef(t); ahora.current = t;
   const dura = t.muestras / t.hz, a = t.ajustes, dos = t.clase === "entrevista", tope = Math.max(0, Math.floor(dura - 1));
   useEffect(() => () => { corta.current?.abort(); fuente.current?.stop(); void ctx.current?.close().catch(() => undefined); }, []);
@@ -145,6 +147,8 @@ function Edita({ toma: inicial, onBorrada }: { toma: Toma; onBorrada(): void }) 
   };
   const trabaja = async (que: (s: AbortSignal) => Promise<string>) => { if (corta.current) return; const c = corta.current = new AbortController(); setMal(""); setDicho(""); setHace("Preparando…"); try { const r = await que(c.signal); if (!c.signal.aborted) setDicho(r); } catch (e) { if (!c.signal.aborted) setMal(porque(e, "No se ha podido terminar.")); } finally { corta.current = null; setHace(""); } };
   const base = fileName(t.titulo), alSacar = (p: number) => setHace(`Preparando el sonido: ${Math.round(p * 100)} %`);
+  const bajaSonido = (mp3: boolean) => { setBaja(false); void trabaja(async (s) => { const wav = await saca(t, a, alSacar, s), b = mp3 ? await aMp3(wav, (p) => setHace(`Comprimiendo: ${Math.round(p * 100)} %`), s) : wav; await download(b, `${base}.${mp3 ? "mp3" : "wav"}`); return `Descargado: ${megas(b.size)}.`; }); };
+  const bajaVideo = (q: Quien, comprimido: boolean) => { setBaja(false); void trabaja(async (s) => { const v = await pelicula(t, q); if (!v) throw new Error("Este vídeo no se guardó."); const b = comprimido ? await ligero(v, (p) => setHace(`Comprimiendo el vídeo: ${Math.round(p * 100)} %`), s) : v; await download(b, `${base}-${q}.${b.type.includes("mp4") ? "mp4" : "webm"}`); return `Descargado: ${megas(b.size)}.`; }); };
   const edita = (formato: "horizontal" | "vertical") => { setLleva(false); void trabaja(async (s) => `Listo: abre «${await alEditor(t, formato, setHace, s)}» en Vídeo, dentro de Agntia Code.`); };
   return (
     <div className="pc-edita">
@@ -152,7 +156,7 @@ function Edita({ toma: inicial, onBorrada }: { toma: Toma; onBorrada(): void }) 
       <div className="pc-fila">
         <button type="button" className="pz-second" onClick={() => void juntas()}>{suena ? <Square size={18} /> : <Play size={18} />}{suena ? "Parar" : dos ? "Oír las dos" : "Oír cómo queda"}</button>
         {dos || t.video.tu ? <button type="button" className="pz-main" disabled={hace !== ""} onClick={() => setLleva(true)}><Clapperboard size={18} />Llevar al editor</button> : null}
-        <button type="button" className={dos || t.video.tu ? "pz-second" : "pz-main"} disabled={hace !== ""} onClick={() => void trabaja(async (s) => { await download(await saca(t, a, alSacar, s), `${base}.wav`); return "Sonido guardado en tus descargas."; })}><Download size={18} />Guardar el sonido</button>
+        <button type="button" className={dos || t.video.tu ? "pz-second" : "pz-main"} disabled={hace !== ""} onClick={() => setBaja(true)}><Download size={18} />Descargar</button>
       </div>
       {hace && <p className="pc-hace" role="status">{hace}<button type="button" onClick={() => corta.current?.abort()}>Cancelar</button></p>}
       {dicho && <p className="pc-hace" role="status">{dicho}{dicho.startsWith("Listo") && <button type="button" onClick={() => bridge?.open("codigo")}>Abrir</button>}</p>}
@@ -164,9 +168,14 @@ function Edita({ toma: inicial, onBorrada }: { toma: Toma; onBorrada(): void }) 
         <MandosVoz key={quien} fx={a.fx[quien]} onFx={(fx) => pon("fx", fx)} voces={[]} mias={mias} onMias={(m) => { setMias(m); escribe(RECETAS, m); }} sonido={sonido} habla={() => Promise.resolve(null)} frase="" toma={() => trozo(false)} />
       </div>
       <div className="pc-fila">
-        {(["tu", "ella"] as const).filter((q) => t.video[q]).map((q) => <button key={q} type="button" className="pz-second" onClick={() => void pelicula(t, q).then((b) => b && download(b, `${base}-${q}.${b.type.includes("mp4") ? "mp4" : "webm"}`))}>{q === "tu" ? <UserRound size={18} /> : <Video size={18} />}{q === "tu" ? "Mi vídeo original" : "Su vídeo original"}</button>)}
         <button type="button" className="pz-second" onClick={() => setSeguro(true)}><Trash2 size={18} />Borrar</button>
       </div>
+      {baja && <Hoja title="Descargar" onClose={() => setBaja(false)}>
+        <div className="pc-fila"><button type="button" className="pz-main" onClick={() => bajaSonido(true)}>Sonido en MP3</button>{(["tu", "ella"] as const).filter((q) => t.video[q]).map((q) => <button key={q} type="button" className="pz-second" onClick={() => bajaVideo(q, true)}>{q === "tu" ? "Mi vídeo, ligero" : "Su vídeo, ligero"}</button>)}</div>
+        <p className="pz-quiet">El vídeo ligero lleva la voz sin efectos. Para el episodio montado, llévalo al editor.</p>
+        <h3 className="pc-titulo">En calidad original</h3>
+        <div className="pc-fila"><button type="button" className="pz-second" onClick={() => bajaSonido(false)}>Sonido en WAV</button>{(["tu", "ella"] as const).filter((q) => t.video[q]).map((q) => <button key={q} type="button" className="pz-second" onClick={() => bajaVideo(q, false)}>{q === "tu" ? "Mi vídeo" : "Su vídeo"}</button>)}</div>
+      </Hoja>}
       {lleva && <Hoja title="¿Cómo lo quieres?" onClose={() => setLleva(false)}><div className="pc-fila"><button type="button" className="pz-second" onClick={() => edita("horizontal")}>Horizontal</button><button type="button" className="pz-second" onClick={() => edita("vertical")}>Vertical</button></div><p className="pz-quiet">Sale quien habla, a pantalla entera, con las voces como las has dejado. Allí le pones subtítulos, música y cortos.</p></Hoja>}
       {seguro && <Hoja title="¿Borrar esta toma?" onClose={() => setSeguro(false)}><p>Se borra de este aparato y no se puede recuperar. Lo que ya llevaste al editor sigue allí.</p><div className="pc-fila"><button type="button" className="pz-second" onClick={() => setSeguro(false)}>No</button><button type="button" className="pz-main" onClick={() => void borra(t.id).then(onBorrada, (e: unknown) => { setSeguro(false); setMal(porque(e, "No se ha podido borrar.")); })}>Sí, borrar</button></div></Hoja>}
     </div>

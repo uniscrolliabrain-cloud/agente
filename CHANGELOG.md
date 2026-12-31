@@ -8,6 +8,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - En el menú, «Podcast». «Entrevista»: se escribe el briefing y el texto, una cara pregunta en inglés y se graba a los dos por separado. «Solo mi voz»: hablar o cantar.
 - Cada voz lleva su volumen, sonido de estudio, efectos y autotune. La grabación original no se toca.
+- Las descargas salen comprimidas (MP3 y vídeo ligero), o en calidad original si se pide.
 - «Llevar al editor» crea el montaje en Vídeo con la imagen de quien habla. No publica nada.
 - Falta poner `NUANCE_API_KEY` en el servidor. Solo la abre quien dirige.
 
