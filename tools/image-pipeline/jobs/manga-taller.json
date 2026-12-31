@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "outputDir": "assets/generated/manga",
+  "images": [
+    {
+      "id": "portada",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Maya en su mesa de dibujo, de noche, con una plumilla en la mano y tinta en la nariz. De la página que está dibujando salen saltando a lo grande sus personajes en blanco y negro, hechos de tinta: un héroe con botas enormes, un monstruo peludo muy tímido y un pato con corbata que huye con el tintero. Papeles volando.",
+      "prompt": "Portada de un taller de manga para público familiar: Maya en su mesa de dibujo, de noche, con una plumilla en la mano y tinta en la nariz. De la página que está dibujando salen saltando a lo grande sus personajes en blanco y negro, hechos de tinta: un héroe con botas enormes, un monstruo peludo muy tímido y un pato con corbata que huye con el tintero. Papeles volando.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine; lo que sale del papel está dibujado en tinta manga en blanco y negro, en contraste con el mundo en 3D. Color dominante: violeta y rosa. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes inventados, que no recuerden a ninguna serie, marca ni película conocida; todos vestidos. Una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos ni marcos."
+    },
+    {
+      "id": "azoteas",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Azoteas de una ciudad inmensa bajo la lluvia, de noche. Una figura con chubasquero amarillo mira desde una cornisa cómo se apagan, una a una, las ventanas de enfrente; en la última hay una silueta que saluda.",
+      "prompt": "Azoteas de una ciudad inmensa bajo la lluvia, de noche. Una figura con chubasquero amarillo mira desde una cornisa cómo se apagan, una a una, las ventanas de enfrente; en la última hay una silueta que saluda.\nIlustración de manga original a color, para adolescentes, con humor: línea de tinta limpia y con grosor variable, tramas de puntos, luz dramática, colores planos con dos sombras. Personajes y lugares inventados, que no recuerden a ninguna serie, marca ni autor conocido; todos vestidos con ropa normal que tape; sin sangre, armas reales, alcohol ni tabaco. Sin texto, letras, números, onomatopeyas, logotipos ni marcos. Una sola escena apaisada, a sangre."
+    },
+    {
+      "id": "instituto",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Un aula de club escolar al atardecer donde nada es normal: las sillas flotan, una taquilla abierta da al fondo del mar y tres alumnos con uniforme de chaqueta discuten como si fuera un martes cualquiera.",
+      "prompt": "Un aula de club escolar al atardecer donde nada es normal: las sillas flotan, una taquilla abierta da al fondo del mar y tres alumnos con uniforme de chaqueta discuten como si fuera un martes cualquiera.\nIlustración de manga original a color, para adolescentes, con humor: línea de tinta limpia y con grosor variable, tramas de puntos, luz dramática, colores planos con dos sombras. Personajes y lugares inventados, que no recuerden a ninguna serie, marca ni autor conocido; todos vestidos con ropa normal que tape; sin sangre, armas reales, alcohol ni tabaco. Sin texto, letras, números, onomatopeyas, logotipos ni marcos. Una sola escena apaisada, a sangre."
+    },
+    {
+      "id": "tren",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Un tren de vapor cruza un mar de nubes sin vías, con islas flotantes detrás. En el techo, dos chavales con mochila se agarran como pueden y uno señala adelante muerto de risa.",
+      "prompt": "Un tren de vapor cruza un mar de nubes sin vías, con islas flotantes detrás. En el techo, dos chavales con mochila se agarran como pueden y uno señala adelante muerto de risa.\nIlustración de manga original a color, para adolescentes, con humor: línea de tinta limpia y con grosor variable, tramas de puntos, luz dramática, colores planos con dos sombras. Personajes y lugares inventados, que no recuerden a ninguna serie, marca ni autor conocido; todos vestidos con ropa normal que tape; sin sangre, armas reales, alcohol ni tabaco. Sin texto, letras, números, onomatopeyas, logotipos ni marcos. Una sola escena apaisada, a sangre."
+    },
+    {
+      "id": "mercado",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Un mercado nocturno de monstruos inventados con farolillos de papel. Un puesto vende sueños en tarros, otro regatea con un fantasma, y una chica humana con la compra intenta que nadie note que es humana.",
+      "prompt": "Un mercado nocturno de monstruos inventados con farolillos de papel. Un puesto vende sueños en tarros, otro regatea con un fantasma, y una chica humana con la compra intenta que nadie note que es humana.\nIlustración de manga original a color, para adolescentes, con humor: línea de tinta limpia y con grosor variable, tramas de puntos, luz dramática, colores planos con dos sombras. Personajes y lugares inventados, que no recuerden a ninguna serie, marca ni autor conocido; todos vestidos con ropa normal que tape; sin sangre, armas reales, alcohol ni tabaco. Sin texto, letras, números, onomatopeyas, logotipos ni marcos. Una sola escena apaisada, a sangre."
+    },
+    {
+      "id": "estadio",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "La final de un deporte inventado: un estadio donde la gravedad cambia de dirección, dos equipos corriendo por las paredes detrás de una pelota de luz y una jugadora en pleno salto, de frente, con cara de «esta es mía».",
+      "prompt": "La final de un deporte inventado: un estadio donde la gravedad cambia de dirección, dos equipos corriendo por las paredes detrás de una pelota de luz y una jugadora en pleno salto, de frente, con cara de «esta es mía».\nIlustración de manga original a color, para adolescentes, con humor: línea de tinta limpia y con grosor variable, tramas de puntos, luz dramática, colores planos con dos sombras. Personajes y lugares inventados, que no recuerden a ninguna serie, marca ni autor conocido; todos vestidos con ropa normal que tape; sin sangre, armas reales, alcohol ni tabaco. Sin texto, letras, números, onomatopeyas, logotipos ni marcos. Una sola escena apaisada, a sangre."
+    },
+    {
+      "id": "faro",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Un faro al final del mundo, sobre un mar inmóvil lleno de robots gigantes oxidados y cubiertos de flores. Un niño con botas de agua y un robot pequeño comen un bocadillo sentados en el dedo de uno de ellos.",
+      "prompt": "Un faro al final del mundo, sobre un mar inmóvil lleno de robots gigantes oxidados y cubiertos de flores. Un niño con botas de agua y un robot pequeño comen un bocadillo sentados en el dedo de uno de ellos.\nIlustración de manga original a color, para adolescentes, con humor: línea de tinta limpia y con grosor variable, tramas de puntos, luz dramática, colores planos con dos sombras. Personajes y lugares inventados, que no recuerden a ninguna serie, marca ni autor conocido; todos vestidos con ropa normal que tape; sin sangre, armas reales, alcohol ni tabaco. Sin texto, letras, números, onomatopeyas, logotipos ni marcos. Una sola escena apaisada, a sangre."
+    },
+    {
+      "id": "protas",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Seis protagonistas: una repartidora con casco de moto, flequillo negro y sonrisa de lado; un inventor flaco con gafas gordas, pelo tieso chamuscado y guantes enormes; una portera de fútbol con venda en la frente, mirada de fuego y guantes gastados; un chico dormilón con capucha y un gato gordo dormido encima de la cabeza; una robot novata de metal blanco, coleta de cables y un tornillo suelto en la sien; un cocinero grandote de pelo rizado con delantal y un cucharón al hombro como si fuera una espada.",
+      "prompt": "Seis casillas exactamente iguales en una cuadrícula de 3 columnas por 2 filas, sin separación ni bordes, cada una con un fondo liso de color distinto. En cada casilla, un solo personaje de cintura para arriba, centrado, con la cabeza entera dentro y aire alrededor; nada pasa de una casilla a otra. Por orden, fila de arriba y luego la de abajo: una repartidora con casco de moto, flequillo negro y sonrisa de lado; un inventor flaco con gafas gordas, pelo tieso chamuscado y guantes enormes; una portera de fútbol con venda en la frente, mirada de fuego y guantes gastados; un chico dormilón con capucha y un gato gordo dormido encima de la cabeza; una robot novata de metal blanco, coleta de cables y un tornillo suelto en la sien; un cocinero grandote de pelo rizado con delantal y un cucharón al hombro como si fuera una espada.\nIlustración de manga original a color, para adolescentes, con humor: línea de tinta limpia y con grosor variable, tramas de puntos, luz dramática, colores planos con dos sombras. Personajes y lugares inventados, que no recuerden a ninguna serie, marca ni autor conocido; todos vestidos con ropa normal que tape; sin sangre, armas reales, alcohol ni tabaco. Sin texto, letras, números, onomatopeyas, logotipos ni marcos."
+    },
+    {
+      "id": "otros",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Seis rivales y compañeros: un rival elegante de pelo plateado con capa corta que se cree perfecto; una directora altísima y afilada con paraguas negro y sonrisa que da miedo; un monstruo peludo enorme y azul, muy tímido, que se tapa con una taza diminuta; un pato con corbata y maletín, muy serio, que parece saberlo todo; un fantasma translúcido con mochila y cara de llegar tarde a clase; una hermana pequeña con dos coletas, casco de cartón y un plan malvado en un papel arrugado.",
+      "prompt": "Seis casillas exactamente iguales en una cuadrícula de 3 columnas por 2 filas, sin separación ni bordes, cada una con un fondo liso de color distinto. En cada casilla, un solo personaje de cintura para arriba, centrado, con la cabeza entera dentro y aire alrededor; nada pasa de una casilla a otra. Por orden, fila de arriba y luego la de abajo: un rival elegante de pelo plateado con capa corta que se cree perfecto; una directora altísima y afilada con paraguas negro y sonrisa que da miedo; un monstruo peludo enorme y azul, muy tímido, que se tapa con una taza diminuta; un pato con corbata y maletín, muy serio, que parece saberlo todo; un fantasma translúcido con mochila y cara de llegar tarde a clase; una hermana pequeña con dos coletas, casco de cartón y un plan malvado en un papel arrugado.\nIlustración de manga original a color, para adolescentes, con humor: línea de tinta limpia y con grosor variable, tramas de puntos, luz dramática, colores planos con dos sombras. Personajes y lugares inventados, que no recuerden a ninguna serie, marca ni autor conocido; todos vestidos con ropa normal que tape; sin sangre, armas reales, alcohol ni tabaco. Sin texto, letras, números, onomatopeyas, logotipos ni marcos."
+    },
+    {
+      "id": "g1",
+      "refs": [],
+      "size": "1024x1024",
+      "alt": "Una calle con casas y farolas en perspectiva de un punto. Paso uno: línea de horizonte, punto de fuga y líneas guía. Paso dos: cajas de las casas. Paso tres: puertas, ventanas y farolas. Terminado: tinta y sombras.",
+      "prompt": "Una calle con casas y farolas en perspectiva de un punto. Paso uno: línea de horizonte, punto de fuga y líneas guía. Paso dos: cajas de las casas. Paso tres: puertas, ventanas y farolas. Terminado: tinta y sombras.\nLámina para aprender a dibujar manga, a lápiz y tinta negra sobre papel blanco liso, con líneas de construcción en azul claro. Lienzo cuadrado dividido en una cuadrícula exacta de 2 por 2 casillas iguales, separadas solo por una línea gris muy fina. El mismo dibujo, en la misma posición y tamaño, avanza paso a paso: arriba izquierda paso uno, arriba derecha paso dos, abajo izquierda paso tres, abajo derecha terminado. Cada dibujo entero dentro de su casilla, centrado, con aire alrededor. Trazo sencillo que pueda copiar quien empieza. Personaje inventado, vestido. Sin texto, letras, números, flechas ni logotipos."
+    },
+    {
+      "id": "g2",
+      "refs": [],
+      "size": "1024x1024",
+      "alt": "La cabeza de un chico manga de frente. Paso uno: círculo, barbilla, línea vertical central y línea de los ojos a media altura. Paso dos: ojos, nariz pequeña, boca y orejas colocados sobre las guías. Paso tres: pelo en mechones grandes. Terminado: tinta limpia sin guías.",
+      "prompt": "La cabeza de un chico manga de frente. Paso uno: círculo, barbilla, línea vertical central y línea de los ojos a media altura. Paso dos: ojos, nariz pequeña, boca y orejas colocados sobre las guías. Paso tres: pelo en mechones grandes. Terminado: tinta limpia sin guías.\nLámina para aprender a dibujar manga, a lápiz y tinta negra sobre papel blanco liso, con líneas de construcción en azul claro. Lienzo cuadrado dividido en una cuadrícula exacta de 2 por 2 casillas iguales, separadas solo por una línea gris muy fina. El mismo dibujo, en la misma posición y tamaño, avanza paso a paso: arriba izquierda paso uno, arriba derecha paso dos, abajo izquierda paso tres, abajo derecha terminado. Cada dibujo entero dentro de su casilla, centrado, con aire alrededor. Trazo sencillo que pueda copiar quien empieza. Personaje inventado, vestido. Sin texto, letras, números, flechas ni logotipos."
+    },
+    {
+      "id": "g3",
+      "refs": [],
+      "size": "1024x1024",
+      "alt": "Un solo ojo manga muy grande. Paso uno: arco del párpado de arriba y raya corta abajo. Paso dos: óvalo del iris cortado por el párpado y pupila. Paso tres: brillos blancos, pestañas y ceja. Terminado: tinta con sombra degradada en la parte alta del iris.",
+      "prompt": "Un solo ojo manga muy grande. Paso uno: arco del párpado de arriba y raya corta abajo. Paso dos: óvalo del iris cortado por el párpado y pupila. Paso tres: brillos blancos, pestañas y ceja. Terminado: tinta con sombra degradada en la parte alta del iris.\nLámina para aprender a dibujar manga, a lápiz y tinta negra sobre papel blanco liso, con líneas de construcción en azul claro. Lienzo cuadrado dividido en una cuadrícula exacta de 2 por 2 casillas iguales, separadas solo por una línea gris muy fina. El mismo dibujo, en la misma posición y tamaño, avanza paso a paso: arriba izquierda paso uno, arriba derecha paso dos, abajo izquierda paso tres, abajo derecha terminado. Cada dibujo entero dentro de su casilla, centrado, con aire alrededor. Trazo sencillo que pueda copiar quien empieza. Personaje inventado, vestido. Sin texto, letras, números, flechas ni logotipos."
+    },
+    {
+      "id": "g4",
+      "refs": [],
+      "size": "1024x1024",
+      "alt": "El busto de una villana manga en tres cuartos, con ceja levantada y sonrisa torcida. Paso uno: círculo girado, mandíbula y guías curvas. Paso dos: cejas en ángulo, ojos afilados y sonrisa torcida. Paso tres: pelo y cuello del abrigo. Terminado: tinta con media cara en sombra negra.",
+      "prompt": "El busto de una villana manga en tres cuartos, con ceja levantada y sonrisa torcida. Paso uno: círculo girado, mandíbula y guías curvas. Paso dos: cejas en ángulo, ojos afilados y sonrisa torcida. Paso tres: pelo y cuello del abrigo. Terminado: tinta con media cara en sombra negra.\nLámina para aprender a dibujar manga, a lápiz y tinta negra sobre papel blanco liso, con líneas de construcción en azul claro. Lienzo cuadrado dividido en una cuadrícula exacta de 2 por 2 casillas iguales, separadas solo por una línea gris muy fina. El mismo dibujo, en la misma posición y tamaño, avanza paso a paso: arriba izquierda paso uno, arriba derecha paso dos, abajo izquierda paso tres, abajo derecha terminado. Cada dibujo entero dentro de su casilla, centrado, con aire alrededor. Trazo sencillo que pueda copiar quien empieza. Personaje inventado, vestido. Sin texto, letras, números, flechas ni logotipos."
+    },
+    {
+      "id": "g5",
+      "refs": [],
+      "size": "1024x1024",
+      "alt": "Un chico manga de cuerpo entero corriendo hacia la derecha. Paso uno: monigote con una sola línea curva de acción, cabeza y articulaciones. Paso dos: volúmenes con cilindros y cajas. Paso tres: sudadera, pantalón largo, zapatillas y pelo al viento. Terminado: tinta limpia.",
+      "prompt": "Un chico manga de cuerpo entero corriendo hacia la derecha. Paso uno: monigote con una sola línea curva de acción, cabeza y articulaciones. Paso dos: volúmenes con cilindros y cajas. Paso tres: sudadera, pantalón largo, zapatillas y pelo al viento. Terminado: tinta limpia.\nLámina para aprender a dibujar manga, a lápiz y tinta negra sobre papel blanco liso, con líneas de construcción en azul claro. Lienzo cuadrado dividido en una cuadrícula exacta de 2 por 2 casillas iguales, separadas solo por una línea gris muy fina. El mismo dibujo, en la misma posición y tamaño, avanza paso a paso: arriba izquierda paso uno, arriba derecha paso dos, abajo izquierda paso tres, abajo derecha terminado. Cada dibujo entero dentro de su casilla, centrado, con aire alrededor. Trazo sencillo que pueda copiar quien empieza. Personaje inventado, vestido. Sin texto, letras, números, flechas ni logotipos."
+    },
+    {
+      "id": "g6",
+      "refs": [],
+      "size": "1024x1024",
+      "alt": "Excepción a la regla de avanzar: las cuatro casillas son cuatro planos terminados de la misma chica con chubasquero, a tinta y sin guías. Arriba izquierda: plano general, pequeñita delante de una ciudad. Arriba derecha: plano medio, de cintura para arriba. Abajo izquierda: primer plano de la cara. Abajo derecha: plano detalle, solo los ojos.",
+      "prompt": "Excepción a la regla de avanzar: las cuatro casillas son cuatro planos terminados de la misma chica con chubasquero, a tinta y sin guías. Arriba izquierda: plano general, pequeñita delante de una ciudad. Arriba derecha: plano medio, de cintura para arriba. Abajo izquierda: primer plano de la cara. Abajo derecha: plano detalle, solo los ojos.\nLámina para aprender a dibujar manga, a lápiz y tinta negra sobre papel blanco liso, con líneas de construcción en azul claro. Lienzo cuadrado dividido en una cuadrícula exacta de 2 por 2 casillas iguales, separadas solo por una línea gris muy fina. El mismo dibujo, en la misma posición y tamaño, avanza paso a paso: arriba izquierda paso uno, arriba derecha paso dos, abajo izquierda paso tres, abajo derecha terminado. Cada dibujo entero dentro de su casilla, centrado, con aire alrededor. Trazo sencillo que pueda copiar quien empieza. Personaje inventado, vestido. Sin texto, letras, números, flechas ni logotipos."
+    },
+    {
+      "id": "g7",
+      "refs": [],
+      "size": "1024x1024",
+      "alt": "Un puño con guante de boxeo que viene hacia quien mira, con efectos manga. Paso uno: el guante a lápiz y un punto central. Paso dos: líneas de velocidad con regla que salen todas de ese punto hacia los bordes. Paso tres: estallido con picos alrededor del guante. Terminado: tinta, con las líneas más gordas hacia fuera y afiladas hacia dentro.",
+      "prompt": "Un puño con guante de boxeo que viene hacia quien mira, con efectos manga. Paso uno: el guante a lápiz y un punto central. Paso dos: líneas de velocidad con regla que salen todas de ese punto hacia los bordes. Paso tres: estallido con picos alrededor del guante. Terminado: tinta, con las líneas más gordas hacia fuera y afiladas hacia dentro.\nLámina para aprender a dibujar manga, a lápiz y tinta negra sobre papel blanco liso, con líneas de construcción en azul claro. Lienzo cuadrado dividido en una cuadrícula exacta de 2 por 2 casillas iguales, separadas solo por una línea gris muy fina. El mismo dibujo, en la misma posición y tamaño, avanza paso a paso: arriba izquierda paso uno, arriba derecha paso dos, abajo izquierda paso tres, abajo derecha terminado. Cada dibujo entero dentro de su casilla, centrado, con aire alrededor. Trazo sencillo que pueda copiar quien empieza. Personaje inventado, vestido. Sin texto, letras, números, flechas ni logotipos."
+    },
+    {
+      "id": "g8",
+      "refs": [],
+      "size": "1024x1024",
+      "alt": "Un gato con capa sentado en un tejado delante de la luna. Paso uno: lápiz suelto con guías. Paso dos: contorno a tinta, más gordo por fuera. Paso tres: manchas negras macizas en capa y tejado. Terminado: tramas de puntos grises en el cielo y brillos blancos.",
+      "prompt": "Un gato con capa sentado en un tejado delante de la luna. Paso uno: lápiz suelto con guías. Paso dos: contorno a tinta, más gordo por fuera. Paso tres: manchas negras macizas en capa y tejado. Terminado: tramas de puntos grises en el cielo y brillos blancos.\nLámina para aprender a dibujar manga, a lápiz y tinta negra sobre papel blanco liso, con líneas de construcción en azul claro. Lienzo cuadrado dividido en una cuadrícula exacta de 2 por 2 casillas iguales, separadas solo por una línea gris muy fina. El mismo dibujo, en la misma posición y tamaño, avanza paso a paso: arriba izquierda paso uno, arriba derecha paso dos, abajo izquierda paso tres, abajo derecha terminado. Cada dibujo entero dentro de su casilla, centrado, con aire alrededor. Trazo sencillo que pueda copiar quien empieza. Personaje inventado, vestido. Sin texto, letras, números, flechas ni logotipos."
+    }
+  ]
+}
