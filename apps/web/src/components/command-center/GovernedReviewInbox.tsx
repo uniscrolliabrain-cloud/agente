@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import { local, txt } from "../../i18n";
 import {isRealSession,ApiError,captureSession,subscribeToSessionChanges} from "../../api/client";
 import {approveOperationReview,listOperationReviews,openOperationReview,rejectOperationReview,type ReviewCursor,type ReviewPayload,type ReviewSnapshot} from "../../api/operations";
 import {DecisionCard} from "../../product/decisions/DecisionCard";
@@ -44,10 +45,10 @@ export default function GovernedReviewInbox(){
    const page=await listOperationReviews(next,c.signal);
    if(!current(c))return;
    const key=page.nextCursor?JSON.stringify(page.nextCursor):null;
-   if(key&&seen.current.has(key))throw Error("Cursor repetido; actualiza la bandeja");
+   if(key&&seen.current.has(key))throw Error(txt("Cursor repetido; actualiza la bandeja"));
    if(key)seen.current.add(key);
    setRows(page.items);setCursor(page.nextCursor);setLoaded(true);
-  }catch(e){if(current(c)){setRows([]);setCursor(null);setLoaded(false);setError(reviewError(e,"Revisiones no verificables"));}}
+  }catch(e){if(current(c)){setRows([]);setCursor(null);setLoaded(false);setError(reviewError(e,txt("Revisiones no verificables")));}}
   finally{finish(c);}
  }
  async function open(row:ReviewSnapshot){
@@ -55,39 +56,39 @@ export default function GovernedReviewInbox(){
   try{
    const {review:detail,payload:content}=await openOperationReview(row.id,c.signal);
    if(!current(c))return;
-   if(detail.revision!==row.revision||detail.proposalId!==row.proposalId)throw Error("La revisión cambió; actualiza la bandeja");
+   if(detail.revision!==row.revision||detail.proposalId!==row.proposalId)throw Error(txt("La revisión cambió; actualiza la bandeja"));
    setPayload(content);setSelected(detail);
-  }catch(e){if(current(c))setError(reviewError(e,"Revisión no disponible"));}
+  }catch(e){if(current(c))setError(reviewError(e,txt("Revisión no disponible")));}
   finally{finish(c);}
  }
  async function decide(choice:"approve"|"reject"){
   if(!selected||(choice==="approve"&&!payload))return;
-  if(Date.parse(selected.expiresAt)<=Date.now()){setSelected(null);setError("Revisión caducada; actualiza la bandeja.");return;}
+  if(Date.parse(selected.expiresAt)<=Date.now()){setSelected(null);setError(txt("Revisión caducada; actualiza la bandeja."));return;}
   const c=begin();if(!c)return;
   try{
    const result=choice==="approve"?await approveOperationReview(selected,payload!,c.signal):await rejectOperationReview(selected,c.signal);
    if(!current(c))return;
    setSelected(null);setRows([]);setCursor(null);setLoaded(false);
-   setMessage(result.status==="denied"?"Decisión devuelta: denegada. Actualiza la bandeja para comprobar el estado.":result.status==="accepted"?"Aprobado. Ya está en marcha; en Tareas verás si se ha hecho.":"Estado devuelto: "+result.status+". No confirma ningún efecto. Actualiza la bandeja.");
-  }catch(e){if(current(c)){setSelected(null);setRows([]);setCursor(null);setLoaded(false);setError(reviewError(e,"Decisión no verificable")+". Consulta de nuevo; no se reenvía automáticamente.");}}
+   setMessage(result.status==="denied"?txt("Decisión devuelta: denegada. Actualiza la bandeja para comprobar el estado."):result.status==="accepted"?txt("Aprobado. Ya está en marcha; en Tareas verás si se ha hecho."):txt("Estado devuelto: {estado}. No confirma ningún efecto. Actualiza la bandeja.",{estado:result.status}));
+  }catch(e){if(current(c)){setSelected(null);setRows([]);setCursor(null);setLoaded(false);setError(reviewError(e,txt("Decisión no verificable"))+txt(". Consulta de nuevo; no se reenvía automáticamente."));}}
   finally{finish(c);}
  }
  if(!active||!session.isCurrent()||!isRealSession(session.session))return null;
- return <section className="cce-section" aria-label="Revisiones gobernadas">
-  <h3>Revisiones gobernadas</h3>
-  <p>Operaciones que esperan una decisión. Rechazar registra tu decisión; no confirma ningún otro efecto.</p>
-  <button className="v2-pill" disabled={busy} onClick={()=>void load(null)}>{loaded?"Actualizar revisiones":"Consultar revisiones"}</button>
-  {busy&&<p role="status">Consultando…</p>}{error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
-  {loaded&&!rows.length&&<p>{cursor?"Esta página no contiene revisiones visibles. Puedes continuar.":"No hay revisiones visibles en esta página."}</p>}
-  {rows.map(row=><article key={row.id} className="v2-suggestion-card"><div><strong>{row.content.operation}</strong><p>Rol: {row.content.roleId} · Caduca: {new Date(row.expiresAt).toLocaleString("es-ES")}</p></div><button className="v2-pill" disabled={busy} onClick={()=>void open(row)}>Ver revisión</button></article>)}
-  {cursor&&<button className="v2-pill" disabled={busy} onClick={()=>void load(cursor)}>Página siguiente</button>}
+ return <section className="cce-section" aria-label={txt("Revisiones gobernadas")}>
+  <h3>{txt("Revisiones gobernadas")}</h3>
+  <p>{txt("Operaciones que esperan una decisión. Rechazar registra tu decisión; no confirma ningún otro efecto.")}</p>
+  <button className="v2-pill" disabled={busy} onClick={()=>void load(null)}>{loaded?txt("Actualizar revisiones"):txt("Consultar revisiones")}</button>
+  {busy&&<p role="status">{txt("Consultando…")}</p>}{error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
+  {loaded&&!rows.length&&<p>{cursor?txt("Esta página no contiene revisiones visibles. Puedes continuar."):txt("No hay revisiones visibles en esta página.")}</p>}
+  {rows.map(row=><article key={row.id} className="v2-suggestion-card"><div><strong>{row.content.operation}</strong><p>{txt("Rol:")}{" "}{row.content.roleId} {" "}{txt("· Caduca:")}{" "}{new Date(row.expiresAt).toLocaleString(local())}</p></div><button className="v2-pill" disabled={busy} onClick={()=>void open(row)}>{txt("Ver revisión")}</button></article>)}
+  {cursor&&<button className="v2-pill" disabled={busy} onClick={()=>void load(cursor)}>{txt("Página siguiente")}</button>}
   {selected&&<DecisionCard decision={{ref:{source:"kernel",kind:"review",id:selected.id,revision:selected.revision},title:selected.content.operation,expiresAt:selected.expiresAt,exactContentAvailable:payload!==null,...(payload?{description:payload.why}:{}),allowed:payload?["approve","reject"]:["reject"]}} now={Date.now()} busy={busy} onDecide={choice=>void decide(choice)} onClose={()=>{if(!busy)setSelected(null);}}>
-   {payload&&<dl style={{margin:0,overflowWrap:"anywhere"}} aria-label="Lo que se va a hacer">{Object.entries(payload.input).map(([name,value])=><div key={name}><dt><strong>{name}</strong></dt><dd style={{margin:"0 0 8px",whiteSpace:"pre-wrap"}}>{show(value)}</dd></div>)}</dl>}
-   {selected.content.connection&&<p>Cuenta: {selected.content.connection.account} ({selected.content.connection.provider})</p>}
-   <details style={{overflowWrap:"anywhere"}}><summary>Datos técnicos</summary>
-    <p>Capacidad: {selected.content.capabilityId}</p><p>Propuesta: {selected.proposalId}</p><p>Principal: {selected.content.principal} · Rol: {selected.content.roleId}</p>
-    <p>Revisión: {selected.revision}</p><p>Digest de entrada: {selected.content.inputDigest}</p>
-    {selected.content.connection&&<p>Generación de la conexión: {selected.content.connection.connectionGeneration}</p>}
+   {payload&&<dl style={{margin:0,overflowWrap:"anywhere"}} aria-label={txt("Lo que se va a hacer")}>{Object.entries(payload.input).map(([name,value])=><div key={name}><dt><strong>{name}</strong></dt><dd style={{margin:"0 0 8px",whiteSpace:"pre-wrap"}}>{show(value)}</dd></div>)}</dl>}
+   {selected.content.connection&&<p>{txt("Cuenta:")}{" "}{selected.content.connection.account} ({selected.content.connection.provider})</p>}
+   <details style={{overflowWrap:"anywhere"}}><summary>{txt("Datos técnicos")}</summary>
+    <p>{txt("Capacidad:")}{" "}{selected.content.capabilityId}</p><p>{txt("Propuesta:")}{" "}{selected.proposalId}</p><p>{txt("Principal:")}{" "}{selected.content.principal} {" "}{txt("· Rol:")}{" "}{selected.content.roleId}</p>
+    <p>{txt("Revisión:")}{" "}{selected.revision}</p><p>{txt("Digest de entrada:")}{" "}{selected.content.inputDigest}</p>
+    {selected.content.connection&&<p>{txt("Generación de la conexión:")}{" "}{selected.content.connection.connectionGeneration}</p>}
    </details>
   </DecisionCard>}
  </section>;

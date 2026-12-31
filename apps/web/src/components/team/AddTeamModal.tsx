@@ -3,6 +3,7 @@
 // agente con el formulario de POST /api/agent/roles; en el tenant demo ambos
 // se anaden a la lista local de ejemplo.
 import { useState } from "react";
+import { txt } from "../../i18n";
 import { AlertCircle, Bot, UserPlus, X } from "lucide-react";
 import { initialsOf, type TeamMember } from "./data";
 
@@ -46,7 +47,7 @@ export function AddTeamModal({
       });
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo añadir a la persona");
+      setError(err instanceof Error ? err.message : txt("No se pudo añadir a la persona"));
       setBusy(false);
     }
   };
@@ -56,10 +57,10 @@ export function AddTeamModal({
       <div className="team-modal" onClick={(event) => event.stopPropagation()}>
         <div className="team-modal-head">
           <div>
-            <h3>Añadir al equipo</h3>
-            <p>Elige cómo quieres hacer crecer tu equipo.</p>
+            <h3>{txt("Añadir al equipo")}</h3>
+            <p>{txt("Elige cómo quieres hacer crecer tu equipo.")}</p>
           </div>
-          <button type="button" className="ghost-icon-button" onClick={onClose} aria-label="Cerrar">
+          <button type="button" className="ghost-icon-button" onClick={onClose} aria-label={txt("Cerrar")}>
             <X size={17} />
           </button>
         </div>
@@ -75,37 +76,36 @@ export function AddTeamModal({
             <button type="button" className="team-opt" onClick={() => setStep("invite")}>
               <UserPlus size={16} />
               <span>
-                <b>Invitar persona</b>
-                <small>Da de alta a alguien del equipo con su correo</small>
+                <b>{txt("Invitar persona")}</b>
+                <small>{txt("Da de alta a alguien del equipo con su correo")}</small>
               </span>
             </button>
             <button type="button" className="team-opt" onClick={() => setStep("agent")}>
               <Bot size={16} />
               <span>
-                <b>Activar agente</b>
-                <small>Elige y configura un agente de AgntiaPro</small>
+                <b>{txt("Activar agente")}</b>
+                <small>{txt("Elige y configura un agente de AgntiaPro")}</small>
               </span>
             </button>
             <div className="team-modal-row">
               <button type="button" className="team-btn" onClick={onClose}>
-                Cerrar
-              </button>
+                {txt("Cerrar")}</button>
             </div>
           </>
         )}
 
         {step === "invite" && (
           <div className="team-form">
-            <label htmlFor="team-name">Nombre completo</label>
+            <label htmlFor="team-name">{txt("Nombre completo")}</label>
             <input
               id="team-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Ej. Marta García"
+              placeholder={txt("Ej. Marta García")}
               autoFocus
             />
 
-            <label htmlFor="team-email">Correo</label>
+            <label htmlFor="team-email">{txt("Correo")}</label>
             <input
               id="team-email"
               type="email"
@@ -116,46 +116,43 @@ export function AddTeamModal({
 
             {demo ? (
               <>
-                <label htmlFor="team-role">Rol</label>
+                <label htmlFor="team-role">{txt("Rol")}</label>
                 <input
                   id="team-role"
                   value={roleLabel}
                   onChange={(event) => setRoleLabel(event.target.value)}
-                  placeholder="Ej. Diseñadora"
+                  placeholder={txt("Ej. Diseñadora")}
                 />
               </>
             ) : (
               <>
-                <label htmlFor="team-role">Rol en la empresa</label>
+                <label htmlFor="team-role">{txt("Rol en la empresa")}</label>
                 <select
                   id="team-role"
                   value={role}
                   onChange={(event) => setRole(event.target.value as "admin" | "member")}
                 >
-                  <option value="member">Miembro · trabaja, no aprueba</option>
-                  <option value="admin">Admin · trabaja y aprueba</option>
+                  <option value="member">{txt("Miembro · trabaja, no aprueba")}</option>
+                  <option value="admin">{txt("Admin · trabaja y aprueba")}</option>
                 </select>
               </>
             )}
 
             <div className="team-modal-row">
               <button type="button" className="team-btn" onClick={() => setStep("choose")} disabled={busy}>
-                Atrás
-              </button>
+                {txt("Atrás")}</button>
               <button
                 type="button"
                 className="team-btn primary"
                 onClick={() => void submitPerson()}
                 disabled={busy || !email.trim()}
               >
-                {busy ? "Añadiendo…" : demo ? "Añadir al equipo" : "Enviar invitación"}
+                {busy ? txt("Añadiendo…") : demo ? txt("Añadir al equipo") : txt("Enviar invitación")}
               </button>
             </div>
             {!demo && (
               <p className="team-modal-hint">
-                Si el correo ya tiene cuenta, solo se le añade a esta empresa. Si no, se crea la cuenta con
-                estos datos.
-              </p>
+                {txt("Si el correo ya tiene cuenta, solo se le añade a esta empresa. Si no, se crea la cuenta con estos datos.")}</p>
             )}
           </div>
         )}
@@ -165,7 +162,7 @@ export function AddTeamModal({
             {demo ? (
               availableAgents.length > 0 ? (
                 <>
-                  <p className="team-modal-hint">Agentes de AgntiaPro listos para trabajar en tu equipo.</p>
+                  <p className="team-modal-hint">{txt("Agentes de AgntiaPro listos para trabajar en tu equipo.")}</p>
                   {availableAgents.map((agent) => (
                     <button
                       key={agent.id}
@@ -188,19 +185,17 @@ export function AddTeamModal({
                 </>
               ) : (
                 <p className="team-modal-hint">
-                  Todos los agentes del catálogo ya están en el equipo de ejemplo.
-                </p>
+                  {txt("Todos los agentes del catálogo ya están en el equipo de ejemplo.")}</p>
               )
             ) : (
               <>
                 <p className="team-modal-hint">
-                  El agente se crea con la ficha completa: nombre, tono, objetivo, SOPs y memoria.
-                </p>
+                  {txt("El agente se crea con la ficha completa: nombre, tono, objetivo, SOPs y memoria.")}</p>
                 <button type="button" className="team-opt" onClick={onCreateAgent}>
                   <Bot size={16} />
                   <span>
-                    <b>Nuevo agente</b>
-                    <small>Configurar nombre, objetivo y SOPs</small>
+                    <b>{txt("Nuevo agente")}</b>
+                    <small>{txt("Configurar nombre, objetivo y SOPs")}</small>
                   </span>
                 </button>
               </>
@@ -208,8 +203,7 @@ export function AddTeamModal({
 
             <div className="team-modal-row">
               <button type="button" className="team-btn" onClick={() => setStep("choose")}>
-                Atrás
-              </button>
+                {txt("Atrás")}</button>
             </div>
           </div>
         )}

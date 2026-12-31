@@ -1,4 +1,5 @@
 import InstallAppNotice from "./components/InstallAppNotice";
+import { txt, txtDato } from "./i18n";
 import { CompanyBrandContext, useCompanyBrand } from "./lib/company-brand";
 import { MODULO_IDS } from "@agente/domain/fichas";
 import { MODELO_APP_IDS } from "@agente/domain/modelos-chat";
@@ -561,7 +562,7 @@ function Application() {
     // CONNECTED_SPACES_V1 - en una empresa real, un espacio sin capa de datos
     // real no pinta sus datos de ejemplo: dice que aun no esta conectado.
     if (!auth.personal && !demoSession && !isSpaceConnected(current) && !isPilotSpace(current, auth.mode === "live" && Boolean(sessionTenant), import.meta.env.VITE_CONNECTION_PILOT === "true", import.meta.env.VITE_KNOWLEDGE_PILOT === "true")) {
-      return <SpaceNotConnected name={SPACE_LABELS[current] ?? "Este espacio"} tenantLabel={companyName} />;
+      return <SpaceNotConnected name={SPACE_LABELS[current] ? txtDato(SPACE_LABELS[current]!) : txt("Este espacio")} tenantLabel={companyName} />;
     }
     if (current === "today") {
       return (

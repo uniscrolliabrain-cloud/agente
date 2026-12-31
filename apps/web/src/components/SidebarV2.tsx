@@ -453,7 +453,7 @@ export default function SidebarV2({
         </nav>
 
         {!collapsed && (
-          <SidebarListPanel label="Chats" search resize={chatsPanel ? {
+          <SidebarListPanel label={txt("Chats")} search resize={chatsPanel ? {
             storageKey: CHATS_HEIGHT_KEY,
             measureMax: measureChatsMax,
             onStart: () => { asideBox.current = asideEl.current?.getBoundingClientRect() ?? null; },

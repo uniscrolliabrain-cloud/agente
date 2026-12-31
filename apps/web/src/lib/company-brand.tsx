@@ -1,6 +1,7 @@
 // Lee y aplica la identidad visual de la empresa activa.
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { apiFetch } from "../api/client";
+import { txt } from "../i18n";
 import "./company-brand.css";
 
 export interface CompanyBrand {
@@ -92,12 +93,12 @@ export function useCompanyBrand(tenantId: string | undefined, publicEntry: boole
   return {
     brand,
     save: async draft => {
-      if (!tenantId || !key) throw Error("Abre tu empresa para editar la marca.");
+      if (!tenantId || !key) throw Error(txt("Abre tu empresa para editar la marca."));
       const value = await apiFetch<CompanyBrand>("/api/company/brand", { method: "PUT", body: draft });
       if (active.current === key) setStored({ key, value });
     },
     reset: async version => {
-      if (!tenantId || !key) throw Error("Abre tu empresa para editar la marca.");
+      if (!tenantId || !key) throw Error(txt("Abre tu empresa para editar la marca."));
       await apiFetch<void>("/api/company/brand", { method: "DELETE", body: { expectedVersion: version } });
       if (active.current === key) setStored({ key, value: null });
     },

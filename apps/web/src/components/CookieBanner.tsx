@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { txt } from "../i18n";
 import { Cookie, X } from "lucide-react";
 import {
   OPEN_COOKIE_PREFERENCES_EVENT,
@@ -76,22 +77,17 @@ export default function CookieBanner({ delayMs = DEFAULT_DELAY_MS }: Props) {
             <Cookie size={20} />
           </div>
           <div className="cc-copy">
-            <h2 id="cookie-consent-title">Cookies, con transparencia</h2>
+            <h2 id="cookie-consent-title">{txt("Cookies, con transparencia")}</h2>
             <p id="cookie-consent-text">
-              Usamos cookies necesarias para que la sesión funcione. Las de medición son opcionales y
-              están desactivadas hasta que las aceptes. Puedes cambiarlo cuando quieras.
-            </p>
+              {txt("Usamos cookies necesarias para que la sesión funcione. Las de medición son opcionales y están desactivadas hasta que las aceptes. Puedes cambiarlo cuando quieras.")}</p>
           </div>
           <div className="cc-actions">
             <button type="button" className="cc-btn cc-btn-primary" ref={acceptRef} onClick={() => decide(true)}>
-              Aceptar
-            </button>
+              {txt("Aceptar")}</button>
             <button type="button" className="cc-btn" onClick={() => decide(false)}>
-              Rechazar
-            </button>
+              {txt("Rechazar")}</button>
             <button type="button" className="cc-link" onClick={openPreferences}>
-              Configurar
-            </button>
+              {txt("Configurar")}</button>
           </div>
         </section>
       )}
@@ -111,28 +107,26 @@ export default function CookieBanner({ delayMs = DEFAULT_DELAY_MS }: Props) {
       >
         <div className="cc-dialog-inner">
           <div className="cc-dialog-head">
-            <h2 id="cookie-dialog-title">Preferencias de cookies</h2>
+            <h2 id="cookie-dialog-title">{txt("Preferencias de cookies")}</h2>
             <button
               type="button"
               className="cc-dialog-close"
               ref={closeRef}
               onClick={closePreferences}
-              aria-label="Cerrar preferencias"
+              aria-label={txt("Cerrar preferencias")}
             >
               <X size={17} aria-hidden="true" />
             </button>
           </div>
           <p className="cc-dialog-lead">
-            Necesarias siempre activas. La medición es opcional, se guarda en este navegador y no hay
-            ningún servicio de analítica conectado todavía.
-          </p>
+            {txt("Necesarias siempre activas. La medición es opcional, se guarda en este navegador y no hay ningún servicio de analítica conectado todavía.")}</p>
           <ul className="cc-prefs">
             <li>
               <label className="cc-pref">
                 <input type="checkbox" checked disabled readOnly />
                 <span>
-                  <strong>Necesarias</strong>
-                  <em>Sesión, seguridad y esta misma preferencia. No se pueden desactivar.</em>
+                  <strong>{txt("Necesarias")}</strong>
+                  <em>{txt("Sesión, seguridad y esta misma preferencia. No se pueden desactivar.")}</em>
                 </span>
               </label>
             </li>
@@ -144,19 +138,17 @@ export default function CookieBanner({ delayMs = DEFAULT_DELAY_MS }: Props) {
                   onChange={(event) => setMeasurement(event.target.checked)}
                 />
                 <span>
-                  <strong>Medición</strong>
-                  <em>Saber qué páginas se leen. Sin publicidad ni perfiles.</em>
+                  <strong>{txt("Medición")}</strong>
+                  <em>{txt("Saber qué páginas se leen. Sin publicidad ni perfiles.")}</em>
                 </span>
               </label>
             </li>
           </ul>
           <div className="cc-dialog-actions">
             <button type="button" className="cc-btn" onClick={() => decide(false)}>
-              Solo esenciales
-            </button>
+              {txt("Solo esenciales")}</button>
             <button type="button" className="cc-btn cc-btn-primary" onClick={() => decide(measurement)}>
-              Guardar elección
-            </button>
+              {txt("Guardar elección")}</button>
           </div>
         </div>
       </dialog>

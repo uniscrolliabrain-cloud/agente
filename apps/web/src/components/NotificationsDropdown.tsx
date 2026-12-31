@@ -1,6 +1,7 @@
 // NOTIFICATIONS_DROPDOWN_V1 - campana en el topbar con lista.
 
 import { useEffect, useId, useRef, useState } from "react";
+import { local, txt, txtDato } from "../i18n";
 import { Bell, Check, CheckCheck } from "lucide-react";
 import { isSyntheticWorkspace } from "../api/client";
 import { useNotifications } from "../hooks/useNotifications";
@@ -52,10 +53,10 @@ export default function NotificationsDropdown() {
         type="button"
         className="v2-pill v2-notifications-trigger"
         onClick={() => setOpen((previous) => !previous)}
-        aria-label="Notificaciones"
+        aria-label={txt("Notificaciones")}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        title="Notificaciones"
+        title={txt("Notificaciones")}
       >
         <Bell size={14} />
         {unread > 0 && (
@@ -79,28 +80,27 @@ export default function NotificationsDropdown() {
       </button>
 
       {open && (
-        <section id={panelId} className="v3-cc-panel v2-notifications-panel" aria-label="Notificaciones">
+        <section id={panelId} className="v3-cc-panel v2-notifications-panel" aria-label={txt("Notificaciones")}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <strong style={{ fontSize: 13 }}>Notificaciones</strong>
+            <strong style={{ fontSize: 13 }}>{txt("Notificaciones")}</strong>
             {unread > 0 && (
-              <button className="v2-pill" onClick={markAllRead} title="Marcar todas como leídas">
-                <CheckCheck size={12} /> Todas
-              </button>
+              <button className="v2-pill" onClick={markAllRead} title={txt("Marcar todas como leídas")}>
+                <CheckCheck size={12} /> {" "}{txt("Todas")}</button>
             )}
           </div>
 
           {types.length > 1 && (
             <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 8 }}>
-              <button className={`v2-pill ${filter === null ? "active" : ""}`} onClick={() => setFilter(null)}>Todas</button>
+              <button className={`v2-pill ${filter === null ? "active" : ""}`} onClick={() => setFilter(null)}>{txt("Todas")}</button>
               {types.map((t) => (
                 <button key={t} className={`v2-pill ${filter === t ? "active" : ""}`} onClick={() => setFilter(t)}>
-                  {TYPE_LABEL[t] ?? "Avisos"}
+                  {TYPE_LABEL[t] ? txtDato(TYPE_LABEL[t]!) : txt("Avisos")}
                 </button>
               ))}
             </div>
           )}
 
-          {visible.length === 0 && <div className="v3-cc-empty" style={{ fontSize: 11 }}>Sin notificaciones.</div>}
+          {visible.length === 0 && <div className="v3-cc-empty" style={{ fontSize: 11 }}>{txt("Sin notificaciones.")}</div>}
 
           {visible.slice(0, 20).map((n) => (
             <button
@@ -120,7 +120,7 @@ export default function NotificationsDropdown() {
                 <div className="v3-task-title">{n.title}</div>
                 <div className="v3-task-sub">{n.body}</div>
                 <div className="v3-task-sub" style={{ fontSize: 10 }}>
-                  {new Date(n.createdAt).toLocaleString("es-ES")}
+                  {new Date(n.createdAt).toLocaleString(local())}
                 </div>
               </div>
               {!n.read && <Check size={12} style={{ color: "var(--v2-purple)" }} />}

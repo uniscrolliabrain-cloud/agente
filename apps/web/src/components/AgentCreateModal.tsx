@@ -2,6 +2,7 @@
 // Se extrajo de AgentsView para poder abrir el mismo formulario desde "Hoy"
 // sin duplicar el contrato con POST /api/agent/roles.
 import { useState } from "react";
+import { txt } from "../i18n";
 import { X } from "lucide-react";
 import {
   createAgent,
@@ -58,7 +59,7 @@ export default function AgentCreateModal({
       });
       await onCreated(created);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo crear el agente");
+      setError(err instanceof Error ? err.message : txt("No se pudo crear el agente"));
       setBusy(false);
     }
   };
@@ -68,29 +69,29 @@ export default function AgentCreateModal({
       <div className="modal small" onClick={(event) => event.stopPropagation()}>
         <div className="modal-head">
           <div>
-            <div className="modal-title">Nuevo agente</div>
-            <div className="modal-sub">Define objetivo, tono y SOPs</div>
+            <div className="modal-title">{txt("Nuevo agente")}</div>
+            <div className="modal-sub">{txt("Define objetivo, tono y SOPs")}</div>
           </div>
-          <button className="ghost-icon-button" onClick={onClose} aria-label="Cerrar">
+          <button className="ghost-icon-button" onClick={onClose} aria-label={txt("Cerrar")}>
             <X size={17} />
           </button>
         </div>
         <div className="modal-body" style={{ display: "grid", gap: 12 }}>
           {error && <div className="chat-error">{error}</div>}
 
-          <label className="modal-label" htmlFor="agent-name">Nombre</label>
+          <label className="modal-label" htmlFor="agent-name">{txt("Nombre")}</label>
           <input
             id="agent-name"
             type="text"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Ej: Vera"
+            placeholder={txt("Ej: Vera")}
             autoFocus
           />
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
-              <label className="modal-label" htmlFor="agent-tone">Tono</label>
+              <label className="modal-label" htmlFor="agent-tone">{txt("Tono")}</label>
               <select
                 id="agent-tone"
                 value={tone}
@@ -102,53 +103,53 @@ export default function AgentCreateModal({
               </select>
             </div>
             <div>
-              <label className="modal-label" htmlFor="agent-avatar">Color</label>
+              <label className="modal-label" htmlFor="agent-avatar">{txt("Color")}</label>
               <select
                 id="agent-avatar"
                 value={avatar}
                 onChange={(event) => setAvatar(event.target.value as AgentAvatar)}
               >
-                <option value="sky">Azul</option>
-                <option value="sand">Arena</option>
-                <option value="lilac">Lila</option>
+                <option value="sky">{txt("Azul")}</option>
+                <option value="sand">{txt("Arena")}</option>
+                <option value="lilac">{txt("Lila")}</option>
               </select>
             </div>
           </div>
 
-          <label className="modal-label" htmlFor="agent-objetivo">Objetivo</label>
+          <label className="modal-label" htmlFor="agent-objetivo">{txt("Objetivo")}</label>
           <textarea
             id="agent-objetivo"
             rows={3}
             value={objetivo}
             onChange={(event) => setObjetivo(event.target.value)}
-            placeholder="Qué hace este agente y para qué"
+            placeholder={txt("Qué hace este agente y para qué")}
           />
 
-          <label className="modal-label" htmlFor="agent-greeting">Saludo</label>
+          <label className="modal-label" htmlFor="agent-greeting">{txt("Saludo")}</label>
           <input
             id="agent-greeting"
             type="text"
             value={greeting}
             onChange={(event) => setGreeting(event.target.value)}
-            placeholder="Hola, soy…"
+            placeholder={txt("Hola, soy…")}
           />
 
-          <label className="modal-label" htmlFor="agent-roi">Impacto esperado</label>
+          <label className="modal-label" htmlFor="agent-roi">{txt("Impacto esperado")}</label>
           <input
             id="agent-roi"
             type="text"
             value={roi}
             onChange={(event) => setRoi(event.target.value)}
-            placeholder="Ej: reduce el tiempo de respuesta a la mitad"
+            placeholder={txt("Ej: reduce el tiempo de respuesta a la mitad")}
           />
 
-          <label className="modal-label" htmlFor="agent-sops">SOPs (uno por línea)</label>
+          <label className="modal-label" htmlFor="agent-sops">{txt("SOPs (uno por línea)")}</label>
           <textarea
             id="agent-sops"
             rows={3}
             value={sops}
             onChange={(event) => setSops(event.target.value)}
-            placeholder={"Clasificar la consulta\nBuscar en la documentación"}
+            placeholder={txt("Clasificar la consulta Buscar en la documentación")}
           />
 
           <label
@@ -161,11 +162,10 @@ export default function AgentCreateModal({
               checked={active}
               onChange={(event) => setActive(event.target.checked)}
             />
-            Activo desde el primer día
-          </label>
+            {txt("Activo desde el primer día")}</label>
 
           <div className="control-row" style={{ justifyContent: "flex-end", marginTop: 4 }}>
-            <button className="ctrl-btn" onClick={onClose} disabled={busy}>Cancelar</button>
+            <button className="ctrl-btn" onClick={onClose} disabled={busy}>{txt("Cancelar")}</button>
             <button
               className="primary-btn"
               onClick={() => void submit()}

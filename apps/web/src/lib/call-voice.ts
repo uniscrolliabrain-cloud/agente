@@ -1,4 +1,5 @@
 // CALLS_V1 - quién habla en una llamada, con qué voz y con qué cara, en orden.
+import { txt } from "../i18n";
 //
 // Todo entra en una sola cola: un cambio de persona espera a que la anterior termine, y a
 // partir de ahí suenan la voz y la cara nuevas. Interrumpir vacía la cola y descarta lo que
@@ -31,14 +32,14 @@ export interface VoicePorts {
   wait?(ms: number): Promise<void>;
 }
 /** Lo que se dice si la respuesta tarda. Sin promesas: aún no se sabe qué va a contestar. */
-export const FILLERS = ["Un momento.", "Déjame pensar.", "Un segundo."];
+export const FILLERS = [txt("Un momento."), txt("Déjame pensar."), txt("Un segundo.")];
 type Item = { kind: "switch"; key: string } | { kind: "end" } | { kind: "phrase"; key: string; text: string; audio?: Promise<ReadableStream<Uint8Array> | null>; filler?: Filler };
 /** Un «Un momento.» en marcha: si la respuesta llega antes de que suene, sobra. */
 interface Filler { abort: AbortController; sounding: boolean }
 
 /** Lo que se oye: sin marcas de formato, direcciones ni código. */
 export function speakable(text: string): string {
-  return text.replace(/```[\s\S]*?(```|$)/g, " ").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "el enlace")
+  return text.replace(/```[\s\S]*?(```|$)/g, " ").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, txt("el enlace"))
     .replace(/^\s*(#{1,6}|[-*•]|\d+[.)])\s+/gm, "").replace(/[*_`#|~]/g, "").replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").replace(/\s+/g, " ").trim();
 }
 /** Corta por frases: la primera sale en cuanto está completa, sin esperar al resto. */
@@ -258,7 +259,7 @@ export class CallVoice {
       const { signal } = this.abort;
       signal.addEventListener("abort", () => expected.abort.abort(), { once: true });
       this.ports.onReadyVoice?.();
-      item.audio = expected.audio.catch((error: unknown) => signal.aborted || (error as { status?: number }).status !== undefined ? null : this.ports.speech(item.key, item.text, signal).catch(() => { this.ports.onProblem("No se pudo oír la voz."); return null; }));
+      item.audio = expected.audio.catch((error: unknown) => signal.aborted || (error as { status?: number }).status !== undefined ? null : this.ports.speech(item.key, item.text, signal).catch(() => { this.ports.onProblem(txt("No se pudo oír la voz.")); return null; }));
       return;
     }
     // Las frases que ya esperan se piden juntas: menos pausas y mejor entonación.
@@ -279,7 +280,7 @@ export class CallVoice {
       if (error instanceof Error && error.name === "AbortError") return null;
       // Sin su voz no habla con la de otro: se lee.
       if ((error as { status?: number }).status === 409) this.mute.add(item.key);
-      this.ports.onProblem(error instanceof Error ? error.message : "No se pudo oír la voz.");
+      this.ports.onProblem(error instanceof Error ? error.message : txt("No se pudo oír la voz."));
       return null;
     });
   }
@@ -347,7 +348,7 @@ export class CallVoice {
         take(start.pass(value));
         give(false);
       }
-    } catch { if (epoch === this.epoch && !filler) { take(start.rest()); give(true); this.ports.onProblem("Se cortó la voz."); } }
+    } catch { if (epoch === this.epoch && !filler) { take(start.rest()); give(true); this.ports.onProblem(txt("Se cortó la voz.")); } }
   }
   /** Pasa a hablar otra persona. Su voz empieza ya, por el altavoz; la cara entra cuando esté y haya un silencio. */
   private change(key: string): void {
@@ -367,7 +368,7 @@ export class CallVoice {
     }, (error: unknown) => {
       if (this.closed || abort.signal.aborted) return;
       this.ports.onSpeaker(key, "none");
-      this.ports.onProblem(error instanceof Error ? error.message : "No se pudo abrir su cara.");
+      this.ports.onProblem(error instanceof Error ? error.message : txt("No se pudo abrir su cara."));
     });
   }
   /** La cara lista entra solo en silencio: a mitad de frase se oiría un salto. */
