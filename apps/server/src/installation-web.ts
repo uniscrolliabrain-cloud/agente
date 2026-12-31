@@ -19,8 +19,8 @@ export function installationWebRoutes(brandForInstallation: () => Promise<Compan
         ];
     return c.body(JSON.stringify({
       id: "/", name, short_name: name, lang: "es", start_url: "/?acceso=1", scope: "/",
-      display: "standalone", background_color: brand?.secondary ?? "#f5f2ee",
-      theme_color: brand?.primary ?? "#752cbf",
+      display: "standalone", background_color: brand?.secondary ?? "#f5f4f7",
+      theme_color: brand?.primary ?? "#f5f4f7",
       icons,
     }), 200, { "Content-Type": "application/manifest+json", "Cache-Control": "no-store" });
   });
