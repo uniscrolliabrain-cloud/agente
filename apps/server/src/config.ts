@@ -84,6 +84,8 @@ export interface Config {
   elevenLabsApiKey?: string;
   /** VOZ_PROPIA_V1 - servicios de voz y dictado de este servidor. */
   ownVoice?: OwnService;
+  /** AGNTIA_RENDER_V1 - el motor 3D de esta máquina. */
+  ownRender?: OwnService;
   ownEar?: OwnService;
   /** Voz y cara de LAIA mientras no se elijan otras en Ajustes. */
   anamApiKey?: string;
@@ -237,6 +239,7 @@ export function readConfig(): Config {
     composioApiKey: process.env.COMPOSIO_API_KEY?.trim() || undefined,
     elevenLabsApiKey: process.env.ELEVENLABS_API_KEY?.trim() || undefined,
     ownVoice: ownService(process.env.AGNTIA_VOZ_URL, process.env.AGNTIA_VOZ_KEY, process.env.AGNTIA_VOZ),
+    ownRender: ownService(process.env.AGNTIA_RENDER_URL, process.env.AGNTIA_RENDER_KEY, process.env.AGNTIA_RENDER),
     ownEar: ownService(process.env.AGNTIA_OIDO_URL, process.env.AGNTIA_OIDO_KEY, process.env.AGNTIA_OIDO),
     anamApiKey: process.env.ANAM_API_KEY?.trim() || undefined,
     simliApiKey: process.env.SIMLI_API_KEY?.trim() || undefined,

@@ -69,3 +69,22 @@ El botón **Control** enseña lo que hay en `agntia-gaming`: qué toca hoy, el p
 - El navegador solo abre webs públicas. Direcciones internas, nunca.
 - Un archivo que se está usando no se borra.
 - Lo que no funciona se ve como «En preparación».
+
+## Render 3D
+
+Una tarjeta del Estudio, aparte de los proyectos de Agntia Code. No usa IA de pago.
+
+| Pieza | Dónde |
+| --- | --- |
+| Escena y cambios permitidos | `packages/domain/src/render.ts` |
+| Proyectos, permisos y piezas | `apps/server/src/render/estudio.ts` |
+| Rutas `/api/render`, chat y procedimientos | `apps/server/src/render/index.ts` |
+| Pantalla y visor | `apps/web/src/workspaces/estudio-v1/render/` |
+| Motor con Blender | repositorio privado `agntia-render`, en su propio proceso |
+
+- **Una sola escena.** La pantalla y los agentes mandan los mismos cambios, escritos como datos: poner, cambiar, copiar, quitar, luz y cámara. Un agente no manda código ni órdenes. Si un cambio no vale, no se aplica ninguno.
+- **Permisos.** Entra quien dirige la empresa y las personas a las que abra la puerta. Un agente empieza en «Nada»; su persona le da «Ver» o «Crear», y solo llega a los proyectos de esa persona. Aprobar, borrar, compartir y cambiar permisos es de personas. Los procedimientos usan `render.ver`, `render.editar` y `render.crear` con el mismo permiso.
+- **Piezas.** Se comprueba el sha256 de cada archivo con el recibo del motor antes de guardarlo en Drive, en «Agntia Render / proyecto». Si algo no cuadra, la pieza sale como «No ha salido». Borrar un proyecto no borra lo que hay en Drive.
+- **Si la app se reinicia** mientras se hace una pieza, se recoge al volver a abrir el proyecto.
+- **Encenderlo.** `AGNTIA_RENDER_URL` (solo `http://127.0.0.1`) y `AGNTIA_RENDER_KEY`. `AGNTIA_RENDER=off` lo apaga. Sin eso se montan escenas, y hacer la pieza contesta que el motor está apagado.
+- **Sin conectar:** Kaggle, Colab y TripoSR (Q4), que convertirá una foto en una pieza. El motor los anuncia como no conectados y rechaza los encargos para ellos.
