@@ -2,10 +2,11 @@
 //
 // JUEGOS_MIOS_V1 - un juego lo escribe un modelo: corre en un marco sin sesión, sin internet y sin nada de la app.
 import { txt } from "../i18n";
-import { ChevronRight, Globe, Lock, Play, Undo2, X } from "lucide-react";
+import { ChevronRight, FileCode2, Globe, Lock, Play, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { hazPublico, leeJuego, leeJuegoPublico, leeJuegos, vuelveAtras, type MisJuegos } from "../api/juego";
+import { hazPublico, leeJuego, leeJuegoPublico, leeJuegos, leeScripts, vuelveAtras, type MisJuegos, type ScriptRoblox } from "../api/juego";
+import { Copiar } from "./Copiar";
 import "./jugar.css";
 
 const dicho = (e: unknown) => e instanceof Error ? e.message : txt("No se ha podido.", undefined, "juego");
@@ -35,20 +36,32 @@ export function Jugar({ titulo, lee, cerrar, arregla }: { titulo: string; lee: (
     </div>, document.body);
 }
 
+/** SCRIPTS_ROBLOX_V1 - los scripts de esta conversación, para copiarlos. Aquí no se ejecutan ni se publican. */
+function Scripts({ scripts, cerrar }: { scripts: ScriptRoblox[]; cerrar: () => void }) {
+  const volver = useRef<HTMLButtonElement>(null);
+  useEffect(() => { volver.current?.focus(); const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") cerrar(); }; window.addEventListener("keydown", tecla); return () => window.removeEventListener("keydown", tecla); }, [cerrar]);
+  return createPortal(<div className="jj-ventana" role="dialog" aria-modal="true" aria-label={txt("Scripts de Roblox", undefined, "juego")}>
+    <header><strong>{txt("Scripts de Roblox", undefined, "juego")}</strong><button ref={volver} type="button" aria-label={txt("Cerrar", undefined, "juego")} onClick={cerrar}><X size={22} /></button></header>
+    <div className="jj-scripts"><p>{txt("Están sin probar. Cópialos en Roblox y prueba uno cada vez.", undefined, "juego")}</p>
+      {scripts.map((s) => <details key={s.donde + s.nombre} open={scripts.length === 1}><summary><b>{s.nombre}</b><small>{s.donde}</small></summary>{s.ojo && <p role="note"><b>{txt("Enséñaselo antes a un mayor.", undefined, "juego")}</b> {s.ojo}</p>}<Copiar texto={s.codigo}>{txt("Copiar este script", undefined, "juego")}</Copiar><pre>{s.codigo}</pre></details>)}</div>
+  </div>, document.body);
+}
+
 /** Bajo el chat de Agntia Code: lo que se puede hacer con el juego de esa conversación. */
 export default function BarraJuego({ sesion, ocupado, escribe }: { sesion: string; ocupado: boolean; escribe: (texto: string) => void }) {
-  const [datos, setDatos] = useState<MisJuegos | null>(null), [jugando, setJugando] = useState(false), [dice, setDice] = useState(""), [yendo, setYendo] = useState(false);
+  const [datos, setDatos] = useState<MisJuegos | null>(null), [jugando, setJugando] = useState(false), [dice, setDice] = useState(""), [yendo, setYendo] = useState(false), [scripts, setScripts] = useState<ScriptRoblox[]>([]), [viendo, setViendo] = useState(false);
   const lee = useCallback(() => leeJuegos().then(setDatos, () => undefined), []);
-  useEffect(() => { if (!ocupado) void lee(); setDice(""); }, [ocupado, sesion, lee]);
-  const cierra = useCallback(() => setJugando(false), []);
-  const mio = datos?.mios.find((j) => j.sesion === sesion); if (!mio) return null;
+  useEffect(() => { let vivo = true; if (!ocupado) { void lee(); leeScripts(sesion).then((x) => { if (vivo) setScripts(x); }, () => { if (vivo) setScripts([]); }); } setDice(""); return () => { vivo = false; }; }, [ocupado, sesion, lee]);
+  const cierra = useCallback(() => setJugando(false), []), dejaVer = useCallback(() => setViendo(false), []);
+  const mio = datos?.mios.find((j) => j.sesion === sesion); const roblox = scripts.length > 0 && <><button type="button" {...(mio ? {} : { "data-si": true })} onClick={() => setViendo(true)}><FileCode2 size={17} aria-hidden="true" />{txt("Scripts de Roblox ({n})", { n: scripts.length }, "juego")}</button>{viendo && <Scripts scripts={scripts} cerrar={dejaVer} />}</>;
+  if (!mio) return roblox ? <div className="jj-barra" role="group" aria-label={txt("Scripts de Roblox", undefined, "juego")}>{roblox}</div> : null;
   const haz = async (que: () => Promise<unknown>, bien: string) => { setYendo(true); setDice(""); try { await que(); await lee(); setDice(bien); } catch (e) { setDice(dicho(e)); } finally { setYendo(false); } };
   return <div className="jj-barra" role="group" aria-label={mio.titulo}>
     <button type="button" data-si onClick={() => setJugando(true)}><Play size={17} fill="currentColor" aria-hidden="true" />{txt("Probar", undefined, "juego")}</button>
     <button type="button" disabled={ocupado || yendo || mio.versiones < 2} onClick={() => void haz(() => vuelveAtras(sesion), txt("Ha vuelto a como estaba antes.", undefined, "juego"))}><Undo2 size={17} aria-hidden="true" />{txt("Volver atrás", undefined, "juego")}</button>
     <button type="button" aria-pressed={mio.publico} disabled={ocupado || yendo} onClick={() => void haz(() => hazPublico(sesion, !mio.publico), mio.publico ? txt("Ya solo lo ves tú.", undefined, "juego") : txt("Ya lo ve quien tenga cuenta en El Mundo.", undefined, "juego"))}>{mio.publico ? <Lock size={17} aria-hidden="true" /> : <Globe size={17} aria-hidden="true" />}{mio.publico ? txt("Hacer privado", undefined, "juego") : txt("Hacer público", undefined, "juego")}</button>
     {mio.publico && !ocupado && <button type="button" disabled={yendo} onClick={() => void haz(() => hazPublico(sesion, true), txt("Los demás ya ven esta versión.", undefined, "juego"))}>{txt("Publicar esta versión", undefined, "juego")}</button>}
-    {dice && <small role="status">{dice}</small>}
+    {roblox}{dice && <small role="status">{dice}</small>}
     {jugando && <Jugar titulo={mio.titulo} lee={() => leeJuego(sesion)} cerrar={cierra} arregla={(f) => { setJugando(false); escribe(txt("Al probar el juego sale este fallo: {fallo}. Arréglalo.", { fallo: f }, "juego")); }} />}
   </div>;
 }

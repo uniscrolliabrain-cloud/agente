@@ -89,7 +89,7 @@ export function CrearJuego({ hablar }: { hablar: (q: Quien, texto?: string) => v
   // Con Agntia Code puesto se piensa con Gonzo y se construye allí; el juego se abre en El Mundo.
   const [conCode, setConCode] = useState(false); useEffect(() => { let vivo = true; leeJuegos().then((d) => { if (vivo) setConCode(d.conectado); }, () => undefined); return () => { vivo = false; }; }, []);
   const mia = idea.trim() ? " " + txt("Mi idea: {idea}.", { idea: idea.trim().replace(/[.\s]+$/, "") }, "juego") : "";
-  const pide = conCode ? txt("Quiero crear un juego. Tipo: {tipo}.{idea} Ayúdame a decidir lo más pequeño que ya se pueda jugar y dame el encargo para Agntia Code.", { tipo, idea: mia }, "juego") : txt("Quiero crear un juego de Roblox. Tipo: {tipo}.{idea} Empieza por lo más pequeño que ya se pueda jugar.", { tipo, idea: mia }, "juego");
+  const pide = conCode ? txt("Quiero crear un juego. Tipo: {tipo}.{idea} Pregúntame si es para El Mundo o para Roblox, ayúdame a decidir lo más pequeño que ya se pueda jugar y dame el encargo para Agntia Code.", { tipo, idea: mia }, "juego") : txt("Quiero crear un juego de Roblox. Tipo: {tipo}.{idea} Empieza por lo más pequeño que ya se pueda jugar.", { tipo, idea: mia }, "juego");
   return (
     <div className="jg-hoja">
       <p>{conCode ? txt("Lo piensas con Gonzo, copias su encargo, lo pegas en Código y lo juegas aquí.", undefined, "juego") : txt("Aquí se crean juegos de Roblox escribiendo código, sin Roblox Studio.", undefined, "juego")}</p>
@@ -98,7 +98,7 @@ export function CrearJuego({ hablar }: { hablar: (q: Quien, texto?: string) => v
       <label>{txt("Tu idea", undefined, "juego")}<textarea rows={3} maxLength={600} value={idea} placeholder={txt("Un volcán que sube y hay que escapar saltando", undefined, "juego")} onChange={(e) => setIdea(e.target.value)} /></label>
       <button type="button" className="jg-boton" onClick={() => hablar("gonzo", pide)}>{txt("Empezar con Gonzo", undefined, "juego")}</button>
       <button type="button" className="jg-accion" onClick={() => hablar("gonzo", txt("Ayúdame a pensar un juego de tipo {tipo}.{idea}", { tipo, idea: mia }, "juego"))}><Lightbulb size={17} aria-hidden="true" />{txt("Pensar antes la idea", undefined, "juego")}</button>
-      <section className="jg-falta"><h2>{txt("Publicar en Roblox", undefined, "juego")}</h2><p>{txt("Todavía no conectado.", undefined, "juego")} {conCode ? txt("Primero se juegan en El Mundo; Roblox viene después.", undefined, "juego") : txt("Cuando lo esté, el juego se guardará aquí y saldrá en Roblox con un botón.", undefined, "juego")}</p></section>
+      <section className="jg-falta"><h2>{txt("Publicar en Roblox", undefined, "juego")}</h2><p>{txt("Todavía no conectado.", undefined, "juego")}{" "}{conCode ? txt("Agntia Code escribe los scripts y los copias desde Código; publicarlos con un botón viene después.", undefined, "juego") : txt("Cuando lo esté, el juego se guardará aquí y saldrá en Roblox con un botón.", undefined, "juego")}</p></section>
     </div>
   );
 }
@@ -138,7 +138,7 @@ export function ComoSon() {
   };
   return (
     <form className="jg-hoja" onSubmit={(e) => void guardar(e)}>
-      <div className="jg-tipos">{(["maya", "gonzo"] as const).map((q) => <button key={q} type="button" aria-pressed={q === quien} disabled={guarda} onClick={() => setQuien(q)}>{q === "maya" ? txt("Maya", undefined, "juego") : "Gonzo"}</button>)}</div>
+      <div className="jg-tipos">{(["maya", "gonzo"] as const).map((q) => <button key={q} type="button" aria-pressed={q === quien} disabled={guarda} onClick={() => setQuien(q)}>{q === "maya" ? "Maya" : "Gonzo"}</button>)}</div>
       {datos && <><label>{txt("Frase de su tarjeta", undefined, "juego")}<input maxLength={80} value={datos.frase} onChange={(e) => setDatos({ ...datos, frase: e.target.value })} /></label>
         <label>{txt("Cómo es y qué hace", undefined, "juego")}<textarea rows={12} maxLength={8000} value={datos.como} onChange={(e) => setDatos({ ...datos, como: e.target.value })} /></label>
         <label>{txt("Lo que sabe (una cosa por línea)", undefined, "juego")}<textarea rows={6} value={sabe} onChange={(e) => setSabe(e.target.value)} /></label>
