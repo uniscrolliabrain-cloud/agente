@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 192 archivos, 33.593 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 202 archivos, 34.872 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -82,12 +82,22 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [hojas-tools.ts](../../../apps/server/src/hojas-tools.ts) · 68 líneas · lo usa app.ts · 1 prueba — Pedirle a un agente que mire, haga o cambie una hoja de cálculo. Los números los saca el cálculo de siempre, no el modelo. Dentro: `hojasToolset`.
 - [index.ts](../../../apps/server/src/index.ts) · 321 líneas · se arranca aparte — Arranque del servidor: base de datos, app y tareas de fondo.
 - [installation-web.ts](../../../apps/server/src/installation-web.ts) · 57 líneas · lo usa app.ts · 1 prueba — Sirve el manifiesto instalable y los iconos públicos de la instalación. Dentro: `installationWebRoutes`, `androidAssetLinks`.
-- [juego-academia-datos.ts](../../../apps/server/src/juego-academia-datos.ts) · 106 líneas · lo usa juego-academia.ts · 2 pruebas — Luau Academy: el currículo de Luau desde cero, sus ejercicios, la corrección y las insignias. Dentro: `COMPETENCIAS`, `MUNDOS_PR`, `MUNDOS`, `EJERCICIOS`, `LECCIONES`.
+- [juego-academia-datos.ts](../../../apps/server/src/juego-academia-datos.ts) · 141 líneas · lo usa juego-academia.ts · 2 pruebas — Luau Academy: el currículo de Luau desde cero, sus ejercicios, la corrección y las insignias. Dentro: `COMPETENCIAS`, `MUNDOS`, `EJERCICIOS`, `LECCIONES`, `MUNDO_DE`.
 - [juego-academia-m0.ts](../../../apps/server/src/juego-academia-m0.ts) · 102 líneas · lo usa juego-academia-datos.ts — Mundo 0 de Luau Academy: el código no es magia. Cuatro microlecciones y su reto. Dentro: `MUNDO_0`.
 - [juego-academia-m1.ts](../../../apps/server/src/juego-academia-m1.ts) · 138 líneas · lo usa juego-academia-datos.ts — Mundo 1 de Luau Academy: tus primeras palabras Luau. print, texto, números, comentarios y paréntesis. Dentro: `MUNDO_1`.
+- [juego-academia-m10.ts](../../../apps/server/src/juego-academia-m10.ts) · 124 líneas · lo usa juego-academia-datos.ts — Mundo 10 de Luau Academy: jugadores y experiencia. Players, PlayerAdded, Humanoid y una interfaz sencilla. Dentro: `MUNDO_10`.
+- [juego-academia-m11.ts](../../../apps/server/src/juego-academia-m11.ts) · 124 líneas · lo usa juego-academia-datos.ts — Mundo 11 de Luau Academy: código organizado. ModuleScript, require, nombres claros y comentarios. Dentro: `MUNDO_11`.
+- [juego-academia-m12.ts](../../../apps/server/src/juego-academia-m12.ts) · 124 líneas · lo usa juego-academia-datos.ts — Mundo 12 de Luau Academy: multijugador y seguridad. Cliente, servidor, RemoteEvent y comprobar datos. Dentro: `MUNDO_12`.
+- [juego-academia-m13.ts](../../../apps/server/src/juego-academia-m13.ts) · 126 líneas · lo usa juego-academia-datos.ts — Mundo 13 de Luau Academy: proyecto final. Planear, construir por partes, probar y publicar con permiso. Dentro: `MUNDO_13`.
 - [juego-academia-m2.ts](../../../apps/server/src/juego-academia-m2.ts) · 161 líneas · lo usa juego-academia-datos.ts — Mundo 2 de Luau Academy: variables, cajas para guardar cosas. local, el signo igual, tipos y booleanos. Dentro: `MUNDO_2`.
 - [juego-academia-m3.ts](../../../apps/server/src/juego-academia-m3.ts) · 123 líneas · lo usa juego-academia-datos.ts — Mundo 3 de Luau Academy: operaciones y comparaciones. Sumar, restar, multiplicar, juntar texto y comparar. Dentro: `MUNDO_3`.
-- [juego-academia-tipos.ts](../../../apps/server/src/juego-academia-tipos.ts) · 47 líneas · lo usan 5 · 1 prueba — Tipos del currículo de Luau Academy: ejercicios, lecciones y mundos. Dentro: `Formato`, `Ejercicio`, `Leccion`, `Mundo`.
+- [juego-academia-m4.ts](../../../apps/server/src/juego-academia-m4.ts) · 124 líneas · lo usa juego-academia-datos.ts — Mundo 4 de Luau Academy: decisiones. if, else, elseif, condiciones y puertas con llave. Dentro: `MUNDO_4`.
+- [juego-academia-m5.ts](../../../apps/server/src/juego-academia-m5.ts) · 124 líneas · lo usa juego-academia-datos.ts — Mundo 5 de Luau Academy: repetir tareas. Bucles while, for y cuenta atrás. Dentro: `MUNDO_5`.
+- [juego-academia-m6.ts](../../../apps/server/src/juego-academia-m6.ts) · 125 líneas · lo usa juego-academia-datos.ts — Mundo 6 de Luau Academy: funciones. Recetas con nombre, parámetros y return. Dentro: `MUNDO_6`.
+- [juego-academia-m7.ts](../../../apps/server/src/juego-academia-m7.ts) · 124 líneas · lo usa juego-academia-datos.ts — Mundo 7 de Luau Academy: tablas. Listas, diccionarios y recorrer con bucles. Dentro: `MUNDO_7`.
+- [juego-academia-m8.ts](../../../apps/server/src/juego-academia-m8.ts) · 124 líneas · lo usa juego-academia-datos.ts — Mundo 8 de Luau Academy: objetos y eventos de Roblox. Instance.new, propiedades, .Touched y Connect. Dentro: `MUNDO_8`.
+- [juego-academia-m9.ts](../../../apps/server/src/juego-academia-m9.ts) · 125 líneas · lo usa juego-academia-datos.ts — Mundo 9 de Luau Academy: construir mecánicas. Plataformas, monedas que se recogen y checkpoints. Dentro: `MUNDO_9`.
+- [juego-academia-tipos.ts](../../../apps/server/src/juego-academia-tipos.ts) · 47 líneas · lo usan 15 · 1 prueba — Tipos del currículo de Luau Academy: ejercicios, lecciones y mundos. Dentro: `Formato`, `Ejercicio`, `Leccion`, `Mundo`.
 - [juego-academia.ts](../../../apps/server/src/juego-academia.ts) · 235 líneas · lo usan 2 · 1 prueba — Luau Academy: el mapa, las lecciones, la corrección, el XP, la racha, las insignias y el dominio por competencia. Dentro: `estadoDe`, `mundoAbierto`, `nodosDe`, `cierraAcademia`, `academiaAbierta`.
 - [juego-casa.ts](../../../apps/server/src/juego-casa.ts) · 111 líneas · lo usan 2 · 4 pruebas — La casa del espacio de juegos: el chat de la familia, quién está conectado y cómo son Maya y Gonzo. Dentro: `leeAgente`, `agenteDelChat`, `casaRoutes`, `AvisoCasa`, `Persona`.
 - [juego-code.ts](../../../apps/server/src/juego-code.ts) · 167 líneas · lo usa app.ts · 1 prueba — Agntia Code del espacio de juegos: cada persona con su caja, un portero que solo deja pasar juegos, y sus juegos. Dentro: `DICE`, `personaDe`, `esJuegoLoQuePide`, `montaCodeJuego`, `MARCO_CSP`.

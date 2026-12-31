@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 275 archivos, 26.161 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 275 archivos, 26.162 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -213,7 +213,7 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/juego
 
-- [Academia.tsx](../../../apps/web/src/juego/Academia.tsx) · 177 líneas · lo usa Casa.tsx — Luau Academy: el mapa de mundos, la clase con ejercicios y el resumen de fin. Dentro: `TarjetaMundo`, `Academia`.
+- [Academia.tsx](../../../apps/web/src/juego/Academia.tsx) · 178 líneas · lo usa Casa.tsx — Luau Academy: el mapa de mundos, la clase con ejercicios y el resumen de fin. Dentro: `TarjetaMundo`, `Academia`.
 - [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 213 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
 - [Consejos.tsx](../../../apps/web/src/juego/Consejos.tsx) · 32 líneas · lo usa Casa.tsx — Un carrusel de consejos del muro: los personajes de las portadas hablan encima de su foto. Dentro: `Consejos`.
 - [Copiar.tsx](../../../apps/web/src/juego/Copiar.tsx) · 46 líneas · lo usan 2 · 1 prueba — Copiar un mensaje, una conversación entera o un dibujo del espacio de juegos, y guardar el dibujo en Drive. Dentro: `CARPETA`, `conversacion`, `Copiar`, `DibujoAcciones`, `Dicho`.
