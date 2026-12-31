@@ -10,6 +10,17 @@ export function manos(g: number): { cruce: number; gravesSale: number; gravesEnt
 }
 /** Cuando no van al mismo paso no se juntan: la vieja se va con el eco en 2 compases y la nueva entra en su sitio. */
 export function relevo(g: number): { volumenSale: number; acaba: boolean } { return { volumenSale: 0.85 * (1 - Math.max(0, Math.min(1, (g + 4) / 4))), acaba: g >= 8 }; }
+/** En qué golpe entra la nueva y cuánto dura la mezcla. Lo normal son 16 compases. En un tema corto, de 40 segundos, la mezcla encoge para que suene casi entero: nunca entra antes de la mitad. */
+export function cuando({ g, total, final, suelto, prisa }: { g: number; total: number; /** Golpe en que empieza su parte final, si la tiene. */ final: number | null; suelto: boolean; prisa: boolean }): { en: number; largo: number } {
+  const cada = (n: number, x: number) => Math.max(0, Math.ceil(x / n) * n), formas: readonly (readonly [number, number])[] = suelto ? [[16, 8], [8, 8]] : prisa ? [[16, 32], [16, 16], [8, 8]] : [[32, 64], [16, 32], [16, 16], [8, 8]], corta = total < 160;
+  // Primero, lo más tarde que quepa. Solo si ya no hay sitio se entra en la frase siguiente.
+  if (!prisa) for (const [n, largo] of formas) {
+    const acaba = total - (corta ? largo + 2 : 68), en = cada(n, Math.max(g + 2, corta ? Math.floor(acaba / n) * n : Math.min(acaba, final ?? acaba)) - 0.05);
+    if (en + largo <= total - 1 && (!corta || g > total / 2 || en >= total / 2)) return { en, largo };
+  }
+  for (const [n, largo] of formas) { const en = cada(n, g + 6); if (en + largo <= total - 1 && (prisa || g > total / 2)) return { en, largo }; }
+  return { en: cada(4, g + 6), largo: 8 };
+}
 /** Dónde empieza una canción que entra a mitad: así su parte fuerte llega justo al acabar la mezcla. */
 export function entradaDe(a: Analisis, largo: number): number { const p = a.partes.find((q) => q.que === "estribillo" && golpeEn(q.en, a) >= largo - 1); return p ? segDe(Math.max(0, Math.round(golpeEn(p.en, a)) - largo), a) : a.primero; }
 export class Pinchadiscos {
@@ -38,11 +49,8 @@ export class Pinchadiscos {
     const an = s[suena].cancion!.analisis, g = golpeEn(m.donde(suena), an), total = golpeEn(an.segundos, an), fin = an.partes.at(-1)!;
     // Entra cuando la que suena llega a su final, y siempre a principio de frase: cada 32 golpes. Una vez elegido el momento, no se mueve.
     if (!this.plan || this.plan.suena !== suena || this.plan.en < g || this.plan.en - g > total) {
-      const quiere = Math.max(g + 2, Math.min(total - 68, fin.que === "final" ? golpeEn(fin.en, an) : total - 68)) - 0.05, cada = (n: number, x: number) => Math.max(0, Math.ceil(x / n) * n);
-      // Lo normal son 16 compases. Si queda poca canción, la misma mezcla en menos: 8, 4 o 2.
-      const suelto = Math.abs(iguala(m.bpm(suena), c.analisis.bpm) - 1) > 0.085, prisa = this.prisa;
-      const caben = (suelto ? [[16, 8], [8, 8]] : prisa ? [[16, 32], [16, 16], [8, 8]] : [[32, 64], [16, 32], [16, 16], [8, 8]]).map(([n, largo]) => ({ largo: largo!, en: [...(prisa ? [] : [cada(n!, quiere)]), cada(n!, g + 6)].find((en) => en + largo! <= total - 1) })).find((x) => x.en !== undefined);
-      this.plan = { suena, en: caben?.en ?? cada(4, g + 6), largo: caben?.largo ?? 8, suelto };
+      const suelto = Math.abs(iguala(m.bpm(suena), c.analisis.bpm) - 1) > 0.085, prisa = this.prisa, caben = cuando({ g, total, final: fin.que === "final" ? golpeEn(fin.en, an) : null, suelto, prisa });
+      this.plan = { suena, en: caben.en, largo: caben.largo, suelto };
     }
     const entrada = this.plan.en, faltan = entrada - g;
     if (faltan > 16) { this.di(`Espero al final de la frase. Faltan ${Math.ceil(faltan / 4)} compases.`); return; }

@@ -4,6 +4,15 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Curso de DJ y música mezclada en El Mundo (sin probar en un móvil real ni con la voz real)
+
+- «Aprender DJ», en el menú, en el muro, en los cursos y en el reproductor de música: 8 partes y 18 clases, desde cero.
+- Gonzo o Maya acompañan en pequeñito encima de la mesa, lo cuentan, lo enseñan moviendo los mandos y contestan si se les habla.
+- El Coach pasa a ser el Curso: sus siete ejercicios siguen dentro. El avance se guarda en la cuenta.
+- La música del chat y de las llamadas la mezcla el DJ de la casa. Se puede elegir estilo.
+- Las canciones propias se limpian, se igualan de volumen y, a partir de seis, sustituyen a las de la casa.
+- Los temas cortos, de unos 40 segundos, suenan casi enteros.
+
 ### Luau Academy y consejos en el muro del espacio de juegos (sin probar en un móvil real)
 
 - «Academia», en el menú y en la portada: mapa de 14 mundos. Ya se juegan todos, con 72 microlecciones y 14 retos: de «El código no es magia» a «Proyecto final».
