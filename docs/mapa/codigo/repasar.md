@@ -2,13 +2,14 @@
 
 ## Archivos sin resumen
 
+- [apps/server/src/code/juego/plantilla/index.html](../../../apps/server/src/code/juego/plantilla/index.html)
 - [apps/web/public/offline.html](../../../apps/web/public/offline.html)
 - [apps/web/src/components/fila-agentes.css](../../../apps/web/src/components/fila-agentes.css)
 - [juego/nacar-aerea/mundo/index.html](../../../juego/nacar-aerea/mundo/index.html)
 
 ## Archivos que han cambiado mucho desde que se escribió su resumen
 
-- [apps/computer/coder-entrypoint.sh](../../../apps/computer/coder-entrypoint.sh)
+Ninguno.
 
 ## Resúmenes de algo que ya no existe
 

@@ -27,6 +27,7 @@ import { resendDeliveryRoutes } from "./resend-delivery.ts";
 import { agentConfigured, makeRuntime, chatAgent } from "./agent.ts";
 import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
 import { abiertoEnJuego, esJuego, JUEGO_TENANT, juegoRoutes, puertaDelJuego, type PuertaCode } from "./juego.ts";
+import { MARCO_CSP, MARCO_HTML, montaCodeJuego } from "./juego-code.ts";
 import { agenteDelChat } from "./juego-casa.ts";
 import { imagenesDeMaya } from "./juego-imagen.ts";
 import { readCompanyBrand } from "./company-brand.ts";
@@ -1351,19 +1352,19 @@ export async function createApp(
     }, scope, owner, signal)])).filter((set) => set !== null);
   agent.companyTools = companyTools;
   // CUIDADO_JUEGO_V1 - se avisa a quien dirige sin copiar lo escrito: lo de Maya y Gonzo lo lee en los chats.
-  const avisaDeCuidado = async (tenantId: string, owner: string, peligro: boolean, a: { quien: string; clave: string; chat?: string }) => {
+  const avisaDeCuidado = async (tenantId: string, owner: string, peligro: boolean, a: { quien: string; clave: string; chat?: string; /** Lo de Agntia Code es de cada uno: no se enseña ni se copia. */ privado?: boolean }) => {
     // Lo que escribe quien dirige es suyo: no se le cuenta a nadie.
     if ((await tenantService.findMembership(owner, tenantId))?.role === "owner") return;
     const cuentas = (await accounts.all(tenantId)).filter((a) => a.userId !== owner), nombre = (await users.getById(owner))?.name ?? "Alguien";
     const titulo = a.chat ? peligro ? "Mira este chat cuanto antes" : "Mira este chat" : peligro ? "Habla con esta persona cuanto antes" : "Aviso del juego";
-    const texto = a.chat ? `${nombre} ha escrito a ${a.quien} algo que conviene que leas. Está en sus chats.` : `${nombre} le ha dicho algo delicado a ${a.quien}, un personaje del juego. Esas charlas no se guardan: pregúntale cómo está.`;
+    const texto = a.chat ? `${nombre} ha escrito a ${a.quien} algo que conviene que leas. Está en sus chats.` : a.privado ? `${nombre} ha escrito algo delicado en ${a.quien}. Lo que escribe ahí es privado y no se copia: pregúntale cómo está.` : `${nombre} le ha dicho algo delicado a ${a.quien}, un personaje del juego. Esas charlas no se guardan: pregúntale cómo está.`;
     for (const c of cuentas) if ((await tenantService.findMembership(c.userId, tenantId))?.role === "owner")
       await agent.notify(c.userId, titulo, texto, undefined, a.clave, { persona: owner, ...(a.chat ? { chat: a.chat } : {}) });
   };
   agent.ownAgent = async (tenantId, owner = "", threadId) => await esJuego(db, tenantId) ? runInTenantScope({ tenantId, actorId: owner || "juego" }, () => agenteDelChat(tdb, owner, threadId, (que, quien, mensaje) =>
     avisaDeCuidado(tenantId, owner, que.aviso === "peligro", { quien: quien === "maya" ? "Maya" : "Gonzo", clave: `cuidado:${owner}:${threadId}:${mensaje}`, ...(threadId ? { chat: threadId } : {}) }),
     // MAYA_IMAGEN_V1 - con su tope por persona y día, y nunca en una alarma.
-    creaConIa && !enAlarma() ? async (hilo, mensaje, signal) => creaConIa ? imagenesDeMaya({ db: tdb, files, drive }, creaConIa, { tenantId, actorId: owner }, owner, { threadId: hilo, messageId: mensaje }, signal, loHizo(bus, owner), (c) => apuntaCoste(db, tenantId, c)) : null : undefined)) : null;
+    creaConIa && !enAlarma() ? async (hilo, mensaje, signal) => creaConIa ? imagenesDeMaya({ db: tdb, files, drive }, creaConIa, { tenantId, actorId: owner }, owner, { threadId: hilo, messageId: mensaje }, signal, loHizo(bus, owner), (c) => apuntaCoste(db, tenantId, c)) : null : undefined, typeof puertaDelJuego() !== "string")) : null;
   agent.agentOfProcedure = (tenantId, sopId) => agentOfProcedure(personaRegistry, tenantId, sopId);
   agent.nameOfRecord = ({ tenantId, owner }, modulo, id) => runInTenantScope({ tenantId, actorId: owner }, async () => {
     const person = await quienEs(owner, tenantId), known = MODULO_IDS.find((m) => m === modulo);
@@ -1427,6 +1428,17 @@ export async function createApp(
       },
     });
   });
+  // CODE_JUEGO_V2 - va antes que lo del fundador: en el espacio de juegos nada de /api/code llega a sus rutas.
+  const enElJuego = async (principal: AppCtx) => {
+    if (principal.tenantId !== JUEGO_TENANT || config.mode === "sample" || !await esJuego(db, principal.tenantId)) return null;
+    if (principal.actor.kind !== "human" || principal.actor.userId !== principal.owner) return "cerrada" as const;
+    const [me, membership] = await Promise.all([users.getById(principal.owner), tenantService.findMembership(principal.owner, JUEGO_TENANT)]);
+    return me?.active && membership ? { id: principal.owner, dirige: membership.role === "owner" } : "cerrada" as const;
+  };
+  montaCodeJuego(app as never, { quien: (c) => enElJuego(c.get("ctx") as AppCtx), puerta: () => puertaDelJuego(), db: tdb, completa,
+    sigue: async (c) => { const [quien, owner] = await Promise.all([enElJuego(c.get("ctx") as AppCtx), auth.owner(c.req.header("authorization"))]); return Boolean(quien && quien !== "cerrada" && quien.dirige && owner === c.get("owner")); },
+    nombre: async (id) => { const [membership, user] = await Promise.all([tenantService.findMembership(id, JUEGO_TENANT), users.getById(id).catch(() => null)]); return membership && user?.active ? user.name : null; },
+    avisa: (id, peligro) => runInTenantScope({ tenantId: JUEGO_TENANT, actorId: id }, () => avisaDeCuidado(JUEGO_TENANT, id, peligro, { quien: "Agntia Code", clave: `cuidado:${id}:code:${peligro}:${new Date().toISOString().slice(0, 13)}`, privado: true })) });
   // CODE_VIDEO_V1 - cookie de 15 min para el material ligero del panel. Solo fundador.
   app.post("/api/code/video/media-session", async (c) => {
     const principal = c.get("ctx");
@@ -2366,6 +2378,8 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   });
   // Van aparte de /api: son archivos públicos, como los de la web, y los pide el navegador por su cuenta.
   app.route("/modelos-voz", voiceModelRoutes({ dir: join(config.dataDir, "modelos-voz") }));
+  // JUEGOS_MIOS_V1 - la hoja donde corre un juego hecho por una persona, encerrado.
+  app.get("/juego-marco", (c) => c.html(MARCO_HTML, 200, { "content-security-policy": MARCO_CSP, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cache-control": "no-cache" }));
   if (webDist) {
     if (config.autonomousTenant) {
       app.get("/", c => {

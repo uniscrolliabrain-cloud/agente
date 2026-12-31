@@ -48,7 +48,7 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   const founder = await users.create({ email: CANONICAL_OWNER_EMAIL, name: "Fundador", password: "una-clave-larga", role: "admin" });
   await bindCanonicalOwner(db, tenants, founder);
   const fundador = (await (await createAuth(db, config)).session(config.accessKey, founder.id)).token;
-  const llamadas: { url: string; llave: string | null }[] = [];
+  const llamadas: { url: string; llave: string | null; persona: string | null }[] = [];
   const alModelo: any[] = [];
   t.mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
     if (String(url).startsWith("https://openrouter.ai/")) {
@@ -56,7 +56,7 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
       const trozo = (delta: object, fin: string | null) => `data: ${JSON.stringify({ id: "1", object: "chat.completion.chunk", created: 1, model: "m", choices: [{ index: 0, delta, finish_reason: fin }] })}\n\n`;
       return new Response(trozo({ role: "assistant", content: "¡Vamos a por ese obby!" }, null) + trozo({}, "stop") + "data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } });
     }
-    llamadas.push({ url: String(url), llave: new Headers(init?.headers).get("authorization") }); return Response.json({ ok: true });
+    llamadas.push({ url: String(url), llave: new Headers(init?.headers).get("authorization"), persona: new Headers(init?.headers).get("x-persona") }); return Response.json({ ok: true });
   });
   const { app } = server = await createApp(db, config);
   const pide = async (ruta: string, token?: string, method = "GET", body?: unknown) => {
@@ -115,13 +115,24 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   for (const ruta of ["/api/code/health", "/api/code/estudio"]) assert.equal((await pide(ruta, hijo.token)).status, 503, ruta);
   assert.equal(llamadas.length, 0);
   Object.assign(process.env, SUYO);
-  for (const [quien, puerto, llave] of [[hijo, "8790", "llave-del-juego"], [padre, "8790", "llave-del-juego"], [{ token: fundador }, "8789", "llave-del-fundador"]] as const) for (const ruta of ["/api/code/health", "/api/code/terminals", "/api/code/estudio"]) {
-    llamadas.length = 0;
-    assert.equal((await pide(ruta, quien.token)).status, 200, ruta);
-    assert.equal(llamadas.length, 1);
-    assert.ok(llamadas[0]!.url.startsWith(`http://127.0.0.1:${puerto}/`), llamadas[0]!.url);
-    assert.equal(llamadas[0]!.llave, "Bearer " + llave);
+  const alPuente = async (ruta: string, token: string) => { llamadas.length = 0; const r = await pide(ruta, token); return { estado: r.status, json: r.json, url: llamadas[0]?.url, llave: llamadas[0]?.llave, persona: llamadas[0]?.persona, veces: llamadas.length }; };
+  for (const ruta of ["/api/code/health", "/api/code/terminals", "/api/code/estudio"]) {
+    const r = await alPuente(ruta, fundador); assert.deepEqual([r.estado, r.veces, r.llave, r.persona], [200, 1, "Bearer llave-del-fundador", null], ruta); assert.ok(r.url!.startsWith("http://127.0.0.1:8789/"));
   }
+  // CODE_JUEGO_V2 - cada persona llega al puente del juego con su nombre propio, y nadie con el de otra.
+  const cajaHijo = await alPuente("/api/code/health", hijo.token), cajaPadre = await alPuente("/api/code/health", padre.token);
+  for (const r of [cajaHijo, cajaPadre]) { assert.deepEqual([r.estado, r.veces, r.llave], [200, 1, "Bearer llave-del-juego"]); assert.ok(r.url!.startsWith("http://127.0.0.1:8790/")); assert.match(r.persona!, /^[a-f0-9]{32}$/); }
+  assert.notEqual(cajaHijo.persona, cajaPadre.persona);
+  // El Estudio, el vídeo y los permisos no están; el terminal, solo para quien dirige.
+  for (const quien of [hijo, padre]) for (const ruta of ["/api/code/estudio", "/api/code/video"]) { const r = await alPuente(ruta, quien.token); assert.deepEqual([r.estado, r.veces], [404, 0], ruta); }
+  assert.equal((await pide("/api/code/video/media-session", padre.token, "POST", {})).status, 404);
+  assert.equal((await pide("/api/code/controls", padre.token, "POST", {})).status, 404);
+  const sinTerminal = await alPuente("/api/code/terminals", hijo.token); assert.deepEqual([sinTerminal.estado, sinTerminal.veces, sinTerminal.json.enabled], [200, 0, false]);
+  assert.equal((await pide("/api/code/terminals", hijo.token, "POST", { target: "computer" })).status, 403);
+  assert.equal((await alPuente("/api/code/terminals", padre.token)).veces, 1);
+  // Sus juegos: el fundador, desde Agntia, no entra.
+  assert.equal((await pide("/api/juego/juegos", hijo.token)).status, 200);
+  assert.equal((await pide("/api/juego/juegos", fundador)).status, 403);
 
   // Los chats: quien dirige lee los de los dos; quien colabora, solo los suyos, y no los puede borrar.
   const hilo = await pide("/api/threads", hijo.token, "POST", { title: "Mi primer obby", agent: "lucas" });
@@ -172,6 +183,10 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
 
   const suyo = await server.agent.ownAgent!("juego");
   assert.match(suyo!.prompt, /Eres Gonzo[\s\S]*Luau/); assert.deepEqual(suyo!.tools, ["remember_fact"]);
+  // CODE_JUEGO_V2 - con Agntia Code puesto, Gonzo entrega el encargo en vez de los scripts; sin él, sigue como antes.
+  assert.match(suyo!.prompt, /Qué quiero ahora:/); assert.doesNotMatch(suyo!.prompt, /src\/server/);
+  delete process.env.CODE_BRIDGE_URL_JUEGO; const sinCode = await server.agent.ownAgent!("juego"); Object.assign(process.env, SUYO);
+  assert.match(sinCode!.prompt, /src\/server/); assert.doesNotMatch(sinCode!.prompt, /Qué quiero ahora:/);
   assert.equal(await server.agent.ownAgent!("agntia"), null);
 
   const habla = async (owner: string, tenantId: string, texto = "Investiga y prepara un obby completo con lava", id = "m1", threadId: string = hilo.json.id) => {

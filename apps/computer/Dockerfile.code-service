@@ -39,6 +39,10 @@ RUN npm install --prefix /opt/agntia-code --ignore-scripts --no-audit --no-fund 
 COPY apps/computer/coder-entrypoint.sh /usr/local/bin/coder-entrypoint
 COPY apps/computer/coder-service.sh /usr/local/bin/coder-service
 COPY apps/computer/code-sandbox.sh /usr/local/bin/code-sandbox
+# JUEGO_CAJA_V1 - Agntia Code de El Mundo: la misma imagen, otro contenedor y otro programa (coder-juego).
+COPY apps/computer/code-sandbox-juego.sh /usr/local/bin/code-sandbox-juego
+COPY apps/computer/coder-juego.sh /usr/local/bin/coder-juego
+COPY apps/computer/juego-cable.mjs /usr/local/lib/juego-cable.mjs
 COPY apps/computer/coder-terminals.sh /usr/local/bin/coder-terminals
 COPY apps/computer/coder-servidor.sh /usr/local/bin/coder-servidor
 COPY apps/computer/code-terminal-hook.sh /usr/local/bin/code-terminal-hook
@@ -48,8 +52,8 @@ COPY apps/computer/entrar.sh /usr/local/bin/entrar
 COPY apps/computer/blender-fotos.sh /usr/local/bin/blender-fotos
 COPY apps/computer/blender-fotos.py /usr/local/lib/blender-fotos.py
 COPY apps/computer/claude-3d.md /etc/claude-code/CLAUDE.md
-RUN chmod 0555 /usr/local/bin/entrar /usr/local/bin/coder-entrypoint /usr/local/bin/coder-service /usr/local/bin/code-sandbox /usr/local/bin/coder-terminals /usr/local/bin/coder-servidor /usr/local/bin/code-terminal-hook /usr/local/bin/blender-fotos \
-    && chmod 0444 /usr/local/lib/blender-fotos.py /etc/claude-code/CLAUDE.md /etc/claude-code/managed-settings.json /etc/codex/requirements.toml \
+RUN chmod 0555 /usr/local/bin/entrar /usr/local/bin/coder-entrypoint /usr/local/bin/coder-service /usr/local/bin/code-sandbox /usr/local/bin/code-sandbox-juego /usr/local/bin/coder-juego /usr/local/bin/coder-terminals /usr/local/bin/coder-servidor /usr/local/bin/code-terminal-hook /usr/local/bin/blender-fotos \
+    && chmod 0444 /usr/local/lib/juego-cable.mjs /usr/local/lib/blender-fotos.py /etc/claude-code/CLAUDE.md /etc/claude-code/managed-settings.json /etc/codex/requirements.toml \
     && mkdir -p /workspace && chown node:node /workspace
 ENV LANG=C.UTF-8 TERM=xterm-256color
 ENTRYPOINT ["/usr/bin/tini","--","/usr/local/bin/coder-entrypoint"]
