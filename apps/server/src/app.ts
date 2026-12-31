@@ -66,6 +66,8 @@ import { RateLimiter } from "./rate-limit.ts";
 import { requestLogger } from "./middleware/request-logger.ts";
 import { openRouterLaneKey } from "./modelos.ts";
 import { type CreaConIa, montaEstudio } from "./estudio-app.ts";
+import { clipsRoutes, MAX_CLIP } from "./clips.ts";
+import { hayLimpieza, limpia } from "./clips-limpia.ts";
 import { montaMusica } from "./musica-ia.ts";
 import { creacionesDe, crearToolset, lleva } from "./crear-tools.ts";
 import { conRecibo, recibosDe } from "./recibos.ts";
@@ -850,8 +852,10 @@ export async function createApp(
     maxSize: MEDIA_MAX_BYTES + 1024 * 1024,
     onError: (c) => c.json({ error: `El archivo supera el máximo de ${Math.round(MEDIA_MAX_BYTES / 1048576)} MB` }, 413),
   });
+  const clipBodyLimit = bodyLimit({ maxSize: MAX_CLIP + 1024 * 1024, onError: (c) => c.json({ error: "Cada clip puede pesar hasta 60 MB" }, 413) });
   app.use("*", (c, next) =>
     c.req.method === "POST" && c.req.path === "/api/mediateca" ? mediaBodyLimit(c, next)
+      : c.req.method === "POST" && c.req.path === "/api/clips" ? clipBodyLimit(c, next)
       : c.req.method === "POST" && c.req.path === MAIL_ENTRY ? next() : generalBodyLimit(c, next)); // CORREO_V1: su ruta pone su límite.
   app.onError((error, c) => {
     if (error instanceof z.ZodError) {
@@ -2201,7 +2205,11 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   const { documentReadRoutes } = await import("./document-read-routes.ts");
   app.route("/api/documents", documentReadRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead, files));
   const { PapeleraArchivos, papeleraRoutes } = await import("./papelera-archivos.ts");
-  app.route("/api/papelera", papeleraRoutes(new PapeleraArchivos({ db: tdb, files, rag })));
+  const papeleraArchivos = new PapeleraArchivos({ db: tdb, files, rag });
+  app.route("/api/papelera", papeleraRoutes(papeleraArchivos));
+  // CLIPS_V1 - los clips de sonido de cada persona. Con El Mundo solo comparte el fundador, y allí dentro quien dirige.
+  app.route("/api/clips", clipsRoutes({ db: tdb, files, papelera: () => papeleraArchivos, limpia, hayLimpieza,
+    comparte: async (c) => { const ctx = c.get("ctx") as unknown as AppCtx, dentro = await enElJuego(ctx); return dentro ? dentro !== "cerrada" && dentro.dirige : await esJuego(db, JUEGO_TENANT) && await isFounderIdentity(ctx.owner, ctx.tenantId); } }) as never);
   app.post("/api/files", async (c) => {
     const data = await c.req.parseBody();
     const file = data.file;

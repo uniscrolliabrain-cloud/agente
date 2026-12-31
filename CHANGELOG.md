@@ -11,6 +11,21 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Repetir la misma orden en el mismo mensaje ya no crea dos veces lo mismo. Si se repite más tarde, el recibo lo avisa.
 - «Ajustar» deja escrito en el chat de qué se habla, para corregirlo.
 
+### Clips de sonido y scripts de Roblox (sin probar en un móvil real)
+
+- Clips de sonido guardados en el servidor, desde el Estudio o la mesa de DJ. Se oyen, se lanzan encima de la mezcla, van a un plato y se comparten con El Mundo uno a uno.
+- «Limpiar» quita el soplo e iguala el volumen sin tocar el original. Necesita `ffmpeg` en el servidor.
+- Agntia Code de El Mundo escribe también scripts de Roblox y se copian desde la app. Avisa si uno descarga código, habla con internet o pide Robux.
+
+### Curso de DJ y música mezclada en El Mundo (sin probar en un móvil real ni con la voz real)
+
+- «Aprender DJ», en el menú, en el muro, en los cursos y en el reproductor de música: 8 partes y 18 clases, desde cero.
+- Gonzo o Maya acompañan en pequeñito encima de la mesa, lo cuentan, lo enseñan moviendo los mandos y contestan si se les habla.
+- El Coach pasa a ser el Curso: sus siete ejercicios siguen dentro. El avance se guarda en la cuenta.
+- La música del chat y de las llamadas la mezcla el DJ de la casa. Se puede elegir estilo.
+- Las canciones propias se limpian, se igualan de volumen y, a partir de seis, sustituyen a las de la casa.
+- Los temas cortos, de unos 40 segundos, suenan casi enteros.
+
 ### Render 3D, dentro del Estudio (sin encender en el servidor)
 
 - Se montan piezas en 3D con formas, letras, materiales y luces, desde la pantalla o pidiéndoselo a un agente. Todo se puede deshacer.

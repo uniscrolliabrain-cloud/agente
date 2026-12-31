@@ -1,4 +1,5 @@
 // Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno.
+import type { Orden } from "../../../../packages/domain/src/dj/ordenes";
 import type { Rasgos } from "../lib/cara-viva";
 import type { Creacion } from "./chat-views";
 import { apiFetch } from "./client";
@@ -38,6 +39,9 @@ export interface MisJuegos { conectado: boolean; mios: MiJuego[]; publicos: { id
 export const leeJuegos = () => apiFetch<MisJuegos>("/api/juego/juegos");
 export const leeJuego = async (sesion: string) => (await apiFetch<{ html: string }>(`/api/juego/juegos/${encodeURIComponent(sesion)}`)).html;
 export const leeJuegoPublico = async (id: string) => (await apiFetch<{ html: string }>(`/api/juego/juegos/publicos/${encodeURIComponent(id)}`)).html;
+/** SCRIPTS_ROBLOX_V1 - los scripts en Luau que ha escrito Agntia Code en esa conversación. */
+export interface ScriptRoblox { donde: string; nombre: string; codigo: string; ojo?: string }
+export const leeScripts = async (sesion: string) => (await apiFetch<{ scripts: ScriptRoblox[] }>(`/api/juego/juegos/${encodeURIComponent(sesion)}/scripts`)).scripts;
 export const vuelveAtras = (sesion: string) => apiFetch(`/api/juego/juegos/${encodeURIComponent(sesion)}/atras`, { method: "POST", body: {} });
 export const hazPublico = (sesion: string, publico: boolean) => apiFetch(`/api/juego/juegos/${encodeURIComponent(sesion)}/publico`, { method: "POST", body: { publico } });
 
@@ -64,3 +68,11 @@ export interface RespuestaAcademia { correcto: boolean; feedback: string; explic
 export const leeAcademia = () => apiFetch<Academia>("/api/juego/casa/academia");
 export const abreAcademia = (nodo: string) => apiFetch<Academia>("/api/juego/casa/academia/abrir", { method: "POST", body: { nodo } });
 export const respondeAcademia = (ejercicio: string, respuesta: unknown, pista: number) => apiFetch<RespuestaAcademia>("/api/juego/casa/academia/responder", { method: "POST", body: { ejercicio, respuesta, pista } });
+
+/** CURSO_DJ_V1 - por qué clase del curso de DJ va quien mira, y el profe contestando con la mesa delante. */
+export interface CaminoDj { hechas: string[]; profe: Quien; total: number }
+export interface PlatoDicho { cancion: string; bpm: number; tono: string; toca: boolean; sync: boolean; pitch: number; agudos: number; medios: number; graves: number; filtro: number; volumen: number }
+export interface MesaDicha { a: PlatoDicho; b: PlatoDicho; cruce: number; desfase: number | null }
+export const leeDj = () => apiFetch<CaminoDj>("/api/juego/casa/dj");
+export const guardaDj = (x: { hecha?: string; profe?: Quien }) => apiFetch<CaminoDj>("/api/juego/casa/dj", { method: "PUT", body: x });
+export const hablaDj = (x: { quien: Quien; dicho: string; antes: { de: string; texto: string }[]; clase?: string; mesa: MesaDicha }, signal: AbortSignal) => apiFetch<{ decir: string; hace: Orden[] }>("/api/juego/casa/dj/habla", { method: "POST", body: x, signal });

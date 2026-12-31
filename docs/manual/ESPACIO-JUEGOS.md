@@ -100,6 +100,8 @@ Es de cada persona, no de la familia: sus chats y sus juegos solo los ve ella, t
 
 Los botones: «Probar», «Volver atrás», «Hacer público». Mientras construye se ve en directo lo que ejecuta. Escribir en un terminal, solo quien dirige y en su propia caja. No hay Estudio, vídeo, fotos, voz ni elección de modelo.
 
+**Scripts de Roblox (`SCRIPTS_ROBLOX_V1`).** Si el encargo es para Roblox, los escribe en `roblox/server`, `roblox/client` y `roblox/shared` y salen en «Scripts de Roblox», bajo el chat, para copiarlos. No se ejecutan ni se publican. Si uno descarga código, habla con internet, pide Robux o usa módulos ajenos, lo dice antes de copiarlo.
+
 Ante un peligro contesta el servidor y avisa en la campana de quien dirige, sin copiar lo escrito.
 
 Necesita **su propio contenedor**, con la misma imagen que Agntia Code (`apps/computer/Dockerfile.code-service`), otro disco, otra llave y el programa `/usr/local/bin/coder-juego`. Nunca se usa el del fundador como reserva: sin estas dos variables en la app, responde 503, el botón dice «Todavía no conectado» y Gonzo sigue escribiendo los scripts como antes.
@@ -143,10 +145,36 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - Si se juega con la llamada abierta, la partida no manda la voz otra vez.
 - Los retratos se guardan en la base de datos del espacio, nunca en el repositorio. Un regalo solo lo ven quien lo deja y quien lo recibe, hasta «Conectar».
 
+## Clips de sonido (`CLIPS_V1`)
+
+- Se suben en **Estudio › Clips de sonido** o en la mesa de DJ, en **Música › Mis clips**. Se guardan en el servidor, en la mediateca de quien los sube, y salen en todos sus aparatos.
+- A El Mundo solo pasa el clip que el fundador comparte, uno a uno; la mediateca sigue cerrada. Dentro, comparte quien dirige. Quien colabora guarda los suyos y no los reparte.
+- «Canción» lo mete en la lista de la mesa: `Canciones.lista()` y `Canciones.abre()` (`apps/web/src/dj/canciones.ts`) lo tratan como una más, con su estilo. Cualquier app que use esa clase lo tiene. El botón redondo lo suelta encima de la mezcla.
+- «Limpiar» quita soplo y zumbido grave e iguala el volumen (`apps/server/src/clips-limpia.ts`). Es una copia: el original sigue y se puede volver a él. Necesita `ffmpeg` en el servidor; sin él, el botón no sale. No usa IA ni cuesta dinero.
+- Servidor: `apps/server/src/clips.ts`, en `/api/clips`. Para otra app: `apps/web/src/api/clips.ts`. Hasta 60 MB por clip y 300 por persona. Prueba: `tests/clips.test.ts`.
+
 ## Música y eco
 
-- El botón de la nota abre el mismo reproductor (`apps/web/src/juego/Musica.tsx`) en el chat con Maya o Gonzo, en las llamadas y en el juego 3D: parar, otra canción, «Movida» o «Tranquila» y volumen. De entrada, movida.
-- En el chat y en las llamadas suena `apps/web/src/juego/musica-fondo.ts`: una sola música aunque haya dos botones, que sigue al pasar del chat a la llamada y se apaga al salir de Maya y Gonzo.
+- El botón de la nota abre el mismo reproductor (`apps/web/src/juego/Musica.tsx`) en el chat con Maya o Gonzo, en las llamadas y en el juego 3D: parar, otra canción, «Movida» o «Tranquila», estilo, volumen y, menos en las llamadas, «Aprender DJ». De entrada, movida y de todos los estilos.
+- En el chat y en las llamadas suena `apps/web/src/juego/musica-fondo.ts`: una sola música aunque haya dos botones. La mezcla el DJ de la casa con la misma mesa del juego; sigue al pasar del chat a la llamada y se apaga al salir de Maya y Gonzo.
 - En el juego los mandos mueven la banda sonora de siempre (`apps/web/src/dj/banda.ts`). «Movida» hace que pida canciones con energía en cualquier sitio, menos si se habla con calma. Con el juego abierto, la música de la llamada se calla.
-- Las canciones son las de la casa y las que haya subido la persona en ese aparato. No se descarga nada.
+- Los estilos de la casa son House, Pop, Tambores y Ambiente. Los de las canciones propias salen de lo que diga cada una (`apps/web/src/dj/estilos.ts`).
+- Con seis canciones propias o más, las de la casa dejan de sonar solas; siguen en la lista. Con menos, se mezclan unas con otras.
+- Al preparar una canción se limpia (`packages/domain/src/dj/limpia.ts`): chasquidos, zumbido por debajo de 20 Hz, soplido entre notas, silencios del principio y del final, y volumen igualado sin que sature. No arregla una grabación ya rota.
+- El DJ sabe mezclar temas cortos: los de unos 40 segundos suenan casi enteros antes de pasar al siguiente.
 - En las llamadas, la voz de Maya y Gonzo lleva un eco de habitación pequeña (`miniEco`, en `apps/web/src/voz-fx/cadena.ts`). Con una cara de Anam o Simli hay música, pero no eco: su voz llega ya montada en el vídeo.
+
+### De dónde salen las canciones
+
+- Hoy, de la casa y de lo que cada persona sube en su aparato. Traerlas del servidor es un trabajo aparte.
+- El enchufe es `Canciones` (`apps/web/src/dj/canciones.ts`): `lista()` dice qué hay y `abre(id)` trae el sonido. Lo que entre por ahí queda limpio y analizado, y sirve igual para la mesa, el DJ, la música de fondo y el curso.
+
+## Curso de DJ
+
+- Se abre con «Aprender DJ» desde el menú, el muro, los cursos o el reproductor. No hay pantalla nueva: es la mesa de DJ de siempre (`apps/web/src/dj/MesaDJ.tsx`), pensada para el móvil tumbado; de pie también cabe.
+- Gonzo o Maya están en pequeñito, como en una videollamada. Se cambia de profe en la hoja del curso y se le puede decir que se vaya.
+- Son 8 partes y 18 clases (`packages/domain/src/dj/curso.ts`): enciende la mesa, contar, velocidad, cuadrar, la frase, graves y filtro, la primera mezcla y tu sesión. Los siete ejercicios que tenía el Coach están dentro.
+- Cada clase se cuenta, se enseña y se hace. «Enséñame» mueve los mandos de verdad y los ilumina. «Me toca» deja la mesa preparada, y solo se da por hecha si la mesa mide que ha salido (`apps/web/src/dj/clases.ts` y `coach.ts`).
+- Al profe se le habla o se le escribe. Recibe cómo está la mesa y la clase abierta; puede mover mandos solo con órdenes de una lista cerrada (`packages/domain/src/dj/ordenes.ts`), y las hace el aparato. Lo hablado no se guarda y pasa por el cuidado del menor. Contestar gasta modelo.
+- El avance es de cada persona: `GET` y `PUT /api/juego/casa/dj`. Hablar: `POST /api/juego/casa/dj/habla` (`apps/server/src/juego-dj.ts`).
+- Las nueve ilustraciones están en `apps/web/src/dj/img/`; los originales, en la historia del repositorio (commit `eef3d7a90`).

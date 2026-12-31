@@ -63,6 +63,10 @@ try {
   assert.equal((await llama(ANA, "/juegos/s1?publico=1")).status, 404); assert.equal((await (await llama(ANA, "/juegos/s1/publico", { publico: true })).json()).titulo, "El patito"); assert.equal((await llama(ANA, "/juegos/s1?publico=1")).status, 200);
   console.log("volver atrás y hacer público: bien");
 
+  // Los scripts de Roblox salen para copiarlos, sin seguir enlaces.
+  await construye(ANA, "s4", `mkdir -p roblox/server; echo 'print("hola")' > roblox/server/Puntos.luau; ln -s /etc/passwd roblox/server/Fuera.luau; ln -s /etc roblox/client`);
+  assert.deepEqual((await (await llama(ANA, "/juegos/s4/scripts")).json()).scripts.map((x) => x.nombre), ["Puntos.luau"]); assert.deepEqual((await (await llama(LEO, "/juegos/s4/scripts")).json()).scripts, []); console.log("scripts de Roblox: bien");
+
   // El terminal: suyo, sin red y sin lo de nadie.
   const t = await llama(ANA, "/terminals", { target: "computer", cols: 200, rows: 50 }), tj = await t.json(); assert.equal(t.status < 300, true, JSON.stringify(tj)); const idt = tj.id ?? tj.terminal?.id;
   const corte = new AbortController(), flujo = await reparto.request(`http://caja/terminals/${idt}/stream`, { signal: corte.signal, headers: { authorization: "Bearer " + TOKEN, "x-persona": ANA } });

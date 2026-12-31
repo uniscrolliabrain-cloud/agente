@@ -14,7 +14,9 @@ Lo que ya sabemos que funciona. Usa solo la receta que haga falta para el encarg
 - **Estados:** inicio, jugando y final. Al perder, volver a jugar tiene que ser un toque.
 - **Guardar:** no hay almacenamiento. El récord dura mientras el juego esté abierto.
 - **3D sencillo:** WebGL directo o proyección propia en canvas. No hay librerías que cargar.
-- **Roblox:** aquí no se ejecuta. Si piden un script Luau, déjalo en un archivo aparte `.luau`, dilo y no digas que está probado.
+- **Roblox:** aquí no se ejecuta. Los scripts van en `roblox/server`, `roblox/client` o `roblox/shared`, acabados en `.luau`. No digas que están probados.
+- **Roblox, puntos:** carpeta `leaderstats` en el jugador con `IntValue`, creada en el servidor al entrar (`PlayerAdded`).
+- **Roblox, tocar:** `Touched` salta muchas veces. Guarda quién ha tocado y espera un poco antes de contar otra vez.
 
 ## Fallos típicos
 
