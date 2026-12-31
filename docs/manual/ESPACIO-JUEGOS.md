@@ -38,11 +38,21 @@ El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps
 
 Maya ayuda con el cole y acompaña; Gonzo enseña a programar. Quien dirige cambia su frase, su carácter y lo que saben en «Cómo son Maya y Gonzo». Detrás van siempre, y no se cambian desde la app, cómo se programa en Roblox y los límites con un menor (`apps/server/src/juego-gonzo.ts`). Por dentro, el chat de Maya es el hilo del agente `laia` y el de Gonzo, el de `lucas`. No es la Elia de Agntia: no lleva su historia ni su motor.
 
-Antes de llamar al modelo se mira lo escrito (`apps/server/src/juego-cuidado.ts`). Si habla de un peligro o de algo sexual, la respuesta es fija, el modelo no interviene y a quien dirige le llega un aviso sin copiar el mensaje. Los personajes del juego contestan igual y también avisan, una vez por hora como mucho; su charla no se guarda, así que el aviso pide hablar con la persona. Lo que contesta el modelo de los personajes pasa por la misma revisión; lo de Maya y Gonzo, todavía no. Es una lista de palabras: puede saltar jugando o no ver algo escrito de otra forma.
+Antes de llamar al modelo se mira lo escrito (`apps/server/src/juego-cuidado.ts`). Si habla de un peligro o de algo sexual, la respuesta es fija, el modelo no interviene y a quien dirige le llega un aviso sin copiar el mensaje. Los personajes del juego contestan igual y también avisan, una vez por hora como mucho; su charla no se guarda, así que el aviso pide hablar con la persona. Lo que contesta el modelo de los personajes pasa por la misma revisión; lo de Maya y Gonzo, todavía no. Entiende español y las frases más claras en francés (`CUIDADO_FRANCES_V1`); la respuesta fija sale siempre en español. Es una lista de palabras: puede saltar jugando o no ver algo escrito de otra forma.
 
 Contestan por el chat normal, no por Cognition V2: no hace falta tocar `COGNITION_V2_TENANTS`. Aparte de dibujar, no tienen herramientas de correo, archivos de empresa ni tareas.
 
 Maya hace dibujos (`apps/server/src/juego-imagen.ts`): solo imágenes, con el modelo más barato (menos de un céntimo), ocho por persona y día y dentro del tope diario del Estudio. Antes de pagar se mira la descripción en español y en inglés; es una lista de palabras, no revisa la imagen ya hecha. Salen debajo de su respuesta (`GET /api/juego/casa/dibujos/:hilo`) y quien dirige los ve al leer ese chat. Hace falta `ESTUDIO_IA=1`; sin él, Maya no tiene la herramienta.
+
+### Los cursos de Gonzo (`CURSOS_JUEGO_V1`)
+
+En **Cursos**, en el menú y en la portada: 27 juegos con su portada, sus reglas, su rack y su camino de módulos y pasitos. «Empezar con Gonzo» abre el curso y su chat. Encima del chat sale el pasito de ahora: «Logrado» abre el siguiente y la equis sale del curso sin borrar lo hecho.
+
+- Cada persona lleva su camino, también quien dirige. Uno no toca el de otro (`GET` y `PUT /api/juego/casa/cursos`).
+- El orden lo lleva el servidor (`apps/server/src/juego-cursos.ts`). Gonzo recibe solo el pasito de ahora y el nombre de los módulos; no puede marcarlo como logrado. Sus límites siguen detrás.
+- Con un curso abierto, la guía del curso sustituye a «cómo se programa en Roblox»: menos código de golpe y más preguntas. Sin curso, Gonzo es el de siempre.
+- El contenido está en `apps/server/src/juego-cursos-datos.ts` y se corrige a mano. `{quien}` es el nombre de quien hace el curso. No se escriben nombres ni ideas de nadie: el repositorio es público.
+- Portadas: `apps/web/src/juego/img/cursos/`, con el nombre del curso. Construir el juego necesita Agntia Code de este espacio o Roblox Studio en un ordenador.
 
 ### Llamarles (`LLAMADA_JUEGO_V1`)
 

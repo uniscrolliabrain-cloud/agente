@@ -12,6 +12,15 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - «Llevar al editor» crea el montaje en Vídeo con la imagen de quien habla. No publica nada.
 - Falta poner `NUANCE_API_KEY` en el servidor. Solo la abre quien dirige.
 
+### Cursos de Gonzo en el espacio de juegos (sin probar con el modelo real)
+
+- «Cursos», en el menú y en la portada: 27 juegos para construir, con su portada y su camino de módulos y pasitos.
+- Gonzo sigue el pasito de quien le habla. «Logrado», encima del chat, abre el siguiente. Cada persona lleva su propio camino.
+
+### Seguridad del espacio de juegos, también en francés
+
+- Si alguien le dice en francés a Maya, a Gonzo o a un personaje que está en peligro, sale la misma respuesta fija que en español y a quien dirige le llega el aviso. En español todo sigue igual.
+
 ### Espacio de juegos: llamada de la familia (sin probar con móviles ni voces reales)
 
 - Llamada de grupo desde Mundo o Chat. Cada uno mueve su retrato con su propia voz. En pequeño sigue abierta mientras se juega.
