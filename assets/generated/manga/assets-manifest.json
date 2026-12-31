@@ -1,4 +1,38 @@
 {
   "schemaVersion": 1,
-  "assets": []
+  "assets": [
+    {
+      "id": "portada",
+      "courseId": null,
+      "path": "assets/generated/manga/portada.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Maya en su mesa de dibujo, de noche, con una plumilla en la mano y tinta en la nariz. De la página que está dibujando salen saltando a lo grande sus personajes en blanco y negro, hechos de tinta: un héroe con botas enormes, un monstruo peludo muy tímido y un pato con corbata que huye con el tintero. Papeles volando.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "azoteas",
+      "courseId": null,
+      "path": "assets/generated/manga/azoteas.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Azoteas de una ciudad inmensa bajo la lluvia, de noche. Una figura con chubasquero amarillo mira desde una cornisa cómo se apagan, una a una, las ventanas de enfrente; en la última hay una silueta que saluda.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "instituto",
+      "courseId": null,
+      "path": "assets/generated/manga/instituto.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Un aula de club escolar al atardecer donde nada es normal: las sillas flotan, una taquilla abierta da al fondo del mar y tres alumnos con uniforme de chaqueta discuten como si fuera un martes cualquiera.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    }
+  ]
 }
