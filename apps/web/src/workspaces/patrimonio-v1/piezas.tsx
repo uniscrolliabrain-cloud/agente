@@ -1,5 +1,6 @@
 // PATRIMONIO_V1 - lo que se repite: cabecera, dibujo de cada archivo, su tarjeta, sus opciones y las pestañas.
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { txt } from "../../i18n";
 import { ArrowLeft, BadgeCheck, Blend, Box, Download, ExternalLink, FolderOpen, Image as ImageIcon, MoreVertical, Music, Play, ShieldCheck } from "lucide-react";
 import { openItem } from "../../api/espacio";
 import { COLLECTIONS } from "../../api/mediateca";
@@ -17,8 +18,8 @@ export function Cabeza({ titulo, grande, onBack, children }: { titulo: string; g
   const empresa = useBrand()?.brand?.name ?? "AgntiaPro";
   return (
     <header className="pt-head" data-grande={grande || undefined}>
-      <button type="button" className="pz-round" onClick={onBack} aria-label="Volver"><ArrowLeft size={21} /></button>
-      <div><p className="pt-over">Workspace <b>{empresa}</b></p><h1>{titulo}</h1></div>
+      <button type="button" className="pz-round" onClick={onBack} aria-label={txt("Volver")}><ArrowLeft size={21} /></button>
+      <div><p className="pt-over">{txt("Workspace")}{" "}<b>{empresa}</b></p><h1>{titulo}</h1></div>
       {children}
     </header>
   );
@@ -43,7 +44,7 @@ export function Dibujo({ pieza }: { pieza: Pieza }) {
   }, [id, de, origen, foto, pieza.url]);
   if (foto && url && !mala) return <span className="pt-foto" ref={caja}><img src={url} alt="" loading="lazy" onError={() => setMala(true)} /></span>;
   const Sello = pieza.es3d ? Box : pieza.tipo === "videos" ? Play : pieza.tipo === "audio" ? Music : pieza.tipo === "imagenes" ? ImageIcon : null;
-  return <span className="pt-hoja" data-clara={pieza.tipo !== "documentos" || undefined} ref={caja} aria-hidden="true"><BrandMark size={30} casa />{Sello ? <i><Sello size={15} strokeWidth={2} /></i> : <em>{extension(pieza.nombre) || "doc"}</em>}</span>;
+  return <span className="pt-hoja" data-clara={pieza.tipo !== "documentos" || undefined} ref={caja} aria-hidden="true"><BrandMark size={30} casa />{Sello ? <i><Sello size={15} strokeWidth={2} /></i> : <em>{extension(pieza.nombre) || txt("doc")}</em>}</span>;
 }
 export const medida = (p: Pieza) => p.bytes === null ? "Documento" : sizeOf(p.bytes);
 export function Tarjeta({ pieza, onAbrir }: { pieza: Pieza; onAbrir: (p: Pieza) => void }) {
@@ -63,20 +64,20 @@ export function Ficha({ pieza, onClose, onTaller }: { pieza: Pieza; onClose: () 
       {url && pieza.tipo === "audio" && <audio src={url} controls />}
       {bad && <p className="pz-error" role="alert">{bad}</p>}
       <dl className="pt-datos">
-        <div><dt>Tamaño</dt><dd>{medida(pieza)}</dd></div>
-        <div><dt>Guardado</dt><dd>{diaLargo(pieza.creada)}</dd></div>
-        <div><dt>Último cambio</dt><dd>{diaLargo(pieza.at)}</dd></div>
-        <div><dt>Está en</dt><dd>{pieza.origen === "empresa" ? `Conocimiento${grupo ? ` · ${grupo}` : ""}` : propio ? "Tu Drive" : "Drive de otra persona"}</dd></div>
-        {pieza.etiquetas.length > 0 && <div><dt>Etiquetas</dt><dd>{pieza.etiquetas.join(", ")}</dd></div>}
+        <div><dt>{txt("Tamaño")}</dt><dd>{medida(pieza)}</dd></div>
+        <div><dt>{txt("Guardado")}</dt><dd>{diaLargo(pieza.creada)}</dd></div>
+        <div><dt>{txt("Último cambio")}</dt><dd>{diaLargo(pieza.at)}</dd></div>
+        <div><dt>{txt("Está en")}</dt><dd>{pieza.origen === "empresa" ? `Conocimiento${grupo ? ` · ${grupo}` : ""}` : propio ? txt("Tu Drive") : txt("Drive de otra persona")}</dd></div>
+        {pieza.etiquetas.length > 0 && <div><dt>{txt("Etiquetas")}</dt><dd>{pieza.etiquetas.join(", ")}</dd></div>}
       </dl>
       <div className="es-menu">
-        {!pieza.de && <button type="button" onClick={() => setOtra("ficha")}><BadgeCheck size={20} />Ficha</button>}
-        <button type="button" onClick={() => setOtra("permisos")}><ShieldCheck size={20} />Permisos de los agentes</button>
-        {pieza.tipo === "documentos" && <button type="button" onClick={() => { onClose(); onTaller(pieza); }}><Blend size={20} />Siete versiones</button>}
-        {propio && <button type="button" onClick={() => { onClose(); bridge?.go("drive", pieza.id); }}><FolderOpen size={20} />Abrir en Drive</button>}
-        {pieza.origen === "empresa" && <button type="button" onClick={() => { onClose(); bridge?.go("memory"); }}><FolderOpen size={20} />Ir a Conocimiento</button>}
-        {url && pieza.origen === "empresa" && <a href={url} target="_blank" rel="noreferrer"><ExternalLink size={20} />Abrir</a>}
-        {url && pieza.origen === "drive" && <a href={`${url}&descargar=1`} download={pieza.nombre}><Download size={20} />Descargar</a>}
+        {!pieza.de && <button type="button" onClick={() => setOtra("ficha")}><BadgeCheck size={20} />{txt("Ficha")}</button>}
+        <button type="button" onClick={() => setOtra("permisos")}><ShieldCheck size={20} />{txt("Permisos de los agentes")}</button>
+        {pieza.tipo === "documentos" && <button type="button" onClick={() => { onClose(); onTaller(pieza); }}><Blend size={20} />{txt("Siete versiones")}</button>}
+        {propio && <button type="button" onClick={() => { onClose(); bridge?.go("drive", pieza.id); }}><FolderOpen size={20} />{txt("Abrir en Drive")}</button>}
+        {pieza.origen === "empresa" && <button type="button" onClick={() => { onClose(); bridge?.go("memory"); }}><FolderOpen size={20} />{txt("Ir a Conocimiento")}</button>}
+        {url && pieza.origen === "empresa" && <a href={url} target="_blank" rel="noreferrer"><ExternalLink size={20} />{txt("Abrir")}</a>}
+        {url && pieza.origen === "drive" && <a href={`${url}&descargar=1`} download={pieza.nombre}><Download size={20} />{txt("Descargar")}</a>}
       </div>
     </Hoja>
   );

@@ -1,9 +1,10 @@
 // PATRIMONIO_V1 - junta lo de Drive y lo de la mediateca en una sola lista, y la filtra, ordena y agrupa. Sin pantalla.
 import type { DriveItem } from "../../api/espacio";
 import type { MediaItem } from "../../api/mediateca";
+import { txt } from "../../i18n";
 
 export type Tipo = "imagenes" | "videos" | "audio" | "documentos" | "otros";
-export const TIPOS: readonly [Tipo, string][] = [["imagenes", "Imágenes"], ["videos", "Vídeos"], ["audio", "Audio"], ["documentos", "Documentos"], ["otros", "Otros"]];
+export const TIPOS: readonly [Tipo, string][] = [["imagenes", txt("Imágenes")], ["videos", txt("Vídeos")], ["audio", txt("Audio")], ["documentos", txt("Documentos")], ["otros", txt("Otros")]];
 export const nombreTipo = (t: Tipo) => TIPOS.find(([id]) => id === t)![1];
 export interface Pieza {
   clave: string; id: string; origen: "drive" | "empresa"; nombre: string; mime: string; tipo: Tipo; es3d: boolean; bytes: number | null; at: string; creada: string;
@@ -12,7 +13,7 @@ export interface Pieza {
 }
 export interface Filtro { tipo?: Tipo; coleccion?: string; etiqueta?: string; compartidas?: true }
 export type Orden = "fecha" | "nombre" | "tamano";
-export const ORDENES: readonly [Orden, string][] = [["fecha", "Fecha de modificación"], ["nombre", "Nombre"], ["tamano", "Tamaño"]];
+export const ORDENES: readonly [Orden, string][] = [["fecha", txt("Fecha de modificación")], ["nombre", txt("Nombre")], ["tamano", txt("Tamaño")]];
 
 export const extension = (nombre: string) => /\.([a-z0-9]{1,5})$/i.exec(nombre)?.[1]?.toLowerCase() ?? "";
 const TRES_D = /^(?:glb|gltf|obj|stl|fbx|usdz|3mf|step|stp)$/, ESCRITO = /^(?:pdf|docx?|odt|rtf|txt|md|xlsx?|ods|csv|pptx?|odp)$/;

@@ -1,5 +1,6 @@
 // TALLER_V1 - el taller de un archivo: siete versiones, una por agente. Notas, comparar, montar y flujo.
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { txt } from "../../i18n";
 import { ArrowLeft, Blend, Flower2, GitCompareArrows, Route, Sparkles } from "lucide-react";
 import { leerTanda, pedirTanda, type Tanda, type VersionAgente } from "../../api/tandas";
 import { BrandMark } from "../../components/BrandMark";
@@ -25,21 +26,21 @@ export default function Taller({ pieza, onBack, onPropuesta }: { pieza: Pieza; o
     <Pantalla className="es-root tl-root">
       <div className="tl-escena" data-corta={hay && modo !== "notas" ? true : undefined}>
         <svg className="tl-hilos" viewBox="0 0 390 420" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 330C90 250 150 390 250 280S360 90 420 60" /><path d="M-20 350C100 270 170 400 270 290S370 120 420 80" /><path d="M-20 372C110 292 190 410 290 302S380 150 420 104" /></svg>
-        <header><button type="button" className="tl-vuelve" onClick={onBack} aria-label="Volver"><ArrowLeft size={21} /></button><div><h1>{hay && modo === "montar" ? "Monta la tuya" : hay && modo === "flujo" ? "El recorrido" : hay && modo === "comparar" ? "Cara a cara" : "Siete versiones"}</h1><p>{pieza.nombre}</p></div></header>
+        <header><button type="button" className="tl-vuelve" onClick={onBack} aria-label={txt("Volver")}><ArrowLeft size={21} /></button><div><h1>{hay && modo === "montar" ? txt("Monta la tuya") : hay && modo === "flujo" ? txt("El recorrido") : hay && modo === "comparar" ? txt("Cara a cara") : txt("Siete versiones")}</h1><p>{pieza.nombre}</p></div></header>
         {(!hay || modo === "notas") && <Roseta tanda={hay} elegido={elegido} onElegir={setElegido} />}
-        {hay && <nav className="tl-modos" aria-label="Partes del taller">{MODOS.map(([id, t, I]) => <button key={id} type="button" aria-current={modo === id ? "page" : undefined} onClick={() => setModo(id)}><I size={18} aria-hidden="true" />{t}</button>)}</nav>}
+        {hay && <nav className="tl-modos" aria-label={txt("Partes del taller")}>{MODOS.map(([id, t, I]) => <button key={id} type="button" aria-current={modo === id ? "page" : undefined} onClick={() => setModo(id)}><I size={18} aria-hidden="true" />{t}</button>)}</nav>}
       </div>
       <div className="tl-cuerpo">
         {bad && <p className="pz-error" role="alert">{bad}</p>}
-        {tanda === undefined && !bad && <p className="pz-quiet" role="status">Abriendo…</p>}
-        {tanda === "sin_conectar" && <div className="tl-vacio"><h2>El taller aún no está conectado</h2><p>Aquí saldrán siete versiones de este archivo, una por agente, cada una con su nota. Falta la parte del servidor.</p></div>}
-        {tanda === null && <div className="tl-vacio"><h2>Un archivo, siete miradas</h2><p>Cada agente escribe su versión en su propia rama. El original no se toca.</p><button type="button" className="pt-oro" onClick={() => setPide(true)}><Sparkles size={20} aria-hidden="true" />Pedir las siete</button></div>}
+        {tanda === undefined && !bad && <p className="pz-quiet" role="status">{txt("Abriendo…")}</p>}
+        {tanda === "sin_conectar" && <div className="tl-vacio"><h2>{txt("El taller aún no está conectado")}</h2><p>{txt("Aquí saldrán siete versiones de este archivo, una por agente, cada una con su nota. Falta la parte del servidor.")}</p></div>}
+        {tanda === null && <div className="tl-vacio"><h2>{txt("Un archivo, siete miradas")}</h2><p>{txt("Cada agente escribe su versión en su propia rama. El original no se toca.")}</p><button type="button" className="pt-oro" onClick={() => setPide(true)}><Sparkles size={20} aria-hidden="true" />{txt("Pedir las siete")}</button></div>}
         {hay && modo === "notas" && <Detalle tanda={hay} v={hay.versiones.find((v) => v.agente === elegido)} />}
         {hay && modo === "comparar" && <Comparar tanda={hay} inicio={elegido} />}
         {hay && modo === "montar" && <Montar tanda={hay} onPropuesta={onPropuesta} />}
         {hay && modo === "flujo" && <Recorrido key={hay.revision} tanda={hay} onGuardado={pon} />}
       </div>
-      {pide && <Hoja title="¿Pedir las siete?" onClose={() => setPide(false)}><p className="pz-quiet">Trabajan siete agentes y gasta como siete encargos. Cuando acaben, cada versión tendrá su nota.</p><button type="button" className="pt-oro" disabled={ocupado} onClick={() => void encarga()}>{ocupado ? "Encargando…" : "Sí, pedirlas"}</button></Hoja>}
+      {pide && <Hoja title={txt("¿Pedir las siete?")} onClose={() => setPide(false)}><p className="pz-quiet">{txt("Trabajan siete agentes y gasta como siete encargos. Cuando acaben, cada versión tendrá su nota.")}</p><button type="button" className="pt-oro" disabled={ocupado} onClick={() => void encarga()}>{ocupado ? txt("Encargando…") : txt("Sí, pedirlas")}</button></Hoja>}
     </Pantalla>
   );
 }
@@ -58,7 +59,7 @@ function Roseta({ tanda, elegido, onElegir }: { tanda: Tanda | null; elegido: st
         {minima !== undefined && <><circle r={radio(minima)} className="tl-minima" /><circle r="25" className="tl-corazon" /></>}
       </svg>
       <span className="tl-emblema"><BrandMark size={28} casa /></span>
-      {lista.map((v, i) => { const q = quien(v.agente); return <button key={v.agente} type="button" className="tl-voz" disabled={!tanda} aria-pressed={tanda ? v.agente === elegido : undefined} aria-label={`${q.nombre}${tanda ? `, nota ${enNota(v.nota)}` : ""}`} style={{ "--a": `${i * paso}deg` } as CSSProperties} onClick={() => onElegir(v.agente)}><Cara id={v.agente} size={46} />{tanda && <b data-no={!pasa(v, tanda.flujo.minima) || undefined}>{enNota(v.nota)}</b>}</button>; })}
+      {lista.map((v, i) => { const q = quien(v.agente); return <button key={v.agente} type="button" className="tl-voz" disabled={!tanda} aria-pressed={tanda ? v.agente === elegido : undefined} aria-label={`${q.nombre}${tanda ? txt(", nota {nota}", { nota: enNota(v.nota) }) : ""}`} style={{ "--a": `${i * paso}deg` } as CSSProperties} onClick={() => onElegir(v.agente)}><Cara id={v.agente} size={46} />{tanda && <b data-no={!pasa(v, tanda.flujo.minima) || undefined}>{enNota(v.nota)}</b>}</button>; })}
     </div>
   );
 }
@@ -67,7 +68,7 @@ function Detalle({ tanda, v }: { tanda: Tanda; v: VersionAgente | undefined }) {
   const q = quien(v.agente), vale = pasa(v, tanda.flujo.minima), sops = (tanda.flujo.sops[v.agente] ?? []).map((id) => tanda.sops.find((s) => s.id === id)?.nombre ?? id);
   return (
     <article className="tl-detalle" key={v.agente} style={{ "--c": q.color } as CSSProperties}>
-      <header><strong>{enNota(v.nota)}</strong><div><h2>{q.nombre}</h2><p>{v.estado === "trabajando" ? "Todavía trabaja" : v.estado === "fallo" ? "No ha podido terminar" : v.nota === null ? "Sin nota: no puede pasar" : vale ? `Pasa. La mínima es ${enNota(tanda.flujo.minima)}` : `No llega a ${enNota(tanda.flujo.minima)}`}</p></div></header>
+      <header><strong>{enNota(v.nota)}</strong><div><h2>{q.nombre}</h2><p>{v.estado === "trabajando" ? txt("Todavía trabaja") : v.estado === "fallo" ? txt("No ha podido terminar") : v.nota === null ? txt("Sin nota: no puede pasar") : vale ? txt("Pasa. La mínima es {minima}", { minima: enNota(tanda.flujo.minima) }) : txt("No llega a {minima}", { minima: enNota(tanda.flujo.minima) })}</p></div></header>
       {v.juicio && <p className="tl-juicio">{v.juicio}</p>}
       {v.criterios.length > 0 && <dl className="tl-criterios">{v.criterios.map((c) => <div key={c.nombre}><dt>{c.nombre}</dt><dd>{enNota(c.nota)}</dd><i><u style={{ width: `${c.nota * 10}%` }} /></i></div>)}</dl>}
       <div className="tl-papel">{tanda.partes.map((p, i) => v.textos[p.id] && <p key={p.id} data-titulo={i === 0 || undefined}>{v.textos[p.id]}</p>)}</div>
@@ -78,10 +79,10 @@ function Detalle({ tanda, v }: { tanda: Tanda; v: VersionAgente | undefined }) {
 function Comparar({ tanda, inicio }: { tanda: Tanda; inicio: string }) {
   const otra = tanda.versiones.find((v) => v.agente !== inicio)?.agente ?? "", [a, setA] = useState(""), [b, setB] = useState(inicio || otra);
   const texto = (id: string, parte: string) => id ? tanda.versiones.find((v) => v.agente === id)?.textos[parte] ?? "" : tanda.partes.find((p) => p.id === parte)?.original ?? "", nombre = (id: string) => id ? quien(id).nombre : "Original";
-  const fila = (valor: string, pon: (x: string) => void, titulo: string, original: boolean, no: string) => <div className="tl-fila" role="group" aria-label={titulo}><span>{titulo}<b>{nombre(valor)}</b></span><div>{original && <button type="button" aria-label="Original" aria-pressed={!valor} onClick={() => pon("")}><i className="tl-original">O</i></button>}{tanda.versiones.map((v) => <button key={v.agente} type="button" disabled={v.agente === no} aria-label={quien(v.agente).nombre} aria-pressed={valor === v.agente} onClick={() => pon(v.agente)}><Cara id={v.agente} size={36} /></button>)}</div></div>;
+  const fila = (valor: string, pon: (x: string) => void, titulo: string, original: boolean, no: string) => <div className="tl-fila" role="group" aria-label={titulo}><span>{titulo}<b>{nombre(valor)}</b></span><div>{original && <button type="button" aria-label={txt("Original")} aria-pressed={!valor} onClick={() => pon("")}><i className="tl-original">O</i></button>}{tanda.versiones.map((v) => <button key={v.agente} type="button" disabled={v.agente === no} aria-label={quien(v.agente).nombre} aria-pressed={valor === v.agente} onClick={() => pon(v.agente)}><Cara id={v.agente} size={36} /></button>)}</div></div>;
   return <>
     {fila(a, setA, "De", true, b)}{fila(b, setB, "A", false, a)}
     <div className="tl-papel tl-cambios" style={{ "--c": quien(b).color } as CSSProperties}>{tanda.partes.map((p) => <section key={p.id}><h3>{p.titulo}</h3><p>{cambios(texto(a, p.id), texto(b, p.id)).map((t, i) => t.que === "fuera" ? <del key={i}>{t.texto} </del> : t.que === "nuevo" ? <ins key={i}>{t.texto} </ins> : <span key={i}>{t.texto} </span>)}</p></section>)}</div>
-    <p className="pz-quiet">Tachado, lo que quita {nombre(b)}. En color, lo que pone.</p>
+    <p className="pz-quiet">{txt("Tachado, lo que quita")}{" "}{nombre(b)}{txt(". En color, lo que pone.")}</p>
   </>;
 }
