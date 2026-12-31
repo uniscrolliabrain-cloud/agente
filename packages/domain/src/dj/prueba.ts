@@ -1,8 +1,8 @@
 // MESA_DJ_V1 - canciones hechas por cuentas: algo que mezclar y una banda sonora desde el primer día. Son de la casa: no tienen dueño ni licencia.
 import type { Analisis } from "./analiza.ts";
 
-/** `club` lleva bombo a negras; `calma` son acordes largos y arpegios; `marcha` son tambores para moverse. */
-export type Aire = "club" | "calma" | "marcha";
+/** `club` lleva bombo a negras; `calma` son acordes largos y arpegios; `marcha` son tambores para moverse; `pop` entra con todo desde el primer compás. */
+export type Aire = "club" | "calma" | "marcha" | "pop";
 export interface Maqueta { nombre: string; artista: string; bpm: number; tono: string; raiz: number; acordes: readonly (readonly number[])[]; semilla: number; aire?: Aire; sitios: readonly string[]; energia: number }
 const MENOR = [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], MAYOR = [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [-5, -1, 2]], ABIERTO = [[0, 7, 14], [-4, 3, 10], [3, 10, 17], [-2, 5, 12]];
 const m = (nombre: string, bpm: number, tono: string, raiz: number, acordes: Maqueta["acordes"], semilla: number, aire: Aire, energia: number, sitios: string[]): Maqueta => ({ nombre, artista: "Agntia", bpm, tono, raiz, acordes, semilla, aire, energia, sitios });
@@ -16,6 +16,9 @@ export const MAQUETAS: readonly Maqueta[] = [
   m("Luciérnagas", 80, "7A", 50, MENOR, 29, "calma", 2, ["Noche", "Chill out"]),
   m("Plaza abierta", 104, "7B", 53, MAYOR, 13, "marcha", 5, ["Campus", "Isla"]),
   m("Allá vamos", 132, "6A", 55, MENOR, 41, "marcha", 8, ["Aventura"]),
+  m("Recreo", 112, "8B", 60, MAYOR, 9, "pop", 7, ["Campus", "Prado", "Fiesta"]),
+  m("Patinete", 118, "10B", 62, [[0, 4, 7], [5, 9, 12], [-3, 0, 4], [-5, -1, 2]], 19, "pop", 7, ["Campus", "Isla", "Fiesta"]),
+  m("Neón", 124, "8A", 57, [[-4, 0, 3], [-2, 2, 5], [0, 3, 7], [3, 7, 10]], 27, "pop", 8, ["Fiesta", "Aventura"]),
 ];
 /** De una de la casa se sabe todo: no hace falta adivinar ni la velocidad ni el tono. */
 export const sabida = (q: Maqueta, a: Analisis): Analisis => {
@@ -28,6 +31,7 @@ const FORMAS: Record<Aire, readonly string[]> = {
   // l: acordes largos, r: arpegio, s: bajo suave, k: bombo flojo, t: tambores.
   calma: ["l", "lr", "ls", "lrsk", "lrskm", "lr", "lskm", "lr", "l"],
   marcha: ["t", "tl", "tsl", "lr", "tslrk", "tslrkm", "tsl", "t"],
+  pop: ["bhcrs", "bxhcr", "bxhcrm", "lrh", "bxhcrm", "bxhcrm", "bhcr", "lr"],
 };
 export function maqueta(m: Maqueta, hz: number, bloques = FORMAS[m.aire ?? "club"].length): Float32Array {
   const forma = FORMAS[m.aire ?? "club"], golpe = 60 / m.bpm, n = Math.round(bloques * 32 * golpe * hz), o = new Float32Array(n), f = (nota: number) => 440 * 2 ** ((nota - 69) / 12); let azar = m.semilla * 7919 + 1; const ruido = () => { azar = (Math.imul(azar, 1664525) + 1013904223) >>> 0; return azar / 2147483648 - 1; };
