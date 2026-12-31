@@ -102,6 +102,8 @@ Es de cada persona, no de la familia: sus chats y sus juegos solo los ve ella, t
 
 Los botones: «Probar», «Volver atrás», «Hacer público». Mientras construye se ve en directo lo que ejecuta. Escribir en un terminal, solo quien dirige y en su propia caja. No hay Estudio, vídeo, fotos, voz ni elección de modelo.
 
+**Scripts de Roblox (`SCRIPTS_ROBLOX_V1`).** Si el encargo es para Roblox, los escribe en `roblox/server`, `roblox/client` y `roblox/shared` y salen en «Scripts de Roblox», bajo el chat, para copiarlos. No se ejecutan ni se publican. Si uno descarga código, habla con internet, pide Robux o usa módulos ajenos, lo dice antes de copiarlo.
+
 Ante un peligro contesta el servidor y avisa en la campana de quien dirige, sin copiar lo escrito.
 
 Necesita **su propio contenedor**, con la misma imagen que Agntia Code (`apps/computer/Dockerfile.code-service`), otro disco, otra llave y el programa `/usr/local/bin/coder-juego`. Nunca se usa el del fundador como reserva: sin estas dos variables en la app, responde 503, el botón dice «Todavía no conectado» y Gonzo sigue escribiendo los scripts como antes.
@@ -144,6 +146,14 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - El cuidado del menor (`juego-cuidado.ts`) se mira antes de preguntar al modelo y otra vez en la respuesta.
 - Si se juega con la llamada abierta, la partida no manda la voz otra vez.
 - Los retratos se guardan en la base de datos del espacio, nunca en el repositorio. Un regalo solo lo ven quien lo deja y quien lo recibe, hasta «Conectar».
+
+## Clips de sonido (`CLIPS_V1`)
+
+- Se suben en **Estudio › Clips de sonido** o en la mesa de DJ, en **Música › Mis clips**. Se guardan en el servidor, en la mediateca de quien los sube, y salen en todos sus aparatos.
+- A El Mundo solo pasa el clip que el fundador comparte, uno a uno; la mediateca sigue cerrada. Dentro, comparte quien dirige. Quien colabora guarda los suyos y no los reparte.
+- «Canción» lo mete en la lista de la mesa: `Canciones.lista()` y `Canciones.abre()` (`apps/web/src/dj/canciones.ts`) lo tratan como una más, con su estilo. Cualquier app que use esa clase lo tiene. El botón redondo lo suelta encima de la mezcla.
+- «Limpiar» quita soplo y zumbido grave e iguala el volumen (`apps/server/src/clips-limpia.ts`). Es una copia: el original sigue y se puede volver a él. Necesita `ffmpeg` en el servidor; sin él, el botón no sale. No usa IA ni cuesta dinero.
+- Servidor: `apps/server/src/clips.ts`, en `/api/clips`. Para otra app: `apps/web/src/api/clips.ts`. Hasta 60 MB por clip y 300 por persona. Prueba: `tests/clips.test.ts`.
 
 ## Música y eco
 

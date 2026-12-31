@@ -9,6 +9,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - El muro admite otras materias, además de los juegos: carruseles de consejos y entradas cortas que se abren en una ventanita, con una pregunta para comprobar. Se turnan solas.
 - Puede haber contenido hecho y guardado que todavía no sale.
 
+### Clips de sonido y scripts de Roblox (sin probar en un móvil real)
+
+- Clips de sonido guardados en el servidor, desde el Estudio o la mesa de DJ. Se oyen, se lanzan encima de la mezcla, van a un plato y se comparten con El Mundo uno a uno.
+- «Limpiar» quita el soplo e iguala el volumen sin tocar el original. Necesita `ffmpeg` en el servidor.
+- Agntia Code de El Mundo escribe también scripts de Roblox y se copian desde la app. Avisa si uno descarga código, habla con internet o pide Robux.
+
 ### Curso de DJ y música mezclada en El Mundo (sin probar en un móvil real ni con la voz real)
 
 - «Aprender DJ», en el menú, en el muro, en los cursos y en el reproductor de música: 8 partes y 18 clases, desde cero.
