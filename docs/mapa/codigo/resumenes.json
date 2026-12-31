@@ -211,6 +211,8 @@
   "apps/server/src/engine/voice-v2": "Voz: sesión, audio y conexión con la mente.",
   "apps/server/src/engine/workspace": "Pantalla inicial de cada rol.",
   "apps/server/src/engine/workspaces": "Los espacios: órdenes, consultas y permisos.",
+  "apps/server/src/render": "Render 3D: proyectos, permisos, herramientas de los agentes y piezas que hace Blender, guardadas en Drive.",
+  "apps/web/src/workspaces/estudio-v1/render": "La pantalla de Render 3D dentro del Estudio: visor, objetos, piezas y permisos.",
   "apps/server/src/patrimonio": "Patrimonio: ideas, uniones, pruebas, ramas, búsqueda, notas, equipos, lectura de carpetas y repasos.",
   "packages/domain/src/patrimonio": "Las reglas del patrimonio: relaciones, historia, mapas, vistas y notas.",
   "apps/server/src/espacio": "Mi espacio: Drive, documentos, PDF, perfil y cuenta.",

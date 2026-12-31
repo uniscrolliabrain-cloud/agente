@@ -4,6 +4,7 @@ import { androidAssetLinks, installationWebRoutes } from "./installation-web.ts"
 import { contratoEnFichas, ejecutoresDeFichas } from "./fichas-capacidades.ts";
 import { capacidadesDePatrimonio, hazPatrimonio, listaDeOperaciones, patrimonioRoutes, patrimonioToolset } from "./patrimonio/index.ts";
 import { Neo4j, neo4jDelEntorno } from "./patrimonio/neo4j.ts";
+import { capacidadesDeRender, Motor, Render, renderRoutes, renderToolset } from "./render/index.ts";
 import { installCapabilityBatch, type InstalledCapabilityEvidence } from "./capability-installations.ts";
 // EVENTBUS_APP_WIRE_V1
 import { randomUUID, timingSafeEqual } from "node:crypto";
@@ -215,6 +216,8 @@ export async function createApp(
     composioFetch?: typeof fetch;
     callsFetch?: typeof fetch;
     worldsFetch?: typeof fetch;
+    /** AGNTIA_RENDER_V1 - para las pruebas: el motor 3D y cada cuánto se le pregunta. */
+    renderFetch?: typeof fetch; renderCadaMs?: number;
     eliaFetch?: typeof fetch;
     modelosFetch?: typeof fetch;
     /** CORREO_V1 - envío y modelo de prueba. */
@@ -661,6 +664,8 @@ export async function createApp(
   }
   // PATRIMONIO_V1 - lo que un procedimiento puede hacer con los archivos y el patrimonio, con los permisos del agente que lo lleva.
   for (const { contrato, ejecuta } of capacidadesDePatrimonio(() => patrimonio, (owner) => loHizo(bus, owner), listaDeOperaciones())) { agent.capabilities.register(contrato); agent.toolExecutors.set(contrato.id, ejecuta); }
+  // AGNTIA_RENDER_V1 - el estudio 3D, con el permiso que cada persona haya dado al agente que lleva el procedimiento.
+  for (const { contrato, ejecuta } of capacidadesDeRender(() => render, (owner) => loHizo(bus, owner))) { agent.capabilities.register(contrato); agent.toolExecutors.set(contrato.id, ejecuta); }
   const installedCapabilityEvidence: InstalledCapabilityEvidence[] = [];
   // MT4 LEE_ESCANEOS_V1 - el paquete Damask lee escaneos con el perfil de lectura que ya tenga la empresa.
   const damaskBase = options.childCapabilityPorts?.damask ?? (() => { try { return resolveDamaskHostPortsFromEnv(process.env); } catch { return undefined; } })();
@@ -1348,10 +1353,13 @@ export async function createApp(
     // PROYECTOS_V1 - lo del libro que ve cada persona, y los proyectos ya escritos en clientes/<empresa>/proyectos.
     paginas: async (q, ids) => { const a = await libro.abre(), ve = visible(await isFounderIdentity(q.owner, q.tenantId)); return new Map(ids.flatMap((id) => { const p = a?.porId.get(id); return p && ve(p) ? [[id, { titulo: p.titulo, resumen: p.resumen }] as const] : []; })); },
     preparados: (tenantId) => proyectosPreparados(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) });
+  // AGNTIA_RENDER_V1 - proyectos 3D; Blender corre en su propio servicio y las piezas van al Drive de cada persona.
+  const render = new Render({ db: tdb, drive, motor: new Motor(config.ownRender, options.renderFetch), quienEs: () => quienEs, avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave), ...(options.renderCadaMs ? { cadaMs: options.renderCadaMs } : {}),
+    personas: async (tenantId) => (await Promise.all((await users.list()).filter((u) => u.active).map(async (u) => (await tenantService.findMembership(u.id, tenantId)) ? [{ id: u.id, nombre: u.name }] : []))).flat() });
   // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
   const libro = new LibroDeAgntia(); // EL_LIBRO_V1
   const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([
-    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner), { files }), patrimonioToolset(patrimonio, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner), { files }), patrimonioToolset(patrimonio, scope, owner, signal, personaId, loHizo(bus, owner)), renderToolset(render, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
     todoDeToolset(fichas, quienEs, {
       notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
         .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
@@ -1739,6 +1747,7 @@ app.post("/api/billing/customer", async (c) => {
     app.route("/api/drive", driveRoutes(space));
     app.route("/api/archivos", archivosRoutes({ drive, conocimiento: { files }, rag, complete: completa, nombre: async (id) => (await users.getById(id))?.name ?? "Alguien" })); // ARCHIVOS_V1
     app.route("/api/patrimonio", patrimonioRoutes(patrimonio)); // PATRIMONIO_V1
+    app.route("/api/render", renderRoutes(render)); // AGNTIA_RENDER_V1
     app.route("/api/perfil", profileRoutes(space));
     if (config.personalSession === undefined) {
       if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));
