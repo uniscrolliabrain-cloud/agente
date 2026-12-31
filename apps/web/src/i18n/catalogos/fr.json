@@ -6872,5 +6872,9 @@
   "juego|No ha podido contestar. Prueba otra vez.": "Pas de réponse cette fois. Réessaie.",
   "juego|Aún se está contestando a lo anterior. Espera un momento.": "La réponse d’avant arrive encore. Attends deux secondes.",
   "juego|No he podido abrir su conversación.": "Impossible d’ouvrir son chat.",
-  "juego|Su conversación tarda en abrirse. Prueba otra vez.": "Son chat met du temps à s’ouvrir. Réessaie."
+  "juego|Su conversación tarda en abrirse. Prueba otra vez.": "Son chat met du temps à s’ouvrir. Réessaie.",
+  "juego|He acabado el curso «{curso}». ¿Qué me llevo para mi juego?": "J’ai fini la quête « {curso} ». Je garde quoi pour mon jeu ?",
+  "juego|Seguimos con el curso «{curso}». ¿Por dónde íbamos?": "On continue la quête « {curso} ». On en était où ?",
+  "juego|Quiero hacer el curso «{curso}». ¿Por dónde empezamos?": "Je veux faire la quête « {curso} ». On commence par où ?",
+  "juego|{nombre} no ha podido contestar.": "{nombre} n’a pas pu répondre."
 }

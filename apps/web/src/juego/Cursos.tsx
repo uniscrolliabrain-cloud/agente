@@ -51,7 +51,7 @@ function Uno({ n, atras, hablar }: { n: number; atras: () => void; hablar: (text
   };
   const volver = <button type="button" className="jg-accion jg-volver" onClick={atras}><ArrowLeft size={17} aria-hidden="true" />{txt("Todos los cursos", undefined, "juego")}</button>;
   if (!c) return <div className="jg-hoja">{volver}{mal ? <p className="jg-fallo" role="alert">{mal}</p> : <p className="jg-suave" role="status">{txt("Un momento…", undefined, "juego")}</p>}</div>;
-  const empieza = async () => { if (await mueve()) hablar(c.hechos === c.total ? `He acabado el curso «${c.titulo}». ¿Qué me llevo para mi juego?` : c.hechos ? `Seguimos con el curso «${c.titulo}». ¿Por dónde íbamos?` : `Quiero hacer el curso «${c.titulo}». ¿Por dónde empezamos?`); };
+  const empieza = async () => { if (await mueve()) hablar(c.hechos === c.total ? txt("He acabado el curso «{curso}». ¿Qué me llevo para mi juego?", { curso: c.titulo }, "juego") : c.hechos ? txt("Seguimos con el curso «{curso}». ¿Por dónde íbamos?", { curso: c.titulo }, "juego") : txt("Quiero hacer el curso «{curso}». ¿Por dónde empezamos?", { curso: c.titulo }, "juego")); };
   let cuenta = -1;
   return (
     <div className="jg-hoja jg-curso">

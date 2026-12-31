@@ -1,7 +1,7 @@
 // LLAMADA_GRUPO_V1 - la llamada de la familia: todos se oyen y cada uno mueve su retrato con su voz. Maya y Gonzo entran si se les invita.
 //
 // Reutiliza la sala de voz del juego. Solo se pasa a texto lo que dice este aparato, y solo mientras haya un agente dentro.
-import { txt } from "../i18n/index.ts";
+import { txt } from "../i18n";
 import { contestaEnGrupo, type Quien } from "../api/juego";
 import { hear, speech } from "../api/calls";
 import { apiFetch } from "../api/client";
@@ -104,7 +104,7 @@ export class Grupo {
         if (done) break;
       }
       this.ultimo = { quien, at: Date.now() + ms };
-    } catch (e) { if (!this.fuera.signal.aborted) this.fallo = `${AGENTES[quien]} no ha podido contestar.${e instanceof Error && e.message ? ` ${e.message}` : ""}`; }
+    } catch (e) { if (!this.fuera.signal.aborted) this.fallo = `${txt("{nombre} no ha podido contestar.", { nombre: AGENTES[quien] }, "juego")}${e instanceof Error && e.message ? ` ${e.message}` : ""}`; }
     finally { this.pensando = null; this.avisa(); }
   }
   sale(): void {

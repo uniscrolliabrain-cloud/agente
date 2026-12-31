@@ -6840,5 +6840,9 @@
   "juego|No ha podido contestar. Prueba otra vez.": "Couldn't reply. Try again.",
   "juego|Aún se está contestando a lo anterior. Espera un momento.": "Still replying to the last one. Hang on a sec.",
   "juego|No he podido abrir su conversación.": "Couldn't open their chat.",
-  "juego|Su conversación tarda en abrirse. Prueba otra vez.": "Their chat is taking a while to open. Try again."
+  "juego|Su conversación tarda en abrirse. Prueba otra vez.": "Their chat is taking a while to open. Try again.",
+  "juego|He acabado el curso «{curso}». ¿Qué me llevo para mi juego?": "I've finished the “{curso}” quest. What can I take to my own game?",
+  "juego|Seguimos con el curso «{curso}». ¿Por dónde íbamos?": "Let's carry on with the “{curso}” quest. Where were we?",
+  "juego|Quiero hacer el curso «{curso}». ¿Por dónde empezamos?": "I want to do the “{curso}” quest. Where do we start?",
+  "juego|{nombre} no ha podido contestar.": "{nombre} couldn't reply."
 }

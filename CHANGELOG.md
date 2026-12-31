@@ -210,6 +210,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - La entrada, el regalo y los errores que manda el servidor salen en inglés con `?idioma=en`; las frases de error con variables se quedan en español de momento, y en español no cambia nada.
 - Ajustes tiene una fila discreta «Idioma» que cambia entre español e inglés y lo recuerda en este navegador.
 - Repaso del inglés: en español vuelve a salir igual que antes, los mensajes para clientes van siempre en español y la app del hijo también se puede traducir, con su propia voz.
+- **Francés** entero, con voz de empresa en la app y voz de niños en la del hijo. El botón «Idioma» de Ajustes pasa por español, inglés y francés. El inglés incluye también lo nuevo: menú de abajo, Proyectos, Academia, Render 3D y Formación.
 
 ### El juego abre siempre tu mundo
 

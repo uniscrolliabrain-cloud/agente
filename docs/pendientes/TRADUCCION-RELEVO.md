@@ -143,7 +143,7 @@ Una fila «Idioma» en Ajustes, hecha con las piezas que ya hay allí, que llame
 
 ## Repaso del 31 de diciembre
 
-Rama `traduccion/arreglos`. **Terminada: se puede unir a la del francés.**
+Ramas `traduccion/arreglos` y `traduccion/frances`, unidas con `main` en `traduccion/final`.
 
 - El español vuelve a ser el de antes: se habían perdido espacios en unas diez pantallas.
 - Lo que lee un cliente (recordatorio de pago, posventa, candidatura, reenvío de correo) y lo que dice la voz salen siempre en español. No dependen del idioma de quien usa la app.
@@ -152,9 +152,12 @@ Rama `traduccion/arreglos`. **Terminada: se puede unir a la del francés.**
 - El botón de idioma pasa por todos los que haya en `IDIOMAS`.
 - La comprobación avisa si a un idioma le falta un `dato|…` que otro tiene.
 - **La app del hijo** (`juego/`) ya se puede traducir. Sus frases llevan la nota `juego`, así que tienen su propia traducción y su propia voz: `txt("Jugar", undefined, "juego")`.
-- El francés sigue su [léxico](TRADUCCION-FRANCES.md).
+- **Francés** entero, con su [léxico](TRADUCCION-FRANCES.md): voz de empresa en la app y voz de niños en la del hijo.
+- Lo nuevo de `main` (menú de abajo, Pulgar, Proyectos, Academia, consejos, Render 3D y Formación) está en inglés y en francés.
+- Lo que se guarda vuelve a guardarse en español aunque la app esté en otro idioma: el parentesco de una persona nueva y el «sí» a un trabajo de código.
+- La comprobación avisa si a una frase no se le da su variable: en pantalla salía «{tiempo}» tal cual.
 
-Queda en español: el texto de los 27 cursos y las frases de Maya y Gonzo, que manda el servidor; el juego (El Mundo); y los datos de ejemplo de la demostración.
+Queda en español: el texto de los 27 cursos y de la Academia, las frases de Maya y Gonzo, que manda el servidor; el juego (El Mundo); y los datos de ejemplo de la demostración.
 
 ## Lo que no entra ahora
 
@@ -169,6 +172,5 @@ Cada cosa necesita que el fundador la decida aparte:
 
 ## Añadir otro idioma
 
-Cuando el inglés esté entero: una línea en `IDIOMAS` (`i18n/index.ts`), un archivo nuevo en `catalogos/` y la puerta. Orden previsto: francés e italiano, griego, alemán y portugués. Árabe y hebreo se leen de derecha a izquierda y piden una campaña propia.
+Una línea en `IDIOMAS` (`i18n/index.ts`), un archivo nuevo en `catalogos/` y la puerta. Inglés y francés ya están. Orden previsto: italiano, griego, alemán y portugués. Árabe y hebreo se leen de derecha a izquierda y piden una campaña propia.
 
-- **Francés (rama `traduccion/frances`):** catálogo `fr.json` completo (5.663 claves, voz de empresa); la voz de niños (`juego|`) queda pendiente de `traduccion/arreglos`.
