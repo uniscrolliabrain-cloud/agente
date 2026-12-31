@@ -122,6 +122,13 @@ export class Mesa {
     if (que === "corte") { const an = this.estado[l].cancion?.analisis; if (!an) return; let hecho = -1; const da = () => { const g = golpeEn(this.donde(l), an) * 4, v = this.bpm(l) / 60 * 4; for (let k = Math.ceil(g); k < g + v * 0.2; k++) { if (k <= hecho) continue; hecho = k; n.corte.gain.setTargetAtTime(k % 2 ? 0 : 1, this.ctx.currentTime + (k - g) / v, 0.003); } }; da(); this.cortes[l] = window.setInterval(da, 60); }
   }
 
+  // ───────── Clips ─────────
+  /** CLIPS_V1 - suelta un sonido encima de la mezcla, sin gastar un plato. También queda en la grabación. */
+  async lanza(datos: ArrayBuffer, fin: () => void): Promise<{ para(): void }> {
+    if (!this.n) throw new Error("La mesa todavía no está lista."); void this.ctx.resume(); let audio: AudioBuffer; try { audio = await this.ctx.decodeAudioData(datos); } catch { throw new Error("Este móvil no sabe abrir ese sonido. Prueba con MP3, M4A o WAV."); }
+    const f = this.ctx.createBufferSource(); f.buffer = audio; f.connect(this.suma); f.onended = () => { f.disconnect(); fin(); }; f.start(); return { para: () => { try { f.stop(); } catch { /* ya había acabado */ } } };
+  }
+
   // ───────── Grabar la sesión ─────────
   graba(): boolean {
     if (this.cinta || !this.n || typeof MediaRecorder === "undefined") return false; const nodo = this.ctx.createMediaStreamDestination(), tipo = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported(t)); if (!tipo) return false;

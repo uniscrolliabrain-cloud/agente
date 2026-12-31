@@ -88,7 +88,7 @@ export function CrearJuego({ hablar }: { hablar: (q: Quien, texto?: string) => v
   // Con Agntia Code puesto se piensa con Gonzo y se construye allí; el juego se abre en El Mundo.
   const [conCode, setConCode] = useState(false); useEffect(() => { let vivo = true; leeJuegos().then((d) => { if (vivo) setConCode(d.conectado); }, () => undefined); return () => { vivo = false; }; }, []);
   const mia = idea.trim() ? ` Mi idea: ${idea.trim().replace(/[.\s]+$/, "")}.` : "";
-  const pide = conCode ? `Quiero crear un juego. Tipo: ${tipo}.${mia} Ayúdame a decidir lo más pequeño que ya se pueda jugar y dame el encargo para Agntia Code.` : `Quiero crear un juego de Roblox. Tipo: ${tipo}.${mia} Empieza por lo más pequeño que ya se pueda jugar.`;
+  const pide = conCode ? `Quiero crear un juego. Tipo: ${tipo}.${mia} Pregúntame si es para El Mundo o para Roblox, ayúdame a decidir lo más pequeño que ya se pueda jugar y dame el encargo para Agntia Code.` : `Quiero crear un juego de Roblox. Tipo: ${tipo}.${mia} Empieza por lo más pequeño que ya se pueda jugar.`;
   return (
     <div className="jg-hoja">
       <p>{conCode ? "Lo piensas con Gonzo, copias su encargo, lo pegas en Código y lo juegas aquí." : "Aquí se crean juegos de Roblox escribiendo código, sin Roblox Studio."}</p>
@@ -97,7 +97,7 @@ export function CrearJuego({ hablar }: { hablar: (q: Quien, texto?: string) => v
       <label>Tu idea<textarea rows={3} maxLength={600} value={idea} placeholder="Un volcán que sube y hay que escapar saltando" onChange={(e) => setIdea(e.target.value)} /></label>
       <button type="button" className="jg-boton" onClick={() => hablar("gonzo", pide)}>Empezar con Gonzo</button>
       <button type="button" className="jg-accion" onClick={() => hablar("gonzo", `Ayúdame a pensar un juego de tipo ${tipo}.${mia}`)}><Lightbulb size={17} aria-hidden="true" />Pensar antes la idea</button>
-      <section className="jg-falta"><h2>Publicar en Roblox</h2><p>Todavía no conectado. {conCode ? "Primero se juegan en El Mundo; Roblox viene después." : "Cuando lo esté, el juego se guardará aquí y saldrá en Roblox con un botón."}</p></section>
+      <section className="jg-falta"><h2>Publicar en Roblox</h2><p>Todavía no conectado. {conCode ? "Agntia Code escribe los scripts y los copias desde Código; publicarlos con un botón viene después." : "Cuando lo esté, el juego se guardará aquí y saldrá en Roblox con un botón."}</p></section>
     </div>
   );
 }
