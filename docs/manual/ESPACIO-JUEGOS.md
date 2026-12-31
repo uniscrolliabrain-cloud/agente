@@ -159,6 +159,17 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - Hoy, de la casa y de lo que cada persona sube en su aparato. Traerlas del servidor es un trabajo aparte.
 - El enchufe es `Canciones` (`apps/web/src/dj/canciones.ts`): `lista()` dice qué hay y `abre(id)` trae el sonido. Lo que entre por ahí queda limpio y analizado, y sirve igual para la mesa, el DJ, la música de fondo y el curso.
 
+## Ajedrez
+
+- Se abre con «Ajedrez» desde el menú, el muro o un chat vacío de Maya o Gonzo. Es una ventanita encima de lo que haya (`apps/web/src/juego/Ajedrez.tsx`).
+- De entrada enseña Maya y Gonzo juega en contra; se cambia en los ajustes de la ventanita, con el color y el nivel.
+- Las reglas (`packages/domain/src/ajedrez/reglas.ts`) y el cálculo (`motor.ts`) son propios, sin librerías. El cálculo corre en el aparato, en un hilo aparte (`ajedrez.worker.ts`).
+- `lee.ts` entiende la jugada escrita. `temas.ts` pone nombre a lo que pasa en el tablero y a las aperturas. `tutor.ts` decide cuándo avisar y escribe los textos: ahí se corrigen.
+- Un fallo gordo se avisa siempre. Uno mediano, una vez sí y otra no; el que se deja pasar se explica después.
+- La pista dice la pieza, luego la idea y luego el lado del tablero, nunca la jugada. A la IA tampoco se le da, y si aun así la dice, el aparato lo cambia por una pista.
+- Lo que no es una jugada lo contesta la IA con la partida delante: `POST /api/juego/casa/ajedrez/habla` (`apps/server/src/juego-ajedrez.ts`). No se guarda y pasa por el cuidado del menor.
+- La partida es de cada persona: `GET` y `PUT /api/juego/casa/ajedrez`. El servidor la vuelve a jugar entera antes de guardarla.
+
 ## Curso de DJ
 
 - Se abre con «Aprender DJ» desde el menú, el muro, los cursos o el reproductor. No hay pantalla nueva: es la mesa de DJ de siempre (`apps/web/src/dj/MesaDJ.tsx`), pensada para el móvil tumbado; de pie también cabe.
