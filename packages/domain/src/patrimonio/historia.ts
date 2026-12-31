@@ -72,9 +72,9 @@ export function uneTexto(base: string, nuestro: string, suyo: string): string | 
   }
   return [...out, ...b.slice(i)].join("\n\n");
 }
-interface Trozo { desde: number; hasta: number; pone: string[] }
+export interface Trozo { desde: number; hasta: number; pone: string[] }
 /** Qué partes de `a` cambian para llegar a `b`. */
-function trozos(a: string[], b: string[]): Trozo[] {
+export function trozos(a: string[], b: string[]): Trozo[] {
   if (a.length * b.length > 4_000_000) return [{ desde: 0, hasta: a.length, pone: b }];
   const L = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1)); for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i]![j] = a[i] === b[j] ? L[i + 1]![j + 1]! + 1 : Math.max(L[i + 1]![j]!, L[i]![j + 1]!);
   const out: Trozo[] = []; let i = 0, j = 0;
