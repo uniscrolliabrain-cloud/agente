@@ -29,6 +29,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05131b; col
 
 .mando { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); width: 148px; height: 148px; border-radius: 50%; background: radial-gradient(circle, rgba(242,230,208,.08) 0%, rgba(242,230,208,.02) 62%, transparent 70%); border: 1px solid rgba(242, 230, 208, .14); pointer-events: auto; touch-action: none; }
 .mando .joystick { pointer-events: auto; }
+/* La librería pinta la base clara y por encima del pomo: así se ve qué se mueve. */
+.mando .back { background: rgba(5, 22, 31, .45) !important; }
+.mando .front { z-index: 1; opacity: .95 !important; }
 
 .btn { pointer-events: auto; touch-action: none; border: 1px solid rgba(245, 234, 214, .38); color: #f8efdd; background: rgba(5, 22, 31, .58); backdrop-filter: blur(8px); font: 700 14px/1.1 'Segoe UI', system-ui, sans-serif; letter-spacing: .04em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .btn:active { transform: scale(.96); background: rgba(255, 207, 143, .28); }
