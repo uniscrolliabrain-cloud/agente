@@ -363,7 +363,7 @@
 - [juego-consejos.test.ts](../../../tests/juego-consejos.test.ts) · 2 — los consejos hablan de los tres temas, con fotos de cursos que existen y sin repetir
 - [juego-cuidado.test.ts](../../../tests/juego-cuidado.test.ts) · 4 — el peligro dicho en francés tiene la respuesta fija
 - [juego-cursos.test.ts](../../../tests/juego-cursos.test.ts) · 3 — los 27 cursos están enteros, con su portada y sin nombres de nadie
-- [juego-dj.test.ts](../../../tests/juego-dj.test.ts) · 5 — el curso está entero: ocho partes con su foto, y cada clase con quien la mide y sus…
+- [juego-dj.test.ts](../../../tests/juego-dj.test.ts) · 5 — el curso está entero: ocho partes con sus fotos, y cada clase con quien la mide y sus…
 - [juego-frances.test.ts](../../../tests/juego-frances.test.ts) · 7 — ninguna escuela pisa los identificadores de otra
 - [juego-grupo.test.ts](../../../tests/juego-grupo.test.ts) · 6 — cada uno pone su cara; un regalo no se ve hasta que se conecta
 - [juego-imagen.test.ts](../../../tests/juego-imagen.test.ts) · 2 — qué se puede dibujar
