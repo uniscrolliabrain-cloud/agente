@@ -77,6 +77,19 @@ En **Academia**, en el menú y en la portada. Es un camino de 14 mundos al estil
 
 Pruebas: `tests/juego-academia.test.ts`.
 
+### Taller de manga (`TALLER_MANGA_V1`)
+
+«Crear manga», en el menú; también en el muro y al final de **Cursos**. Lo lleva Maya.
+
+- Son ocho prompts: dónde, quién, por qué, con quién, qué pasa, cómo se ve, cómo suena y con qué tinta. En cada uno se elige (o se escribe «La mía»), se juega un duelo de prompts, se dibuja a mano y se ve crecer el prompt entero. Suena la música de siempre.
+- Lo elegido es de cada persona: `GET` y `PUT /api/juego/casa/manga` (`apps/server/src/juego-manga.ts`). Lo escrito con sus palabras pasa por el mismo cuidado que el chat antes de guardarse.
+- Maya recibe la historia y el paso en su chat durante las seis horas siguientes a tocar el taller; después vuelve a ser la del cole.
+- «Pedírselo a Maya» abre su chat con el prompt escrito y no lo envía. Los dibujos gastan los ocho al día de siempre. `GET /api/juego/casa/manga/dibujos` trae los ya hechos para ponerlos en la página.
+- El cuaderno y la página se guardan solo en ese aparato, separados por persona (`apps/web/src/juego/manga/guarda.ts`). Para llevárselos: descargar o guardar en Drive.
+- Contenido: `packages/domain/src/manga/taller.ts`. Pantallas: `apps/web/src/juego/manga/`. Fotos: `apps/web/src/juego/img/manga/`; si falta una, el taller funciona igual sin ella.
+
+Pruebas: `tests/juego-manga.test.ts`.
+
 ### Llamarles (`LLAMADA_JUEGO_V1`)
 
 En el chat de cada uno hay un botón de llamada y otro de videollamada. Es la misma llamada de Agntia (`apps/web/src/components/LiveCall.tsx`) sobre el mismo hilo: lo hablado queda escrito, quien dirige lo puede leer y pasa por el mismo cuidado que lo tecleado.

@@ -3,7 +3,7 @@
 // JUEGO_CASA_V1 - sustituye a la portada y al menú de Agntia solo en este espacio. El juego, Drive, las hojas, el perfil
 // y Agntia Code son las pantallas de siempre.
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
-import { Bell, BookOpen, ChevronRight, CodeXml, Crown, Disc3, Eye, FileText, FileType2, Gamepad2, GraduationCap, HardDrive, Hammer, HeartPulse, Infinity as Siempre, LogOut, MapPin, Phone, SmilePlus, Video, Menu, MessageCircleMore, Mountain, NotebookPen, ScanFace, PawPrint, Play, Plus, Send, Settings2, Sheet, Ship, Sparkles, Star, Trees, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, ChevronRight, CodeXml, Crown, Disc3, Eye, FileText, FileType2, Gamepad2, GraduationCap, HardDrive, Hammer, HeartPulse, Infinity as Siempre, LogOut, MapPin, Phone, SmilePlus, Video, Menu, MessageCircleMore, Mountain, NotebookPen, ScanFace, PawPrint, PenTool, Play, Plus, Send, Settings2, Sheet, Ship, Sparkles, Star, Trees, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
 import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
 import { avisoLeido, leeAcademia, leeCasa, leeCursos, nombres, rotulo, type Academia as Camino, type Casa as Datos, type Cursos as Lista, type Mensaje, type Quien } from "../api/juego";
 import type { AppView } from "../components/SidebarV2";
@@ -22,6 +22,7 @@ import { piezasDelMuro } from "../../../../packages/domain/src/muro/index";
 import { CARRUSELES } from "./consejos-datos";
 import { Cara, CARAS, Globo } from "./Piezas";
 import lago from "./img/lago.webp";
+import manga from "./img/manga/portada.webp";
 import nacar from "./img/nacar.webp";
 import espejos from "./img/conocete/portada.webp";
 import tejado from "./img/conocete/diario.webp";
@@ -116,6 +117,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
           <div className="jg-lista">
             {JUGAR.map(fila)}
             <button type="button" disabled={abriendo} onClick={() => void aprendeDj()}><Disc3 size={20} aria-hidden="true" /><span>Aprender DJ</span></button>
+            <button type="button" onClick={() => ir("cursos", "manga")}><PenTool size={20} aria-hidden="true" /><span>Crear manga</span></button>
             <button type="button" onClick={() => abreVentana("conocete")}><ScanFace size={20} aria-hidden="true" /><span>Conócete</span></button>
             <button type="button" onClick={juegaAjedrez}><Crown size={20} aria-hidden="true" /><span>Ajedrez</span></button>
             <h2>Hablar</h2>{HABLAR.map(fila)}
@@ -138,7 +140,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
               {sitio === "familia" && <Familia casa={casa} fallo={fallo} anotar={anotar} />}
               {sitio === "gonzo" && <Suspense fallback={null}><TiraCurso /></Suspense>}
               {(sitio === "maya" || sitio === "gonzo") && <Hablar key={sitio} quien={sitio} charla={charla} hilo={hilo} listo={chatDe === CHAT_DE[sitio]} idea={idea} gastada={() => setIdea("")} ajedrez={juegaAjedrez} {...(casa ? { frase: casa.agentes[sitio] } : {})} />}
-              {sitio === "cursos" && <Suspense fallback={<p className="jg-suave" role="status">Un momento…</p>}><Cursos abre={typeof abre === "number" ? abre : null} hablar={(texto) => hablar("gonzo", texto)} dj={() => void aprendeDj()} /></Suspense>}
+              {sitio === "cursos" && <Suspense fallback={<p className="jg-suave" role="status">Un momento…</p>}><Cursos key={abre === "manga" ? "manga" : "cursos"} abre={typeof abre === "number" || abre === "manga" ? abre : null} yo={casa?.yo ?? ""} maya={(texto) => hablar("maya", texto)} hablar={(texto) => hablar("gonzo", texto)} dj={() => void aprendeDj()} /></Suspense>}
               {sitio === "academia" && <Suspense fallback={<p className="jg-suave" role="status">Un momento…</p>}><Academia abre={typeof abre === "string" ? abre : null} hablar={(texto) => hablar("gonzo", texto)} /></Suspense>}
               {sitio === "crear" && <CrearJuego hablar={hablar} />}
               {sitio === "codigo" && <SinCode code={code} cerrar={() => ir("mundo")} hablar={() => hablar("gonzo")} />}
@@ -215,6 +217,7 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hab
       <button type="button" className="jg-aviso-llamada" onClick={() => ir("academia")}><BookOpen size={22} aria-hidden="true" /><span><b>Luau Academy</b><small>Programa en Luau desde cero con Gonzo, como un juego</small></span><ChevronRight size={18} aria-hidden="true" /></button>
       {mundo(0)}
       <button type="button" className="jg-tarjeta" onClick={aprendeDj}><img src={pinchar} alt="" loading="lazy" width={840} height={560} /><span><em>CURSO DE DJ</em><b>Aprende a pinchar</b><small>Desde cero, en una mesa de verdad, con Gonzo o Maya al lado</small></span></button>
+      <button type="button" className="jg-tarjeta" onClick={() => ir("cursos", "manga")}><img src={manga} alt="" loading="lazy" width={840} height={560} /><span><em>TALLER DE MANGA</em><b>Crea tu manga con Maya</b><small>Eliges, dibujas y montas tu página. El pato con corbata es opcional</small></span></button>
       <button type="button" className="jg-tarjeta" disabled={!casa} onClick={() => abreVentana("diario")}><img src={tejado} alt="" loading="lazy" width={840} height={560} /><span><em>MI DIARIO</em><b>¿Qué tal el día?</b><small>Cuéntaselo a Maya o a Gonzo, hablando o escribiendo</small></span></button>
       {pieza(2)}
       <Suspense fallback={null}><TarjetaAjedrez abrir={juegaAjedrez} /></Suspense>
