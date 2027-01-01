@@ -28,7 +28,7 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 361 | 38.781 | 89 KB |
 | [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 162 | 14.908 | 47 KB |
 | [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 213 | 23.709 | 39 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 857 | 70.557 | 128 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 859 | 70.422 | 128 KB |
 
 ## Las piezas que más se usan
 
@@ -353,7 +353,7 @@ Cambiar una de estas afecta a mucho código.
 - [clientes](../../clientes) · 330 archivos — Lo que define cada empresa: profesionales, procedimientos y plantillas. Los datos reales viven en la base de datos, no aquí.
 - [.github](../../.github) · 20 archivos — Comprobaciones y publicaciones automáticas de GitHub.
 - [ops](../../ops) · 2 archivos — Reglas de alerta e indicadores de observabilidad.
-- [tests](../../tests) · 787 archivos — Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).
+- [tests](../../tests) · 790 archivos — Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).
 - [infra](../../infra) · 32 archivos — Servidor propio: publicación automática, correo, voz y métricas.
 
 ## Cómo se pone al día

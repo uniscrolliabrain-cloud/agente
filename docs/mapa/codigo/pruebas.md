@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-857 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+859 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -719,7 +719,9 @@
 - [sops-calidad.test.ts](../../../tests/capacidades/sops-calidad.test.ts) · 3 — N3: las 12 recetas históricas cumplen la estructura de receta buena
 - [sops-captar.test.ts](../../../tests/capacidades/sops-captar.test.ts) · 1 — N5: las 13 recetas de captar corren enteras con datos de ejemplo
 - [sops-carga-plan.test.ts](../../../tests/capacidades/sops-carga-plan.test.ts) · 1 — N9: la carga en una empresa existente solo crea lo que falta y no pisa nada
-- [sops-catalogo.test.ts](../../../tests/capacidades/sops-catalogo.test.ts) · 4 — N10: catálogo de 109 recetas con estructura, relevo, referencias y herramientas válidas
+- [sops-catalogo-mitad-1.test.ts](../../../tests/capacidades/sops-catalogo-mitad-1.test.ts) · 1 — N10: las 109 recetas corren enteras con datos de ejemplo y modelo simulado (1 de 2)
+- [sops-catalogo-mitad-2.test.ts](../../../tests/capacidades/sops-catalogo-mitad-2.test.ts) · 1 — N10: las 109 recetas corren enteras con datos de ejemplo y modelo simulado (2 de 2)
+- [sops-catalogo.test.ts](../../../tests/capacidades/sops-catalogo.test.ts) · 3 — N10: catálogo de 109 recetas con estructura, relevo, referencias y herramientas válidas
 - [sops-dirigir.test.ts](../../../tests/capacidades/sops-dirigir.test.ts) · 1 — N8: cuidar y dirigir corre entero con datos de ejemplo
 - [sops-entregar-dinero.test.ts](../../../tests/capacidades/sops-entregar-dinero.test.ts) · 1 — N7: entregar y dinero corren enteras con datos de ejemplo
 - [sops-runtime.test.ts](../../../tests/capacidades/sops-runtime.test.ts) · 3 — sop.ejecutar.api + runtime: admisión idempotente, worker, evidencia y artefacto persistido
