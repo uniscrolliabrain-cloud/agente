@@ -219,6 +219,7 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - Un fallo gordo se avisa siempre. Uno mediano, una vez sí y otra no; el que se deja pasar se explica después.
 - La pista dice la pieza, luego la idea y luego el lado del tablero, nunca la jugada. A la IA tampoco se le da, y si aun así la dice, el aparato lo cambia por una pista.
 - Lo que no es una jugada lo contesta la IA con la partida delante: `POST /api/juego/casa/ajedrez/habla` (`apps/server/src/juego-ajedrez.ts`). No se guarda y pasa por el cuidado del menor.
+- En el muro tiene su tarjeta y un carrusel de consejos (`packages/domain/src/muro/ajedrez.ts`), con fotos hechas por el responsable. El destino `ajedrez` abre la ventanita.
 - La partida es de cada persona: `GET` y `PUT /api/juego/casa/ajedrez`. El servidor la vuelve a jugar entera antes de guardarla.
 
 ## Curso de DJ
