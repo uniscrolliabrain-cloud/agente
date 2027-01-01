@@ -76,3 +76,9 @@ export interface MesaDicha { a: PlatoDicho; b: PlatoDicho; cruce: number; desfas
 export const leeDj = () => apiFetch<CaminoDj>("/api/juego/casa/dj");
 export const guardaDj = (x: { hecha?: string; profe?: Quien }) => apiFetch<CaminoDj>("/api/juego/casa/dj", { method: "PUT", body: x });
 export const hablaDj = (x: { quien: Quien; dicho: string; antes: { de: string; texto: string }[]; clase?: string; mesa: MesaDicha }, signal: AbortSignal) => apiFetch<{ decir: string; hace: Orden[] }>("/api/juego/casa/dj/habla", { method: "POST", body: x, signal });
+
+/** AJEDREZ_V1 - la partida de quien mira, y el tutor contestando con el tablero delante. Los avisos y las pistas los calcula el aparato. */
+export interface PartidaAjedrez { jugadas: string[]; blancas: boolean; nivel: "facil" | "normal" | "dificil"; tutor: Quien }
+export const leeAjedrez = () => apiFetch<{ partida: PartidaAjedrez | null }>("/api/juego/casa/ajedrez");
+export const guardaAjedrez = (x: PartidaAjedrez) => apiFetch("/api/juego/casa/ajedrez", { method: "PUT", body: x });
+export const hablaAjedrez = (x: { quien: Quien; dicho: string; antes: { de: string; texto: string }[]; jugadas: string[]; blancas: boolean }, signal: AbortSignal) => apiFetch<{ decir: string }>("/api/juego/casa/ajedrez/habla", { method: "POST", body: x, signal });
