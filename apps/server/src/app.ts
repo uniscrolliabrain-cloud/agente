@@ -16,6 +16,7 @@ import { MessageSchema } from "@ag-ui/core";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { webComercial } from "./web-comercial.ts";
 import { portadaSol, SOL_ORIGIN } from "./portada-sol.ts";
+import { descargarRoutes } from "./descargar.ts";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -852,6 +853,8 @@ export async function createApp(
   );
   // PORTADA_SOL_V1 - la misma app con otra puerta; solo cambia el nombre de la página.
   app.use("*", portadaSol(webDist));
+  // DESCARGAR_MUNDO_V1 - enlace corto para mandar por móvil: APK firmado o instalación desde el navegador.
+  app.route("/", descargarRoutes());
   // MEDIATECA_V1 - la subida de la mediateca lleva su propio límite (vídeos).
   const generalBodyLimit = bodyLimit({
       maxSize: 12 * 1024 * 1024,

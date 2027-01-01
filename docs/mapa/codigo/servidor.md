@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 234 archivos, 37.330 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 235 archivos, 37.508 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -19,7 +19,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [agent.ts](../../../apps/server/src/agent.ts) · 54 líneas · lo usan 2 · 1 prueba — Prepara la conexión de los agentes con la app y dice si hay modelo configurado. Dentro: `agentConfigured`, `chatAgent`, `makeRuntime`.
 - [agntia-notebook-seed.ts](../../../apps/server/src/agntia-notebook-seed.ts) · 842 líneas · lo usan 2 · 1 prueba — Contenido inicial del cuaderno de Mi Empresa, generado desde `clientes/agntia`. Dentro: `agntiaNotebookSeed`, `agntiaInitialBlocks`.
 - [antesala.ts](../../../apps/server/src/antesala.ts) · 37 líneas · lo usa app.ts · 1 prueba — Encender o apagar la antesala desde Ajustes. Solo quien fundó la empresa. Dentro: `interruptor`, `antesalaRoutes`.
-- [app.ts](../../../apps/server/src/app.ts) · 2460 líneas · lo usan 5 · 77 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
+- [app.ts](../../../apps/server/src/app.ts) · 2463 líneas · lo usan 5 · 77 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
 - [asistente-modelos.ts](../../../apps/server/src/asistente-modelos.ts) · 95 líneas · lo usa app.ts · 1 prueba — Los dos modelos que usa el móvil para oír «hey Laia» y reconocer una voz. Dentro: `VOICE_MODELS`, `tarFromZip`, `voiceModelRoutes`.
 - [auth-routes.ts](../../../apps/server/src/auth-routes.ts) · 480 líneas · lo usa app.ts — Rutas de entrar, salir y consultar la sesión. Dentro: `authRoutes`, `AuthRouteOptions`.
 - [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
@@ -55,6 +55,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [db-rls.ts](../../../apps/server/src/db-rls.ts) · 148 líneas · lo usan 14 · 2 pruebas — Reglas de la base de datos que impiden leer filas de otra empresa. Dentro: `enableRls`, `assertRecordsRls`, `withTenantRls`.
 - [db-tenant.ts](../../../apps/server/src/db-tenant.ts) · 415 líneas · lo usan 116 · 70 pruebas — Envuelve la base de datos para que cada empresa solo vea lo suyo. Dentro: `TenantScopedStore`.
 - [db.ts](../../../apps/server/src/db.ts) · 875 líneas · lo usan 216 · 313 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
+- [descargar.ts](../../../apps/server/src/descargar.ts) · 175 líneas · lo usa app.ts · 1 prueba — La página /descargar de El Mundo: manda al APK firmado de Android si está publicado y, si no, explica cómo instalar la web en cada aparato. Dentro: `NOMBRE_MUNDO`, `aparatoDe`, `apkDeVersiones`, `apkPublicado`, `paginaDescargar`.
 - [despertador.ts](../../../apps/server/src/despertador.ts) · 175 líneas · lo usan 3 · 2 pruebas — Alarmas de la agenda: a su hora despiertan a un agente, hace su tarea con un tiempo máximo y se vuelve a apagar. Dentro: `DESPERTAR_KIND`, `enAlarma`, `despiertoAhora`, `enSuReloj`, `zonaValida`.
 - [document-content-integrity.ts](../../../apps/server/src/document-content-integrity.ts) · 11 líneas · lo usa document-read-routes.ts · 1 prueba — Comprueba que un documento no ha cambiado desde que se guardó. Dentro: `verifyDocumentBytes`.
 - [document-read-routes.ts](../../../apps/server/src/document-read-routes.ts) · 70 líneas · lo usa app.ts — Rutas para listar y abrir documentos con permiso. Dentro: `documentReadRoutes`.

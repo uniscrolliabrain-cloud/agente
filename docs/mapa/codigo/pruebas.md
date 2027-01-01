@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-870 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+871 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -139,7 +139,7 @@
 - [piezas-propias.test.ts](../../../apps/web/tests/piezas-propias.test.ts) · 2 — cada figura tiene cuerpo y foto
 - [pilot-navigation.test.ts](../../../apps/web/tests/pilot-navigation.test.ts) · 3 — certified read spaces are connected, Conocimiento y Estudio incluidos
 - [planes.test.ts](../../../apps/web/tests/planes.test.ts) · 1 — Los planes de Elia existen en el juego
-- [portada-sol.test.ts](../../../apps/web/tests/portada-sol.test.ts) · 1 — la portada sale en su dominio y, para verla antes, con ?portada=sol
+- [portada-sol.test.ts](../../../apps/web/tests/portada-sol.test.ts) · 2 — la portada sale en su dominio y, para verla antes, con ?portada=sol
 - [product-activity-metrics.test.ts](../../../apps/web/tests/product-activity-metrics.test.ts) · 6 — additional activity measures preserve partial coverage and period
 - [product-base.test.ts](../../../apps/web/tests/product-base.test.ts) · 6 — scope and references do not collide
 - [product-code-work.test.ts](../../../apps/web/tests/product-code-work.test.ts) · 3 — read validates source response and rejects duplicate work IDs
@@ -333,6 +333,7 @@
 - [dead-letter.test.ts](../../../tests/dead-letter.test.ts) · 6 — enqueue mueve 10 tareas al dead-letter
 - [deferred-actions.test.ts](../../../tests/deferred-actions.test.ts) · 6 — importe pequeno: 1 firma programa y ejecuta tras la ventana
 - [demo-model.test.ts](../../../tests/demo-model.test.ts) · 6 — aquarium research distinguishes exhibit entries from navigation and only quotes…
+- [descargar-mundo.test.ts](../../../tests/descargar-mundo.test.ts) · 8 — reconoce el aparato por lo que dice el navegador
 - [despertador.test.ts](../../../tests/despertador.test.ts) · 8 — suena a la hora del reloj de quien la puso, y solo si tiene alarma
 - [directorio-vivo.test.ts](../../../tests/directorio-vivo.test.ts) · 2 — dice de qué sabe cada uno, lo previsto hoy y lo terminado, sin dar por hecho lo previsto
 - [edit-lock.test.ts](../../../tests/edit-lock.test.ts) · 6 — acquire: primer usuario obtiene el lock

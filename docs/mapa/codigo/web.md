@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 325 archivos, 29.152 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 325 archivos, 29.196 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -351,7 +351,7 @@ Pantalla del Observer.
 
 - [PortadaSol.tsx](../../../apps/web/src/portada-sol/PortadaSol.tsx) · 80 líneas · lo usa App.tsx — La portada de elmundodesol.agntiapro.com: una página de manga de noche con la entrada a El Mundo. Dentro: `PortadaSol`.
 - [portada-sol.css](../../../apps/web/src/portada-sol/portada-sol.css) · 45 líneas · lo usa PortadaSol.tsx — La portada de elmundodesol.agntiapro.com. Todo cuelga de .sol. El disco de la foto es el sol de la página.
-- [puerta.ts](../../../apps/web/src/portada-sol/puerta.ts) · 39 líneas · lo usan 2 · 1 prueba — Cuándo se enseña la portada de elmundodesol.agntiapro.com y cómo se entra desde ella a El Mundo. Dentro: `SOL_HOST`, `esPuertaSol`, `entraEnElMundo`.
+- [puerta.ts](../../../apps/web/src/portada-sol/puerta.ts) · 83 líneas · lo usan 2 · 1 prueba — Cuándo se enseña la portada de elmundodesol.agntiapro.com y cómo se entra desde ella a El Mundo. Dentro: `SOL_HOST`, `MARCA_MUNDO`, `esPuertaSol`, `entraEnElMundo`.
 
 ## apps/web/src/portal
 

@@ -29,7 +29,7 @@ android {
         targetSdk 36
         versionCode providers.gradleProperty('appVersionCode').orElse('1').get().toInteger()
         versionName "0.1.${versionCode}"
-        manifestPlaceholders = [twaHost: origin.host, twaStartUrl: "${originUrl}/?acceso=1"]
+        manifestPlaceholders = [twaHost: origin.host, twaStartUrl: "${originUrl}/?acceso=1&puerta=mundo"]
         resValue 'string', 'asset_statements', assetStatements
     }
 

@@ -54,6 +54,16 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Tiene Estudio, vídeo y terminal. Cada persona ve solo lo suyo, y nada de eso gasta.
 - Empieza con Roblox, El Mundo, personaje, objeto 3D, música y tráiler. Agntia Code también maneja el Estudio y el vídeo.
 
+### Enlace corto /descargar para El Mundo (sin probar en un móvil real ni con el APK publicado)
+
+- `/descargar` manda al APK firmado de Android si hay una versión publicada en GitHub; si no, explica cómo instalarla desde el navegador. En iPhone enseña los dos pasos de «Añadir a pantalla de inicio»; en ordenador, la instalación del navegador.
+- Al abrir la app o El Mundo desde ese enlace, quien tiene cuenta de El Mundo entra directo; si no ha entrado nunca, ve la portada de El Mundo con su login y la sesión queda guardada.
+- La página no lleva cuentas, nombres ni contraseñas.
+
+### Vercel deja de construir en cada subida
+
+- `vercel.json` y `apps/ui-lab/vercel.json` apagan las construcciones automáticas del proyecto viejo `agentiapro-ui-lab`. La app no usa Vercel.
+
 ### El Mundo en español, inglés y francés (sin probar con la IA real ni en un móvil real)
 
 - Botones, misiones, diálogos, consejos, vida de la ciudad, piezas para construir, personajes y campus salen en el idioma elegido.
