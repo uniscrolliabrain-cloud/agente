@@ -1,4 +1,5 @@
 // CODE_VOICE_V1 - dictar y que se envie solo tras una pausa. Usa el mismo reconocimiento que el chat normal.
+import { local } from "../../../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { speechRecognitionConstructor, type SpeechRecognitionLike } from "../../../ux/speech-recognition";
 import { joinSpeech, SEND_AFTER_MS, spokenCommand } from "../adapters/hands-free";
@@ -35,7 +36,7 @@ export function useHandsFree(options: { draft: string; onDraft: (text: string) =
     if (!on.current || !Recognition) return;
     const current = new Recognition();
     recognition.current = current;
-    current.lang = "es-ES"; current.continuous = true; current.interimResults = true;
+    current.lang = local(); current.continuous = true; current.interimResults = true;
     said.current = "";
     const wake = () => { window.clearTimeout(quiet.current); quiet.current = window.setTimeout(stop, QUIET_OFF_MS); };
     wake();

@@ -4,13 +4,13 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
-### Recibos en el chat (sin probar con el modelo real ni en un móvil real)
+### La app reconoce tu idioma y Maya y Gonzo hablan tres (sin probar con la IA real ni en un móvil real)
 
-- Cada cosa que hace un agente deja debajo de su respuesta un recibo: qué, en qué aplicación y cómo quedó. Lo escribe el programa, no el agente.
-- Si dice que lo ha hecho y no consta, sale «Sin recibo: en esta respuesta no se ha hecho ni cambiado nada».
-- Repetir la misma orden en el mismo mensaje ya no crea dos veces lo mismo. Si se repite más tarde, el recibo lo avisa.
-- El lápiz deja escrito en el chat de qué se habla, para corregirlo.
-- Todas las tarjetas del chat pasan a ser blancas y con relieve, como el resto de la app.
+- La primera vez, la app sale en el idioma del móvil u ordenador. Si no es español, inglés ni francés, mira el país.
+- En Ajustes hay una bandera al lado del sol y la luna: se toca o se desliza para cambiar de idioma. Sustituye a la fila «Idioma».
+- Maya, Gonzo y los personajes de El Mundo contestan en el idioma en que se les escribe.
+- El cuidado de menores entiende también el inglés, y contesta en el idioma de quien escribe con los teléfonos de ayuda de cada país.
+- El dictado escucha en el idioma elegido. En inglés y francés, el diario y los personajes de El Mundo hablan con la voz del aparato.
 
 ### Galería de imágenes en el espacio de juegos (sin probar en un móvil real ni con la IA de verdad)
 
@@ -114,6 +114,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - «Con palabras» y «Con una foto» hacen una pieza 3D entera sin montarla. Las hacen dos modelos instalados en el servidor, sin gastar en IA, de una en una.
 - El fondo de la foto se quita en el móvil: se ve el resultado antes de mandarla y se toca lo que sobre para borrarlo.
 - Avisa al acabar, y si no sale dice por qué.
+
+### Recibos en el chat (sin probar con el modelo real ni en un móvil real)
+
+- Cada cosa que hace un agente deja debajo de su respuesta un recibo: qué, en qué aplicación y cómo quedó. Lo escribe el programa, no el agente.
+- Si dice que lo ha hecho y no consta, sale «Sin recibo: en esta respuesta no se ha hecho ni cambiado nada».
+- Repetir la misma orden en el mismo mensaje ya no crea dos veces lo mismo. Si se repite más tarde, el recibo lo avisa.
+- El lápiz deja escrito en el chat de qué se habla, para corregirlo.
+- Todas las tarjetas del chat pasan a ser blancas y con relieve, como el resto de la app.
 
 ### Render 3D, dentro del Estudio
 
