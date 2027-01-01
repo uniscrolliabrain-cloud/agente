@@ -218,3 +218,27 @@ Pruebas:
 ## Actualización del alcance
 
 CAP-09 y CAP-10 son hallazgos de observabilidad y cobertura, no dos nuevas capacidades de negocio defectuosas. CAP-09 es un defecto semántico del resultado del censo; CAP-10 explica por qué la suite actual no detecta esa discrepancia. No se ha ejecutado la suite: los resultados descritos son lectura estática de las pruebas.
+
+
+## CAP-11 — investigar-leads se bloquea en modos tenant/published sin adaptador gobernado
+
+Clase: capacidad especializada no disponible en perfiles gobernados. Prioridad P1 para ese flujo. Confianza alta sobre la rama de ejecución estática.
+
+Evidencia:
+- `apps/server/src/engine/capabilities/bootstrap.ts` registra `investigar-leads` como capability compuesta.
+- `apps/server/src/engine/service.ts` detecta tareas SOP cuyo `input.sopId` es `LEAD_INVESTIGATION_SOP` y deriva a `executeLeadInvestigation`, no al SOPExecutor genérico.
+- En ese mismo punto, si `capabilityMode !== "legacy"`, rechaza con `LEAD_GOVERNED_ADAPTER_REQUIRED` antes de llamar al worker especializado.
+- `apps/server/src/engine/worker.ts` implementa el worker: lee fichas ya aceptadas del pipeline del tenant, calcula una ficha revisable con fuente/procedencia y genera un artefacto. El stub de mapas impide buscar nuevos leads desde este flujo; no debe confundirse con prospección Places.
+- No se ha encontrado en el trazado un adaptador equivalente que ejecute ese worker bajo claims/receipts del Runtime gobernado.
+
+Consecuencia:
+La capacidad y su worker existen, pero no son utilizables cuando la aplicación opera en modos tenant o published. El bloqueo es explícito y seguro: evita que un camino especializado sin el mismo fence de efectos se cuele en el perfil gobernado. Desde administración debe mostrarse como `blocked: governed adapter missing`, no como instalada y operativa ni como error transitorio.
+
+Fix mínimo propuesto:
+No retirar el guard ni relajar el perfil. Diseñar un adaptador gobernado específico para la lectura del pipeline y la creación del artefacto, con scope tenant, actor/role, autorización fresca, contrato de entrada/salida, idempotencia y receipt/procedencia; o declarar explícitamente que esta capacidad solo se ofrece en legacy. La segunda opción requiere que el catálogo y el planner no la anuncien en tenant/published.
+
+Pruebas:
+1. Legacy: worker ejecuta sobre fichas aceptadas del tenant y genera artefacto trazable.
+2. Tenant/published sin adaptador: rechazo tipado antes de cualquier efecto, con motivo visible.
+3. Tenant/published con adaptador futuro: claims/fence, digest del contrato, actor/rol y receipt; replay no duplica el artefacto.
+4. Planner/censo: la capability no aparece como ejecutable en perfiles que la bloquean.
