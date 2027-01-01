@@ -105,7 +105,7 @@
 - [correo.test.ts](../../../apps/web/tests/correo.test.ts) · 3 — el correo ajeno se enseña sin programas y sin imágenes que delatan la apertura
 - [cortinas-juego.test.ts](../../../apps/web/tests/cortinas-juego.test.ts) · 6 — la cortina no tiene paradas: cualquier apertura de 0 a 100 se conserva
 - [cultura.test.ts](../../../apps/web/tests/cultura.test.ts) · 2 — cada libro tiene su texto, con capítulos y con los acentos bien
-- [dj-limpia.test.ts](../../../apps/web/tests/dj-limpia.test.ts) · 8 — una floja y una fuerte acaban a la misma altura, y ninguna satura
+- [dj-limpia.test.ts](../../../apps/web/tests/dj-limpia.test.ts) · 9 — una floja y una fuerte acaban a la misma altura, y ninguna satura
 - [entrada-mundo.test.ts](../../../apps/web/tests/entrada-mundo.test.ts) · 7 — un corte corto del servidor se espera y se abre el mundo de siempre
 - [escritorio.test.ts](../../../apps/web/tests/escritorio.test.ts) · 6 — cada aplicación abre algo que funciona o dice qué falta, y ninguna se queda fuera
 - [espacio.test.ts](../../../apps/web/tests/espacio.test.ts) · 6 — los archivos se nombran, miden y ordenan como los contaría una persona

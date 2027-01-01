@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 308 archivos, 27.988 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 308 archivos, 28.003 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -165,17 +165,17 @@ Colores, letras y movimiento de la marca.
 ## apps/web/src/dj
 
 - [Biblioteca.tsx](../../../apps/web/src/dj/Biblioteca.tsx) · 31 líneas · lo usa MesaDJ.tsx — Tu música: subirla, ver su ficha, corregirla y ponerla en un plato. Dentro: `Biblioteca`.
-- [Clips.tsx](../../../apps/web/src/dj/Clips.tsx) · 54 líneas · lo usan 2 — Tus clips de sonido, guardados en el servidor: subirlos, oírlos, compartirlos con El Mundo y, en la mesa, lanzarlos o ponerlos en un plato. Dentro: `Clips`.
+- [Clips.tsx](../../../apps/web/src/dj/Clips.tsx) · 56 líneas · lo usan 2 — Tus clips de sonido, guardados en el servidor: subirlos, oírlos, compartirlos con El Mundo y, en la mesa, lanzarlos o ponerlos en un plato. Dentro: `Clips`.
 - [Crear.tsx](../../../apps/web/src/dj/Crear.tsx) · 30 líneas · lo usa MesaDJ.tsx — La hoja para crear una canción con IA. Dice lo que cuesta antes de pedirla. Dentro: `Crear`.
 - [Curso.tsx](../../../apps/web/src/dj/Curso.tsx) · 83 líneas · lo usa MesaDJ.tsx — El curso en la mesa: Gonzo o Maya en pequeñito, la hoja con las ocho partes y la línea de la clase, que cuenta, enseña y mide. Dentro: `NOMBRE`, `useCurso`, `useProfe`, `Pequeno`, `Curso`.
 - [MesaDJ.tsx](../../../apps/web/src/dj/MesaDJ.tsx) · 60 líneas · lo usan 2 — La mesa sencilla: dos platos, mezclador, ondas, biblioteca, Coach y el DJ de la casa. Dentro: `MesaDJ`.
-- [banda.ts](../../../apps/web/src/dj/banda.ts) · 60 líneas · lo usan 4 · 2 pruebas — La música del juego: mira dónde estás y qué pasa, decide qué pega y se lo pide al DJ, que lo mezcla. Dentro: `SE_OYE`, `animo`, `gustoDe`, `conMarcha`, `cuantoPega`.
-- [canciones.ts](../../../apps/web/src/dj/canciones.ts) · 56 líneas · lo usan 5 — La biblioteca de la mesa. Es la misma música que ya guarda el juego en este móvil, con su ficha al lado. Dentro: `SITIOS`, `etiquetas`, `Canciones`, `Ficha`, `Tema`.
+- [banda.ts](../../../apps/web/src/dj/banda.ts) · 61 líneas · lo usan 4 · 2 pruebas — La música del juego: mira dónde estás y qué pasa, decide qué pega y se lo pide al DJ, que lo mezcla. Dentro: `SE_OYE`, `animo`, `gustoDe`, `conMarcha`, `cuantoPega`.
+- [canciones.ts](../../../apps/web/src/dj/canciones.ts) · 58 líneas · lo usan 5 — La biblioteca de la mesa. Es la misma música que ya guarda el juego en este móvil, con su ficha al lado. Dentro: `SITIOS`, `etiquetas`, `Canciones`, `Ficha`, `Tema`.
 - [clases.ts](../../../apps/web/src/dj/clases.ts) · 35 líneas · lo usa Curso.tsx · 1 prueba — Mide las clases del curso que no estaban en el Coach. Igual que él: solo da por bueno lo que se ha hecho de verdad. Dentro: `mideReto`, `hayReto`.
 - [clips.css](../../../apps/web/src/dj/clips.css) · 11 líneas · lo usa Clips.tsx — La lista de clips de sonido, igual en la mesa de DJ y en el Estudio.
 - [coach.ts](../../../apps/web/src/dj/coach.ts) · 20 líneas · lo usan 2 · 1 prueba — Los retos del Coach. Mide lo que haces de verdad y te lo dice con números: nada de «muy bien» por decir algo. Dentro: `diferencia`, `RETOS`, `Vista`, `Nota`, `Reto`.
 - [crea.ts](../../../apps/web/src/dj/crea.ts) · 17 líneas · lo usa Crear.tsx — Pedir canciones a la IA desde la mesa: se encargan al servidor, se espera y se guardan en este aparato con su ficha. Dentro: `miraIa`, `encarga`, `recoge`, `olvida`, `ESTILOS`.
-- [estilos.ts](../../../apps/web/src/dj/estilos.ts) · 24 líneas · lo usan 3 · 1 prueba — Qué canciones puede poner el DJ: las del estilo elegido, y las tuyas en vez de las de la casa en cuanto hay unas pocas. Dentro: `BASTAN`, `estilosDe`, `estilosQueHay`, `candidatas`.
+- [estilos.ts](../../../apps/web/src/dj/estilos.ts) · 26 líneas · lo usan 4 · 1 prueba — Qué canciones puede poner el DJ: las del estilo elegido, y las tuyas en vez de las de la casa en cuanto hay unas pocas. Dentro: `BASTAN`, `BASTAN_NUBE`, `estilosDe`, `estilosQueHay`, `candidatas`.
 - [manos.ts](../../../apps/web/src/dj/manos.ts) · 68 líneas · lo usa Curso.tsx — Las manos del profe: mueve los mandos de la mesa como una persona, a compás, y señala el que toca. Dentro: `duerme`, `senala`, `mueve`, `pareja`, `monta`.
 - [mesa.css](../../../apps/web/src/dj/mesa.css) · 48 líneas · lo usa MesaDJ.tsx — La mesa sencilla. Ámbar el plato A, turquesa el B, morado lo de los dos. Primero el móvil tumbado; de pie, los platos arriba y el mezclador abajo.
 - [motor.ts](../../../apps/web/src/dj/motor.ts) · 139 líneas · lo usan 10 · 1 prueba — La mesa por dentro: dos platos, mezclador, efectos, sync, bucles, auriculares y grabación. Dentro: `OTRO`, `db`, `cruceDe`, `Mesa`, `Lado`.
@@ -184,7 +184,7 @@ Colores, letras y movimiento de la marca.
 - [plato.js](../../../apps/web/src/dj/plato.js) · 68 líneas · lo usa motor.ts · 1 prueba — Un plato: lee la canción a la velocidad que toque, adelante, atrás o con el dedo encima. Dentro: `Plato`.
 - [prepara.worker.ts](../../../apps/web/src/dj/prepara.worker.ts) · 18 líneas · lo usa canciones.ts — Prepara las canciones en segundo plano, para que la pantalla no se pare. Dentro: `Encargo`.
 - [profe.ts](../../../apps/web/src/dj/profe.ts) · 41 líneas · lo usa Curso.tsx — La voz y el oído del profe en la mesa: habla con su voz de siempre, baja la música mientras tanto y escucha cuando se lo pides. Dentro: `Profe`.
-- [sesion.ts](../../../apps/web/src/dj/sesion.ts) · 29 líneas · lo usan 11 — Junta la mesa, las canciones y el DJ. Vive aunque cierres la pantalla: la música sigue sonando en el juego. Dentro: `SesionDJ`.
+- [sesion.ts](../../../apps/web/src/dj/sesion.ts) · 37 líneas · lo usan 11 — Junta la mesa, las canciones y el DJ. Vive aunque cierres la pantalla: la música sigue sonando en el juego. Dentro: `SesionDJ`.
 
 ## apps/web/src/gift
 
