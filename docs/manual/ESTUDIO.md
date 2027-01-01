@@ -93,3 +93,11 @@ Una tarjeta del Estudio, aparte de los proyectos de Agntia Code. No usa IA de pa
 - **Lo que escribe el modelo no toca la app.** Su código corre en una caja del servidor sin red, sin llaves y con tope de memoria y tiempo. De ahí solo sale un GLB.
 - **Los agentes** lo piden con `render_pedir`, con el permiso «Crear».
 - **Sin conectar:** Kaggle y Colab. El motor los anuncia como no conectados y rechaza los encargos para ellos.
+- **Blender con GPU** (solo el fundador, en «Dónde se hacen»). No pasa por el motor ni por su cola: Agntia Code maneja un Blender abierto en otra máquina.
+  - La app da una orden con una clave de un solo uso, que dura 20 minutos. Se pega en un cuaderno de Kaggle o en la terminal de una máquina Linux alquilada. Baja [`maquina.py`](../../apps/web/public/gpu/maquina.py), que instala Blender y [MCP for Blender](https://github.com/ahujasid/mcp-for-blender), con versión y huella fijas.
+  - La máquina llama siempre; nadie entra en ella y no se abre ningún puerto. La cola está en `apps/server/src/code/gpu.ts` y la puerta en `apps/server/src/gpu.ts` (`/api/gpu` para la persona, `/api/gpu-maquina` para la máquina).
+  - Agntia Code ve las herramientas `get_scene_info`, `execute_blender_code`, `look` y `guardar_en_drive` solo mientras la máquina está lista. Las que llaman a servicios de pago no pasan.
+  - El código corre en esa máquina, en el modo seguro de MCP for Blender, sin las llaves que tenga la máquina. El modo seguro es un freno, no una caja cerrada: no pongas nada tuyo en ella.
+  - Colab sin pagar prohíbe manejarlo desde fuera ([sus normas](https://research.google.com/colaboratory/faq.html)): no se ofrece en la pantalla.
+  - Lo hecho va a «Agntia Render / Blender en GPU». Se guarda también al desconectar, a las 6 horas o tras 2 horas sin uso. A los 30 minutos sin uso llega un aviso. Nada de esto apaga una máquina alquilada: se apaga en su web.
+  - Con la máquina conectada, un encargo de Agntia Code puede durar 90 minutos, y cada orden 25.

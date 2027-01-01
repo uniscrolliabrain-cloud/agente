@@ -112,6 +112,7 @@ import { waitingOrder } from "./engine/views/waiting-cards.ts";
 import { professionalRoutes } from "./professional-routes.ts";
 import { agendaRoutes, founderBoard } from "./agenda-routes.ts";
 import { completeWithModel, mailToolset } from "./mail/agent.ts";
+import { GPU_MAQUINA, rutasDeLaMaquina, rutasGpuPersona, type GpuDeps } from "./gpu.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
@@ -933,6 +934,10 @@ export async function createApp(
   damaskDriveRef.actual = damaskDrive;
   const profiles = new Profiles(tdb, { owner: async (id) => (await tenantService.findMembership(id, inTenant()))?.role === "owner" });
   app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
+  // GPU_BLENDER_V1 - va antes de la sesión de personas: quien llama es la máquina, con la suya.
+  const gpuDeps: GpuDeps = { drive, url: new URL(config.publicUrl).origin, avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave),
+    puente: () => process.env.CODE_BRIDGE_TOKEN && process.env.CODE_PROXY_ENABLED === "1" && config.mode !== "sample" ? { base: codeBridgeBase(), llave: process.env.CODE_BRIDGE_TOKEN } : null };
+  app.route(GPU_MAQUINA, rutasDeLaMaquina(gpuDeps));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
   // authzMiddleware: lo llama el proveedor, que no manda un Bearer, asi que detras
   // del middleware de auth recibiria 401 y el canal quedaria muerto en produccion.
@@ -1741,6 +1746,7 @@ app.post("/api/billing/customer", async (c) => {
     app.route("/api/archivos", archivosRoutes({ drive, conocimiento: { files }, rag, complete: completa, nombre: async (id) => (await users.getById(id))?.name ?? "Alguien" })); // ARCHIVOS_V1
     app.route("/api/patrimonio", patrimonioRoutes(patrimonio)); // PATRIMONIO_V1
     app.route("/api/render", renderRoutes(render)); // AGNTIA_RENDER_V1
+    app.route("/api/gpu", rutasGpuPersona({ ...gpuDeps, puede: (c) => isFounder(c.get("ctx") as AppCtx) })); // GPU_BLENDER_V1
     app.route("/api/perfil", profileRoutes(space));
     if (config.personalSession === undefined) {
       if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));

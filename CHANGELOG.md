@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Blender en una máquina con GPU, manejado por Agntia Code (sin probar con una GPU de verdad)
+
+- En Render 3D › «Dónde se hacen», el fundador saca una orden, la pega en Kaggle o en una máquina alquilada, y Agntia Code maneja Blender en ella con MCP for Blender.
+- La máquina llama a la app: no se abre ningún puerto y no recibe ninguna llave. Lo que hace se guarda en el Drive.
+- Avisa si la máquina lleva media hora encendida sin usarse.
+
 ### Cursos, Academia, muro, «Conócete» y taller de manga en inglés y francés (sin probar en un móvil real)
 
 - Los 27 cursos, las lecciones de Luau Academy, el muro con el Modo Emperador, los seis cuestionarios y los ocho prompts del taller de manga salen en el idioma elegido. En español no cambia nada.
