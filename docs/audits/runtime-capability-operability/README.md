@@ -16,10 +16,11 @@ La auditoría reconoce la arquitectura distribuida de AgntiaPro: LAIA, cognició
 - 01-HALLAZGOS.md
 - 02-PLAN-VERIFICACION.md
 - 03-TRAZADO-PROFUNDO.md
+- 04-INVENTARIO-CAPACIDADES-NATIVAS.md
 
 ## Estado de esta pasada
 
-Diez hallazgos documentados tras la ampliación: brechas de contrato/planner y bridge, comandos de workspace cerrados por gobernanza, publicación de patrones sin wiring productivo localizado, descubrimiento por rol, readiness, admisión SOP, semántica del censo y cobertura de pruebas. CAP-09/10 son hallazgos de observabilidad y tests, no nuevas capacidades de negocio defectuosas. El trazado y los límites de la evidencia están en 01-HALLAZGOS.md y 03-TRAZADO-PROFUNDO.md.
+Diez hallazgos documentados tras la ampliación. El inventario nativo separa 19 tools bootstrap, 5 contratos compuestos y rutas especiales, sin confundir declaraciones con disponibilidad:  brechas de contrato/planner y bridge, comandos de workspace cerrados por gobernanza, publicación de patrones sin wiring productivo localizado, descubrimiento por rol, readiness, admisión SOP, semántica del censo y cobertura de pruebas. CAP-09/10 son hallazgos de observabilidad y tests, no nuevas capacidades de negocio defectuosas. El trazado y los límites de la evidencia están en 01-HALLAZGOS.md y 03-TRAZADO-PROFUNDO.md.
 
 ## Clasificación
 - Defecto de cableado: información o implementación se pierde entre contratos conectados.
