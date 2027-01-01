@@ -62,7 +62,7 @@ export function conDibujos<M extends { id?: string | undefined; role?: string | 
   for (const m of mensajes) { if (m.role === "user") { suelta(); suyos = dibujos.filter((d) => d.messageId === m.id); } sale.push(m); }
   suelta(); return sale;
 }
-export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase }: { quien: Quien; charla: Charla; hilo: string | null; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
+export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase, ajedrez }: { ajedrez: () => void; quien: Quien; charla: Charla; hilo: string | null; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
   const [texto, setTexto] = useState(idea), nombre = quien === "maya" ? "Maya" : "Gonzo", mensajes = listo ? charla.messages : [], dibujos = useDibujos(listo ? hilo : null, charla.streaming), fin = useFinal(`${mensajes.length}/${charla.streamBuf.length}/${dibujos.map((d) => d.estado).join()}`);
   useEffect(() => { if (idea) gastada(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const envia = (t = texto) => { if (charla.send(t.trim()) !== false) setTexto(""); };
@@ -70,7 +70,7 @@ export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase }: { q
   const todo = conversacion(mensajes.map((m) => ({ role: m.role, texto: m.content })), "Yo", nombre);
   return <>
     <div className="jg-hilo" role="log" aria-label={`Charla con ${nombre}`} aria-busy={charla.streaming}>
-      {!mensajes.length && !charla.streaming && <div className="jg-hola"><img src={CARAS[quien]} alt="" /><h2>{nombre}</h2>{frase && <p>{frase}</p>}{EMPEZAR[quien].map((t) => <button key={t} type="button" onClick={() => setTexto(t)}>{t}</button>)}</div>}
+      {!mensajes.length && !charla.streaming && <div className="jg-hola"><img src={CARAS[quien]} alt="" /><h2>{nombre}</h2>{frase && <p>{frase}</p>}{EMPEZAR[quien].map((t) => <button key={t} type="button" onClick={() => setTexto(t)}>{t}</button>)}<button type="button" onClick={ajedrez}>Jugar al ajedrez</button></div>}
       {conDibujos(mensajes, dibujos).map((m) => "dibujo" in m ? <Dibujo key={m.dibujo.id} d={m.dibujo} quien={quien} /> : m.role === "user" ? <div key={m.id} className="jg-globo" data-mio><div><p>{m.content}</p><Copiar texto={m.content} /></div></div> : m.role === "assistant" && m.content ? suyo(m.id, m.content) : null)}
       {listo && charla.streaming && (charla.streamBuf ? suyo("ahora", charla.streamBuf, false) : <p className="jg-suave" role="status">{nombre} está pensando…</p>)}
       {todo && !charla.streaming && <div className="jg-copias jg-todo"><Copiar texto={todo}>Copiar toda la conversación</Copiar></div>}
