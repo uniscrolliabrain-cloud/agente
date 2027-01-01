@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 155 archivos, 14.330 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 157 archivos, 14.360 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -154,6 +154,11 @@ Contratos de los encargos.
 - [paginas.ts](../../../packages/domain/src/estudio/paginas.ts) · 48 líneas · lo usan 3 · 1 prueba — De los bloques a una página entera, y de un guion escrito a sus planos. Dentro: `enlaceBueno`, `paginaWeb`, `planosDe`.
 - [pinta.ts](../../../packages/domain/src/estudio/pinta.ts) · 124 líneas · lo usan 6 — Un solo pintor: lo que se ve en el móvil es lo que sale en el archivo. Dentro: `parteLineas`, `redondo`, `cubre`, `pintaMotion`, `pintaImagen`.
 - [tipos.ts](../../../packages/domain/src/estudio/tipos.ts) · 104 líneas · lo usan 28 · 2 pruebas — Lo que guarda cada herramienta del Estudio. Lo comparten el motor, los botones y el chat. Dentro: `HERRAMIENTAS`, `LETRAS`, `PELOS`, `BARBAS`, `ARRIBAS`.
+
+## packages/domain/src/muro
+
+- [index.ts](../../../packages/domain/src/muro/index.ts) · 13 líneas · lo usa Casa.tsx · 1 prueba — Las materias del muro. Una nueva es un archivo con su lista de piezas y una línea en TEMAS. Dentro: `TEMAS`, `piezasDelMuro`.
+- [tipos.ts](../../../packages/domain/src/muro/tipos.ts) · 17 líneas · lo usan 2 · 1 prueba — Cómo es una pieza del muro del espacio de juegos: un carrusel de consejos o una entrada corta. Dentro: `Destino`, `ConsejoMuro`, `Consejos`, `Prueba`, `Entrada`.
 
 ## packages/domain/src/patrimonio
 

@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Materias en el muro del espacio de juegos
+
+- El muro admite otras materias, además de los juegos: carruseles de consejos y entradas cortas que se abren en una ventanita, con una pregunta para comprobar. Se turnan solas.
+- Puede haber contenido hecho y guardado que todavía no sale.
+
 ### Ajedrez con Maya y Gonzo en El Mundo (sin probar en un móvil real ni con la IA real)
 
 - «Ajedrez», en el menú, en el muro y en el chat de Maya y Gonzo: una ventanita con el tablero y la charla. Uno enseña y el otro juega en contra.

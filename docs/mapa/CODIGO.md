@@ -23,12 +23,12 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6686 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6047 | 14 KB |
 | [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 126 | 15.083 | 31 KB |
-| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 290 | 26.839 | 65 KB |
+| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 293 | 26.911 | 65 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 166 | 21.743 | 37 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 359 | 38.589 | 89 KB |
-| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 155 | 14.330 | 46 KB |
+| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 157 | 14.360 | 46 KB |
 | [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 213 | 23.694 | 39 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 851 | 70.218 | 127 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 852 | 70.242 | 127 KB |
 
 ## Las piezas que más se usan
 
@@ -189,7 +189,7 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/gift](codigo/web.md#appswebsrcgift) · 6 archivos — Espacio de regalo y familia.
 - [apps/web/src/hooks](codigo/web.md#appswebsrchooks) · 19 archivos — Datos y estado que comparten las pantallas.
 - [apps/web/src/i18n](codigo/web.md#appswebsrci18n) · 1 archivo — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español.
-- [apps/web/src/juego](codigo/web.md#appswebsrcjuego) · 25 archivos — Luau Academy: el mapa de mundos, la clase con ejercicios y el resumen de fin.
+- [apps/web/src/juego](codigo/web.md#appswebsrcjuego) · 28 archivos — Luau Academy: el mapa de mundos, la clase con ejercicios y el resumen de fin.
 - [apps/web/src/landing](codigo/web.md#appswebsrclanding) · 4 archivos — Portada comercial.
 - [apps/web/src/lib](codigo/web.md#appswebsrclib) · 41 archivos — Utilidades: llamadas, voz, fotos, nombres y formato.
 - [apps/web/src/observer](codigo/web.md#appswebsrcobserver) · 2 archivos — Pantalla del Observer.
@@ -295,6 +295,7 @@ Cambiar una de estas afecta a mucho código.
 - [packages/domain/src/assignments](codigo/paquetes.md#packagesdomainsrcassignments) · 5 archivos — Contratos de los encargos.
 - [packages/domain/src/dj](codigo/paquetes.md#packagesdomainsrcdj) · 5 archivos — Escucha una canción y saca su ficha: velocidad, dónde cae cada golpe, tono, energía, partes y ondas.
 - [packages/domain/src/estudio](codigo/paquetes.md#packagesdomainsrcestudio) · 8 archivos — Música y mezcla hechas con cuentas: suena igual en el móvil que en el archivo final.
+- [packages/domain/src/muro](codigo/paquetes.md#packagesdomainsrcmuro) · 2 archivos — Las materias del muro. Una nueva es un archivo con su lista de piezas y una línea en TEMAS.
 - [packages/domain/src/patrimonio](codigo/paquetes.md#packagesdomainsrcpatrimonio) · 9 archivos — Las reglas del patrimonio: relaciones, historia, mapas, vistas y notas.
 - [packages/integrations/src](codigo/paquetes.md#packagesintegrationssrc) · 9 archivos — Clientes de servicios externos.
 - [packages/integrations/src/stubs](codigo/paquetes.md#packagesintegrationssrcstubs) · 4 archivos — Conexiones que aún son maquetas.
@@ -350,7 +351,7 @@ Cambiar una de estas afecta a mucho código.
 - [clientes](../../clientes) · 330 archivos — Lo que define cada empresa: profesionales, procedimientos y plantillas. Los datos reales viven en la base de datos, no aquí.
 - [.github](../../.github) · 20 archivos — Comprobaciones y publicaciones automáticas de GitHub.
 - [ops](../../ops) · 2 archivos — Reglas de alerta e indicadores de observabilidad.
-- [tests](../../tests) · 781 archivos — Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).
+- [tests](../../tests) · 782 archivos — Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).
 - [infra](../../infra) · 32 archivos — Servidor propio: publicación automática, correo, voz y métricas.
 
 ## Cómo se pone al día
