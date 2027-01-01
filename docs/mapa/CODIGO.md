@@ -26,7 +26,7 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 325 | 29.219 | 73 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 167 | 21.829 | 37 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 366 | 38.959 | 90 KB |
-| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 164 | 15.007 | 48 KB |
+| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 165 | 15.038 | 48 KB |
 | [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 213 | 23.721 | 39 KB |
 | [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 875 | 71.212 | 130 KB |
 
@@ -299,7 +299,7 @@ Cambiar una de estas afecta a mucho código.
 - [packages/domain/src/dj](codigo/paquetes.md#packagesdomainsrcdj) · 5 archivos — Escucha una canción y saca su ficha: velocidad, dónde cae cada golpe, tono, energía, partes y ondas.
 - [packages/domain/src/estudio](codigo/paquetes.md#packagesdomainsrcestudio) · 8 archivos — Música y mezcla hechas con cuentas: suena igual en el móvil que en el archivo final.
 - [packages/domain/src/manga](codigo/paquetes.md#packagesdomainsrcmanga) · 1 archivo — El taller de manga de Maya: ocho prompts seguidos, lo que se elige en cada uno, los duelos de prompts y las láminas para dibujar a mano.
-- [packages/domain/src/muro](codigo/paquetes.md#packagesdomainsrcmuro) · 6 archivos — Ajedrez en el muro: consejos cortos para no regalar piezas. El botón abre la ventanita de ajedrez.
+- [packages/domain/src/muro](codigo/paquetes.md#packagesdomainsrcmuro) · 7 archivos — Ajedrez en el muro: consejos cortos para no regalar piezas. El botón abre la ventanita de ajedrez.
 - [packages/domain/src/patrimonio](codigo/paquetes.md#packagesdomainsrcpatrimonio) · 9 archivos — Las reglas del patrimonio: relaciones, historia, mapas, vistas y notas.
 - [packages/integrations/src](codigo/paquetes.md#packagesintegrationssrc) · 9 archivos — Clientes de servicios externos.
 - [packages/integrations/src/stubs](codigo/paquetes.md#packagesintegrationssrcstubs) · 4 archivos — Conexiones que aún son maquetas.
