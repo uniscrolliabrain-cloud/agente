@@ -42,7 +42,7 @@ Con cuentas de prueba en una copia local. Arregla solo fallos reales.
 - [ ] Galería: subir, ver, descargar, compartir, llevar a Maya o Gonzo, historia y manga.
 - [ ] Música: sale de Estudio > Clips de sonido; con menos de dos canciones suenan las de reserva.
 - [ ] Mesa y curso de DJ, ajedrez, manga, francés, ciencias y Luau Academy abren sin errores de consola.
-- [ ] Botones de las cortinas sin dibujo: `apps/web/src/live/Cortinas.tsx`, alrededor de la línea 94.
+- [x] Botones de las cortinas sin dibujo: va en `apps/web/src/workspaces/world-studio-v1/live/Cortinas.tsx`, no en `apps/web/src/live/`. La cortina reescribía el trazado de todos los `path` de su interior, también los de los iconos; ahora solo toca su propio SVG. Visto en una página local a 360, 412 y tumbado: los 8 botones se ven con su dibujo y entran en pantalla.
 
 ## Fase 5. Pendientes de código
 Comprueba primero en `main` si siguen pendientes.
@@ -75,3 +75,4 @@ Estilo para todas: viñeta a color de manga juvenil actual, horizontal 3:2, tint
 ## Atascos
 - No hay sesión de cuenta real de juego en el entorno: las vistas de móvil y navegador no se pueden mirar; se comprueba con typecheck, build y pruebas.
 - Los PR se unen con la integración de GitHub cuando la CI está en verde; el servidor tarda en publicar la revisión nueva y `/api/health` puede tardar en mostrarla.
+- Fase 4: sin sesión real de juego no se pudieron repasar en un móvil la entrada, el carrusel, la galería, la música ni los juegos; de las cortinas solo se comprobó el componente en una página local a 360, 412 y tumbado.

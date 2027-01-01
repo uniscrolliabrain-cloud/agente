@@ -92,8 +92,9 @@ export const Cortinas = forwardRef<MandoCortinas, Props>(function Cortinas({ mun
       const H = el.clientHeight, R = radio(H); if (!H) return;
       for (const l of LADOS) {
         const s = l === "iz" ? 1 : -1, borde = `M${-SAG * s} -2 A${R} ${R} 0 0 ${s > 0 ? 1 : 0} ${-SAG * s} ${H + 2}`;
-        for (const q of lados.current[l]!.querySelectorAll<SVGPathElement>("path")) q.setAttribute("d", q.dataset.q === "cristal" ? `${borde} L${-4000 * s} ${H + 2} L${-4000 * s} -2Z` : borde);
-        lados.current[l]!.querySelector("linearGradient")!.setAttribute("y2", String(H));
+        const propio = lados.current[l]!.querySelector<SVGSVGElement>(":scope > svg");
+        for (const q of propio?.querySelectorAll<SVGPathElement>("path") ?? []) q.setAttribute("d", q.dataset.q === "cristal" ? `${borde} L${-4000 * s} ${H + 2} L${-4000 * s} -2Z` : borde);
+        propio?.querySelector("linearGradient")?.setAttribute("y2", String(H));
       }
       coloca();
     };
