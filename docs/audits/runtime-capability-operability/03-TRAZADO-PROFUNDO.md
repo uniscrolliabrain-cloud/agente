@@ -84,3 +84,23 @@ Esta evidencia impide describir el Runtime como «sin gobernanza» o «sin recei
 - No introducir una segunda autoridad paralela al Kernel/CapabilityRunner.
 - No ejecutar pruebas contra proveedores reales ni cambiar flags del despliegue.
 
+
+
+## 8. Capacidad compuesta investigar-leads: ruta especial y límite de perfil
+
+El registro bootstrap incluye `investigar-leads` como composite. El worker existe y produce un artefacto tipado a partir de fichas ya aceptadas del pipeline; la procedencia de los campos se conserva y el flujo no inventa contacto ausente. Sin embargo, `AgentService` lo despacha desde la rama de tareas SOP mediante `isLeadInvestigation(task)`, antes del SOPExecutor genérico.
+
+La misma rama aplica un guard explícito: cuando `capabilityMode !== "legacy"`, lanza `LEAD_GOVERNED_ADAPTER_REQUIRED`. En consecuencia, el worker no se ejecuta en modos tenant/published. Es un cierre preventivo correcto mientras no exista adaptador equivalente; no debe eliminarse para hacer pasar el test. Se registra como CAP-11.
+
+El worker además no realiza búsqueda de Places: consume fichas ya aceptadas. El stub `UNAVAILABLE_MAPS` falla si se intenta invocar búsqueda. La descripción de capacidad y el catálogo no deben prometer descubrimiento de leads nuevo en este camino.
+
+## 9. OperationExecutor: evidencia positiva de gobernanza para operaciones
+
+`engine/authority/operations.ts` ofrece un camino diferente para tareas `operation`:
+- requiere roleId, actorId y tenantId;
+- vuelve a leer la decisión aceptada y comprueba su vínculo con tarea, tenant, owner, rol y revisión;
+- antes de cada dispatch revalida guard y decisión;
+- las lecturas usan `readWithResult`; los efectos usan `runWithResult` del CapabilityRunner;
+- valida digest de contrato y claimId en resultados de efectos antes de cerrar la revisión.
+
+Esto demuestra que existe un camino gobernado para operaciones/procedimientos de un paso. No demuestra automáticamente que cada uno de los composites bootstrap `send_email`, `send_whatsapp` o `create_calendar_event` se encuentre conectado a ese camino. El vínculo entre esos IDs y las operaciones debe probarse explícitamente antes de contar sus rutas como disponibles.
