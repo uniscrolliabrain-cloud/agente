@@ -1,58 +1,12 @@
-// Personaje explorador ("brote") y su física: caminar, nadar en tres dimensiones, planear en Aérea y cámara en tercera persona.
+// Quien juega y su física: caminar, nadar en tres dimensiones, planear en Aérea y cámara en tercera persona.
 import * as pc from 'playcanvas';
-import { Malla, type V3 } from '../motor/geometria.ts';
+import type { V3 } from '../motor/geometria.ts';
 import type { Entrada } from '../motor/entrada.ts';
-import { PAL } from './escenas/comun.ts';
+import type { Cuerpo } from './cuerpos.ts';
 import { alturaSueloAerea, alturaTerrenoNacar, empujeCorriente, enAerea, ZONA_AEREA_DESDE } from './datos.ts';
 
 const limitar = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 export const SUPERFICIE_PIES = -1.25;
-
-/** Figura original del explorador: capa de nácar, máscara luminosa, bufanda coral y farolillo de viaje. */
-export function crearMallaJugador(): Malla {
-  const m = new Malla();
-  // Botas y piernas.
-  for (const lado of [-1, 1]) {
-    m.caja([lado * 0.17, 0.12, 0.04], [0.24, 0.24, 0.38], '#31424e');
-    m.tubo([[lado * 0.17, 0.2, 0], [lado * 0.19, 0.64, 0]], [0.11, 0.095], '#3d6170', { lados: 6 });
-  }
-  // Torso y capa de nácar.
-  m.esfera([0, 0.98, 0], 0.36, '#2f8f92', { det: 7, seg: 11, escala: [1.02, 1.32, 0.78], colorFin: '#8fe0d0' });
-  m.esfera([0, 1.24, -0.02], 0.33, PAL.nacar, { det: 6, seg: 10, escala: [1.28, 0.42, 1.05] });
-  m.cinta([[0, 1.3, -0.12], [0, 0.95, -0.32], [0, 0.5, -0.34]], [0.82, 0.95, 0.6], PAL.nacar, { normalRef: [0, 1, 0], colorFin: PAL.nacarSombra, doble: true });
-  // Brazos.
-  for (const lado of [-1, 1]) {
-    m.tubo(
-      [[lado * 0.38, 1.18, 0], [lado * 0.52, 0.92, 0.05], [lado * 0.54, 0.66, 0.16]],
-      [0.11, 0.09, 0.08],
-      '#2f8f92',
-      { lados: 6, colorFin: '#f2d3b8' },
-    );
-    m.esfera([lado * 0.54, 0.63, 0.17], 0.09, '#f2d3b8', { det: 5, seg: 7 });
-  }
-  // Cabeza, pelo y máscara.
-  m.esfera([0, 1.52, 0.02], 0.25, '#f2d3b8', { det: 7, seg: 10, escala: [1, 1.04, 0.97] });
-  m.esfera([0, 1.63, -0.04], 0.245, '#263b4a', { det: 6, seg: 10, escala: [1.02, 0.64, 1.02] });
-  m.toro([0, 1.84, -0.12], 0.13, 0.055, '#263b4a', { eje: 'z', seg: 10, segMenor: 5 });
-  m.toro([0, 1.3, 0.02], 0.31, 0.1, PAL.nacar, { eje: 'y', seg: 14, segMenor: 6 });
-  m.toro([0, 1.52, 0.235], 0.165, 0.05, PAL.ambarCalido, { eje: 'z', seg: 14, segMenor: 5, capa: 'mate' });
-  m.esfera([0, 1.52, 0.24], 0.135, PAL.aguamarina, { capa: 'brillo', det: 5, seg: 8, escala: [1, 0.6, 0.3] });
-  // Bufanda coral que flota hacia atrás.
-  m.cinta(
-    [[0.12, 1.27, -0.12], [0.32, 1.16, -0.48], [0.16, 1.02, -0.86], [0.42, 0.9, -1.2]],
-    [0.22, 0.32, 0.28, 0.12],
-    PAL.coral,
-    { normalRef: [0, 1, 0], colorFin: PAL.rosa, doble: true },
-  );
-  // Morral con farolillo.
-  m.caja([0, 0.98, -0.32], [0.38, 0.34, 0.2], '#a87d55', { giro: [0.08, 0, 0] });
-  m.esfera([0, 1.06, -0.46], 0.12, PAL.ambarCalido, { capa: 'brillo', det: 5, seg: 7 });
-  m.toro([0, 1.06, -0.44], 0.13, 0.035, '#c9a36b', { eje: 'z', seg: 12, segMenor: 5 });
-  m.tubo([[0.2, 1.2, -0.2], [0.1, 1.06, -0.36]], 0.035, '#c9a36b', { lados: 5 });
-  // Pequeña brújula de nácar en el pecho.
-  m.esfera([0.14, 0.96, 0.3], 0.07, PAL.perla, { capa: 'brillo', det: 4, seg: 6 });
-  return m;
-}
 
 export interface ResultadoFisica {
   caida: boolean;
@@ -72,7 +26,7 @@ export class Jugador {
   fase = 0;
   private tiempoVel = 0;
 
-  constructor(pos: V3, yaw: number, public figura: pc.Entity) {
+  constructor(pos: V3, yaw: number, public figura: pc.Entity, public cuerpo3d: Cuerpo) {
     this.pos = [...pos] as V3;
     this.yaw = yaw;
   }
@@ -370,6 +324,8 @@ export class Jugador {
     this.figura.setPosition(this.pos[0], this.pos[1] + bobY, this.pos[2]);
     // Giro en grados; cabeceo positivo inclina la figura hacia delante (mira al frente, eje +Z local).
     this.figura.setEulerAngles(cabeceo, (this.yaw * 180) / Math.PI, roll);
+    // El cuerpo anda, nada y planea; la figura solo lo lleva de un sitio a otro.
+    this.cuerpo3d.pose(tiempo, this.planeando ? 0 : this.enAgua ? Math.min(0.7, 0.25 + velH / 8) : Math.min(1, velH / 5), 'Quieto', !this.enAgua && !this.enSuelo);
     this.fase = tiempo;
   }
 }

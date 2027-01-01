@@ -4,7 +4,7 @@
 // y Agntia Code son las pantallas de siempre.
 import { txt } from "../i18n";
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
-import { Bell, BookOpen, ChevronRight, CodeXml, Crown, Disc3, Eye, FileText, FileType2, Gamepad2, GraduationCap, HardDrive, Hammer, HeartPulse, Images, LogOut, MapPin, Phone, SmilePlus, Video, Menu, MessageCircleMore, Mountain, NotebookPen, ScanFace, PawPrint, PenTool, Play, Plus, Send, Settings2, Sheet, Ship, Sparkles, Star, Trees, UserRound, X, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, ChevronRight, CodeXml, Crown, Disc3, Eye, FileText, FileType2, Gamepad2, GraduationCap, HardDrive, Hammer, HeartPulse, Images, LogOut, Phone, SmilePlus, Video, Menu, MessageCircleMore, NotebookPen, ScanFace, PawPrint, PenTool, Play, Plus, Send, Settings2, Sheet, Sparkles, Star, Trees, UserRound, X, type LucideIcon } from "lucide-react";
 import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
 import { leeAcademia, leeCasa, leeCursos, nombres, type Academia as Camino, type Casa as Datos, type Cursos as Lista, type Mensaje, type Quien } from "../api/juego";
 import type { AppView } from "../components/SidebarV2";
@@ -12,7 +12,7 @@ import { BrandMark } from "../components/BrandMark";
 import type { CallMode } from "../lib/call";
 import { AppBridgeContext, type AppBridge } from "../lib/app-bridge";
 import { ComoSon, CrearJuego, Familia, Hablar, SinCode, Vigilar, type Charla } from "./Pantallas";
-import { JuegosDelMundo } from "./Jugar";
+import Juegos from "./Juegos";
 import Musica from "./Musica";
 import { musica } from "./musica-fondo";
 import type { SesionDJ } from "../dj/sesion";
@@ -23,7 +23,6 @@ import { piezasDelMuro } from "../../../../packages/domain/src/muro/index";
 import { dicho, puesto, useTextos } from "./textos";
 import { CARRUSELES } from "./consejos-datos";
 import { Cara, CARAS, Globo } from "./Piezas";
-import lago from "./img/lago.webp";
 import manga from "./img/manga/portada.webp";
 import nacar from "./img/nacar.webp";
 import espejos from "./img/conocete/portada.webp";
@@ -209,10 +208,7 @@ function Mundo({ nombre, casa, fallo, aviso, ir, hablar, menu, cursos, camino, b
       {fallo && <p className="jg-fallo" role="alert">{fallo}</p>}
       {yo && <button type="button" className="jg-aviso-llamada" onClick={() => ir("perfil")}><Cara persona={yo} size={52} /><span><b>{yo.nombre}</b><small>{txt("Mi perfil", undefined, "juego")}</small></span><ChevronRight size={18} aria-hidden="true" /></button>}
       {casa?.regalo && <button type="button" className="jg-aviso-llamada" onClick={() => ir("caras")}><SmilePlus size={22} aria-hidden="true" /><span><b>{txt("Tienes un regalo", undefined, "juego")}</b><small>{txt("Ábrelo y pulsa «Conectar»", undefined, "juego")}</small></span><ChevronRight size={18} aria-hidden="true" /></button>}
-      <section className="jg-lago" style={{ backgroundImage: `url(${lago})` }}>
-        <em><Star size={13} fill="currentColor" aria-hidden="true" />{txt("NUESTRO MUNDO", undefined, "juego")}</em><h2>{txt("Lago del Bosque", undefined, "juego")}</h2><p>{nombres(gente)}{gente.length > 0 && ` • ${txt("{n} jugadores", { n: gente.length }, "juego")}`}</p>
-        <footer><div><span><MapPin size={14} aria-hidden="true" />{txt("Bosque • Lago • Atardecer", undefined, "juego")}</span><span aria-hidden="true"><Trees size={18} /><Mountain size={18} /><Ship size={18} /></span></div><button type="button" onClick={() => ir("gaming")}><Play size={22} fill="currentColor" aria-hidden="true" />{txt("Jugar", undefined, "juego")}</button></footer>
-      </section>
+      <Juegos quienes={nombres(gente)} lago={() => ir("gaming")} ajedrez={juegaAjedrez} />
       {pieza(0)}
       <button type="button" className="jg-aviso-llamada" onClick={abreGaleria}><Images size={22} aria-hidden="true" /><span><b>{txt("Galería", undefined, "juego")}</b><small>{txt("Elige una imagen y crea algo con ella", undefined, "juego")}</small></span><ChevronRight size={18} aria-hidden="true" /></button>
       <button type="button" className="jg-aviso-llamada" onClick={() => ir("cursos")}><GraduationCap size={22} aria-hidden="true" /><span><b>{txt("Cursos de Gonzo", undefined, "juego")}</b><small>{txt("27 juegos para construir pasito a pasito", undefined, "juego")}</small></span><ChevronRight size={18} aria-hidden="true" /></button>
@@ -230,7 +226,6 @@ function Mundo({ nombre, casa, fallo, aviso, ir, hablar, menu, cursos, camino, b
         <button type="button" onClick={() => ir("crear")}><span><Hammer size={22} aria-hidden="true" /></span><div><b>{txt("Crear juego", undefined, "juego")}</b><small>{txt("Para Roblox, con código", undefined, "juego")}</small></div><ChevronRight size={18} aria-hidden="true" /></button>
         <button type="button" data-verde onClick={() => ir("codigo")}><span><CodeXml size={22} aria-hidden="true" /></span><div><b>{txt("Agente coding", undefined, "juego")}</b><small>Agntia Code</small></div><ChevronRight size={18} aria-hidden="true" /></button>
       </div>
-      <JuegosDelMundo />
       {pieza(3)}
       {tarjetas(1, 2)}
       {consejos(1)}
