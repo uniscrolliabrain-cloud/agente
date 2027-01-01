@@ -14,6 +14,7 @@ import type { Drive } from "./espacio/drive.ts";
 import { type CreaConIa, NoSale } from "./estudio-app.ts";
 import type { Files } from "./files.ts";
 import type { LoHizo } from "./lo-hizo.ts";
+import { reciboDe } from "./recibos.ts";
 import { backgroundFailure } from "./log.ts";
 import { fichaDeMedio, MEDIA_KIND } from "./media-routes.ts";
 import { runInTenantScope } from "./tenant-scope.ts";
@@ -58,6 +59,7 @@ export function crearToolset(sitio: Sitio, ia: CreaConIa | undefined, scope: Sco
     // Repetir la misma petición en el mismo mensaje no la paga dos veces.
     const id = createHash("sha256").update(JSON.stringify([scope.tenantId, owner, turn.threadId, turn.messageId, tipo, que])).digest("hex").slice(0, 32);
     const nueva: Creacion = { id, threadId: turn.threadId, messageId: turn.messageId!, person, tipo, que: que.slice(0, 300), estado: "marcha", createdAt: new Date().toISOString() };
+    reciboDe({ creacion: id });
     if (!await db.insertIfAbsent<Creacion>(owner, CREACIONES, nueva)) return { en_marcha: true, di: "Ya estaba pedido." };
     const acaba = (fin: Partial<Creacion>) => db.compareAndSwap<Creacion>(owner, CREACIONES, id, { estado: "marcha" }, fin);
     void runInTenantScope(scope, async () => {

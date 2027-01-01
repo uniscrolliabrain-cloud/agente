@@ -48,6 +48,11 @@ html[data-agntia-visual] .es-search { background: var(--rel-carta); box-shadow: 
 html[data-agntia-visual] :is(.es-icon, .es-cara) { background: var(--rel-carta); box-shadow: var(--rel); } html[data-agntia-visual] .es-cara i { background: var(--rel-tinta); color: var(--rel-carta); }
 html[data-agntia-visual] :is(.ac-boton) { border-color: var(--rel-borde); }
 html[data-agntia-visual] .es-cover:not(:has(img)) { background: var(--cv3-fill); }
+/* Tarjetas que deja un agente en el chat: blancas y flotando. Lo de dentro, en gris muy claro y sin otra sombra. */
+html[data-agntia-visual] .ag-card { background: var(--rel-carta); border: 1px solid var(--rel-borde); border-radius: 24px; box-shadow: var(--rel); }
+html[data-agntia-visual] .vw-card .vw { --vw-row: var(--cv3-fill-2); --vw-lift: none; }
+html[data-agntia-visual][data-theme="dark"] .vw-card .vw { --vw-row: var(--cv3-fill); } html[data-agntia-visual][data-theme="dark"] .vw-card .vw-chip { background: #3a3540; }
+html[data-agntia-visual] .vw-made :is(img, video) { background: var(--cv3-fill); }
 /* Listas: cada fila, su propia pieza. */
 html[data-agntia-visual] .pz-root .es-body .es-row { margin-bottom: 10px; padding: 0 12px; border: 1px solid var(--rel-borde); border-radius: 22px; background: var(--rel-carta); box-shadow: var(--rel); }
 html[data-agntia-visual] .es-row :is(.es-icon, .es-cara) { box-shadow: none; background: var(--cv3-fill); }
