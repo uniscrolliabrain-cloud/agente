@@ -2,7 +2,7 @@
 import type { EstadoNano } from "../../../packages/domain/src/estudio/tipos.ts";
 import type { Hono, MiddlewareHandler } from "hono";
 import { CANCION_IA, type Forma, IMAGENES_IA, TOPE_DIA, VIDEOS_IA } from "../../../packages/domain/src/estudio/ia.ts";
-import { llavePuente, type PuertaCode } from "./juego.ts";
+import { llavePuente, type PuertaCode } from "./code-puerta.ts";
 import { AppError } from "./errors.ts";
 import { nano, NoSale, type EncargoNano } from "./estudio-nano.ts";
 import { ownVoices, own, withVoiceTurn, type OwnService } from "./own-speech.ts";

@@ -3,6 +3,7 @@
 // JUEGO_V1 - vive en la misma instalación y en la misma base que las demás, con sus datos separados por empresa.
 // Lo cerrado se cierra aquí, en el servidor: esconder botones no basta. Los nombres y las direcciones de las personas
 // están en la base de datos, nunca en el código.
+import type { PuertaCode } from "./code-puerta.ts";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { CreacionServida } from "./crear-tools.ts";
@@ -38,9 +39,7 @@ export function abiertoEnJuego(metodo: string, ruta: string, dirige: boolean): b
   return dirige || !(metodo === "DELETE" && /^\/api\/threads(?:\/|$)/.test(ruta));
 }
 
-export type PuertaCode = { base: string; llave: string; /** Sin dibujo ni vídeo por IA en el Estudio. */ sinIa?: true; /** Para qué persona es, cuando el puente reparte entre varias. */ persona?: string } | "cerrada" | "sin_puente";
-/** Lo que identifica a la app, y a la persona, ante el puente. */
-export const llavePuente = (p: Exclude<PuertaCode, string>): Record<string, string> => ({ authorization: "Bearer " + p.llave, ...(p.persona ? { "x-persona": p.persona } : {}) });
+export type { PuertaCode };
 /**
  * CODE_JUEGO_V1 - el puente de Agntia Code de este espacio. Tiene su propio proceso, su carpeta y su llave: el del
  * fundador incluye una terminal con el código y las claves de Agntia, así que nunca se usa como reserva.
