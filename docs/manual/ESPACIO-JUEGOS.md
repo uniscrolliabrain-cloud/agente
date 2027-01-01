@@ -75,6 +75,28 @@ En **Academia**, en el menú y en la portada. Es un camino de 14 mundos al estil
 
 Pruebas: `tests/juego-academia.test.ts`.
 
+### Las escuelas de la Academia (`ESCUELAS_V1`)
+
+La Academia tiene pestañas: Luau Academy, con Gonzo, y las materias de Maya. Cada escuela guarda su avance aparte.
+
+- Una escuela nueva es un archivo de datos con los tipos de `juego-academia-tipos.ts` y una línea en `apps/server/src/juego-escuelas.ts`. Las rutas son las mismas con `?escuela=`.
+- `libre` abre todos los mundos desde el principio. `desde` en un mundo lo abre solo ese día; hasta entonces sale como «Próximamente».
+- Cada profe tiene una sola clase abierta por persona y la recibe en su chat.
+- Un mundo sin portada se ve con su color. La portada es `apps/web/src/juego/img/academia/<mundo>.webp`.
+
+### Francés con Maya (`FRANCES_MAYA_V1`)
+
+- Ocho mundos, 32 lecciones y 8 retos. Los cuatro primeros están abiertos; los otros se abren el 7, 14, 21 y 28 de enero de 2027. Contenido: `juego-frances-datos.ts` y `juego-frances-mundos-a.ts` y `-b.ts`.
+- Al escribir en francés no cuentan las mayúsculas ni el punto final; los acentos, sí. Si solo fallan los acentos, lo dice. Hay botones con las letras acentuadas.
+
+### Lo que sabe Maya (`SABER_MAYA_V1`)
+
+- Maya tiene tarjetas de conocimiento por materia, escritas a mano. Al escribirle, el servidor busca las que encajan y se las pone delante, sin gastar en otro modelo. También mira los fallos típicos: «j'ai allé» trae la tarjeta de los verbos con être.
+- Vale para su chat, sus llamadas y la llamada de la familia. Va aparte de «Cómo son Maya y Gonzo»: aunque quien dirige cambie su carácter, lo conserva.
+- Francés: `juego-saber-frances*.ts`, con su forma de enseñar y de corregir. Una materia nueva es su archivo y una línea en `MATERIAS`, en `juego-saber.ts`.
+
+Pruebas: `tests/juego-frances.test.ts`.
+
 ### Taller de manga (`TALLER_MANGA_V1`)
 
 «Crear manga», en el menú; también en el muro y al final de **Cursos**. Lo lleva Maya.

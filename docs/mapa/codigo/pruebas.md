@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-854 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+855 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -363,6 +363,7 @@
 - [juego-cuidado.test.ts](../../../tests/juego-cuidado.test.ts) · 4 — el peligro dicho en francés tiene la respuesta fija
 - [juego-cursos.test.ts](../../../tests/juego-cursos.test.ts) · 3 — los 27 cursos están enteros, con su portada y sin nombres de nadie
 - [juego-dj.test.ts](../../../tests/juego-dj.test.ts) · 5 — el curso está entero: ocho partes con su foto, y cada clase con quien la mide y sus…
+- [juego-frances.test.ts](../../../tests/juego-frances.test.ts) · 7 — ninguna escuela pisa los identificadores de otra
 - [juego-grupo.test.ts](../../../tests/juego-grupo.test.ts) · 6 — cada uno pone su cara; un regalo no se ve hasta que se conecta
 - [juego-imagen.test.ts](../../../tests/juego-imagen.test.ts) · 2 — qué se puede dibujar
 - [juego-manga.test.ts](../../../tests/juego-manga.test.ts) · 7 — ocho prompts enteros: cada duelo tiene un ganador, cada lámina sus cuatro pasos y nada…

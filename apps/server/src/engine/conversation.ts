@@ -48,6 +48,11 @@ import { modelosDeAgente } from "../modelos.ts";
 
 export { buildDailyBriefing, type BriefingRecord } from "./daily-briefing.ts";
 
+/** SABER_MAYA_V1 - lo último que ha escrito la persona y lo de justo antes, sin fotos ni respuestas. */
+function dichoAhora(messages: RunAgentInput["messages"]): { ahora: string; antes: string } {
+  const suyos = messages.filter((m) => m.role === "user").slice(-3).map((m) => typeof m.content === "string" ? m.content : Array.isArray(m.content) ? m.content.map((part) => (part as { text?: string }).text ?? "").join(" ") : "");
+  return { ahora: suyos.at(-1) ?? "", antes: suyos.slice(0, -1).join("\n") };
+}
 /** Marca del intento que contesta sin la foto. */
 const NO_PHOTO = "#sin-foto";
 /** Una respuesta fija con la misma forma que la de un modelo. */
@@ -670,7 +675,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         }
         // JUEGO_V1 - una empresa con agente propio no hereda ni el papel ni las herramientas de LAIA.
         const ownTenant = currentTenantScope()?.tenantId ?? (await this.service.tenantService?.tenantIdFor(this.owner));
-        const ownAgent = ownTenant ? await this.service.ownAgent?.(ownTenant, this.owner, input.threadId) ?? null : null;
+        const ownAgent = ownTenant ? await this.service.ownAgent?.(ownTenant, this.owner, input.threadId, dichoAhora(input.messages)) ?? null : null;
         const finalPrompt = ownAgent ? ownAgent.prompt : roleContext
           ? `${rolePrompt(roleContext, contextBlock)}\n\n${prompt}`
           : prompt;

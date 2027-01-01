@@ -42,7 +42,7 @@ export function Familia({ casa, fallo, anotar }: { casa: Casa | null; fallo: str
 }
 
 const EMPEZAR: Record<Quien, string[]> = {
-  maya: ["Explícame las fracciones", "Hazme preguntas para un examen", "Ayúdame a organizar la semana"],
+  maya: ["Explícame las fracciones", "Quiero practicar francés. Dame tres opciones", "Hazme preguntas para un examen", "Ayúdame a organizar la semana"],
   gonzo: ["Haz un script que dé una moneda al tocar una pieza", "¿Qué es un RemoteEvent?", "Ponme un reto para hoy"],
 };
 /** Los dibujos del chat abierto. Mientras se hace uno, se mira cada poco. */
