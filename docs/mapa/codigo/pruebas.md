@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-860 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+861 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -23,6 +23,7 @@
 - [estudio-nano.test.ts](../../../apps/server/src/code/estudio-nano.test.ts) · 11 — en el espacio de juegos NanoGPT está cerrado aunque haya llave
 - [estudio.test.ts](../../../apps/server/src/code/estudio.test.ts) · 11 — cada herramienta se crea vacía, con versiones, deshacer y rehacer
 - [ethical-hacker.test.ts](../../../apps/server/src/code/ethical-hacker.test.ts) · 2 — solo aparece con su llave y trabaja con un modelo que si usa herramientas y ve fotos
+- [gpu.test.ts](../../../apps/server/src/code/gpu.test.ts) · 6 — la clave vale una vez y caduca; una máquina nueva echa a la anterior
 - [modelos-abiertos.test.ts](../../../apps/server/src/code/modelos-abiertos.test.ts) · 2 — deja fuera lo que Codex no puede usar
 - [musica-ia.test.ts](../../../apps/server/src/code/musica-ia.test.ts) · 3 — junta los trozos aunque lleguen partidos y cada uno con su relleno
 - [native-session.test.ts](../../../apps/server/src/code/native-session.test.ts) · 3 — binds one Codex thread per session and checkout

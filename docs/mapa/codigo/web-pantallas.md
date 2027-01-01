@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 361 archivos, 38.781 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 362 archivos, 38.827 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -249,9 +249,10 @@ Escritorio de aplicaciones actual.
 La pantalla de Render 3D dentro del Estudio: visor, objetos, piezas y permisos.
 
 - [Encargar.tsx](../../../apps/web/src/workspaces/estudio-v1/render/Encargar.tsx) · 49 líneas · lo usa Render3D.tsx — Pedir una pieza 3D sin montarla: con palabras o con una foto. La hacen los modelos de este servidor, sin gastar. Dentro: `DesdePalabras`, `DesdeFoto`.
-- [Render3D.tsx](../../../apps/web/src/workspaces/estudio-v1/render/Render3D.tsx) · 160 líneas · lo usa Estudio.tsx — Render 3D, dentro del Estudio: crear, tocar y mandar hacer piezas en 3D, tú o un agente con tu permiso. Dentro: `Render3D`.
+- [Gpu.tsx](../../../apps/web/src/workspaces/estudio-v1/render/Gpu.tsx) · 42 líneas · lo usa Render3D.tsx — Conectar Blender en una máquina con GPU (Kaggle o alquilada) para que Agntia Code lo maneje. Dentro: `useGpu`, `FilaGpu`, `HojaGpu`.
+- [Render3D.tsx](../../../apps/web/src/workspaces/estudio-v1/render/Render3D.tsx) · 162 líneas · lo usa Estudio.tsx — Render 3D, dentro del Estudio: crear, tocar y mandar hacer piezas en 3D, tú o un agente con tu permiso. Dentro: `Render3D`.
 - [recorta.ts](../../../apps/web/src/workspaces/estudio-v1/render/recorta.ts) · 34 líneas · lo usa Encargar.tsx · 1 prueba — Quita el fondo liso de una foto, en el propio móvil, y deja el objeto centrado. Lo usa Render 3D antes de mandar la foto al modelo. Dentro: `LADO`, `quitaFondo`, `caja`, `Foto`.
-- [render3d.css](../../../apps/web/src/workspaces/estudio-v1/render/render3d.css) · 29 líneas · lo usa Render3D.tsx — La mesa de trabajo 3D del Estudio. Usa los colores y las piezas de piel.css.
+- [render3d.css](../../../apps/web/src/workspaces/estudio-v1/render/render3d.css) · 31 líneas · lo usa Render3D.tsx — La mesa de trabajo 3D del Estudio. Usa los colores y las piezas de piel.css.
 - [visor3d.ts](../../../apps/web/src/workspaces/estudio-v1/render/visor3d.ts) · 91 líneas · lo usa Render3D.tsx — El visor de Render 3D: enseña la escena mientras se edita, se gira con el dedo y se elige o arrastra un objeto tocándolo. Dentro: `Visor3D`.
 
 ## apps/web/src/workspaces/fichas-v1
@@ -392,8 +393,8 @@ Aspecto común de los espacios propios.
 - [Acciones.tsx](../../../apps/web/src/workspaces/piel-v1/Acciones.tsx) · 134 líneas · lo usan 13 — Un solo botón redondo que flota delante de la pantalla: al deslizarlo pasa por crear, editar, borrar y enviar. Dentro: `Acciones`, `Cosa`, `AccionesProps`.
 - [Enviar.tsx](../../../apps/web/src/workspaces/piel-v1/Enviar.tsx) · 43 líneas · lo usa Acciones.tsx — La ventana «Enviar»: a un agente, a una red social o a una zona de la mediateca. Nada sale sin que la persona lo toque. Dentro: `Enviar`.
 - [Papelera.tsx](../../../apps/web/src/workspaces/piel-v1/Papelera.tsx) · 35 líneas · lo usan 2 — La ventana de la papelera de archivos: recuperar uno o borrarlo para siempre. Dentro: `Papelera`.
-- [Pedir.tsx](../../../apps/web/src/workspaces/piel-v1/Pedir.tsx) · 54 líneas · lo usan 35 — «Pídeselo a la IA»: la misma barra en Drive, documentos, PDF y perfil. Escribiendo o dictando. Dentro: `said`, `Pedir`, `Hecho`, `useAsk`.
-- [Piel.tsx](../../../apps/web/src/workspaces/piel-v1/Piel.tsx) · 59 líneas · lo usan 55 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior. Dentro: `Pantalla`, `Cabecera`, `Foto`, `Hoja`, `Saving`.
+- [Pedir.tsx](../../../apps/web/src/workspaces/piel-v1/Pedir.tsx) · 54 líneas · lo usan 36 — «Pídeselo a la IA»: la misma barra en Drive, documentos, PDF y perfil. Escribiendo o dictando. Dentro: `said`, `Pedir`, `Hecho`, `useAsk`.
+- [Piel.tsx](../../../apps/web/src/workspaces/piel-v1/Piel.tsx) · 59 líneas · lo usan 56 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior. Dentro: `Pantalla`, `Cabecera`, `Foto`, `Hoja`, `Saving`.
 - [acciones.css](../../../apps/web/src/workspaces/piel-v1/acciones.css) · 34 líneas · lo usan 2 — El botón de crear, editar, borrar y enviar, y la ventana de enviar.
 - [cuadros.css](../../../apps/web/src/workspaces/piel-v1/cuadros.css) · 31 líneas · lo usan 8 — Grupos, tarjetas y etiquetas de Tareas, Proyectos, Equipo, Analítica, Archivos, Conocimiento y Estudio.
 - [envio.ts](../../../apps/web/src/workspaces/piel-v1/envio.ts) · 45 líneas · lo usan 6 · 1 prueba — Lo que se puede enviar y a dónde: redes, zonas de la mediateca y el texto que recibe un agente. Dentro: `REDES`, `dicho`, `enlaceRed`, `zonas`, `paraAgente`.

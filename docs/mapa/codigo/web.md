@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 306 archivos, 27.738 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 308 archivos, 27.988 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -21,6 +21,10 @@ Configuración y páginas de entrada de la web.
 
 - [offline.html](../../../apps/web/public/offline.html) · 21 líneas — Sin resumen.
 - [sw.js](../../../apps/web/public/sw.js) · 43 líneas — Guarda solo la página genérica sin conexión y muestra avisos sin contenido empresarial.
+
+## apps/web/public/gpu
+
+- [maquina.py](../../../apps/web/public/gpu/maquina.py) · 242 líneas — Prepara Blender en una máquina con GPU (alquilada, Kaggle o Colab) y la conecta con Agntia Code.
 
 ## apps/web/scripts
 
@@ -56,7 +60,7 @@ Peticiones al servidor, una por tema.
 - [chat-stream.ts](../../../apps/web/src/api/chat-stream.ts) · 73 líneas · lo usan 3 · 2 pruebas — Sin resumen. Dentro: `readChatEventStream`, `AgUiEvent`.
 - [chat-views.ts](../../../apps/web/src/api/chat-views.ts) · 16 líneas · lo usan 7 — Cliente de lo que los profesionales han enseñado en una conversación. Dentro: `readChatViews`, `checkWaiting`, `openWaiting`, `ChatView`, `WaitingItem`.
 - [chat.ts](../../../apps/web/src/api/chat.ts) · 135 líneas · lo usan 3 · 1 prueba — Envía mensajes al agente y recibe su respuesta en directo. Dentro: `streamChat`, `WorkspaceReferenceHint`, `RunInput`.
-- [client.ts](../../../apps/web/src/api/client.ts) · 255 líneas · lo usan 148 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
+- [client.ts](../../../apps/web/src/api/client.ts) · 255 líneas · lo usan 149 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
 - [clips.ts](../../../apps/web/src/api/clips.ts) · 23 líneas · lo usan 2 — Pide al servidor los clips de sonido: la lista, subir, cambiar, borrar y traer el sonido. Dentro: `leeClips`, `cambiaClip`, `borraClip`, `subeClip`, `duraDe`.
 - [codeWork.ts](../../../apps/web/src/api/codeWork.ts) · 37 líneas · lo usan 4 — Trabajos de codigo encargados desde el chat. Dentro: `listCodeWork`, `delegateCodeWork`, `decideCodeWork`, `CodeWorkItem`, `CodeWorkView`.
 - [cognitive-knowledge.ts](../../../apps/web/src/api/cognitive-knowledge.ts) · 7 líneas · lo usan 2 — Pide recuerdos, fuentes y su grafo. Dentro: `recallKnowledge`, `readKnowledge`, `readStudyGraph`.
@@ -70,6 +74,7 @@ Peticiones al servidor, una por tema.
 - [gift.ts](../../../apps/web/src/api/gift.ts) · 20 líneas · lo usan 4 — El enlace con el que el hijo del fundador entra en la aplicación. Dentro: `giftToken`, `openGift`, `choosePassword`, `readGift`, `createGift`.
 - [github.ts](../../../apps/web/src/api/github.ts) · 18 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta GitHub. Dentro: `githubStatus`, `connectGitHub`, `disconnectGitHub`, `GitHubStatus`.
 - [google.ts](../../../apps/web/src/api/google.ts) · 38 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta Google. Dentro: `googleStatus`, `connectGoogle`, `disconnectGoogle`, `GoogleStatus`, `GoogleConnectResult`.
+- [gpu.ts](../../../apps/web/src/api/gpu.ts) · 8 líneas · lo usa Gpu.tsx — Habla con el servidor de la máquina con GPU: cómo está, sacar la orden para conectarla y desconectarla. Dentro: `miraGpu`, `ordenGpu`, `sueltaGpu`, `EstadoGpu`.
 - [hojas.ts](../../../apps/web/src/api/hojas.ts) · 15 líneas · lo usan 2 — Cliente de las hojas de cálculo. Dentro: `listSheets`, `readSheet`, `createSheet`, `saveSheet`, `removeSheet`.
 - [juego.ts](../../../apps/web/src/api/juego.ts) · 118 líneas · lo usan 19 · 1 prueba — Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno. Dentro: `rotulo`, `nombres`, `leeCasa`, `leeRetratos`, `guardaRetrato`.
 - [leads.ts](../../../apps/web/src/api/leads.ts) · 19 líneas · lo usan 3 · 1 prueba — Oportunidades aceptadas por la empresa. Solo lectura: buscar en Google cuesta dinero y se pide aparte. Dentro: `listLeads`, `webLink`, `findLeads`, `Lead`.
@@ -218,7 +223,7 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/i18n
 
-- [index.ts](../../../apps/web/src/i18n/index.ts) · 46 líneas · lo usan 343 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`, `idiomaSiguiente`.
+- [index.ts](../../../apps/web/src/i18n/index.ts) · 46 líneas · lo usan 344 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`, `idiomaSiguiente`.
 
 ## apps/web/src/juego
 
