@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Portada propia en elmundodesol.agntiapro.com (falta dar de alta el subdominio)
+
+- Otra entrada a la misma app: portada de noche con viñetas y la entrada con la cuenta de siempre, que lleva directo a El Mundo. Usa fotos que ya estaban.
+- La entrada por app.agntiapro.com sigue igual. Para verla sin el subdominio: `https://app.agntiapro.com/?portada=sol`.
+- El servidor acepta ese origen exacto; cualquier otro se rechaza como antes.
+
 ### Blender en una máquina con GPU, manejado por Agntia Code (sin probar con una GPU de verdad)
 
 - En Render 3D › «Dónde se hacen», el fundador saca una orden, la pega en Kaggle o en una máquina alquilada, y Agntia Code maneja Blender en ella con MCP for Blender.
