@@ -46,9 +46,9 @@ Con cuentas de prueba en una copia local. Arregla solo fallos reales.
 
 ## Fase 5. Pendientes de código
 Comprueba primero en `main` si siguen pendientes.
-- [ ] Lo que quede en `docs/pendientes/SOL-WORLD.md` y en «Qué falta» de `docs/pendientes/JUEGO-RELEVO.md` que no necesite dinero, el servidor ni una decisión del responsable.
-- [ ] Ver a los acompañantes del otro jugador dentro del mundo.
-- [ ] Cuerpos 3D de Maya y Gonzo en el mundo: solo si ya existe un GLB en el repositorio. Si no, apúntalo y sigue.
+- [x] Lo que quede en `docs/pendientes/SOL-WORLD.md` y en «Qué falta» de `docs/pendientes/JUEGO-RELEVO.md` que no necesite dinero, el servidor ni una decisión del responsable. (Revisado: lo que queda pide modelos o Blender, el servidor o tocar permisos; no se toca.)
+- [x] Ver a los acompañantes del otro jugador dentro del mundo. (Hecho: la sala manda los acompañantes de cada jugador y el otro aparato los mueve siguiendo a ese jugador. Prueba `apps/web/tests/sala-acompanantes.test.ts` en verde; falta probarlo con dos móviles reales.)
+- [x] Cuerpos 3D de Maya y Gonzo en el mundo: solo si ya existe un GLB en el repositorio. Si no, apúntalo y sigue. (No hay GLB de Maya ni de Gonzo en el repositorio; queda apuntado.)
 
 ## Fase 6. Cierre
 - [ ] Actualiza `ESPACIO-JUEGOS.md`, `CHANGELOG.md` y las listas de pendientes.
@@ -76,3 +76,4 @@ Estilo para todas: viñeta a color de manga juvenil actual, horizontal 3:2, tint
 - No hay sesión de cuenta real de juego en el entorno: las vistas de móvil y navegador no se pueden mirar; se comprueba con typecheck, build y pruebas.
 - Los PR se unen con la integración de GitHub cuando la CI está en verde; el servidor tarda en publicar la revisión nueva y `/api/health` puede tardar en mostrarla.
 - Fase 4: sin sesión real de juego no se pudieron repasar en un móvil la entrada, el carrusel, la galería, la música ni los juegos; de las cortinas solo se comprobó el componente en una página local a 360, 412 y tumbado.
+- Fase 5: no hay GLB de Maya ni de Gonzo en el repositorio. Lo que queda de `SOL-WORLD.md` y de «Qué falta» de `JUEGO-RELEVO.md` pide modelos o Blender, el servidor o permisos; no se ha tocado. Los acompañantes de la sala se probaron con una prueba de código, sin dos móviles reales.

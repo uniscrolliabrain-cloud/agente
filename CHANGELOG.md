@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Acompañantes del otro jugador en la sala (sin probar con dos móviles reales)
+
+- En una sala, cada jugador ve también a los acompañantes del otro siguiendo a su jugador. Si los dos eligen a la misma persona, manda el que la lleva en su aparato.
+- Prueba `apps/web/tests/sala-acompanantes.test.ts` en verde.
+
 ### Botones de las cortinas con su dibujo (visto en página local, no en la app con cuenta)
 
 - Los iconos de los botones de las cortinas ya se ven: el trazo curvo de la cortina pisaba el dibujo de los iconos. Ahora solo cambia los trazos de la propia cortina.
