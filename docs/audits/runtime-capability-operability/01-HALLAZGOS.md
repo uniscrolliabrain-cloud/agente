@@ -127,3 +127,43 @@ Extender la proyección existente con estados separados y motivo tipado por capa
 
 ## Estado de verificación
 Todo lo anterior es estático. No se han ejecutado tests ni conectado proveedores. CAP-01/02 tienen evidencia directa en tipos/adaptadores; CAP-03 está cableado a rechazo; CAP-04 requiere confirmar consumidores indirectos; CAP-05 describe diferencia entre catálogo tenant y autorización por rol; CAP-06 es una brecha de visibilidad propuesta.
+
+
+## CAP-07 — La admisión de SOP no comprueba que cada paso tenga ruta gobernada
+
+Clase: defecto de cableado entre admisión y ejecución. Prioridad P1. Confianza alta sobre los contratos inspeccionados.
+
+Evidencia:
+- apps/server/src/engine/service.ts, en createTask para modos tenant/published, valida el SOP y calcula admissionFence con sopCapabilityFence(sop, patternCatalog.snapshot()).
+- apps/server/src/engine/execution/sop-fence.ts: sopCapabilityFence comprueba que cada ID exista, sea sopCompatible y esté en allowedTools, pero no exige sopGovernedPath.
+- El mismo sop-fence.ts define governedSopPath y solo considera ejecutables por ruta gobernada los adaptadores explícitos save_artifact/code_run y un conjunto limitado de lecturas/interacciones.
+- apps/server/src/engine/sop-executor.ts, en assertCurrent(step), sí comprueba la ruta: usa el runner si isGovernedSopAdapter; en caso contrario llama assertDirectSopStepSupported, que deniega herramientas fuera del conjunto de lectura/interacción.
+- PatternCompiler sí rechaza previamente PATTERN_CAPABILITY_NOT_EXECUTABLE cuando sopGovernedPath es null.
+
+Consecuencia:
+Hay dos puertas con criterios diferentes. Un patrón nuevo compilado puede ser rechazado correctamente, pero un SOP existente o creado por la ruta normal puede superar la admisión porque el contrato existe y está en allowlist, entrar en cola y fallar después al ejecutarse con SOP_GOVERNED_ADAPTER_REQUIRED. Es un fallo tardío y difícil de explicar para el agente y el usuario.
+
+Fix propuesto:
+Compartir una validación de elegibilidad de ruta entre compilador, createTask/admission fence y SOPExecutor. No ampliar la allowlist de ejecución como arreglo. La admisión debe rechazar antes de crear tarea si el paso no tiene adapter compatible con el perfil activo, o marcarlo explícitamente como no disponible y no encolarlo.
+
+Prueba:
+En tenant/published, intentar crear SOP con capability existente, incluida en bundle y allowedTools, pero con sopGovernedPath=null. Debe rechazarse antes de persistir/enqueue. Probar también un SOP válido con runner adapter y otro con direct-read path. Confirmar que legacy mantiene su contrato histórico sin confundirlo con governed.
+
+## CAP-08 — El censo puede presentar como ejecutable una ruta que no es válida en el perfil activo
+
+Clase: brecha de observabilidad. Prioridad P2. Confianza alta sobre la proyección estática.
+
+Evidencia:
+- apps/server/src/engine/observation/capabilities.ts define POR_OTRA_VIA como un conjunto fijo de IDs y capabilityCensus marca executor=true para esos IDs aunque no estén en toolExecutors.
+- El censo no recibe capabilityMode ni rol y no proyecta sopGovernedPath por tenant/perfil.
+- apps/server/src/engine/execution/sop-fence.ts demuestra que la ruta SOP gobernada es dependiente del tipo de capacidad: direct-read limitado o adaptadores runner explícitos.
+- En consecuencia, el booleano executor del censo significa “hay un camino especial nominal”, no necesariamente “este actor/tenant/perfil puede ejecutarla ahora”.
+
+Consecuencia:
+Un administrador o agente puede interpretar el censo como readiness efectiva cuando solo acredita que existe un camino especial en algún subsistema. Por ejemplo, una capacidad marcada POR_OTRA_VIA puede seguir sin ruta SOP gobernada en el perfil tenant/published. No se afirma que la capacidad esté globalmente inutilizada: la limitación depende de la superficie y el perfil.
+
+Fix propuesto:
+No eliminar POR_OTRA_VIA. Sustituir la interpretación booleana por campos separados: executorKind, routePresent, routeSupportedInProfile, tenantEnabled, roleEligible y blockedReason. Consumir los resultados de PatternCatalog y del modo activo, sin convertir el censo en autorización.
+
+Prueba:
+Para cada ID POR_OTRA_VIA, comparar el censo con el camino real en legacy, tenant y published, incluyendo un rol autorizado y otro denegado. No mostrar “ejecutable” cuando solo existe una ruta histórica o especial no habilitada en ese perfil.
