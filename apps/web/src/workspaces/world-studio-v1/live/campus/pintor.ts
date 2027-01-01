@@ -33,14 +33,14 @@ export class Pintor {
   private readonly formato: pc.VertexFormat;
   private readonly esperando: (() => void)[] = [];
   noche = 0;
-  constructor(readonly app: pc.AppBase, readonly conTexturas: boolean) {
+  constructor(readonly app: pc.AppBase, readonly conTexturas: boolean, /** Nácar solo usa los cuerpos: no baja los muebles. */ conMuebles = true) {
     const d = app.graphicsDevice;
     this.formato = new pc.VertexFormat(d, [
       { semantic: pc.SEMANTIC_POSITION, components: 3, type: pc.TYPE_FLOAT32 }, { semantic: pc.SEMANTIC_NORMAL, components: 4, type: pc.TYPE_INT8, normalize: true },
       { semantic: pc.SEMANTIC_COLOR, components: 4, type: pc.TYPE_UINT8, normalize: true }, { semantic: pc.SEMANTIC_TEXCOORD0, components: 2, type: pc.TYPE_FLOAT16 },
     ]);
     for (const [m, url] of Object.entries({ piedra: tPiedra, madera: tMadera, hierba: tHierba, hoja: tHoja, teja: tTeja, tierra: tTierra })) if (conTexturas) this.textura(m, url);
-    void fetch(binUrl).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (!b) return; this.bin = b; for (const f of this.esperando.splice(0)) f(); }).catch(() => { /* sin muebles, el campus sigue en pie */ });
+    if (conMuebles) void fetch(binUrl).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (!b) return; this.bin = b; for (const f of this.esperando.splice(0)) f(); }).catch(() => { /* sin muebles, el campus sigue en pie */ });
   }
   get listo() { return this.bin !== null; }
   alListo(f: () => void) { if (this.bin) f(); else this.esperando.push(f); }
