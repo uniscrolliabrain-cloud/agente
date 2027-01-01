@@ -54,6 +54,19 @@ Maya y Gonzo hacen dibujos (`apps/server/src/juego-imagen.ts`): solo imágenes, 
 
 Copiar y guardar (`COPIAR_JUEGO_V1`, `apps/web/src/juego/Copiar.tsx`): cada mensaje tiene «Copiar» y al final del chat está «Copiar toda la conversación», que pone quién dice cada cosa y conserva el código tal cual. Un dibujo se copia (siempre como PNG), se descarga o se guarda en la carpeta «Descargas» del Drive de quien toca; si no existe, se crea. En un mensaje caben 30.000 letras: el servidor guarda hasta 32.000.
 
+### La galería (`GALERIA_JUEGO_V1`)
+
+Una ventanita (`apps/web/src/juego/Galeria.tsx`) que se abre desde el menú, la portada y el botón de imagen de los chats de Maya y Gonzo. Servidor: `apps/server/src/juego-galeria.ts`.
+
+- **De todos:** lo que su dueño ha puesto ahí y las imágenes de la app, que salen solas de sus carpetas (`fotos-app.ts`). Subir directamente aquí, solo quien dirige.
+- **Mías:** las imágenes del Drive de esa persona y los últimos dibujos de Maya y Gonzo. Lo subido va a la carpeta «Galería» de su Drive. Quien dirige no ve aquí lo privado de otra persona; en Drive sigue como siempre.
+- Una imagen es de todos si su dueño la ha puesto en la galería **y** sigue compartida en Drive. Compartir desde Drive no la mete en la galería.
+- Con cada una: llevarla a Maya o a Gonzo, crear una historia (chat de Maya), crear manga (a la primera viñeta vacía de su página; no pisa ninguna), descargar y compartir. El cortometraje sale como «Próximamente».
+- En el chat la imagen viaja como adjunto, reducida a 1280 puntos. Para dibujar a partir de ella, `crear_imagen` recibe su id y usa Muse Image 2 (un céntimo de dólar); sin imagen sigue Flux. Cuenta dentro de los ocho al día. El filtro mira el texto, no la imagen subida.
+- **Enlace para Claude:** quien dirige lo hace y lo corta al final de «De todos». Abre `GET /api/auth/galeria` (la lista) y `/api/auth/galeria/:id` (la imagen; `?mini` para la pequeña) con la llave en la cabecera `x-galeria`. Solo lee, y solo lo de todos. Se guarda la huella, nunca la llave: no la escribas en el repositorio.
+
+Prueba: `tests/juego-galeria.test.ts`.
+
 ### Los cursos de Gonzo (`CURSOS_JUEGO_V1`)
 
 En **Cursos**, en el menú y en la portada: 27 juegos con su portada, sus reglas, su rack y su camino de módulos y pasitos. «Empezar con Gonzo» abre el curso y su chat. Encima del chat sale el pasito de ahora: «Logrado» abre el siguiente y la equis sale del curso sin borrar lo hecho.

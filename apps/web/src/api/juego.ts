@@ -1,4 +1,5 @@
 // Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno.
+import type { DriveItem } from "./espacio";
 import type { Elegida, Elegidas } from "../../../../packages/domain/src/manga/taller";
 import type { Orden } from "../../../../packages/domain/src/dj/ordenes";
 import type { Rasgos } from "../lib/cara-viva";
@@ -115,3 +116,13 @@ export interface PartidaAjedrez { jugadas: string[]; blancas: boolean; nivel: "f
 export const leeAjedrez = () => apiFetch<{ partida: PartidaAjedrez | null }>("/api/juego/casa/ajedrez");
 export const guardaAjedrez = (x: PartidaAjedrez) => apiFetch("/api/juego/casa/ajedrez", { method: "PUT", body: x });
 export const hablaAjedrez = (x: { quien: Quien; dicho: string; antes: { de: string; texto: string }[]; jugadas: string[]; blancas: boolean }, signal: AbortSignal) => apiFetch<{ decir: string }>("/api/juego/casa/ajedrez/habla", { method: "POST", body: x, signal });
+
+// GALERIA_JUEGO_V1 - las imágenes viven en el Drive de cada persona; «todos» es lo que su dueño ha puesto para todos.
+export type DeGaleria = DriveItem & { /** Solo en las mías. */ publica?: boolean };
+const galeria = "/api/juego/casa/galeria";
+export const leeGaleria = () => apiFetch<{ todos: DeGaleria[]; mias: DeGaleria[] }>(galeria);
+export const ponPublica = (id: string, publica: boolean) => apiFetch<{ publica: boolean }>(`${galeria}/imagenes/${id}/publica`, { method: "PUT", body: { publica } });
+export const leeAdjunto = (id: string) => apiFetch<{ url: string }>(`${galeria}/adjunto/${id}`);
+export const leeEnlaceGaleria = () => apiFetch<{ desde: string | null }>(`${galeria}/enlace`);
+export const hazEnlaceGaleria = () => apiFetch<{ llave: string; desde: string }>(`${galeria}/enlace`, { method: "POST" });
+export const cortaEnlaceGaleria = () => apiFetch<{ desde: null }>(`${galeria}/enlace`, { method: "DELETE" });

@@ -22,7 +22,7 @@ async function enPng(foto: Blob): Promise<Blob> {
   return new Promise((bien, mal) => lienzo.toBlob((b) => b ? bien(b) : mal(new Error(txt("No se ha podido copiar.", undefined, "juego"))), "image/png"));
 }
 // La foto se da como promesa: Safari solo deja copiar si se pide en el mismo toque.
-const copiaFoto = (url: string) => navigator.clipboard.write([new ClipboardItem({ "image/png": baja(url).then(enPng) })]);
+export const copiaFoto = (url: string) => navigator.clipboard.write([new ClipboardItem({ "image/png": baja(url).then(enPng) })]);
 async function guarda(url: string, nombre: string) {
   const foto = await baja(url), esta = (await listDrive({ carpeta: null })).items.find((n) => n.kind === "carpeta" && n.mio && n.name === CARPETA);
   await uploadToDrive(foto, nombre, { carpeta: (esta ?? await createFolder(CARPETA, null)).id });

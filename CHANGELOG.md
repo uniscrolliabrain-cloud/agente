@@ -4,6 +4,13 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Galería de imágenes en el espacio de juegos (sin probar en un móvil real ni con la IA de verdad)
+
+- Una ventanita con las imágenes de todos y las de cada persona. Cada uno ve lo suyo; lo demás, solo si su dueño lo pone para todos.
+- Una imagen se lleva al chat de Maya o de Gonzo, a una historia o al taller de manga, se descarga y se comparte. El cortometraje sale como «Próximamente».
+- Maya y Gonzo dibujan a partir de una imagen, dentro de los ocho dibujos al día.
+- Quien dirige puede hacer un enlace privado para que Claude vea las imágenes de todos, y cortarlo cuando quiera.
+
 ### Blender en una máquina con GPU, manejado por Agntia Code (sin probar con una GPU de verdad)
 
 - En Render 3D › «Dónde se hacen», el fundador saca una orden, la pega en Kaggle o en una máquina alquilada, y Agntia Code maneja Blender en ella con MCP for Blender.

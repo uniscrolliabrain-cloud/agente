@@ -30,6 +30,7 @@ import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts
 import { abiertoEnJuego, esJuego, JUEGO_TENANT, juegoRoutes, puertaDelJuego, type PuertaCode } from "./juego.ts";
 import { MARCO_CSP, MARCO_HTML, montaCodeJuego } from "./juego-code.ts";
 import { agenteDelChat } from "./juego-casa.ts";
+import { GALERIA_ABIERTA, galeriaAbierta } from "./juego-galeria.ts";
 import { imagenesDeMaya } from "./juego-imagen.ts";
 import { readCompanyBrand } from "./company-brand.ts";
 import { createAuth } from "./auth.ts";
@@ -1083,6 +1084,7 @@ export async function createApp(
     (config.personalSession === undefined && PUBLIC_ACCOUNT_PATHS.test(path)) ||
     path === "/api/auth/semanal/baja" || // el enlace del correo semanal: su firma es el permiso
     path === "/api/portal" || // la página de un cliente: su llave es el permiso
+    GALERIA_ABIERTA.test(path) || // las imágenes de todos, para Claude: su llave es el permiso
     path === "/api/auth/regalo/abrir" ||
     path === "/api/auth/regalo/crear" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
@@ -1753,9 +1755,11 @@ app.post("/api/billing/customer", async (c) => {
       app.route("/api/cuenta", accountRoutes(accounts));
       if (!config.autonomousTenant) { const juego = juegoRoutes({ db, records: tdb, users, tenants: tenantService, accounts, isFounder: (ctx) => isFounder(ctx as AppCtx),
         completa,
+        galeria: { drive, adjunto: async (yo, id) => files.signed(yo, await files.get(yo, id)).url },
         dibujos: (userId, hilo) => creacionesDe({ db: tdb, files }, { tenantId: JUEGO_TENANT, actorId: userId }, hilo),
         foto: async (viewer, id) => { const f = (await profiles.get(id)).foto; if (!f) return null; const u = new URL(auth.sign(viewer, `/api/perfil/imagen/${f}`)); return u.pathname + u.search; },
-        ...(semanalSend ? { envia: (m) => semanalSend({ ...m, from: semanalFrom ?? "chats@localhost.test" }) } : {}) }); app.route("/api/juego", juego.app); informeJuego = juego.informe; }
+        ...(semanalSend ? { envia: (m) => semanalSend({ ...m, from: semanalFrom ?? "chats@localhost.test" }) } : {}) }); app.route("/api/juego", juego.app);
+        app.route("/api/auth/galeria", galeriaAbierta({ db: tdb, drive, dentro: async (haz) => await esJuego(db, JUEGO_TENANT) && !(await tenantService.tenantState(JUEGO_TENANT)).suspended ? runInTenantScope({ tenantId: JUEGO_TENANT, actorId: "galeria" }, haz) : null })); informeJuego = juego.informe; }
     }
   }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
