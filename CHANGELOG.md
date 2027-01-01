@@ -517,6 +517,13 @@ Unido a `antesala`; todo salvo #244 está también en `main`. Que esté unido no
 - Consolidación del manual canónico y archivo histórico sin cambios intencionales en el código funcional.
 - Contratos de autoridad, runtime durable, paquetes de capacidades y contexto cognitivo en desarrollo. Ver los documentos temáticos para las garantías y límites de cada subsistema.
 
+
+### El Mundo se ve bien en el navegador del móvil (sin probar en un móvil real)
+
+- La franja vacía de arriba y la de abajo salen del hueco de zona segura: ahora solo se reserva dentro de la app instalada. En el navegador el menú de abajo queda pegado al borde.
+- En el móvil estrecho la primera tarjeta del carrusel de juegos cabe con su nombre entero al abrir.
+- La mancha de la foto del Lago está en la imagen; la tarjeta encuadra la parte limpia.
+
 ## 0.2.0-beta.1
 
 Versión declarada en el manifiesto del monorepo al redactar esta edición. No se asigna retrospectivamente una fecha de release ni se afirma que todas las superficies estén disponibles. El historial anterior se conserva en [legacy/CHANGELOG.md](docs/legacy/CHANGELOG.md) y en los commits/tags de Git.
