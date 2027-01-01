@@ -13,6 +13,7 @@ import { backgroundFailure } from "./log.ts";
 import { cuida, type Cuidado } from "./juego-cuidado.ts";
 import { academiaAbierta, academiaRoutes } from "./juego-academia.ts";
 import { cursoAbierto, cursosRoutes } from "./juego-cursos.ts";
+import { ajedrezRoutes } from "./juego-ajedrez.ts";
 import { djRoutes } from "./juego-dj.ts";
 import { mangaAbierto, mangaRoutes } from "./juego-manga.ts";
 import { grupo, type GrupoDeps } from "./juego-grupo.ts";
@@ -40,7 +41,7 @@ export async function agenteDelChat(db: Db, owner: string, threadId?: string, av
   const curso = id === "gonzo" && owner && !academia ? await cursoAbierto(db, owner) : undefined;
   // TALLER_MANGA_V1 - Maya sabe por dónde va la historia de quien ha tocado su taller hace poco.
   const manga = id === "maya" && owner ? await mangaAbierto(db, owner) : undefined;
-  return { prompt: promptDe(await leeAgente(db, id), id, Boolean(dibuja), curso ?? academia ?? manga, conCode), tools: ["remember_fact"],
+  return { prompt: promptDe(await leeAgente(db, id), id, Boolean(dibuja), curso ?? academia ?? manga, conCode, true), tools: ["remember_fact"],
     // MAYA_IMAGEN_V1 - dibujan los dos, con un solo tope por persona y día.
     ...(dibuja && threadId ? { suyas: (mensaje: string, signal: AbortSignal) => dibuja(threadId, mensaje, signal) } : {}),
     /** CUIDADO_JUEGO_V1 - si lo escrito pide cuidado, la respuesta ya está decidida y no se llama al modelo. Que falle el aviso no la quita. */
@@ -110,6 +111,7 @@ export function casaRoutes({ db, dentro, personas, dibujos, completa, avisa, aho
   app.route("/", academiaRoutes(db, ahora));
   app.route("/", djRoutes({ db, agente: (id) => leeAgente(db, id), completa, avisa }));
   app.route("/", mangaRoutes({ db, avisa, dibujos: (yo) => dibujos(yo), ahora }));
+  app.route("/", ajedrezRoutes({ db, agente: (id) => leeAgente(db, id), completa, avisa }));
   app.route("/", llamada.app);
   return app;
 }

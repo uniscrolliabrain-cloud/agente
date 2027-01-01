@@ -3,7 +3,7 @@
 // JUEGO_CASA_V1 - sustituye a la portada y al menú de Agntia solo en este espacio. El juego, Drive, las hojas, el perfil
 // y Agntia Code son las pantallas de siempre.
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
-import { Bell, BookOpen, ChevronRight, CodeXml, Disc3, Eye, FileText, FileType2, Gamepad2, GraduationCap, HardDrive, Hammer, HeartPulse, Infinity as Siempre, LogOut, MapPin, Phone, SmilePlus, Video, Menu, MessageCircleMore, Mountain, PawPrint, PenTool, Play, Plus, Send, Settings2, Sheet, Ship, Sparkles, Star, Trees, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, ChevronRight, CodeXml, Crown, Disc3, Eye, FileText, FileType2, Gamepad2, GraduationCap, HardDrive, Hammer, HeartPulse, Infinity as Siempre, LogOut, MapPin, Phone, SmilePlus, Video, Menu, MessageCircleMore, Mountain, PawPrint, PenTool, Play, Plus, Send, Settings2, Sheet, Ship, Sparkles, Star, Trees, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
 import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
 import { avisoLeido, leeAcademia, leeCasa, leeCursos, nombres, rotulo, type Academia as Camino, type Casa as Datos, type Cursos as Lista, type Mensaje, type Quien } from "../api/juego";
 import type { AppView } from "../components/SidebarV2";
@@ -27,6 +27,7 @@ import "./juego.css";
 
 const Llamada = lazy(() => import("./Llamada")), Retratos = lazy(() => import("./Retratos"));
 const MesaDJ = lazy(() => import("../dj/MesaDJ"));
+const Ajedrez = lazy(() => import("./Ajedrez")), TarjetaAjedrez = lazy(async () => ({ default: (await import("./Ajedrez")).TarjetaAjedrez }));
 const Cursos = lazy(() => import("./Cursos")), TiraCurso = lazy(async () => ({ default: (await import("./Cursos")).TiraCurso })), TarjetaCurso = lazy(async () => ({ default: (await import("./Cursos")).TarjetaCurso }));
 const Academia = lazy(() => import("./Academia")), TarjetaMundo = lazy(async () => ({ default: (await import("./Academia")).TarjetaMundo })), Consejos = lazy(() => import("./Consejos"));
 
@@ -82,6 +83,8 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
   const cierraDj = () => { setMesa(null); musica.cierraMesa(); soltarGiro(); };
   useEffect(() => () => musica.cierraMesa(), []);
   useEffect(() => { if (!malDj) return; const t = window.setTimeout(() => setMalDj(""), 5000); return () => window.clearTimeout(t); }, [malDj]);
+  // AJEDREZ_V1 - una ventanita encima de lo que haya, desde el menú, la portada o el chat con Maya y Gonzo.
+  const [ajedrez, setAjedrez] = useState(false), juegaAjedrez = () => { setMenu(false); setAjedrez(true); };
   const hablar = (quien: Quien, texto = "") => { setIdea(texto); ir(quien); };
   // Entrar en Maya o en Gonzo abre su chat.
   useEffect(() => { if (sitio === "maya" || sitio === "gonzo") void abrirChat(CHAT_DE[sitio]); }, [sitio]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -108,6 +111,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
             {JUGAR.map(fila)}
             <button type="button" disabled={abriendo} onClick={() => void aprendeDj()}><Disc3 size={20} aria-hidden="true" /><span>Aprender DJ</span></button>
             <button type="button" onClick={() => ir("cursos", "manga")}><PenTool size={20} aria-hidden="true" /><span>Crear manga</span></button>
+            <button type="button" onClick={juegaAjedrez}><Crown size={20} aria-hidden="true" /><span>Ajedrez</span></button>
             <h2>Hablar</h2>{HABLAR.map(fila)}
             <h2>Mi espacio</h2>{ESPACIO.map(fila)}
             {dirige && <><h2>{dirigen > 1 ? "Solo quien dirige" : "Solo tú"}</h2>{DIRIGE.map(fila)}</>}
@@ -115,7 +119,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
           <footer><Cara persona={yo} size={38} /><span><b>{yo?.nombre ?? ""}</b><small>{dirige ? "Dirige el espacio" : "En línea"}</small></span><button type="button" className="jg-icono" aria-label="Ajustes" onClick={ajustes}><Settings2 size={19} /></button><button type="button" className="jg-icono" aria-label="Cerrar sesión" onClick={salir}><LogOut size={19} /></button></footer>
         </nav>
         <main className="jg-centro">
-          {sitio === "mundo" ? <Mundo nombre={nombre} casa={casa} fallo={fallo} nuevo={nuevo} pendientes={pendientes} enGrupo={enGrupo} llama={() => setEnGrupo(true)} ir={ir} hablar={hablar} menu={() => setMenu(true)} cursos={cursos} camino={camino} bajado={bajado} aprendeDj={() => void aprendeDj()} />
+          {sitio === "mundo" ? <Mundo nombre={nombre} casa={casa} fallo={fallo} nuevo={nuevo} pendientes={pendientes} enGrupo={enGrupo} llama={() => setEnGrupo(true)} ir={ir} hablar={hablar} menu={() => setMenu(true)} cursos={cursos} camino={camino} bajado={bajado} aprendeDj={() => void aprendeDj()} juegaAjedrez={juegaAjedrez} />
             : PANTALLAS.includes(sitio) ? <div className="jg-pantalla">{pantalla(sitio as AppView)}</div>
             : <div className="jg-vista">
               <header className="jg-cabeza"><button type="button" className="jg-icono jg-movil" aria-label="Abrir menú" onClick={() => setMenu(true)}><Menu size={21} /></button>
@@ -126,7 +130,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
                 {(sitio === "maya" || sitio === "gonzo") && <button type="button" className="jg-icono" aria-label="Chat nuevo" title="Chat nuevo" disabled={charla.streaming} onClick={() => void abrirChat(CHAT_DE[sitio], true)}><Plus size={21} /></button>}</header>
               {sitio === "familia" && <Familia casa={casa} fallo={fallo} anotar={anotar} />}
               {sitio === "gonzo" && <Suspense fallback={null}><TiraCurso /></Suspense>}
-              {(sitio === "maya" || sitio === "gonzo") && <Hablar key={sitio} quien={sitio} charla={charla} hilo={hilo} listo={chatDe === CHAT_DE[sitio]} idea={idea} gastada={() => setIdea("")} {...(casa ? { frase: casa.agentes[sitio] } : {})} />}
+              {(sitio === "maya" || sitio === "gonzo") && <Hablar key={sitio} quien={sitio} charla={charla} hilo={hilo} listo={chatDe === CHAT_DE[sitio]} idea={idea} gastada={() => setIdea("")} ajedrez={juegaAjedrez} {...(casa ? { frase: casa.agentes[sitio] } : {})} />}
               {sitio === "cursos" && <Suspense fallback={<p className="jg-suave" role="status">Un momento…</p>}><Cursos key={abre === "manga" ? "manga" : "cursos"} abre={typeof abre === "number" || abre === "manga" ? abre : null} yo={casa?.yo ?? ""} maya={(texto) => hablar("maya", texto)} hablar={(texto) => hablar("gonzo", texto)} dj={() => void aprendeDj()} /></Suspense>}
               {sitio === "academia" && <Suspense fallback={<p className="jg-suave" role="status">Un momento…</p>}><Academia abre={typeof abre === "string" ? abre : null} hablar={(texto) => hablar("gonzo", texto)} /></Suspense>}
               {sitio === "crear" && <CrearJuego hablar={hablar} />}
@@ -137,6 +141,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
             </div>}
         </main>
         {enGrupo && casa && <Suspense fallback={null}><Llamada casa={casa} jugando={sitio === "gaming"} cierra={() => setEnGrupo(false)} /></Suspense>}
+        {ajedrez && <Suspense fallback={null}><Ajedrez cierra={() => setAjedrez(false)} /></Suspense>}
         {mesa && <Suspense fallback={null}><MesaDJ sesion={mesa} aprende onCierra={cierraDj} onAviso={() => undefined} /></Suspense>}
         {(abriendo || malDj) && <p className="jg-abriendo" role="status">{malDj || "Encendiendo la mesa…"}</p>}
         <nav className="jg-abajo" aria-label="Principal">{abajo.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={sitio === id ? "page" : undefined} onClick={() => ir(id)}>{id === "mundo" ? <BrandMark size={26} /> : <Icon size={24} aria-hidden="true" />}<span>{label}</span>{id === "familia" && nuevo && <i role="img" aria-label="Mensajes nuevos" />}</button>)}</nav>
@@ -151,7 +156,7 @@ const DENTRO: { nombre: string; que: string; icon: LucideIcon }[] = [
   { nombre: "Criaturas", que: "Las que puedes montar", icon: PawPrint }, { nombre: "Mesa DJ", que: "Dos platos para pinchar tu música", icon: Disc3 }, { nombre: "Biblioteca", que: "Libros y películas", icon: BookOpen },
 ];
 
-function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hablar, menu, cursos, camino, bajado, aprendeDj }: { aprendeDj: () => void; nombre: string; casa: Datos | null; fallo: string; nuevo: boolean; pendientes: boolean; enGrupo: boolean; llama: () => void; ir: (a: Sitio, abre?: number | string) => void; hablar: (q: Quien, texto?: string) => void; menu: () => void; cursos: Lista | null; camino: Camino | null; bajado: MutableRefObject<number> }) {
+function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hablar, menu, cursos, camino, bajado, aprendeDj, juegaAjedrez }: { aprendeDj: () => void; juegaAjedrez: () => void; nombre: string; casa: Datos | null; fallo: string; nuevo: boolean; pendientes: boolean; enGrupo: boolean; llama: () => void; ir: (a: Sitio, abre?: number | string) => void; hablar: (q: Quien, texto?: string) => void; menu: () => void; cursos: Lista | null; camino: Camino | null; bajado: MutableRefObject<number> }) {
   const gente = casa?.personas ?? [], yo = gente.find((p) => p.id === casa?.yo), otros = gente.filter((p) => p.id !== casa?.yo), dentro = otros.filter((p) => casa?.enLlamada.includes(p.id)), [primera, ...resto] = nombre.split(" ");
   const agente = (quien: Quien, etiqueta: string, Icon: LucideIcon, accion: string, hacer: () => void, AccionIcon: LucideIcon) => (
     <article className="jg-agente" data-quien={quien}>
@@ -198,6 +203,7 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hab
       {mundo(0)}
       <button type="button" className="jg-tarjeta" onClick={aprendeDj}><img src={pinchar} alt="" loading="lazy" width={840} height={560} /><span><em>CURSO DE DJ</em><b>Aprende a pinchar</b><small>Desde cero, en una mesa de verdad, con Gonzo o Maya al lado</small></span></button>
       <button type="button" className="jg-tarjeta" onClick={() => ir("cursos", "manga")}><img src={manga} alt="" loading="lazy" width={840} height={560} /><span><em>TALLER DE MANGA</em><b>Crea tu manga con Maya</b><small>Eliges, dibujas y montas tu página. El pato con corbata es opcional</small></span></button>
+      <Suspense fallback={null}><TarjetaAjedrez abrir={juegaAjedrez} /></Suspense>
       {consejos(0)}
       <div className="jg-dos">
         <button type="button" onClick={() => ir("crear")}><span><Hammer size={22} aria-hidden="true" /></span><div><b>Crear juego</b><small>Para Roblox, con código</small></div><ChevronRight size={18} aria-hidden="true" /></button>

@@ -83,3 +83,9 @@ export interface CaminoManga { elegidas: Elegidas; hechos: string[]; decir?: str
 export const leeManga = () => apiFetch<CaminoManga>("/api/juego/casa/manga");
 export const cambiaManga = (x: { elige?: Elegida & { id: string }; hecho?: string; otra?: true }) => apiFetch<CaminoManga>("/api/juego/casa/manga", { method: "PUT", body: x });
 export const leeDibujosManga = async () => (await apiFetch<{ dibujos: Creacion[] }>("/api/juego/casa/manga/dibujos")).dibujos;
+
+/** AJEDREZ_V1 - la partida de quien mira, y el tutor contestando con el tablero delante. Los avisos y las pistas los calcula el aparato. */
+export interface PartidaAjedrez { jugadas: string[]; blancas: boolean; nivel: "facil" | "normal" | "dificil"; tutor: Quien }
+export const leeAjedrez = () => apiFetch<{ partida: PartidaAjedrez | null }>("/api/juego/casa/ajedrez");
+export const guardaAjedrez = (x: PartidaAjedrez) => apiFetch("/api/juego/casa/ajedrez", { method: "PUT", body: x });
+export const hablaAjedrez = (x: { quien: Quien; dicho: string; antes: { de: string; texto: string }[]; jugadas: string[]; blancas: boolean }, signal: AbortSignal) => apiFetch<{ decir: string }>("/api/juego/casa/ajedrez/habla", { method: "POST", body: x, signal });
