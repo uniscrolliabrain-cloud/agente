@@ -12,7 +12,12 @@ import { readConfig } from "./config.ts";
 import { attachOwnEar } from "./own-speech.ts";
 import { attachVozDirecta, DIRECT_PATH, vozDirectaKey } from "./voz-directa.ts";
 import { createStore } from "./db.ts";
+import { trackLiveStreams } from "./live-streams.ts";
 import { backgroundFailure } from "./log.ts";
+
+// PROMESA_SUELTA_V1 - sin esto, un fallo sin recoger en cualquier tarea de fondo apaga la app entera para todos.
+// Un error lanzado fuera de una promesa (uncaughtException) sí la sigue parando.
+process.on("unhandledRejection", (error) => backgroundFailure("promesa sin recoger", error));
 
 const config = readConfig();
 // VALIDATE_LLM_KEYS_V1 - aviso al arrancar si las keys estan vacias.
@@ -52,18 +57,18 @@ process.on("SIGINT", () => cognitionWorkerAbort.abort());
 // consumidores y hacia que un kernel viejo procesara eventos de otro.
 const kernelListeners = await agent.registerKernelListeners().catch(() => 0);
 if (kernelListeners > 0) console.log(`[kernel] listeners registrados: ${kernelListeners}`);
-// INDEX_AUDIT_VERIFY_V1 - verifica el hash chain del audit al arranque.
-{
-  const kernelDeps = (agent.kernel as unknown as { deps?: { audit?: { verify?: (tenantId: string) => Promise<boolean> } } })?.deps;
-  if (kernelDeps?.audit?.verify) {
-    const tenants = await db.list<{ tenantId: string }>("system", "tenant-membership").catch(() => []);
-    for (const t of Array.from(new Set(tenants.map((x) => x.tenantId)))) {
-      const valid = await kernelDeps.audit.verify(t).catch(() => false);
-      if (!valid) console.warn(`[Laia] audit chain INVALIDO en tenant ${t}`);
-      else console.log(`[Laia] audit chain OK en tenant ${t}`);
-    }
+// INDEX_AUDIT_VERIFY_V1 - verifica el hash chain del audit. Se hace con la app ya abierta (ARRANQUE_RAPIDO_V1):
+// recorre todo el historial, crece con el uso y, hecho antes de escuchar, alargaba el corte de cada publicación.
+const verifyAuditChains = async (): Promise<void> => {
+  const audit = (agent.kernel as unknown as { deps?: { audit?: { verify?: (tenantId: string) => Promise<boolean> } } })?.deps?.audit;
+  if (!audit?.verify) return;
+  const tenants = await db.list<{ tenantId: string }>("system", "tenant-membership").catch(() => []);
+  for (const t of Array.from(new Set(tenants.map((x) => x.tenantId)))) {
+    const valid = await audit.verify(t).catch(() => false);
+    if (!valid) console.warn(`[Laia] audit chain INVALIDO en tenant ${t}`);
+    else console.log(`[Laia] audit chain OK en tenant ${t}`);
   }
-}
+};
 await bus.emit("system", "system.startup", { kind: "system", id: "boot" }, { mode: config.mode });
 // PROCESS_SPLIT_V1 - API no arranca worker si se ejecuta como API-only.
 //   MODO=api: solo HTTP (el worker vive en otro proceso).
@@ -295,6 +300,8 @@ const server = serveHttp
       console.log(`Laia ${config.mode} API ready at ${config.publicUrl}`),
     )
   : null;
+const closeLiveStreams = server ? trackLiveStreams(server as import("node:http").Server) : () => {};
+void verifyAuditChains().catch((error) => backgroundFailure("audit chain", error));
 // VOZ_PROPIA_V1 y VOZ_DIRECTA_V1 - el dictado y las voces en directo entran por aquí con su pase; nada más admite WebSocket.
 const directKey = vozDirectaKey();
 if (server && config.ownEar) attachOwnEar(server as import("node:http").Server, config.ownEar, undefined, directKey ? [DIRECT_PATH] : []);
@@ -318,6 +325,7 @@ const shutdown = () => {
       .then(() => { clearTimeout(forceExit); process.exit(0); })
       .catch(() => process.exit(1));
   });
+  closeLiveStreams();
 };
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);

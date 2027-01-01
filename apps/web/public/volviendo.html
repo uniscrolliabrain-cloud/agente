@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volviendo · AgntiaPro</title>
+<style>
+  :root { color-scheme: light dark; --fondo: #fbf8ff; --tinta: #28112e; --suave: #655a70; font: 17px system-ui, sans-serif }
+  @media (prefers-color-scheme: dark) { :root { --fondo: #121014; --tinta: #f4f4f5; --suave: #b9b2c3 } }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--fondo); color: var(--tinta) }
+  main { max-width: 20rem; padding: 1.5rem; text-align: center }
+  h1 { margin: 0 0 .6rem; font-size: 1.7rem }
+  p { margin: 0 0 1.6rem; line-height: 1.5; color: var(--suave) }
+  a { display: block; padding: 1rem; border-radius: 1.1rem; background: #6a33bd; color: #fff; font-weight: 600; text-decoration: none }
+</style>
+<main>
+<h1>Ahora volvemos</h1>
+<p>La app se está actualizando. Se abre sola en unos segundos.</p>
+<a href="">Volver a intentar</a>
+</main>
+<script>
+  // Pregunta cada 3 segundos y vuelve a abrir la misma dirección cuando la app contesta.
+  setInterval(function () {
+    fetch("/api/health", { cache: "no-store" }).then(function (r) { if (r.status < 502) location.reload(); }).catch(function () {});
+  }, 3000);
+</script>
+</html>

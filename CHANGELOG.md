@@ -4,17 +4,29 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
-### Agntia Code de El Mundo, dentro de su app y para gaming (sin probar con la IA real ni en un móvil real)
+### Menos cortes al publicar
 
-- Ya no tapa la app: los botones de abajo y la barra lateral siguen ahí.
-- Tiene Estudio, vídeo y terminal. Cada persona ve solo lo suyo, y nada de eso gasta.
-- Empieza con Roblox, El Mundo, personaje, objeto 3D, música y tráiler. Agntia Code también maneja el Estudio y el vídeo.
+- La app se para al momento. Antes esperaba 10 segundos en cuanto había una pestaña abierta, y mientras tanto Cloudflare daba error.
+- Si aun así no contesta, quien ya la ha usado en ese aparato ve «Ahora volvemos» y se abre sola. Lo que está leyendo la app se reintenta solo; lo que se envía no se repite.
+- Un fallo suelto en una tarea de fondo ya no apaga la app entera.
+
+### Los juegos, en un carrusel y con el móvil tumbado (sin probar en un móvil real)
+
+- La portada de El Mundo enseña los juegos en un carrusel: el Lago del Bosque, Nácar y Aérea, el ajedrez y los hechos aquí. Se pulsa uno y se entra.
+- Jugar y construir solo van con el móvil tumbado. De pie sale un aviso para girarlo; al tumbarlo se sigue donde se estaba. En ordenador no cambia nada.
+- Nácar y Aérea: el mando vuelve a mover al personaje, cada uno entra con el suyo de El Mundo y los habitantes tienen cuerpo y cara de persona.
 
 ### Fotos del móvil en El Mundo (sin probar en un móvil real)
 
 - En los chats de Maya y de Gonzo hay un botón para subir una foto directamente del aparato. El de la galería sigue al lado, con su propio icono.
 - En la galería, todos pueden subir sus fotos desde cualquier pestaña. Lo de quien no dirige entra siempre en «Mías».
 - Salir del selector sin elegir ya no cierra la galería, y la app no se recarga sola al volver de elegir una foto.
+
+### Agntia Code de El Mundo, dentro de su app y para gaming (sin probar con la IA real ni en un móvil real)
+
+- Ya no tapa la app: los botones de abajo y la barra lateral siguen ahí.
+- Tiene Estudio, vídeo y terminal. Cada persona ve solo lo suyo, y nada de eso gasta.
+- Empieza con Roblox, El Mundo, personaje, objeto 3D, música y tráiler. Agntia Code también maneja el Estudio y el vídeo.
 
 ### El Mundo en español, inglés y francés (sin probar con la IA real ni en un móvil real)
 

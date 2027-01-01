@@ -1,0 +1,7 @@
+/* El aviso de tumbar el móvil, por encima del juego. */
+.tumba { position: fixed; inset: 0; z-index: 2147483001; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; color: #f4f1ff; background: #0b0716; }
+.tumba i { width: 44px; height: 76px; margin-bottom: 14px; border: 3px solid #b58cff; border-radius: 10px; animation: tumba 2.4s ease-in-out infinite; }
+.tumba b { font-size: 22px; } .tumba p { margin: 0; color: #c9c0e2; }
+.tumba button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 99px; font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: linear-gradient(95deg, #8a35ff, #5b5cf5); cursor: pointer; } .tumba button[data-salir] { background: rgba(255, 255, 255, .1); }
+@keyframes tumba { 0%, 25% { transform: none; } 55%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .tumba i { animation: none; transform: rotate(-90deg); } }

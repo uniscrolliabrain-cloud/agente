@@ -40,7 +40,11 @@ La lista está en `apps/server/src/juego.ts` y se aplica en el servidor. Lo que 
 
 Portada, barra lateral y barra de abajo propias, siempre en oscuro: `apps/web/src/juego/`. Solo sale en la empresa `juego`. El juego, Drive, hojas y perfil son las pantallas de siempre. «Crear juego» prepara el encargo y lo lleva al chat de Gonzo; guardar el proyecto y publicarlo en Roblox todavía no está hecho.
 
-La portada baja como un muro (`PORTADA_MURO_V1`): entre lo de siempre salen los cursos en grande, primero el que se tiene abierto y al final los acabados; Nácar y Aérea; y «Dentro del juego», que dice dónde está cada cosa. Al volver sigue por donde se dejó. Algo nuevo en el espacio tiene que verse también aquí.
+La portada baja como un muro (`PORTADA_MURO_V1`): entre lo de siempre salen los cursos en grande, primero el que se tiene abierto y al final los acabados; los juegos; Nácar y Aérea; y «Dentro del juego», que dice dónde está cada cosa. Al volver sigue por donde se dejó. Algo nuevo en el espacio tiene que verse también aquí.
+
+Los juegos salen arriba en un carrusel (`CARRUSEL_JUEGOS_V1`, `apps/web/src/juego/Juegos.tsx`): el Lago del Bosque, Nácar y Aérea, el ajedrez, los de Agntia Code de cada uno y los que otros han hecho públicos. Un juego nuevo del espacio se añade a esa lista.
+
+Jugar y construir solo van con el móvil tumbado (`SOLO_TUMBADO_V1`, `live/Tumba.tsx`): de pie, un aviso tapa el juego y ofrece girar o volver. Vale para El Mundo, los juegos de Agntia Code y Nácar (`mundo/tumbado.ts`). Solo mira pantallas táctiles: en ordenador no sale. El ajedrez, los cursos y «Crear juego» siguen valiendo de pie.
 
 Entre los cursos salen también los mundos de Luau Academy, primero el que toca, y seis carruseles de consejos (`CONSEJOS_MURO_V1`): los personajes de las portadas de los cursos hablan encima de su foto. Los textos se corrigen en `apps/web/src/juego/consejos-datos.ts`; no piden nada al servidor ni usan imágenes nuevas.
 
