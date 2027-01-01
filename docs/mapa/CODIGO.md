@@ -23,10 +23,10 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6686 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6047 | 14 KB |
 | [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 126 | 15.086 | 31 KB |
-| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 305 | 27.684 | 68 KB |
+| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 305 | 27.681 | 68 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 166 | 21.765 | 37 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 361 | 38.781 | 89 KB |
-| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 160 | 14.852 | 47 KB |
+| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 161 | 14.866 | 47 KB |
 | [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 213 | 23.709 | 39 KB |
 | [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 857 | 70.573 | 128 KB |
 
@@ -297,7 +297,7 @@ Cambiar una de estas afecta a mucho código.
 - [packages/domain/src/dj](codigo/paquetes.md#packagesdomainsrcdj) · 5 archivos — Escucha una canción y saca su ficha: velocidad, dónde cae cada golpe, tono, energía, partes y ondas.
 - [packages/domain/src/estudio](codigo/paquetes.md#packagesdomainsrcestudio) · 8 archivos — Música y mezcla hechas con cuentas: suena igual en el móvil que en el archivo final.
 - [packages/domain/src/manga](codigo/paquetes.md#packagesdomainsrcmanga) · 1 archivo — El taller de manga de Maya: ocho prompts seguidos, lo que se elige en cada uno, los duelos de prompts y las láminas para dibujar a mano.
-- [packages/domain/src/muro](codigo/paquetes.md#packagesdomainsrcmuro) · 4 archivos — Las materias del muro. Una nueva es un archivo con su lista de piezas y una línea en TEMAS.
+- [packages/domain/src/muro](codigo/paquetes.md#packagesdomainsrcmuro) · 5 archivos — Ajedrez en el muro: consejos cortos para no regalar piezas. El botón abre la ventanita de ajedrez.
 - [packages/domain/src/patrimonio](codigo/paquetes.md#packagesdomainsrcpatrimonio) · 9 archivos — Las reglas del patrimonio: relaciones, historia, mapas, vistas y notas.
 - [packages/integrations/src](codigo/paquetes.md#packagesintegrationssrc) · 9 archivos — Clientes de servicios externos.
 - [packages/integrations/src/stubs](codigo/paquetes.md#packagesintegrationssrcstubs) · 4 archivos — Conexiones que aún son maquetas.

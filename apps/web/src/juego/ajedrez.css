@@ -17,6 +17,3 @@
   .aj-caja { grid-template: "mesa cabeza" auto "mesa lado" minmax(0, 1fr) / auto minmax(0, 1fr); } .aj-mesa { align-content: center; padding: 10px 6px 10px calc(10px + env(safe-area-inset-left)); } .aj-mesa .aj-tablero, .aj-turno { width: calc(100dvh - 48px); }
 }
 @media (min-width: 901px) and (min-height: 521px) { .aj-caja { width: min(1040px, 94vw); height: min(660px, 92dvh); border: 1px solid var(--l); border-radius: 26px; overflow: hidden; } .aj-mesa { padding: 18px 8px 18px 18px; } .aj-mesa .aj-tablero, .aj-turno { width: min(590px, 92dvh - 70px, 54vw); } }
-/* en la portada */
-.aj-tarjeta > div { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: radial-gradient(70% 80% at 50% 20%, #5a2bb0, #170a2e); } .aj-tarjeta .aj-tablero { position: absolute; left: 50%; top: -6%; width: 78%; transform: translateX(-50%) perspective(900px) rotateX(42deg); box-shadow: 0 30px 50px -10px #000, 0 0 0 5px #3b2170; }
-.jg-tarjeta.aj-tarjeta img { position: absolute; bottom: 12px; width: 76px; height: 76px; aspect-ratio: 1; border-radius: 50%; border: 3px solid #fff; } .aj-tarjeta img:nth-of-type(1) { left: 14px; } .aj-tarjeta img:nth-of-type(2) { right: 14px; border-color: var(--o); } @media (min-width: 901px) { .aj-tarjeta > div { aspect-ratio: 2 / 1; } .aj-tarjeta .aj-tablero { width: 62%; } }

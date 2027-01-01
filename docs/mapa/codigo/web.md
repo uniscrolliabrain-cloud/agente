@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 305 archivos, 27.684 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 305 archivos, 27.681 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -242,12 +242,12 @@ Datos y estado que comparten las pantallas.
 - [Tablero.tsx](../../../apps/web/src/juego/Tablero.tsx) · 28 líneas · lo usa Ajedrez.tsx — El tablero de ajedrez y sus piezas, dibujadas aquí. Se toca una pieza, salen sus casillas y se toca dónde va. Dentro: `Pieza`, `Tablero`, `Marcas`.
 - [Ventana.tsx](../../../apps/web/src/juego/Ventana.tsx) · 14 líneas · lo usan 2 — Una ventanita del espacio de juegos: se abre encima de lo que haya, se cierra con la equis, con Escape o tocando fuera. Dentro: `Ventana`.
 - [ajedrez-calculo.ts](../../../apps/web/src/juego/ajedrez-calculo.ts) · 22 líneas · lo usa Ajedrez.tsx — Encarga las cuentas del ajedrez al hilo de atrás y espera la respuesta. Si el hilo no arranca, las hace aquí mismo. Dentro: `Calculo`.
-- [ajedrez.css](../../../apps/web/src/juego/ajedrez.css) · 23 líneas · lo usa Tablero.tsx — La ventanita de ajedrez: tablero y charla. De pie, uno encima de otro; tumbado y en grande, al lado.
+- [ajedrez.css](../../../apps/web/src/juego/ajedrez.css) · 20 líneas · lo usa Tablero.tsx — La ventanita de ajedrez: tablero y charla. De pie, uno encima de otro; tumbado y en grande, al lado.
 - [ajedrez.worker.ts](../../../apps/web/src/juego/ajedrez.worker.ts) · 11 líneas · lo usa ajedrez-calculo.ts — Calcula el ajedrez en segundo plano, para que la pantalla no se pare mientras se piensa. Dentro: `calcula`, `Encargo`, `Cuenta`.
 - [caras.ts](../../../apps/web/src/juego/caras.ts) · 11 líneas · lo usan 3 — Los retratos que hablan en el espacio de juegos y dónde tienen la boca y los ojos. Dentro: `RETRATOS`.
 - [consejos-datos.ts](../../../apps/web/src/juego/consejos-datos.ts) · 50 líneas · lo usan 2 · 1 prueba — Los carruseles de consejos del muro: qué dice cada personaje de las portadas de los juegos. Dentro: `CARRUSELES`, `Consejo`, `Carrusel`.
 - [diario-voz.ts](../../../apps/web/src/juego/diario-voz.ts) · 32 líneas · lo usa Diario.tsx — El oído y la voz del diario: pasa a texto lo que se cuenta, frase a frase, y lee la respuesta con la voz de siempre de Maya o Gonzo. Dentro: `VozDiario`.
-- [fotos-muro.ts](../../../apps/web/src/juego/fotos-muro.ts) · 4 líneas · lo usan 2 — Las fotos de las materias del muro, por «materia/nombre». Dentro: `fotoMuro`.
+- [fotos-muro.ts](../../../apps/web/src/juego/fotos-muro.ts) · 4 líneas · lo usan 3 — Las fotos de las materias del muro, por «materia/nombre». Dentro: `fotoMuro`.
 - [grupo-reglas.ts](../../../apps/web/src/juego/grupo-reglas.ts) · 17 líneas · lo usa grupo.ts · 1 prueba — Las reglas de la llamada de la familia: a qué agente le hablan y quién de ellos está dentro. Dentro: `paraQuien`, `juntaAgentes`.
 - [grupo.ts](../../../apps/web/src/juego/grupo.ts) · 116 líneas · lo usa Llamada.tsx — La llamada de la familia: todos se oyen y cada uno mueve su retrato con su voz. Maya y Gonzo entran si se les invita. Dentro: `AGENTES`, `AGENTE_VOZ`, `Grupo`, `Dentro`, `Vista`.
 - [juego.css](../../../apps/web/src/juego/juego.css) · 178 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
