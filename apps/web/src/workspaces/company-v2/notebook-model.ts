@@ -1,5 +1,5 @@
 // Editorial data only. No runtime effects or executable instructions.
-import { txt } from "../../i18n";
+import { txt } from "../../i18n/index.ts";
 import {reorderBlocks as reorder,insertText} from "../../product/editor/blocks.ts";
 import {createHistory as create,commit,undo,redo,type History} from "../../product/editor/history.ts";
 export type BlockKind = "text" | "heading" | "list" | "quote" | "link";

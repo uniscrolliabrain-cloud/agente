@@ -1,6 +1,6 @@
 // Lleva una llamada con una voz en directo: conecta, cambia de voz sin colgar, mide lo que tarda y encarga a Agntia lo que haga falta.
 // VOZ_DIRECTA_V1 - sin pantalla ni micrófono propios, para poder probarlo.
-import { txt } from "../i18n";
+import { txt } from "../i18n/index.ts";
 export interface Linea { who: "yo" | "voz"; text: string }
 export interface Donde { threadId?: string; agent?: string }
 export interface Enchufe { binaryType: string; send(data: string | ArrayBuffer): void; close(): void; onmessage: ((event: { data: unknown }) => void) | null; onclose: (() => void) | null }
