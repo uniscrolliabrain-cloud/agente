@@ -1,7 +1,7 @@
 // Las pantallas propias del espacio de juegos: el chat, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige.
 import { txt } from "../i18n";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, ChevronRight, ImagePlus, Lightbulb, Phone, SendHorizontal, Square } from "lucide-react";
+import { ArrowLeft, ChevronRight, ImagePlus, Images, Lightbulb, Phone, SendHorizontal, Square } from "lucide-react";
 import { apiFetch } from "../api/client";
 import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, leeDibujos, leeJuegos, nombres, type Agente, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
 import type { Creacion } from "../api/chat-views";
@@ -9,7 +9,7 @@ import Markdown from "../components/chat-ux-v2/Markdown";
 import { uploadFile } from "../api/files";
 import type { ChatAttachment, ChatMessage } from "../types/api";
 import { conversacion, Copiar } from "./Copiar";
-import { FotoDicha, parteAdjunto, paraChat } from "./foto-chat";
+import { ADMITE, FotoDicha, parteAdjunto, paraChat } from "./foto-chat";
 import InformeSemana from "./InformeSemana";
 import { CARAS, Dibujo, Globo, hora } from "./Piezas";
 
@@ -69,7 +69,7 @@ export function conDibujos<M extends { id?: string | undefined; role?: string | 
   for (const m of mensajes) { if (m.role === "user") { suelta(); suyos = dibujos.filter((d) => d.messageId === m.id); } sale.push(m); }
   suelta(); return sale;
 }
-export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase, ajedrez, galeria, puesta, quita }: { galeria: () => void; /** La imagen elegida en la galería. Sale con el próximo mensaje. */ puesta: Blob | null; quita: () => void; ajedrez: () => void; quien: Quien; charla: Charla; hilo: string | null; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
+export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase, ajedrez, galeria, puesta, pon, quita }: { /** Una foto elegida en el propio aparato. */ pon: (foto: Blob) => void; galeria: () => void; /** La imagen elegida en la galería. Sale con el próximo mensaje. */ puesta: Blob | null; quita: () => void; ajedrez: () => void; quien: Quien; charla: Charla; hilo: string | null; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
   const [texto, setTexto] = useState(idea), nombre = quien === "maya" ? "Maya" : "Gonzo", mensajes = listo ? charla.messages : [], dibujos = useDibujos(listo ? hilo : null, charla.streaming), fin = useFinal(`${mensajes.length}/${charla.streamBuf.length}/${dibujos.map((d) => d.estado).join()}`);
   useEffect(() => { if (idea) { setTexto(idea); gastada(); } }, [idea]); // eslint-disable-line react-hooks/exhaustive-deps
   const [vista, setVista] = useState(""), [subiendo, setSubiendo] = useState(false), [mal, setMal] = useState(""), subida = useRef<{ de: Blob; adjunto: ChatAttachment } | null>(null);
@@ -83,6 +83,7 @@ export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase, ajedr
       if (enviaYa.current(t.trim() || txt("Mira esta imagen. ¿Qué podemos crear con ella?", undefined, "juego"), subida.current.adjunto) !== false) { setTexto(""); quita(); } else setMal(txt("No ha salido. Prueba otra vez.", undefined, "juego"));
     } catch (e) { setMal(dicho(e)); } finally { setSubiendo(false); }
   };
+  const elige = useRef<HTMLInputElement>(null), delAparato = async (f: File) => { setMal(""); try { pon(await paraChat(f)); } catch (e) { setMal(dicho(e)); } };
   const enviaYa = useRef(charla.send); enviaYa.current = charla.send;
   const suyo = (id: string, contenido: string, entero = true) => <div key={id} className="jg-globo"><span className="jg-cara" style={{ width: 34, height: 34 }}><img src={CARAS[quien]} alt="" /></span><div className="jg-dice"><Markdown text={contenido} />{entero && <Copiar texto={contenido} />}</div></div>;
   const todo = conversacion(mensajes.map((m) => ({ role: m.role, texto: m.content })), txt("Yo", undefined, "juego"), nombre);
@@ -97,7 +98,10 @@ export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase, ajedr
     {listo && charla.error && <p className="jg-fallo" role="alert">{charla.error}</p>}
     {mal && <p className="jg-fallo" role="alert">{mal}</p>}
     {puesta && vista && <div className="jg-puesta"><img src={vista} alt={txt("La imagen que va con tu mensaje", undefined, "juego")} /><span>{subiendo ? txt("Poniendo la imagen…", undefined, "juego") : txt("Di qué quieres crear con ella", undefined, "juego")}</span><button type="button" className="jg-copia" disabled={subiendo} onClick={quita}>{txt("Quitar", undefined, "juego")}</button></div>}
-    <Escribir conFoto={Boolean(puesta)} antes={<button type="button" className="jg-foto" aria-label={txt("Poner una imagen de la galería", undefined, "juego")} disabled={subiendo} onClick={galeria}><ImagePlus size={20} /></button>} pista={txt("Habla con {nombre}", { nombre }, "juego")} texto={texto} cambia={setTexto} envia={() => void envia()} parado={subiendo || !listo || Boolean(charla.sendDisabled) || charla.streaming} para={listo && charla.streaming ? charla.cancel : undefined} />
+    <Escribir conFoto={Boolean(puesta)} antes={<>
+      <button type="button" className="jg-foto" aria-label={txt("Subir una foto de tu aparato", undefined, "juego")} title={txt("Subir una foto de tu aparato", undefined, "juego")} disabled={subiendo} onClick={() => elige.current?.click()}><ImagePlus size={20} /></button>
+      <input ref={elige} type="file" accept={ADMITE} hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void delAparato(f); }} />
+      <button type="button" className="jg-foto" aria-label={txt("Poner una imagen de la galería", undefined, "juego")} title={txt("Poner una imagen de la galería", undefined, "juego")} disabled={subiendo} onClick={galeria}><Images size={20} /></button></>} pista={txt("Habla con {nombre}", { nombre }, "juego")} texto={texto} cambia={setTexto} envia={() => void envia()} parado={subiendo || !listo || Boolean(charla.sendDisabled) || charla.streaming} para={listo && charla.streaming ? charla.cancel : undefined} />
   </>;
 }
 
