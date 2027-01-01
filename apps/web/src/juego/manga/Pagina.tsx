@@ -3,21 +3,15 @@
 // TALLER_MANGA_V1 - la página vive en este aparato. Sale de aquí al descargarla o guardarla en Drive.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ImagePlus, Sparkles } from "lucide-react";
-import { dicho, ELECCIONES, NOMBRE_GOLPE, PAGINAS, prompt, type Elegidas } from "../../../../../packages/domain/src/manga/taller";
+import { ELECCIONES, NOMBRE_GOLPE, PAGINAS, prompt, type Elegidas } from "../../../../../packages/domain/src/manga/taller";
 import type { Creacion } from "../../api/chat-views";
 import { leeDibujosManga } from "../../api/juego";
 import { DibujoAcciones } from "../Copiar";
 import { enBlob, encoge, guardaPagina, leeMisDibujos, leePagina, type MiDibujo } from "./guarda";
-import { ALTO, ANCHO, cajaDe, enQue, pinta, VACIA, type Dentro, type Globo } from "./pinta";
+import { ALTO, ANCHO, cajaDe, enQue, nueva, pinta, VACIA, type Dentro, type Globo, type Pagina } from "./pinta";
 
-interface Pagina { plantilla: string; dentro: Dentro[] }
 const GLOBOS: [Globo, string][] = [["dice", "Habla"], ["grita", "Grita"], ["piensa", "Piensa"], ["narra", "Narra"]];
 type Mueve = "foto" | "texto" | "sonido";
-/** Se empieza con la frase y el sonido elegidos ya puestos en el giro. */
-export function nueva(e: Elegidas, plantilla = e.pagina?.op ?? "cuatro"): Pagina {
-  const sonido = dicho(e, "sonido"), frase = dicho(e, "frase").replace(/[«»]/g, "");
-  return { plantilla, dentro: PAGINAS[plantilla]!.map((v) => v.golpe === "giro" ? { ...VACIA, texto: frase, sonido: sonido.startsWith("(") ? "" : sonido } : { ...VACIA }) };
-}
 const acota = (n: number) => Math.min(1, Math.max(0, n));
 
 export default function TuPagina({ yo, elegidas, maya }: { yo: string; elegidas: Elegidas; maya: (texto: string) => void }) {

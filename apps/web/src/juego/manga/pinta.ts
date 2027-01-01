@@ -1,5 +1,5 @@
 // Dibuja la página de manga entera: viñetas, dibujos, bocadillos y onomatopeyas. Vale para la pantalla y para la imagen que se guarda.
-import type { Vineta } from "../../../../../packages/domain/src/manga/taller";
+import { dicho, PAGINAS, type Elegidas, type Vineta } from "../../../../../packages/domain/src/manga/taller.ts";
 
 export type Globo = "dice" | "grita" | "piensa" | "narra";
 /** Lo que lleva cada viñeta. Las posiciones van de 0 a 1 dentro de su caja. */
@@ -46,6 +46,15 @@ export function pinta(ctx: CanvasRenderingContext2D, vs: readonly Vineta[], dent
     const c = cajaDe(v), d = dentro[i] ?? VACIA, f = fotos[i]; ctx.save(); ctx.beginPath(); v.puntos.forEach(([x, y], k) => ctx[k ? "lineTo" : "moveTo"](x / 100 * ANCHO, y / 100 * ALTO)); ctx.closePath(); const borde = new Path2D(); v.puntos.forEach(([x, y], k) => borde[k ? "lineTo" : "moveTo"](x / 100 * ANCHO, y / 100 * ALTO)); borde.closePath(); ctx.clip();
     if (f) { const k = Math.max(c.w / f.width, c.h / f.height) * d.zoom, w = f.width * k, h = f.height * k; ctx.drawImage(f, c.x - (w - c.w) * d.fx, c.y - (h - c.h) * d.fy, w, h); }
     else if (o.ayuda) { ctx.fillStyle = "#efeaf8"; ctx.fillRect(c.x, c.y, c.w, c.h); if (!d.texto && !d.sonido) { ctx.fillStyle = "#5b4a80"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `800 40px ${LETRA}`; ctx.fillText(`${i + 1}. ${o.ayuda[i] ?? ""}`, c.x + c.w / 2, c.y + c.h / 2); } }
-    sonido(ctx, c, d); globo(ctx, c, d); ctx.restore(); ctx.lineJoin = "miter"; ctx.strokeStyle = o.marca === i ? "#a13cff" : "#111"; ctx.lineWidth = o.marca === i ? 14 : 7; ctx.stroke(borde);
+    ctx.restore(); ctx.lineJoin = "miter"; ctx.strokeStyle = o.marca === i ? "#a13cff" : "#111"; ctx.lineWidth = o.marca === i ? 14 : 7; ctx.stroke(borde);
   });
+  // Encima de todo: un bocadillo o un golpe pueden salirse de su viñeta, como en el manga de verdad.
+  vs.forEach((v, i) => { const c = cajaDe(v), d = dentro[i] ?? VACIA; sonido(ctx, c, d); globo(ctx, c, d); });
+}
+
+export interface Pagina { plantilla: string; dentro: Dentro[] }
+/** Se empieza con la frase y el sonido elegidos ya puestos en el giro. */
+export function nueva(e: Elegidas, plantilla = e.pagina?.op ?? "cuatro"): Pagina {
+  const sonido = dicho(e, "sonido"), frase = dicho(e, "frase").replace(/[«»]/g, "");
+  return { plantilla, dentro: PAGINAS[plantilla]!.map((v) => v.golpe === "giro" ? { ...VACIA, texto: frase, sonido: sonido.startsWith("(") ? "" : sonido } : { ...VACIA }) };
 }

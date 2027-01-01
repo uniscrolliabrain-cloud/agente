@@ -2,8 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Hono } from "hono";
-import { nueva } from "../apps/web/src/juego/manga/Pagina.tsx";
-import { ALTO, ANCHO, enQue, renglones } from "../apps/web/src/juego/manga/pinta.ts";
+import { ALTO, ANCHO, enQue, nueva, renglones } from "../apps/web/src/juego/manga/pinta.ts";
 import { agenteDelChat, casaRoutes } from "../apps/server/src/juego-casa.ts";
 import { cuida } from "../apps/server/src/juego-cuidado.ts";
 import { dibujable } from "../apps/server/src/juego-imagen.ts";

@@ -210,8 +210,10 @@ const opcion = (e: Elegidas, id: string) => ELECCIONES.get(id)?.opciones.find((x
 const limpia = (s: string) => s.trim().replace(/\s+/g, " ").replace(/[.\s]+$/, "");
 /** Cómo se lee lo elegido. */
 export const dicho = (e: Elegidas, id: string): string => e[id]?.mia ? limpia(e[id]!.mia!) : opcion(e, id)?.texto ?? "";
+/** Va en medio de una frase: «Estornuda» pasa a «estornuda», pero «ABUELA» se queda. */
+const minus = (s: string) => /^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 /** Cómo entra en el prompt. */
-const pide = (e: Elegidas, id: string): string => e[id]?.mia ? limpia(e[id]!.mia!) : opcion(e, id)?.pide ?? "";
+const pide = (e: Elegidas, id: string): string => e[id]?.mia ? minus(limpia(e[id]!.mia!)) : opcion(e, id)?.pide ?? "";
 export const elegidasDe = (e: Elegidas, p: PasoManga): boolean => p.elige.every((x) => Boolean(dicho(e, x.id)));
 
 /** Las piezas del prompt, con las que aún faltan en blanco: así se ve crecer. */
