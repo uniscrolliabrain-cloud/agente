@@ -8,6 +8,8 @@ import { arrancar, EMPRESAS, type Arnes, type Empresa } from "./capacidades/harn
 const modelo = (async (url: string) => String(url).endsWith("/api/chat")
   ? new Response(JSON.stringify({ message: { content: "Me lo apunto en el cuaderno." }, done: true }))
   : new Response("{}")) as typeof fetch;
+// Este fichero verifica el comportamiento legado de memoria; clean-room se prueba aparte.
+process.env.ELIA_CLEAN_ROOM = "0";
 let h: Arnes;
 before(async () => { h = await arrancar({ app: { eliaFetch: modelo } }); });
 after(() => h.cerrar());
