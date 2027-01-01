@@ -57,3 +57,21 @@
 
 ## Prioridad
 Primero CAP-01/02 (el agente no comprende el contrato); después CAP-03 (comandos workspace), CAP-04 (administración de patrones), CAP-05 (elegibilidad por rol) y CAP-06 (readiness). Construir inventario ID → contrato → executor → route → owner → estado → test.
+
+
+## Casos añadidos tras el trazado profundo
+
+| ID | Escenario | Resultado exigido |
+|---|---|---|
+| CAT-15 | capabilityCensus sin fuente de ejecutores | Estado unknown; no lista vacía interpretada como ausencia de huérfanos |
+| CAT-16 | Capacidad POR_OTRA_VIA sin ruta compatible en el perfil | No se presenta como ejecutable; motivo tipado |
+| CAT-17 | Learning review con flag apagado | Ruta ausente identificada como feature no montada, no como fallo de autorización |
+| CAT-18 | Learning review con flag encendido | La aprobación produce draft revisable; no se muestra active sin staging/activation |
+| CAT-19 | Pattern publication con dos aprobaciones distintas | La composición productiva alcanza staged/active y reconcile verifica evento comprometido |
+| CAT-20 | Workspace declaration con inputs/outputs | Bridge conserva el contrato y el snapshot devuelve el mismo schema/digest |
+| CAT-21 | SOP admitido por contrato pero sin governed path | Rechazo antes de persistir o encolar en tenant/published |
+| CAT-22 | CAPABILITY_RUNNER_PROFILE gobernado y efecto | Claim, revalidación, dispatch, settlement y resultado incierto quedan trazables |
+
+## Estado de ejecución
+
+Todos los casos CAT-01 a CAT-22 son escenarios propuestos, no resultados PASS. No se han ejecutado tests, typecheck, builds ni llamadas a proveedores en esta ampliación. La prueba `capacidades-vivas.test.ts` y `viva-pattern-integrity.test.ts` se han leído como fuentes, no ejecutado.
