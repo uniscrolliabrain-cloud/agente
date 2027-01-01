@@ -1,11 +1,12 @@
-// Los juegos hechos con Agntia Code: la ventana cerrada donde se juegan, sus botones y los que salen en la portada.
+// Los juegos hechos con Agntia Code: la ventana cerrada donde se juegan, y sus botones. Los de la portada están en Juegos.tsx.
 //
 // JUEGOS_MIOS_V1 - un juego lo escribe un modelo: corre en un marco sin sesión, sin internet y sin nada de la app.
 import { txt } from "../i18n";
-import { ChevronRight, FileCode2, Globe, Lock, Play, Undo2, X } from "lucide-react";
+import { FileCode2, Globe, Lock, Play, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { hazPublico, leeJuego, leeJuegoPublico, leeJuegos, leeScripts, vuelveAtras, type MisJuegos, type ScriptRoblox } from "../api/juego";
+import { hazPublico, leeJuego, leeJuegos, leeScripts, vuelveAtras, type MisJuegos, type ScriptRoblox } from "../api/juego";
+import Tumba from "../workspaces/world-studio-v1/live/Tumba";
 import { Copiar } from "./Copiar";
 import "./jugar.css";
 
@@ -33,6 +34,7 @@ export function Jugar({ titulo, lee, cerrar, arregla }: { titulo: string; lee: (
       <header><strong>{titulo}</strong><button ref={volver} type="button" aria-label={txt("Cerrar el juego", undefined, "juego")} onClick={cerrar}><X size={22} /></button></header>
       {mal ? <p role="alert">{mal}</p> : <iframe ref={marco} title={titulo} src="/juego-marco" sandbox="allow-scripts allow-pointer-lock" referrerPolicy="no-referrer" onLoad={carga} />}
       {fallo && <footer role="alert"><span>{txt("El juego ha fallado: {fallo}", { fallo }, "juego")}</span>{arregla && <button type="button" onClick={() => arregla(fallo)}>{txt("Pedir que lo arregle", undefined, "juego")}</button>}<button type="button" aria-label={txt("Quitar aviso", undefined, "juego")} onClick={() => setFallo("")}><X size={18} /></button></footer>}
+      <Tumba salir={cerrar} />
     </div>, document.body);
 }
 
@@ -64,18 +66,4 @@ export default function BarraJuego({ sesion, ocupado, escribe }: { sesion: strin
     {roblox}{dice && <small role="status">{dice}</small>}
     {jugando && <Jugar titulo={mio.titulo} lee={() => leeJuego(sesion)} cerrar={cierra} arregla={(f) => { setJugando(false); escribe(txt("Al probar el juego sale este fallo: {fallo}. Arréglalo.", { fallo: f }, "juego")); }} />}
   </div>;
-}
-
-/** En la portada: los míos y los que otros han hecho públicos. Si no hay ninguno, no sale nada. */
-export function JuegosDelMundo() {
-  const [datos, setDatos] = useState<MisJuegos | null>(null), [abierto, setAbierto] = useState<{ titulo: string; lee: () => Promise<string> } | null>(null);
-  useEffect(() => { leeJuegos().then(setDatos, () => undefined); }, []);
-  const cierra = useCallback(() => setAbierto(null), []);
-  if (!datos || !datos.mios.length && !datos.publicos.length) return null;
-  const fila = (clave: string, titulo: string, de: string, lee: () => Promise<string>) => <button key={clave} type="button" className="jg-fila" onClick={() => setAbierto({ titulo, lee })}><span><b>{titulo}</b><small>{de}</small></span><ChevronRight size={18} aria-hidden="true" /></button>;
-  return <section className="jg-hoy jg-dentro"><header><h2>{txt("Juegos hechos aquí", undefined, "juego")}</h2></header>
-    {datos.mios.map((j) => fila(j.sesion, j.titulo, j.publico ? txt("Tuyo · público", undefined, "juego") : txt("Tuyo · solo lo ves tú", undefined, "juego"), () => leeJuego(j.sesion)))}
-    {datos.publicos.map((j) => fila(j.id, j.titulo, txt("De {nombre}", { nombre: j.de.split(" ")[0]! }, "juego"), () => leeJuegoPublico(j.id)))}
-    {abierto && <Jugar titulo={abierto.titulo} lee={abierto.lee} cerrar={cierra} />}
-  </section>;
 }

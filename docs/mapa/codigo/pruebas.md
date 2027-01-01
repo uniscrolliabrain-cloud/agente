@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-865 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+866 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -115,6 +115,7 @@
 - [gran-mundo-ia.test.ts](../../../apps/web/tests/gran-mundo-ia.test.ts) · 11 — construir en el gran mundo: el catálogo tiene formas propias y se guarda delante del…
 - [gran-mundo.test.ts](../../../apps/web/tests/gran-mundo.test.ts) · 17 — la misma semilla da siempre el mismo mundo y otra semilla da otro
 - [hojas.test.ts](../../../apps/web/tests/hojas.test.ts) · 3 — los números se leen y se escriben en español
+- [juegos-tumbado.test.ts](../../../apps/web/tests/juegos-tumbado.test.ts) · 2 — NACAR_MANDO - nipplejs avisa con un solo dato: ningún mando espera un segundo
 - [knowledge-read-model.test.ts](../../../apps/web/tests/knowledge-read-model.test.ts) · 2 — foreign, expired and duplicate references fail closed
 - [live-document-model.test.ts](../../../apps/web/tests/live-document-model.test.ts) · 2 — foreign tenant and duplicate identifiers rejected
 - [live-portfolio.test.ts](../../../apps/web/tests/live-portfolio.test.ts) · 2 — foreign tenant and duplicate IDs rejected
