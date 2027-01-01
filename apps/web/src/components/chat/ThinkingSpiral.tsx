@@ -1,4 +1,5 @@
 import "./thinking-spiral.css";
+import { txt } from "../../i18n";
 /** Decorative activity only. Accessible text describes the actual pending request. */
 export function ThinkingSpiral() {
   return <span className="thinking-status" role="status" aria-live="polite">
@@ -9,6 +10,6 @@ export function ThinkingSpiral() {
           r={.8 + i * .07} fill="currentColor" opacity={.25 + i * .045} />;
       })}
     </svg>
-    <span>Esperando la respuesta</span>
+    <span>{txt("Esperando la respuesta")}</span>
   </span>;
 }

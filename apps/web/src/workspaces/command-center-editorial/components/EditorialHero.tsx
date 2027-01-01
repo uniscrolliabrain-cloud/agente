@@ -2,6 +2,7 @@
 // actualización. Los permisos vienen resueltos en `canManageMembers` (servidor),
 // igual que en la vista original; aquí no se decide ningún permiso nuevo.
 import InkTitle from "../../../components/InkTitle";
+import { txt } from "../../../i18n";
 import { Bot, RefreshCw, UserPlus } from "lucide-react";
 import { BrandLockup } from "../../../components/BrandMark";
 import type { CompanyRole } from "../../../api/company";
@@ -36,10 +37,10 @@ export function EditorialHero({
         <div className="cce-hero-identity">
           <BrandLockup markSize={30} />
           <div className="cce-chips">
-            <span className="cce-chip" title={`Empresa · ${tenantName}`}>
-              Empresa · {tenantName}
+            <span className="cce-chip" title={txt("Empresa · {empresa}", { empresa: tenantName })}>
+              {txt("Empresa ·")}{" "}{tenantName}
             </span>
-            <span className="cce-chip cce-chip--active" aria-current="page">Centro de mando</span>
+            <span className="cce-chip cce-chip--active" aria-current="page">{txt("Centro de mando")}</span>
             {role && <span className="cce-chip">{ROLE_LABEL[role]}</span>}
           </div>
         </div>
@@ -48,20 +49,18 @@ export function EditorialHero({
           {canManageMembers && (
             <>
               <button type="button" className="cce-btn" onClick={onAddAgent}>
-                <Bot size={15} aria-hidden="true" /> Añadir agente
-              </button>
+                <Bot size={15} aria-hidden="true" /> {" "}{txt("Añadir agente")}</button>
               <button type="button" className="cce-btn cce-btn--primary" onClick={onAddPerson}>
-                <UserPlus size={15} aria-hidden="true" /> Añadir persona
-              </button>
+                <UserPlus size={15} aria-hidden="true" /> {" "}{txt("Añadir persona")}</button>
             </>
           )}
           <button
             type="button"
             className="cce-icon-btn"
             onClick={() => { if (!refreshing) onRefresh(); }}
-            aria-label={refreshing ? "Actualizando" : "Actualizar"}
+            aria-label={refreshing ? txt("Actualizando") : txt("Actualizar")}
             aria-disabled={refreshing}
-            title={refreshing ? "Actualizando" : "Actualizar"}
+            title={refreshing ? txt("Actualizando") : txt("Actualizar")}
           >
             <RefreshCw size={16} className={refreshing ? "cce-spin" : undefined} aria-hidden="true" />
           </button>
@@ -69,14 +68,14 @@ export function EditorialHero({
       </div>
 
       <div className="cce-hero-title">
-        <h1 className="cce-greeting"><InkTitle>Buenos días</InkTitle></h1>
+        <h1 className="cce-greeting"><InkTitle>{txt("Buenos días")}</InkTitle></h1>
         <p className="cce-hero-context">
-          Esto necesita tu atención <span className="cce-dot">·</span> {todayLabel()}
+          {txt("Esto necesita tu atención")}{" "}<span className="cce-dot">·</span> {todayLabel()}
           {updatedAt ? (
             <>
               <span className="cce-dot">·</span>
               <span className="cce-updated-label">
-                Actualizado {updatedLabel === "ahora" ? "ahora" : `hace ${updatedLabel}`}
+                {txt("Actualizado")}{" "}{updatedLabel === "ahora" ? txt("ahora") : txt("hace {tiempo}", { tiempo: updatedLabel })}
               </span>
             </>
           ) : null}

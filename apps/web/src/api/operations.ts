@@ -2,25 +2,26 @@
 import {isRealSession,apiFetch,captureSession,ApiError} from "./client";
 import {authorityDecisionSchema,operationProposalSchema,pendingReviewPageSchema,pendingReviewViewSchema,reviewCursorSchema,reviewPayloadSchema,REVIEW_PAGE_LIMIT,type AuthorityDecision,type PendingReviewView,type ReviewCursor,type ReviewPayload} from "@agente/domain/operation-proposal";
 import {z} from "zod";
+import { txt } from "../i18n";
 const shape=operationProposalSchema.shape;
 const draftSchema=z.strictObject({schemaVersion:z.literal(2),id:shape.id,target:shape.target,input:shape.input,rationale:shape.rationale,evidence:shape.evidence,idempotencyKey:shape.idempotencyKey,executorRoleId:z.string().min(1).max(200),surface:z.string().min(1).max(100)});
 export type HumanOperationDraft=z.input<typeof draftSchema>;
 function scope(){
  const s=captureSession();
- if(!isRealSession(s.session))throw new ApiError(403,"Operación real no disponible");
+ if(!isRealSession(s.session))throw new ApiError(403,txt("Operación real no disponible"));
  return {s,tenant:s.session.tenantId};
 }
 export function validateOperationDecision(raw:unknown,proposalId:string):AuthorityDecision{
  const d=authorityDecisionSchema.parse(raw);
- if(d.proposalId!==proposalId)throw Error("Decisión de otra propuesta");
+ if(d.proposalId!==proposalId)throw Error(txt("Decisión de otra propuesta"));
  return d;
 }
 export function decisionLabel(d:AuthorityDecision){
- return d.status==="accepted"?"Admisión registrada; efecto no confirmado":d.status==="pending_approval"?"Revisión pendiente":"Denegada";
+ return d.status==="accepted"?txt("Admisión registrada; efecto no confirmado"):d.status==="pending_approval"?txt("Revisión pendiente"):"Denegada";
 }
 export async function submitOperation(raw:HumanOperationDraft,signal:AbortSignal){
  const {s,tenant}=scope(),draft=draftSchema.parse(raw);
- if(draft.evidence.some(e=>e.tenantId!==tenant))throw new ApiError(403,"Evidencia de otra empresa");
+ if(draft.evidence.some(e=>e.tenantId!==tenant))throw new ApiError(403,txt("Evidencia de otra empresa"));
  // Same id and idempotencyKey must be retained for explicit reconciliation.
  const result=await apiFetch<unknown>("/api/operations",{method:"POST",body:draft,signal,headers:{"X-Tenant-Id":tenant}});
  s.assertCurrent();signal.throwIfAborted();
@@ -32,8 +33,8 @@ export type ReviewSnapshot=PendingReviewView;
 export type {ReviewCursor};
 export function validateReview(raw:unknown,tenant:string,now=Date.now()):ReviewSnapshot{
  const review=pendingReviewViewSchema.parse(raw);
- if(review.tenantId!==tenant)throw new ApiError(403,"Revisión de otra empresa");
- if(!Number.isFinite(Date.parse(review.expiresAt))||Date.parse(review.expiresAt)<=now)throw new ApiError(409,"Revisión caducada");
+ if(review.tenantId!==tenant)throw new ApiError(403,txt("Revisión de otra empresa"));
+ if(!Number.isFinite(Date.parse(review.expiresAt))||Date.parse(review.expiresAt)<=now)throw new ApiError(409,txt("Revisión caducada"));
  return review;
 }
 export async function listOperationReviews(cursor:ReviewCursor|null,signal:AbortSignal){
@@ -43,7 +44,7 @@ export async function listOperationReviews(cursor:ReviewCursor|null,signal:Abort
  s.assertCurrent();signal.throwIfAborted();
  const page=pendingReviewPageSchema.parse(raw);
  if(new Set(page.items.map(row=>row.id)).size!==page.items.length)throw Error("Revisiones duplicadas");
- if(cursor&&page.nextCursor&&cursor.id===page.nextCursor.id&&cursor.updatedAt===page.nextCursor.updatedAt)throw Error("Cursor de revisión repetido");
+ if(cursor&&page.nextCursor&&cursor.id===page.nextCursor.id&&cursor.updatedAt===page.nextCursor.updatedAt)throw Error(txt("Cursor de revisión repetido"));
  return {items:page.items.map(row=>validateReview(row,tenant)),nextCursor:page.nextCursor};
 }
 export type {ReviewPayload};
@@ -53,9 +54,9 @@ export async function openOperationReview(id:string,signal:AbortSignal):Promise<
  const raw=await apiFetch<{review?:unknown;payload?:unknown}>("/api/operations/reviews/"+encodeURIComponent(reviewId),{signal,headers:{"X-Tenant-Id":tenant}});
  s.assertCurrent();signal.throwIfAborted();
  // The server returns review:null once it is decided or expired.
- if(!raw?.review)throw new ApiError(409,"La revisión ya no está pendiente");
+ if(!raw?.review)throw new ApiError(409,txt("La revisión ya no está pendiente"));
  const review=validateReview(raw.review,tenant);
- if(review.id!==reviewId)throw Error("Revisión distinta a la solicitada");
+ if(review.id!==reviewId)throw Error(txt("Revisión distinta a la solicitada"));
  const payload=review.content.payloadAvailable?reviewPayloadSchema.safeParse(raw.payload).data??null:null;
  return {review,payload};
 }
@@ -63,14 +64,14 @@ export async function readOperationReview(id:string,signal:AbortSignal){return (
 export const rejectOperationReview=(snapshot:ReviewSnapshot,signal:AbortSignal)=>decideReview(snapshot,"reject",signal);
 /** Solo con el contenido que se ha enseñado: la huella de la revisión impide que se apruebe otra cosa. */
 export function approveOperationReview(snapshot:ReviewSnapshot,seen:ReviewPayload,signal:AbortSignal){
- if(!snapshot.content.payloadAvailable||!reviewPayloadSchema.safeParse(seen).success)throw new ApiError(409,"No se puede aprobar sin ver lo que se va a hacer");
+ if(!snapshot.content.payloadAvailable||!reviewPayloadSchema.safeParse(seen).success)throw new ApiError(409,txt("No se puede aprobar sin ver lo que se va a hacer"));
  return decideReview(snapshot,"approve",signal);
 }
 async function decideReview(snapshot:ReviewSnapshot,decision:"approve"|"reject",signal:AbortSignal){
  const {s,tenant}=scope(),review=validateReview(snapshot,tenant);
  const current=await readOperationReview(review.id,signal);
  s.assertCurrent();signal.throwIfAborted();
- if(current.revision!==review.revision||current.proposalId!==review.proposalId)throw new ApiError(409,"Revisión modificada; vuelve a consultarla");
+ if(current.revision!==review.revision||current.proposalId!==review.proposalId)throw new ApiError(409,txt("Revisión modificada; vuelve a consultarla"));
  const raw=await apiFetch<unknown>("/api/operations/reviews/"+encodeURIComponent(review.id)+"/decide",{method:"POST",body:{revision:review.revision,decision},signal,headers:{"X-Tenant-Id":tenant}});
  s.assertCurrent();signal.throwIfAborted();
  return validateOperationDecision(raw,review.proposalId);

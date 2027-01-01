@@ -1,4 +1,5 @@
 // El tablero de ajedrez y sus piezas, dibujadas aquí. Se toca una pieza, salen sus casillas y se toca dónde va.
+import { txt } from "../i18n";
 import type { ReactNode } from "react";
 import { casilla, NOMBRE, type Posicion } from "../../../../packages/domain/src/ajedrez/reglas";
 import "./ajedrez.css";
@@ -17,7 +18,7 @@ export const Pieza = ({ x }: { x: number }) => <svg className="aj-pieza" viewBox
 export interface Marcas { elegida?: number | null; van?: readonly number[]; ultima?: readonly number[]; jaque?: number | null; duda?: readonly number[] }
 export default function Tablero({ p, blancas = true, marcas = {}, toca, quieto = false }: { p: Posicion; blancas?: boolean; marcas?: Marcas; toca?: (c: number) => void; quieto?: boolean }) {
   const todas = Array.from({ length: 64 }, (_, i) => { const f = i >> 3, x = i & 7; return blancas ? (7 - f) * 16 + x : f * 16 + 7 - x; }), { elegida, van, ultima, jaque, duda } = marcas;
-  return <div className="aj-tablero" role={toca ? "group" : undefined} aria-label={toca ? "Tablero" : undefined} aria-hidden={toca ? undefined : true}>{todas.map((c, i) => {
+  return <div className="aj-tablero" role={toca ? "group" : undefined} aria-label={toca ? txt("Tablero", undefined, "juego") : undefined} aria-hidden={toca ? undefined : true}>{todas.map((c, i) => {
     const x = p.t[c]!, letra = i > 55 ? casilla(c)[0] : null, fila = i % 8 === 0 ? casilla(c)[1] : null;
     const datos = { "data-oscura": ((c >> 4) + (c & 7)) % 2 === 0 || undefined, "data-elegida": elegida === c || undefined, "data-ultima": ultima?.includes(c) || undefined, "data-jaque": jaque === c || undefined, "data-duda": duda?.includes(c) || undefined, "data-va": van?.includes(c) ? (x ? "come" : "anda") : undefined };
     const dentro = <>{x !== 0 && <Pieza x={x} />}{toca && fila && <i data-de="fila">{fila}</i>}{toca && letra && <i data-de="letra">{letra}</i>}</>;

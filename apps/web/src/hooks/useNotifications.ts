@@ -1,3 +1,4 @@
+import { txt } from "../i18n";
 import { useCallback } from "react";
 import { apiFetch } from "../api/client";
 import { fetchNotifications } from "../api/notifications";
@@ -15,7 +16,7 @@ export interface AgentNotification {
 
 const notifications = createSharedPolling<AgentNotification[]>(
   [], async signal => (await fetchNotifications<AgentNotification>(signal)).notifications,
-  "Error cargando notificaciones",
+  txt("Error cargando notificaciones"),
 );
 
 export function useNotifications(enabled: boolean) {

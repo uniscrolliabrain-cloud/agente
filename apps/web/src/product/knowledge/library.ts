@@ -1,5 +1,6 @@
 import type {Ref,Coverage} from "../base/contracts";
 import {refKey} from "../base/contracts";
+import { txt } from "../../i18n";
 export type KnowledgeItem=Readonly<{ref:Ref;title:string;category:string;status:string;expiresAt?:string}>;
 export function isAvailable(item:KnowledgeItem,now:number):boolean{
  return Number.isFinite(now)&&(!item.expiresAt||Date.parse(item.expiresAt)>now);
@@ -17,7 +18,7 @@ export function sourceSummary(sources:readonly SourceReference[],coverage:Covera
  return {declared:list.length,available:list.filter(s=>s.state==="available").length,unavailable:list.filter(s=>s.state==="unavailable").length,coverage};
 }
 export function sourceLabel(source:SourceReference):string{
- return source.state==="available"?"Fuente disponible":source.state==="unavailable"?"Fuente no disponible":"Fuente citada, pendiente de comprobar";
+ return source.state==="available"?txt("Fuente disponible"):source.state==="unavailable"?txt("Fuente no disponible"):txt("Fuente citada, pendiente de comprobar");
 }
 export type Relation=Readonly<{id:string;from:Ref;to:Ref;kind:"derived_from"}>;
 const revisionKey=(ref:Ref)=>JSON.stringify([refKey(ref),ref.revision]);

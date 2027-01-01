@@ -1,6 +1,7 @@
 // ASISTENTE_VOZ_V1 - a quién se llama y qué se le pide. Solo texto: ni micrófono ni pantalla.
 import { MODULO_IDS, MODULOS } from "../../../../packages/domain/src/fichas.ts";
 import { APPS_MODELO } from "../../../../packages/domain/src/modelos-chat.ts";
+import { txt } from "../i18n/index.ts";
 export type WakeName = "laia" | "marcos" | "carla" | "ana" | "pedro" | "antonio" | "juan" | "gonzo" | "claude" | "codex";
 export const TOOLS = ["claude", "codex"] as const;
 export type ToolName = (typeof TOOLS)[number];
@@ -103,5 +104,5 @@ export function plainAnswer(text: string): string {
   const said = lines.join(" ").replace(/\*\*|__/g, "").match(/[^.!?…]+[.!?…]+|[^.!?…]+$/gu) ?? [];
   let out = "";
   for (const sentence of said) { if (out && (out + sentence).length > 280) break; out += sentence; }
-  return out.trim().slice(0, 400) || "He terminado. Lo tienes en la pantalla.";
+  return out.trim().slice(0, 400) || txt("He terminado. Lo tienes en la pantalla.");
 }

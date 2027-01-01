@@ -1,6 +1,7 @@
 // EL_LIBRO_V1 - pinta el texto de una página: títulos, listas, tablas, código y enlaces a otras páginas. Nunca mete HTML.
 import type { ReactNode } from "react";
 
+import { txt } from "../../i18n";
 type Ir = (id: string) => void;
 function fino(s: string, ir: Ir): ReactNode[] {
   return s.split(/(\[\[[^|\]]+\|[^\]]*\]\]|`[^`]+`|\*\*[^*]+\*\*)/g).map((t, i) => {
@@ -20,7 +21,7 @@ export function Texto({ texto, ir }: { texto: string; ir: Ir }) {
     else if (/^\s*([-*_])\1{2,}\s*$/.test(l)) { i++; out.push(<hr key={k} />); }
     else if (/^\s*[-*]\s/.test(l)) out.push(<Larga key={k} de={junta(/^\s*[-*]\s/).map((q) => fino(q.replace(/^\s*[-*]\s+(?:\[[ x]\]\s*)?/, ""), ir))} />);
     else if (/^\s*\d+\.\s/.test(l)) out.push(<ol key={k} start={Number(/\d+/.exec(l)![0])}>{junta(/^\s*\d+\.\s/).map((q, n) => <li key={n}>{fino(q.replace(/^\s*\d+\.\s+/, ""), ir)}</li>)}</ol>);
-    else if (/^\|/.test(l)) { const [cab, ...filas] = junta(/^\|/).filter((q) => !/^\|[\s:|-]+\|?$/.test(q)).map((q) => q.replace(/^\||\|\s*$/g, "").split("|")); if (cab) out.push(<div key={k} className="lb-tabla" tabIndex={0} role="group" aria-label="Tabla"><table><thead><tr>{cab.map((c, n) => <th key={n}>{fino(c.trim(), ir)}</th>)}</tr></thead><tbody>{filas.map((f, m) => <tr key={m}>{f.map((c, n) => <td key={n}>{fino(c.trim(), ir)}</td>)}</tr>)}</tbody></table></div>); }
+    else if (/^\|/.test(l)) { const [cab, ...filas] = junta(/^\|/).filter((q) => !/^\|[\s:|-]+\|?$/.test(q)).map((q) => q.replace(/^\||\|\s*$/g, "").split("|")); if (cab) out.push(<div key={k} className="lb-tabla" tabIndex={0} role="group" aria-label={txt("Tabla")}><table><thead><tr>{cab.map((c, n) => <th key={n}>{fino(c.trim(), ir)}</th>)}</tr></thead><tbody>{filas.map((f, m) => <tr key={m}>{f.map((c, n) => <td key={n}>{fino(c.trim(), ir)}</td>)}</tr>)}</tbody></table></div>); }
     else if (/^>/.test(l)) out.push(<blockquote key={k}>{fino(junta(/^>/).map((q) => q.replace(/^>\s?/, "")).join(" "), ir)}</blockquote>);
     else if (!l.trim()) i++;
     else { const q = [l]; i++; while (i < ls.length && ls[i]!.trim() && !CORTE.test(ls[i]!)) q.push(ls[i++]!); out.push(<p key={k}>{fino(q.join(" "), ir)}</p>); }
@@ -31,5 +32,5 @@ export function Texto({ texto, ir }: { texto: string; ir: Ir }) {
 function Larga({ de }: { de: ReactNode[][] }) {
   const li = (x: ReactNode[], i: number) => <li key={i}>{x}</li>;
   if (de.length <= 40) return <ul>{de.map(li)}</ul>;
-  return <><ul>{de.slice(0, 30).map(li)}</ul><details><summary>Ver {de.length - 30} más</summary><ul>{de.slice(30).map(li)}</ul></details></>;
+  return <><ul>{de.slice(0, 30).map(li)}</ul><details><summary>{txt("Ver")}{" "}{de.length - 30} {" "}{txt("más")}</summary><ul>{de.slice(30).map(li)}</ul></details></>;
 }
