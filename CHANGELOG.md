@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Música al abrir El Mundo (sin probar en un móvil real)
+
+- La música del DJ empieza al abrir la app, con el primer toque si el navegador no la deja antes. La nota de arriba abre el volumen, parar y otra canción.
+
 ### Mi Empresa, voces, biblioteca, centro de mando y Observabilidad en español, inglés y francés
 
 - Las 64 guías de Mi Empresa, los mandos de la voz, las voces en directo, la biblioteca y la filmoteca salen en el idioma elegido. Los libros siguen en español, y se avisa.
