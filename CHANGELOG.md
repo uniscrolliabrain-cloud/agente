@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Francés en el muro (sin ver en un móvil real)
+
+- Seis piezas de Francés con Maya en el muro, con sus 11 fotos revisadas y textos en español, inglés y francés. `frances-calle` y `frances-escribir` quedan en reserva como indica el texto de la campaña.
+
 ### Ciencias en el muro (sin ver en un móvil real)
 
 - 21 piezas nuevas de Ciencias con Maya, con sus fotos revisadas y textos en español, inglés y francés. Quedan en reserva las dos que esperan foto: `ciencias-casa` (hielo) y `ciencias-iman` (iman).
