@@ -50,14 +50,24 @@ export class PapeleraArchivos {
     });
     await rag.revisaCierres(owner);
   }
-  /** La marca se quita al final: si algo falla a medias, sigue en la papelera y se puede repetir. */
-  async borra(owner: string, id: string, tenantId: string): Promise<void> {
+  private async suelta(owner: string, id: string, tenantId: string): Promise<void> {
     const { db, rag, files } = this.d;
-    if (!await db.get(owner, TIRADOS, id)) throw new AppError("Eso ya no está en la papelera", 404);
     await rag.removeSource(owner, id); await rag.removeSource(owner, `ficha:${id}`);
     await db.remove(partition(owner), FICHAS, `empresa:${id}`);
     await files.erase(owner, id, tenantId);
     await db.remove(owner, TIRADOS, id);
+  }
+  /** La marca se quita al final: si algo falla a medias, sigue en la papelera y se puede repetir. */
+  async borra(owner: string, id: string, tenantId: string): Promise<void> {
+    if (!await this.d.db.get(owner, TIRADOS, id)) throw new AppError("Eso ya no está en la papelera", 404);
+    await this.suelta(owner, id, tenantId);
+  }
+  /** Vacía la papelera de esta persona: borra para siempre todo lo que hay en ella. Si falla a medias, lo que queda sigue en la papelera. */
+  async vacia(owner: string, tenantId: string): Promise<{ borrados: number }> {
+    const tirados = await this.d.db.list<Tirado>(owner, TIRADOS, { limit: 5000 });
+    let borrados = 0;
+    for (const t of tirados) { if (!await this.d.db.get(owner, TIRADOS, t.id)) continue; await this.suelta(owner, t.id, tenantId); borrados++; }
+    return { borrados };
   }
 }
 
@@ -73,6 +83,7 @@ export function papeleraRoutes(papelera: PapeleraArchivos) {
   app.get("/", async (c) => c.json({ items: await papelera.lista(c.get("owner")) }));
   app.put("/:id", async (c) => { await papelera.tira(c.get("owner"), id(c.req.param("id"))); return c.json({ ok: true }); });
   app.post("/:id/recuperar", async (c) => { await papelera.recupera(c.get("owner"), id(c.req.param("id"))); return c.json({ ok: true }); });
+  app.delete("/", async (c) => c.json(await papelera.vacia(c.get("owner"), c.get("ctx")!.tenantId)));
   app.delete("/:id", async (c) => { await papelera.borra(c.get("owner"), id(c.req.param("id")), c.get("ctx")!.tenantId); return c.json({ ok: true }); });
   return app;
 }

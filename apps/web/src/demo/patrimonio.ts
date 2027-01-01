@@ -20,7 +20,10 @@ const tirados = new Map<string, string>(), borrados = new Set<string>();
 export const demoMediosVivos = () => ({ items: demoMedios().items.filter((m) => !tirados.has(m.id) && !borrados.has(m.id)) });
 export function demoPapelera(method: string, p: string): unknown {
   const id = p.split("/")[3];
-  if (!id) return { items: demoMedios().items.flatMap((m) => tirados.has(m.id) ? [{ id: m.id, nombre: m.title, mimeType: m.mimeType, size: m.size, at: tirados.get(m.id)! }] : []) };
+  if (!id) {
+    if (method === "DELETE") { const cuantos = tirados.size; for (const k of [...tirados.keys()]) borrados.add(k); tirados.clear(); return { borrados: cuantos }; }
+    return { items: demoMedios().items.flatMap((m) => tirados.has(m.id) ? [{ id: m.id, nombre: m.title, mimeType: m.mimeType, size: m.size, at: tirados.get(m.id)! }] : []) };
+  }
   if (method === "PUT") tirados.set(id, new Date().toISOString()); else { tirados.delete(id); if (method === "DELETE") borrados.add(id); }
   return { ok: true };
 }

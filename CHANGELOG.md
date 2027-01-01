@@ -4,6 +4,16 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Papelera de archivos: vaciar de una vez y borrar desde el visor
+
+- «Vaciar la papelera» borra para siempre todo lo que hay en ella, después de preguntar. Lo de otras personas no se toca.
+- En la mediateca ya se puede mover a la papelera el archivo abierto en el visor, sin volver a la lista.
+
+### Neo4j: rehacer la copia deja de acumular
+
+- «Volver a hacer la copia» quita de Neo4j lo que ya no está en lo que ves. Lo personal de otra persona no se borra.
+- Sigue siendo una copia: sin Neo4j todo funciona y cada camino se comprueba en PostgreSQL. Sin probar contra un Neo4j real.
+
 ### Agntia Code en El Mundo, solo para juegos (sin instalar en el servidor y sin probar con el modelo real)
 
 - Se piensa con Gonzo, él entrega el encargo listo para copiar, se pega en «Código» y Agntia Code hace el juego. Si se le pide otra cosa, no la hace.

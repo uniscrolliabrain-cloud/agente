@@ -4,7 +4,7 @@ import { AppError } from "../errors.ts";
 import { PROFESSIONALS } from "../engine/agents/personas/professional-brief.ts";
 import { CLASES } from "../../../../packages/domain/src/patrimonio/relaciones.ts";
 import { aCanvas, deCanvas, errores, porProponer } from "../../../../packages/domain/src/patrimonio/mapa.ts";
-import { CLASES_PIEZA, ESTADOS_PIEZA, nudoDe, parteNudo, type Contenido, type DatosPieza } from "../../../../packages/domain/src/patrimonio/tipos.ts";
+import { CLASES_PIEZA, ESTADOS_PIEZA, nudoDe, parteNudo, type Contenido, type DatosPieza, type Pieza } from "../../../../packages/domain/src/patrimonio/tipos.ts";
 import type { Busca } from "./busca.ts";
 import type { Conocimiento } from "./conocimiento.ts";
 import type { Equipo } from "./equipo.ts";
@@ -13,7 +13,7 @@ import { esquemaMapa, FORMAS, type Expedientes } from "./expedientes.ts";
 import type { Ingesta } from "./ingesta.ts";
 import type { Juez } from "./juez.ts";
 import type { Neo4j } from "./neo4j.ts";
-import type { Nucleo, Quien } from "./nucleo.ts";
+import { CASA, PIEZAS, TOPE, type Nucleo, type Quien } from "./nucleo.ts";
 import { nombreRama, type Ramas } from "./ramas.ts";
 import type { Red } from "./red.ts";
 import { PROCESOS, type Proceso, type Repasos } from "./repasos.ts";
@@ -116,7 +116,14 @@ export function operaciones(p: Piezas): Operacion[] {
 
   // ---- Neo4j
   op("grafo", "Si la copia en Neo4j responde", {}, async () => ({ puesto: Boolean(p.neo4j), vive: p.neo4j ? await p.neo4j.vive() : false, di: p.neo4j ? "PostgreSQL manda. Neo4j es una copia para buscar caminos largos." : "Todo funciona con PostgreSQL. Neo4j no está puesto." }));
-  op("grafo_rehacer", "Vuelve a hacer la copia en Neo4j con lo que ves", {}, async (q) => { if (!p.neo4j) throw new AppError("Neo4j no está puesto", 409); const m = await p.red.panorama(q); try { return await p.neo4j.rehace(q.tenantId, [...m.tarjetas.values()].map(({ nudo: n, clase, nombre }) => ({ nudo: n, clase, nombre })), m.uniones); } catch { throw new AppError("Neo4j no ha contestado. Lo guardado está a salvo en PostgreSQL.", 503); } }, { ...P, larga: true });
+  op("grafo_rehacer", "Vuelve a hacer la copia en Neo4j con lo que ves", {}, async (q) => {
+    if (!p.neo4j) throw new AppError("Neo4j no está puesto", 409);
+    const m = await p.red.panorama(q), todas = await p.nucleo.db.list<Pieza>(CASA, PIEZAS, { limit: TOPE });
+    // Lo personal de otra persona no entra en esta vista: se queda en la copia como está.
+    const conserva = todas.filter((x) => !x.papelera && !m.tarjetas.has(nudoDe("pieza", x.id))).map((x) => nudoDe("pieza", x.id));
+    try { return await p.neo4j.rehace(q.tenantId, [...m.tarjetas.values()].map(({ nudo: n, clase, nombre }) => ({ nudo: n, clase, nombre })), m.uniones, conserva); }
+    catch { throw new AppError("Neo4j no ha contestado. Lo guardado está a salvo en PostgreSQL.", 503); }
+  }, { ...P, larga: true });
   return out;
 }
 /** Lo de otra persona se enseña sin la frase de la que sale: esa la ve quien puede abrir el original. */

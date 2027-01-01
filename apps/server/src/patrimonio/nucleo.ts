@@ -23,7 +23,8 @@ export const soloPersona = (q: Quien, que = "Eso") => { if (q.agente) throw new 
 
 /** Todo lo del patrimonio de una empresa vive junto; el almacén ya separa una empresa de otra. */
 export const CASA = "patrimonio";
-const PIEZAS = "patrimonio-piezas", RELACIONES = "patrimonio-relaciones", REVISIONES = "patrimonio-revisiones", DEPARTAMENTOS = "patrimonio-departamentos";
+export const PIEZAS = "patrimonio-piezas";
+const RELACIONES = "patrimonio-relaciones", REVISIONES = "patrimonio-revisiones", DEPARTAMENTOS = "patrimonio-departamentos";
 export const TOPE = 20_000;
 export interface Departamento { id: string; nombre: string; personas: string[]; version: number }
 type ConDueno = { dueno: string; ambito: Ambito; pruebas: Prueba[]; papelera?: string };

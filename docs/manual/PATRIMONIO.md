@@ -62,7 +62,7 @@ Todo lo que se puede hacer con el patrimonio está en una sola lista, `apps/serv
 | Un agente en el chat, o al que despierta una alarma | `patrimonio_ver` y `patrimonio_hacer`, además de sus herramientas de archivos |
 | Un SOP | Pasos `capability` con `patrimonio.<op>` y `archivos.<herramienta>` |
 
-- **PostgreSQL manda.** Neo4j es una copia para caminos largos: lo que devuelve se vuelve a comprobar con los permisos.
+- **PostgreSQL manda.** Neo4j es una copia para caminos largos: lo que devuelve se vuelve a comprobar con los permisos. «Volver a hacer la copia» (`grafo_rehacer`) quita lo que ya no está en lo que ves; lo personal de otra persona no se borra. Sin Neo4j todo sigue funcionando por PostgreSQL.
 - **Un nudo es una dirección** (`archivo:`, `pieza:`, `chat:`, `sop:`, `tema:`…). Es la misma en carpetas, grafo, mapa y tiempo, y una cosa puede estar en muchos sitios sin copiarse.
 - **Lo de un agente nace como propuesta y personal.** Aceptar, decidir quién lo ve, elegir una versión y borrar para siempre es de la persona.
 - **Las citas se comprueban** en el original. Si la frase no está, no se guarda.
