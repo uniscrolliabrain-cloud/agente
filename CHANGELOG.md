@@ -8,6 +8,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - Memes propios de valores y habilidades para la vida, con Marco Aurelio, Maya y Gonzo. Al tocarlos se abre una historia corta con un reto, una pregunta y un botón para hablarlo con Maya.
 - Salen nueve, uno por tema. Otros nueve están hechos y guardados.
+- Maya tiene apuntes de esos nueve temas y los usa cuando se habla de ellos.
+
+### Francés con Maya en El Mundo (sin probar con la IA real ni en un móvil real)
+
+- La Academia tiene pestañas: Luau Academy, con Gonzo, y Francés con Maya. Cada una con su avance.
+- Francés: 8 mundos, 32 lecciones y 8 retos. Cuatro abiertos ya y uno más cada semana de enero.
+- Maya es maestra de francés: 123 tarjetas de conocimiento que le llegan según lo que se le pregunta o el fallo que se escribe, y una forma de corregir que deja pensar.
+- Al escribir, si solo fallan los acentos, lo dice; hay botones con las letras acentuadas.
 
 ### Taller de manga con Maya en El Mundo (sin probar en un móvil real ni con la IA real)
 

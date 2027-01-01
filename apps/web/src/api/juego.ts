@@ -57,18 +57,21 @@ export const mueveCurso = (activo: number | null, hechos?: number) => apiFetch<C
 
 /** LUAU_ACADEMIA_V1 - el mapa de Luau Academy, ejercicios y progreso. El servidor corrige y guarda. */
 export type EstadoAcademia = "introducida" | "practicando" | "consolidando" | "dominada" | "necesita_repaso";
-export interface EjercicioAcademia { id: string; tipo: string; competencia: string; pregunta: string; codigo?: string; opciones?: string[]; piezas?: string[]; izquierda?: string[]; derecha?: string[]; pistas: string[] }
+export interface EjercicioAcademia { id: string; tipo: string; competencia: string; pregunta: string; codigo?: string; idioma?: boolean; opciones?: string[]; piezas?: string[]; izquierda?: string[]; derecha?: string[]; pistas: string[] }
 export interface SesionAcademia { nodo: string; tipo: "leccion" | "reto" | "repaso"; mundo: string; indice: number; total: number; titulo: string; objetivo: string; guion: string; ejercicio: EjercicioAcademia }
 export interface NodoAcademia { id: string; tipo: "leccion" | "reto" | "repaso" | "pronto"; titulo: string; descripcion: string; estado: "hecho" | "ahora" | "disponible" | "bloqueado" }
 export interface MundoAcademia { id: string; n: number; titulo: string; lema: string; icono: string; color: string; pronto: boolean; desbloqueado: boolean; hechos: number; total: number; nodos: NodoAcademia[] }
 export interface InsigniaAcademia { id: string; nombre: string; como: string; ganada?: boolean }
 export interface CompetenciaAcademia { id: string; nombre: string; estado: EstadoAcademia; intentos: number }
-export interface Academia { xp: number; racha: number; rachaActiva: boolean; mejorRacha: number; insignias: InsigniaAcademia[]; competencias: CompetenciaAcademia[]; sesion: SesionAcademia | null; siguiente: { id: string; titulo: string } | null; mundos: MundoAcademia[] }
+/** ESCUELAS_V1 - Luau con Gonzo y las materias de Maya. Cada una lleva su avance. */
+export interface EscuelaAcademia { id: string; nombre: string; profe: Quien }
+export interface Academia { escuela: EscuelaAcademia & { lema: string }; escuelas: EscuelaAcademia[]; xp: number; racha: number; rachaActiva: boolean; mejorRacha: number; insignias: InsigniaAcademia[]; competencias: CompetenciaAcademia[]; sesion: SesionAcademia | null; siguiente: { id: string; titulo: string } | null; mundos: MundoAcademia[] }
 export interface FinAcademia { nodo: string; tipo: string; titulo: string; xpGanado: number; aciertos: number; total: number; errores: number; pistas: number; competencias: { id: string; nombre: string; estado: EstadoAcademia }[]; siguiente: { id: string; titulo: string } | null }
 export interface RespuestaAcademia { correcto: boolean; feedback: string; explicacion: string; xpGanado: number; nuevasInsignias: InsigniaAcademia[]; fin: FinAcademia | null; vista: Academia }
-export const leeAcademia = () => apiFetch<Academia>("/api/juego/casa/academia");
-export const abreAcademia = (nodo: string) => apiFetch<Academia>("/api/juego/casa/academia/abrir", { method: "POST", body: { nodo } });
-export const respondeAcademia = (ejercicio: string, respuesta: unknown, pista: number) => apiFetch<RespuestaAcademia>("/api/juego/casa/academia/responder", { method: "POST", body: { ejercicio, respuesta, pista } });
+const deEscuela = (id: string) => id === "luau" ? "" : `?escuela=${encodeURIComponent(id)}`;
+export const leeAcademia = (escuela = "luau") => apiFetch<Academia>(`/api/juego/casa/academia${deEscuela(escuela)}`);
+export const abreAcademia = (escuela: string, nodo: string) => apiFetch<Academia>(`/api/juego/casa/academia/abrir${deEscuela(escuela)}`, { method: "POST", body: { nodo } });
+export const respondeAcademia = (escuela: string, ejercicio: string, respuesta: unknown, pista: number) => apiFetch<RespuestaAcademia>(`/api/juego/casa/academia/responder${deEscuela(escuela)}`, { method: "POST", body: { ejercicio, respuesta, pista } });
 
 /** CURSO_DJ_V1 - por qué clase del curso de DJ va quien mira, y el profe contestando con la mesa delante. */
 export interface CaminoDj { hechas: string[]; profe: Quien; total: number }
