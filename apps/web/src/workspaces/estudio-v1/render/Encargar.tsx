@@ -15,7 +15,7 @@ export function DesdePalabras({ onClose, manda }: Manda) {
   const [t, setT] = useState(""), { va, mal, haz } = useManda(manda);
   return <Hoja title="Con palabras" onClose={onClose}><form className="r3-form" onSubmit={(e: FormEvent) => { e.preventDefault(); if (t.trim().length > 2 && !va) haz({ pide: t.trim() }); }}>
     <label>¿Qué quieres?<textarea value={t} onChange={(e) => setT(e.target.value)} maxLength={500} rows={4} autoFocus placeholder="Un cofre de madera con herrajes de metal, un poco abierto" /></label>
-    <p className="pz-quiet">Mejor un solo objeto sencillo. Lo hace un modelo pequeño del servidor: tarda unos 15 minutos, no gasta dinero y no siempre acierta. Puedes salir: te avisa al acabar.</p>
+    <p className="pz-quiet">Mejor un solo objeto sencillo. Lo hace un modelo pequeño del servidor: tarda unos 20 minutos, no gasta dinero y no siempre acierta. Puedes salir: te avisa al acabar.</p>
     {mal && <p className="pz-error" role="alert">{mal}</p>}<button type="submit" className="pz-main" disabled={t.trim().length < 3 || va}>{va ? "Un momento…" : "Hacer la pieza"}</button>
   </form></Hoja>;
 }

@@ -17,7 +17,7 @@ import "./render3d.css";
 
 const SABE = { palabras: false, foto: false };
 /** Lo que se está haciendo, dicho para quien espera. */
-const haciendo = (p: Pieza) => p.estado !== "haciendo" ? DICE[p.estado] : p.de === "palabras" ? "Haciéndose. Tarda unos 15 minutos" : p.de === "foto" ? "Haciéndose. Tarda unos 5 minutos" : DICE.haciendo;
+const haciendo = (p: Pieza) => p.estado !== "haciendo" ? DICE[p.estado] : p.de === "palabras" ? "Haciéndose. Tarda unos 20 minutos" : p.de === "foto" ? "Haciéndose. Tarda unos 5 minutos" : DICE.haciendo;
 
 const mayus = (t: string) => t[0]!.toUpperCase() + t.slice(1), COLORES = ["#ffffff", "#2b2433", "#8d4fe6", "#d9a93c", "#c4566f", "#3f7fbf", "#5f8a3a", "#9a6a3f", "#8a8d92"], num = (v: number) => v.toLocaleString("es-ES", { maximumFractionDigits: 2 });
 const DICE: Record<Pieza["estado"], string> = { haciendo: "Haciéndose en Blender", guardando: "Guardándose en Drive", lista: "Lista", parada: "Parada", fallo: "No ha salido" };
