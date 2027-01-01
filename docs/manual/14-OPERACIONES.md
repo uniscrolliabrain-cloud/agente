@@ -33,6 +33,8 @@ Dockerfile, configuraciones Fly, scripts de build, procesos API/worker y fronten
 
 Al llegar un cambio a `main`, la [CI](../../.github/workflows/ci.yml) pasa las pruebas y, si son correctas, adelanta la rama `produccion`. El servidor mira esa rama cada minuto con [publicar.sh](../../infra/servidor/publicar.sh): prepara la versión en una carpeta nueva, cambia el enlace `actual`, reinicia y comprueba la salud. Si no responde, vuelve a la anterior y no reintenta esa versión. GitHub no guarda llaves del servidor y nadie escribe a mano en `produccion`. La base de datos y los secretos quedan fuera de las versiones; volver atrás no deshace cambios de datos. La configuración parte de [publicar.env.example](../../infra/servidor/publicar.env.example).
 
+Entre parar y arrancar la app no contesta y Cloudflare daría su error. Para acortarlo, al apagar se cortan los avisos en directo (`apps/server/src/live-streams.ts`) y la revisión del historial de auditoría se hace ya arrancada. Una respuesta del chat a medias conserva hasta `SHUTDOWN_DRAIN_MS` (10 s). Mientras, `sw.js` enseña `volviendo.html` y las lecturas de `apiFetch` se reintentan.
+
 ### Antesala
 
 `antesala` es el próximo `main`, ya funcionando en internet. Un PR a `antesala` pasa la CI; al entrar, la CI comprueba que ese contenido exacto ya las pasó (si no, las hace), adelanta `antesala-lista` y marca el commit con el estado `antesala/probada`. El servidor recoge esa rama con el mismo [publicar.sh](../../infra/servidor/publicar.sh) y [otra configuración](../../infra/servidor/antesala/publicar.env.example).

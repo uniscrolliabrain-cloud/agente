@@ -155,6 +155,25 @@ interface FetchOptions extends Omit<RequestInit, "body"> {
   documentRevision?: string;
 }
 
+/** ESPERA_REINICIO_V1 - un 502 o más que no viene en JSON no es de la app: lo pone Cloudflare mientras se reinicia al
+ * publicar. Una lectura se repite sola durante unos 20 segundos; lo que cambia algo no se repite nunca. */
+const RESTART_WAITS_MS = [1000, 2000, 4000, 6000, 8000];
+export const isRestarting = (res: Response): boolean => res.status >= 502 && !(res.headers.get("content-type") ?? "").includes("application/json");
+async function fetchPatiently(path: string, init: RequestInit, waits = RESTART_WAITS_MS): Promise<Response> {
+  for (let i = 0; ; i++) {
+    const res = await fetch(path, init);
+    if (!isRestarting(res) || (init.method ?? "GET") !== "GET" || i >= waits.length) return res;
+    await res.body?.cancel();
+    await new Promise<void>((done) => {
+      const end = () => { clearTimeout(timer); init.signal?.removeEventListener("abort", end); done(); };
+      const timer = setTimeout(end, waits[i]);
+      init.signal?.addEventListener("abort", end);
+      if (init.signal?.aborted) end();
+    });
+    init.signal?.throwIfAborted();
+  }
+}
+
 export async function apiFetch<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
   // DEMO_TENANT_V1 - el tenant demo responde desde fixtures en el navegador.
   const { session, assertCurrent } = captureSession();
@@ -203,7 +222,7 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
   if (session?.token) headers.set("Authorization", `Bearer ${session.token}`);
   if (scoped && tenant) headers.set("X-Tenant-Id", tenant);
 
-  const res = await fetch(path, {
+  const res = await fetchPatiently(path, {
     ...requestOptions,
     headers,
     ...(scoped?{cache:"no-store" as const,redirect:"error" as const}:{}),
@@ -222,7 +241,7 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
   }
 
   if (!res.ok) {
-    let detail = `HTTP ${res.status}`;
+    let detail = isRestarting(res) ? txt("La app se está actualizando. Prueba otra vez en unos segundos.") : `HTTP ${res.status}`;
     let fields: Record<string, string> | undefined;
     try {
       const body = await res.json();

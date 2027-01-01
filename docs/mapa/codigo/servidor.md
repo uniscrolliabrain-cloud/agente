@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 232 archivos, 37.282 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 233 archivos, 37.322 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -83,7 +83,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [gpu.ts](../../../apps/server/src/gpu.ts) · 81 líneas · lo usa app.ts · 1 prueba — La puerta de la máquina con GPU: su dueño pide la clave, la máquina llama con ella y lo que hace se guarda en el Drive. Dentro: `GPU_MAQUINA`, `rutasDeLaMaquina`, `rutasGpuPersona`, `GpuDeps`, `EstadoGpu`.
 - [hojas-routes.ts](../../../apps/server/src/hojas-routes.ts) · 59 líneas · lo usan 2 · 1 prueba — Hojas de cálculo de la empresa. Guarda lo escrito; las fórmulas se calculan al enseñarlas. Dentro: `SHARED`, `title`, `tabs`, `createSchema`, `sheetRoutes`.
 - [hojas-tools.ts](../../../apps/server/src/hojas-tools.ts) · 68 líneas · lo usa app.ts · 1 prueba — Pedirle a un agente que mire, haga o cambie una hoja de cálculo. Los números los saca el cálculo de siempre, no el modelo. Dentro: `hojasToolset`.
-- [index.ts](../../../apps/server/src/index.ts) · 323 líneas · se arranca aparte — Arranque del servidor: base de datos, app y tareas de fondo.
+- [index.ts](../../../apps/server/src/index.ts) · 331 líneas · se arranca aparte — Arranque del servidor: base de datos, app y tareas de fondo.
 - [installation-web.ts](../../../apps/server/src/installation-web.ts) · 57 líneas · lo usa app.ts · 1 prueba — Sirve el manifiesto instalable y los iconos públicos de la instalación. Dentro: `installationWebRoutes`, `androidAssetLinks`.
 - [juego-academia-datos.ts](../../../apps/server/src/juego-academia-datos.ts) · 148 líneas · lo usan 3 · 4 pruebas — Luau Academy: el currículo de Luau desde cero, sus ejercicios, la corrección y las insignias. Dentro: `COMPETENCIAS`, `MUNDOS`, `EJERCICIOS`, `LECCIONES`, `MUNDO_DE`.
 - [juego-academia-m0.ts](../../../apps/server/src/juego-academia-m0.ts) · 102 líneas · lo usa juego-academia-datos.ts — Mundo 0 de Luau Academy: el código no es magia. Cuatro microlecciones y su reto. Dentro: `MUNDO_0`.
@@ -139,6 +139,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [libro-routes.ts](../../../apps/server/src/libro-routes.ts) · 28 líneas · lo usa app.ts · 1 prueba — Las ventanillas del libro: índice, buscador, página, código y ebook. Solo se lee, y no se llama a ningún modelo. Dentro: `libroRoutes`.
 - [libro-tools.ts](../../../apps/server/src/libro-tools.ts) · 36 líneas · lo usa app.ts · 1 prueba — Lo que un agente usa para contestar cualquier duda sobre el programa: busca en el libro, abre páginas y, con quien fundó Agntia, lee el código de verdad. Dentro: `libroToolset`.
 - [libro.ts](../../../apps/server/src/libro.ts) · 34 líneas · lo usan 3 · 1 prueba — Abre el libro que se hizo al publicar, decide qué páginas ve cada persona y lee el código que el libro nombra. Dentro: `LibroDeAgntia`, `visible`, `Abierto`.
+- [live-streams.ts](../../../apps/server/src/live-streams.ts) · 32 líneas · lo usa index.ts · 1 prueba — Cierra al apagar las conexiones de avisos en directo, que no acaban nunca solas. Dentro: `trackLiveStreams`.
 - [llm-config.ts](../../../apps/server/src/llm-config.ts) · 55 líneas · lo usan 13 · 1 prueba — Lee qué modelo y qué llave usa cada carril (rápido, lento, código…). Dentro: `OPENROUTER_BASE_URL`, `META_BASE_URL`, `DEFAULT_FAST_MODEL`, `DEFAULT_SLOW_MODEL`, `laneEnvironment`.
 - [lo-hizo.ts](../../../apps/server/src/lo-hizo.ts) · 16 líneas · lo usan 7 · 2 pruebas — Lo que un agente hace en cualquier app queda en el diario, con su nombre, y de ahí pasa a su memoria. Dentro: `loHizo`, `LoHizo`.
 - [log.ts](../../../apps/server/src/log.ts) · 202 líneas · lo usan 68 · 1 prueba — Registro técnico con su hilo de seguimiento y los secretos tapados. Dentro: `logContext`, `withLogContext`, `redact`, `logInfo`, `logWarn`.

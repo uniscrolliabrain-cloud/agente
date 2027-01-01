@@ -4,6 +4,7 @@
 
 - [apps/server/src/code/juego/plantilla/index.html](../../../apps/server/src/code/juego/plantilla/index.html)
 - [apps/web/public/offline.html](../../../apps/web/public/offline.html)
+- [apps/web/public/volviendo.html](../../../apps/web/public/volviendo.html)
 - [apps/web/src/api/chat-stream.ts](../../../apps/web/src/api/chat-stream.ts)
 - [apps/web/src/components/command-center/company-changes.ts](../../../apps/web/src/components/command-center/company-changes.ts)
 - [apps/web/src/components/fila-agentes.css](../../../apps/web/src/components/fila-agentes.css)
