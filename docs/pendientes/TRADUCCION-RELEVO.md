@@ -169,7 +169,7 @@ Queda en español: lo que dicen los tutores de ajedrez, la escuela de Francés, 
 
 Cada cosa necesita que el fundador la decida aparte:
 
-- Agntia Code.
+- Agntia Code está en los tres idiomas. Los modelos y herramientas del Estudio pasan por `estudio/nombres.ts`. Quedan en español los avisos del servidor de código y lo leído de agntia-gaming.
 - En qué idioma contestan los agentes. Algunos ya usan el de quien escribe; otros llevan «en español» en sus instrucciones. Cambiarlo obliga a probar con modelos de pago.
 - Voz y teléfono.
 - Correos automáticos y páginas que ve un cliente: hay que saber en qué idioma lee cada uno.

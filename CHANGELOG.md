@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Agntia Code y su Estudio en español, inglés y francés (sin probar con el motor real ni en un móvil real)
+
+- Chat, terminal, editor de vídeo, permisos y las doce herramientas del Estudio salen en el idioma elegido.
+- Licencias, tipos de plano y lo que se guarda en los proyectos siguen en español por dentro. Los avisos que manda el servidor y el plan de agntia-gaming salen en español.
+
 ### El Mundo en español, inglés y francés (sin probar con la IA real ni en un móvil real)
 
 - Botones, misiones, diálogos, consejos, vida de la ciudad, piezas para construir, personajes y campus salen en el idioma elegido.

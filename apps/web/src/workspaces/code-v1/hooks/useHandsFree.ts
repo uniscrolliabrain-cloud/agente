@@ -1,5 +1,5 @@
 // CODE_VOICE_V1 - dictar y que se envie solo tras una pausa. Usa el mismo reconocimiento que el chat normal.
-import { local } from "../../../i18n";
+import { local, txt } from "../../../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { speechRecognitionConstructor, type SpeechRecognitionLike } from "../../../ux/speech-recognition";
 import { joinSpeech, SEND_AFTER_MS, spokenCommand } from "../adapters/hands-free";
@@ -71,10 +71,10 @@ export function useHandsFree(options: { draft: string; onDraft: (text: string) =
     };
     current.onerror = ((event?: { error?: string }) => {
       if (recognition.current !== current || event?.error === "no-speech" || event?.error === "aborted") return;
-      setError(event?.error === "not-allowed" ? "Da permiso al micrófono para hablar." : "Se cortó el dictado. Revisa el micrófono o la conexión.");
+      setError(event?.error === "not-allowed" ? txt("Da permiso al micrófono para hablar.") : txt("Se cortó el dictado. Revisa el micrófono o la conexión."));
       stop();
     }) as SpeechRecognitionLike["onerror"];
-    try { current.start(); } catch { setError("No se pudo encender el micrófono."); stop(); }
+    try { current.start(); } catch { setError(txt("No se pudo encender el micrófono.")); stop(); }
   }, [release, stop]);
 
   // Pasada la pausa se envia; si Codex aun trabaja, espera a que acabe.
@@ -92,7 +92,7 @@ export function useHandsFree(options: { draft: string; onDraft: (text: string) =
     toggle() {
       if (on.current) { stop(); return; }
       setError("");
-      if (!supported) { setError("Este navegador no permite dictar."); return; }
+      if (!supported) { setError(txt("Este navegador no permite dictar.")); return; }
       on.current = true;
       restarts.current = 0;
       setState("listening");
