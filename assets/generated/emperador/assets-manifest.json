@@ -165,6 +165,50 @@
       "model": "openai/gpt-image-2",
       "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
       "status": "review-required"
+    },
+    {
+      "id": "cinco-minutos",
+      "courseId": null,
+      "path": "assets/generated/emperador/cinco-minutos.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "El emperador, envuelto en la manta como un burrito en una cama imperial enorme, saca un brazo de mármol y le tapa el pico a un gallo con casco de legionario que intenta despertarlo; amanece por el ventanal.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "lluvia",
+      "courseId": null,
+      "path": "assets/generated/emperador/lluvia.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Gonzo, empapado y furioso, apunta con el mando de la tele a una nube con cara de pasota que le llueve solo a él; a su lado el emperador, seco y tranquilo bajo un paraguas diminuto, moja una galleta en el café.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "megafono",
+      "courseId": null,
+      "path": "assets/generated/emperador/megafono.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Una barca en el mar: el emperador rema sudando gotas de mármol junto a tres patos con chaleco que reman de verdad, mientras Gonzo, de pie en la proa y con gafas de sol, solo señala el horizonte con un megáfono; la barca va en círculos.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "vaca",
+      "courseId": null,
+      "path": "assets/generated/emperador/vaca.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "El emperador recorre una casa muy elegante con una lista en la mano: en la bañera hay una vaca con gorro de ducha, en el sofá un tomate gigante ve la tele y en la lámpara cuelgan barras de pan; él asiente satisfecho.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
     }
   ]
 }
