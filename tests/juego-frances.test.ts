@@ -96,6 +96,6 @@ test("las tarjetas están enteras, son cortas y ninguna copia a otra", () => {
     assert.equal(new Set(m.tarjetas.map((t) => t.id)).size, m.tarjetas.length);
     for (const t of m.tarjetas) { assert.ok(t.titulo && t.claves && t.texto.length >= 120 && t.texto.length <= 900, `${t.id}: ${t.texto.length}`); assert.ok(busca(`${m.nombre}: ${t.titulo}`).flatMap((x) => x.tarjetas).some((x) => x.id === t.id), `${t.id}: no se encuentra por su título`); }
   }
-  assert.ok(MATERIAS[0]!.tarjetas.length >= 120);
+  assert.ok(MATERIAS[0]!.tarjetas.length >= 123);
   assert.ok(saberDe("quiero mejorar mi francés escrito: passé composé, acentos y homófonos").length < 9000);
 });

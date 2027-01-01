@@ -29,6 +29,6 @@ VOZ Y DICTADOS
 
 export const FRANCES_MATERIA: Materia = {
   id: "frances", nombre: "francés", modo: MODO,
-  senal: /franc[eé]s|(?<!\p{L})(?:j['’]ai|c['’]est|je (?!je)\p{L}{2,}|il faut|est-ce)(?!\p{L})|fran[cç]ais|\bfrancia\b|(?:(?<![\p{L}])(?:je|j['’]\p{L}+|c['’]est|n['’]\p{L}+|qu['’]\p{L}+|nous|vous|avec|dans|une|est|pas|suis|être|mais|pour|très|elle|chez|bonjour|merci|mon|des|du|et|il|ils|ont|sont|fait|moi|toi)(?![\p{L}])[\s\S]*?){2}/iu,
+  senal: /franc[eé]s|(?<!\p{L})(?:j['’]ai|c['’]est|je (?!je)\p{L}{2,}|il faut|est-ce)(?!\p{L})|fran[cç]ais|passé? compos[eé]|imparfait|subjonctif|verlan|dictée|\bfrancia\b|(?:(?<![\p{L}])(?:je|j['’]\p{L}+|c['’]est|n['’]\p{L}+|qu['’]\p{L}+|nous|vous|avec|dans|une|est|pas|suis|être|mais|pour|très|elle|chez|bonjour|merci|mon|des|du|et|il|ils|ont|sont|fait|moi|toi)(?![\p{L}])[\s\S]*?){2}/iu,
   tarjetas: [...FRANCES_GRAMATICA, ...FRANCES_VERBOS, ...FRANCES_ORTOGRAFIA, ...FRANCES_ESCRIBIR, ...FRANCES_VOCABULARIO],
 };

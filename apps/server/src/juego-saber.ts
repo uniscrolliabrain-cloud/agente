@@ -17,8 +17,10 @@ export interface Tarjeta {
 export interface Materia {
   id: string;
   nombre: string;
-  /** Señales de que se está hablando de esto. Sin ellas hacen falta más pistas para sacar una tarjeta. */
+  /** Señales de que se está hablando de esto. Sin ellas no sale ninguna tarjeta, salvo con `suelta`. */
   senal: RegExp;
+  /** Saca también tarjetas sin señal si se dice entera una clave de varias palabras. Solo si esas frases no se usan para otra cosa. */
+  suelta?: true;
   tarjetas: readonly Tarjeta[];
   /** Cómo enseña esta materia. Se le da cuando se habla de ella. */
   modo: string;
@@ -51,14 +53,13 @@ export function busca(ahora: string, antes = "", abierta?: string, cuantas = 4):
       for (const k of claves) {
         const peso = k.largo * (1 + Math.log(fichas.length / veces.get(k.raiz)!));
         if (q.includes(k.raiz)) { nota += peso; frase ||= k.largo > 1; } else if (directa && k.sueltas.length > 1 && k.sueltas.every((r) => q.includes(r))) nota += peso * .5; // las mismas palabras, en otro orden
-        else if ((directa || seguido) && qa.includes(k.raiz)) nota += peso * (corto ? .6 : .25);
+        else if ((directa || seguido) && qa.includes(k.raiz)) nota += peso * (corto ? .8 : .25);
       }
       const pillada = (directa || seguido) && pilla.some((r) => r.test(llano));
       // Una palabra rara de sus ejemplos también vale: «lapin», «chaussettes».
       if (directa) for (const p of palabras) if (cuerpo.has(p) && enCuerpo.get(p)! <= 3) nota += 1.6;
       if (pillada) nota += 12;
-      // Una palabra suelta no basta para dar por hecho que se habla de esta materia.
-      if (nota > (directa || seguido ? 3 : 9) && (directa || seguido || frase)) salen.push({ materia, tarjeta, nota });
+      if (nota > (directa || seguido ? 3 : 9) && (directa || seguido || materia.suelta && frase)) salen.push({ materia, tarjeta, nota });
     }
   }
   const mejores = salen.sort((a, b) => b.nota - a.nota || a.tarjeta.id.localeCompare(b.tarjeta.id)).slice(0, cuantas), tope = mejores[0]?.nota ?? 0;
