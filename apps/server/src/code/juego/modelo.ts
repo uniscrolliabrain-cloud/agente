@@ -2,6 +2,7 @@
 //
 // JUEGO_CAJA_V1 - la caja no tiene red ni ve la llave. Aquí solo pasa un tipo de petición, a los modelos de la lista, y
 // sin herramientas del proveedor: con ellas el modelo podría navegar por su cuenta.
+// JUEGO_ESTUDIO_V1 - por el mismo enchufe se llega al Estudio y al vídeo de esa persona, y a nada más de su puente.
 import { createServer, type Server } from "node:http";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -9,6 +10,7 @@ import { dirname, join } from "node:path";
 const DENTRO = new Set(["function", "custom", "namespace", "local_shell"]), MAX_PIDE = 8 * 1024 * 1024, MAX_SALE = 16_000;
 /** Si el proveedor no dice el precio, se cuenta caro a propósito: dólares por letra partida, al leer y al escribir. */
 const LEE = 3e-6, ESCRIBE = 15e-6;
+const MANOS = /^\/engine-tools\/(?:estudio|video)-mcp$/;
 const dia = (ahora: number) => new Date(ahora).toISOString().slice(0, 10);
 
 export class Gasto {
@@ -55,11 +57,19 @@ export function limpia(cuerpo: unknown, modelos: readonly string[]): Record<stri
   return resto;
 }
 
-export async function abreModelo(o: { socket: string; gasto: Gasto; llave: string; modelos: readonly string[]; pide?: typeof fetch }): Promise<Server> {
+export async function abreModelo(o: { socket: string; gasto: Gasto; llave: string; modelos: readonly string[]; pide?: typeof fetch; /** El puente de esta persona, cuando ya ha arrancado. */ puente?: () => string | undefined }): Promise<Server> {
   const pide = o.pide ?? fetch; let turno: Promise<unknown> = Promise.resolve();
   const servidor = createServer((req, res) => {
     const di = (estado: number, mensaje: string) => { if (!res.headersSent) res.writeHead(estado, { "content-type": "application/json" }); res.end(JSON.stringify({ error: { message: mensaje } })); };
     void (async () => {
+      if (o.puente && MANOS.test(req.url ?? "")) {
+        const base = o.puente(); if (!base) return di(503, "Todavía no está listo."); if (req.method !== "POST") return di(405, "Solo POST.");
+        const trozos: Buffer[] = []; let pesa = 0;
+        for await (const t of req) { pesa += (t as Buffer).length; if (pesa > MAX_PIDE) return di(413, "Es demasiado largo."); trozos.push(t as Buffer); }
+        // La llave es la de esta ejecución y la comprueba el puente.
+        const r = await fetch(base + req.url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(110_000), headers: { authorization: req.headers.authorization ?? "", "content-type": "application/json" }, body: Buffer.concat(trozos) });
+        res.writeHead(r.status, { "content-type": r.headers.get("content-type") ?? "application/json", "cache-control": "no-store" }); res.end(Buffer.from(await r.arrayBuffer())); return;
+      }
       if (req.method !== "POST" || req.url !== "/v1/responses") return di(404, "Aquí solo se habla con el modelo.");
       // De una en una: así dos a la vez no pueden pasarse del tope.
       let libre = () => {}; const antes = turno; turno = new Promise<void>((si) => { libre = si; }); await antes;

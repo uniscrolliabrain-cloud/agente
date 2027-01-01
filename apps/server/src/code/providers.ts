@@ -1,7 +1,7 @@
 // Codex is the only coding engine. It talks to OpenRouter through the
 // Responses API with the scoped AGNTIA_CODE credential.
 import { ETHICAL_INSTRUCTIONS, ETHICAL_MODEL } from "./ethical-hacker.ts";
-import { JUEGO_INSTRUCTIONS } from "./juego/instrucciones.ts";
+import { JUEGO_ESTUDIO, JUEGO_INSTRUCTIONS, JUEGO_VIDEO } from "./juego/instrucciones.ts";
 const modelPattern = /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._:/-]+$/;
 // Codex is not a CLI flag dialect: the trusted CLI speaks the official App
 // Server protocol and consumes its fixed model argument only.
@@ -46,8 +46,15 @@ export function codexEthicalArguments(source:NodeJS.ProcessEnv):string[]{
  return ["-c",`mcp_servers.experto.url="${base}/engine-tools/experto-mcp"`,"-c",'mcp_servers.experto.bearer_token_env_var="CODE_TOOL_TOKEN"',
   "-c","mcp_servers.experto.tool_timeout_sec=120","-c","developer_instructions="+JSON.stringify(ETHICAL_INSTRUCTIONS)];
 }
-/** JUEGO_CAJA_V1 - en la caja de un juego: solo sus instrucciones. Sin navegador ni herramientas del puente. */
-export const codexJuegoArguments=():string[]=>["-c",'web_search="disabled"',"-c","developer_instructions="+JSON.stringify(JUEGO_INSTRUCTIONS)];
+/** JUEGO_CAJA_V1 - en la caja de un juego: sus instrucciones y, si están encendidos, el Estudio y el vídeo de esa persona. */
+export function codexJuegoArguments(source:NodeJS.ProcessEnv={}):string[]{
+ const manos=[...(source.CODE_ESTUDIO_TOOLS==="1"?[["estudio",JUEGO_ESTUDIO]]:[]),...(source.CODE_VIDEO_TOOLS==="1"?[["video",JUEGO_VIDEO]]:[])] as [string,string][];
+ return ["-c",'web_search="disabled"',
+  ...manos.flatMap(([n])=>["-c",`mcp_servers.${n}.url="${CABLE_JUEGO}/engine-tools/${n}-mcp"`,"-c",`mcp_servers.${n}.bearer_token_env_var="CODE_TOOL_TOKEN"`,"-c",`mcp_servers.${n}.tool_timeout_sec=100`]),
+  "-c","developer_instructions="+JSON.stringify([JUEGO_INSTRUCTIONS,...manos.map(([,dice])=>dice)].join("\n\n"))];
+}
+/** El único sitio al que se llega desde la caja de un juego. */
+export const CABLE_JUEGO="http://127.0.0.1:8791";
 /** `base`: la caja de un juego no tiene red y habla con el modelo por su enchufe. */
 export function codexAppServerArguments(model:string,base="https://openrouter.ai/api/v1"):string[]{
  if(!modelPattern.test(model))throw Error("CODE_MODEL_INVALID");

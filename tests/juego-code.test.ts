@@ -1,13 +1,15 @@
 // Prueba Agntia Code del espacio de juegos: el portero, que cada persona solo ve lo suyo, y lo público.
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
-import { request } from "node:http";
+import { createServer, request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Hono } from "hono";
 import { carpetaDelJuego, scriptsRoblox, Versiones } from "../apps/server/src/code/juego/carpeta.ts";
 import { abreModelo, costeDe, Gasto, limpia } from "../apps/server/src/code/juego/modelo.ts";
+import { Propios, VideoControl } from "../apps/server/src/code/video-control.ts";
+import { codexJuegoArguments } from "../apps/server/src/code/providers.ts";
 import { DICE, montaCodeJuego, personaDe } from "../apps/server/src/juego-code.ts";
 
 const RUN = { requestId: "11111111-1111-4111-8111-111111111111", sessionId: "s1", checkout: "juegos", engine: "codex", provider: "openrouter", model: "m", prompt: "Que el patito salte más alto", loop: false };
@@ -41,6 +43,28 @@ test("el portero deja pasar juegos y para lo demás antes de gastar", async (t) 
   assert.match(m.preguntas.at(-1)!, /PRINCIPIO/); assert.match(m.preguntas.at(-1)!, /FINAL/); assert.ok(m.preguntas.at(-1)!.length < 8500);
   assert.equal(m.alPuente.at(-1)!.cuerpo.prompt.length > 20_000, true);
 });
+test("lo que tiene delante en el Estudio y en el vídeo llega con el mensaje", async (t) => {
+  const m = monta(t), delante = { videoId: "a".repeat(32), estudioId: "b".repeat(32) };
+  assert.equal((await m.pide("hijo", "/api/code/runs", { ...RUN, ...delante })).estado, 200); assert.deepEqual(m.alPuente[0]!.cuerpo, { ...RUN, ...delante });
+  assert.equal((await m.pide("hijo", "/api/code/runs", { ...RUN, estudioId: "../otro" })).estado, 400);
+});
+test("un motor de vídeo para todos, y cada uno solo ve y toca sus montajes", async (t) => {
+  const d = await mkdtemp(join(tmpdir(), "propios-")); t.after(() => rm(d, { recursive: true, force: true }));
+  const hay: { id: string; name: string }[] = [], tocados: string[] = []; let n = 0;
+  const motor = (async (url: string, init: any) => {
+    const ruta = String(url).slice("http://video:8000/api".length); tocados.push(`${init.method} ${ruta}`);
+    const nuevo = (name: string) => { const p = { id: String(++n).padStart(32, "0"), name, revision: 1 }; hay.push(p); return p; };
+    if (ruta === "/projects") return Response.json(init.method === "POST" ? nuevo("uno") : hay);
+    if (ruta.endsWith("/shorts")) return Response.json({ projects: [nuevo("corto")] }); return Response.json(hay[0]);
+  }) as never;
+  const de = (quien: string) => new VideoControl({ base: "http://video:8000", token: "t".repeat(40), fetch: motor, propios: new Propios(join(d, quien)) }), ana = de("ana"), leo = de("leo");
+  const suyo = await ana.create("El tráiler"), lista = async (v: VideoControl) => (await (await v.engine("/projects")).json() as { id: string }[]).map((p) => p.id);
+  assert.deepEqual(await lista(ana), [suyo.id]); assert.deepEqual(await lista(leo), []);
+  tocados.length = 0;
+  for (const [ruta, method] of [[`/projects/${suyo.id}/live`, "GET"], [`/projects/${suyo.id}`, "DELETE"], [`/projects/${suyo.id}/render`, "POST"]] as const) assert.equal((await leo.engine(ruta, { method })).status, 404, ruta);
+  assert.deepEqual(tocados, [], "lo de otro ni se pide al motor");
+  await ana.engine(`/projects/${suyo.id}/shorts`, { method: "POST" }); assert.equal((await lista(ana)).length, 2); assert.deepEqual(await lista(leo), []);
+});
 test("si no se puede comprobar, no pasa", async (t) => {
   let di = "Pues depende"; const m = monta(t, () => { if (di === "roto") throw Error("sin modelo"); return di; });
   for (di of ["Pues depende", "nota: vale", "roto"]) assert.deepEqual(await m.pide("hijo", "/api/code/runs", RUN), { estado: 403, json: { error: DICE.duda } }, di);
@@ -60,9 +84,14 @@ test("solo pasa lo de la lista y el fundador sigue por su camino", async (t) => 
   assert.deepEqual((await m.pide("", "/api/code/video/x", { grande: "x".repeat(400_000) })).json, { fundador: true }, "el tope de tamaño es solo de aquí");
   assert.equal((await m.pide("hijo", "/api/code/runs", { ...RUN, prompt: "x".repeat(400_000) })).estado, 413);
   assert.equal((await m.pide("fuera", "/api/code/health")).estado, 403);
-  for (const ruta of ["/video", "/estudio", "/tools/policy", "/sessions/x/../../juegos", "/juegos"]) assert.equal((await m.pide("padre", "/api/code" + ruta)).estado, 404, ruta);
-  for (const ruta of ["/terminals", "/terminals/t-12345678/input"]) assert.equal((await m.pide("hijo", "/api/code" + ruta, {})).estado, 403, ruta);
+  // El Estudio y el vídeo van por las rutas de siempre, que ya saben a qué puente y a nombre de quién.
+  for (const ruta of ["/video", "/video/projects", "/estudio", "/estudio/latido"]) assert.deepEqual((await m.pide("hijo", "/api/code" + ruta)).json, { fundador: true }, ruta);
+  assert.equal((await m.pide("fuera", "/api/code/estudio")).estado, 403);
+  for (const ruta of ["/videos", "/estudio2", "/tools/policy", "/sessions/x/../../juegos", "/juegos"]) assert.equal((await m.pide("padre", "/api/code" + ruta)).estado, 404, ruta);
   assert.equal(m.alPuente.length, 0);
+  // El terminal es de cada uno, en su caja. El del servidor y las fotos, no.
+  assert.equal((await m.pide("hijo", "/api/code/terminals/t-12345678/input", { data: "ls" })).estado, 200); assert.equal(m.alPuente[0]!.persona, personaDe("hijo"));
+  assert.equal((await m.pide("hijo", "/api/code/terminals/t-12345678/photo", {})).estado, 404); assert.equal(m.alPuente.length, 1);
 });
 test("cada persona ve sus juegos y, de los demás, solo los públicos", async (t) => {
   const m = monta(t); m.pon((ruta) => ruta === "/juegos" ? Response.json({ juegos: [{ sesion: "s1", titulo: "El patito", versiones: 1, at: "2026" }], gasto: 0, tope: 2 }) : ruta.endsWith("/publico") ? Response.json({ titulo: "El patito" }) : Response.json({ html: "<p>juego</p>" }));
@@ -107,4 +136,19 @@ test("la salida al modelo: solo los de la lista, sin herramientas del proveedor,
   assert.equal(await manda("/v1/chat/completions", { model: "m" }), 404); assert.equal(await manda("/v1/responses", { model: "otro" }), 403);
   // Dos a la vez no se saltan el tope.
   assert.deepEqual((await Promise.all([manda("/v1/responses", { model: "m" }), manda("/v1/responses", { model: "m" })])).sort(), [200, 403]); assert.equal(veces, 1); assert.equal(await gasto.hoy(), 1.5);
+});
+test("desde la caja solo se llega al Estudio y al vídeo de su puente, con la llave de esa ejecución", async (t) => {
+  const d = await mkdtemp(join(tmpdir(), "enchufe-")), socket = join(d, "m.sock"), llega: string[] = [];
+  const puente = createServer((req, res) => { llega.push(`${req.method} ${req.url} ${req.headers.authorization}`); res.writeHead(200, { "content-type": "application/json" }); res.end('{"ok":true}'); });
+  await new Promise<void>((si) => puente.listen(0, "127.0.0.1", () => si())); const base = `http://127.0.0.1:${(puente.address() as { port: number }).port}`; let listo = false;
+  const s = await abreModelo({ socket, gasto: new Gasto(join(d, "g.json"), 1), llave: "secreta", modelos: ["m"], puente: () => listo ? base : undefined, pide: (async () => { throw Error("no toca"); }) as never });
+  t.after(async () => { s.close(); puente.close(); await rm(d, { recursive: true, force: true }); });
+  const manda = (path: string, method = "POST") => new Promise<number>((si, no) => { const r = request({ socketPath: socket, path, method, headers: { authorization: "Bearer esta-vez" } }, (x) => { x.resume(); x.on("end", () => si(x.statusCode!)); }); r.on("error", no); r.end(method === "POST" ? "{}" : undefined); });
+  assert.equal(await manda("/engine-tools/estudio-mcp"), 503); listo = true;
+  assert.equal(await manda("/engine-tools/estudio-mcp"), 200); assert.equal(await manda("/engine-tools/video-mcp"), 200); assert.equal(await manda("/engine-tools/video-mcp", "GET"), 405);
+  for (const ruta of ["/engine-tools/mcp", "/engine-tools/gpu-mcp", "/runs", "/engine-tools/estudio-mcp/../../runs", "/terminals"]) assert.equal(await manda(ruta), 404, ruta);
+  assert.deepEqual(llega, ["POST /engine-tools/estudio-mcp Bearer esta-vez", "POST /engine-tools/video-mcp Bearer esta-vez"]);
+  // Sin encenderlos, ni herramientas ni instrucciones.
+  assert.ok(!codexJuegoArguments({}).join().includes("mcp_servers")); const con = codexJuegoArguments({ CODE_ESTUDIO_TOOLS: "1", CODE_VIDEO_TOOLS: "1", CODE_TERMINAL_TOOLS: "1" }).join("\n");
+  assert.match(con, /mcp_servers\.estudio\.url="http:\/\/127\.0\.0\.1:8791\/engine-tools\/estudio-mcp"/); assert.match(con, /EL VÍDEO/); assert.ok(!con.includes("mcp_servers.terminal"));
 });

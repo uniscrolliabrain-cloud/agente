@@ -123,13 +123,12 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   const cajaHijo = await alPuente("/api/code/health", hijo.token), cajaPadre = await alPuente("/api/code/health", padre.token);
   for (const r of [cajaHijo, cajaPadre]) { assert.deepEqual([r.estado, r.veces, r.llave], [200, 1, "Bearer llave-del-juego"]); assert.ok(r.url!.startsWith("http://127.0.0.1:8790/")); assert.match(r.persona!, /^[a-f0-9]{32}$/); }
   assert.notEqual(cajaHijo.persona, cajaPadre.persona);
-  // El Estudio, el vídeo y los permisos no están; el terminal, solo para quien dirige.
-  for (const quien of [hijo, padre]) for (const ruta of ["/api/code/estudio", "/api/code/video"]) { const r = await alPuente(ruta, quien.token); assert.deepEqual([r.estado, r.veces], [404, 0], ruta); }
-  assert.equal((await pide("/api/code/video/media-session", padre.token, "POST", {})).status, 404);
+  // JUEGO_ESTUDIO_V1 - el Estudio, el vídeo y el terminal, también: cada uno a su nombre y nunca al puente del fundador.
+  for (const [quien, caja] of [[hijo, cajaHijo], [padre, cajaPadre]] as const) for (const ruta of ["/api/code/estudio", "/api/code/video", "/api/code/terminals"]) {
+    const r = await alPuente(ruta, quien.token); assert.deepEqual([r.estado, r.veces, r.llave, r.persona], [200, 1, "Bearer llave-del-juego", caja.persona], ruta); assert.ok(r.url!.startsWith("http://127.0.0.1:8790/"), ruta);
+  }
+  assert.equal((await pide("/api/code/video/media-session", hijo.token, "POST", {})).status, 200);
   assert.equal((await pide("/api/code/controls", padre.token, "POST", {})).status, 404);
-  const sinTerminal = await alPuente("/api/code/terminals", hijo.token); assert.deepEqual([sinTerminal.estado, sinTerminal.veces, sinTerminal.json.enabled], [200, 0, false]);
-  assert.equal((await pide("/api/code/terminals", hijo.token, "POST", { target: "computer" })).status, 403);
-  assert.equal((await alPuente("/api/code/terminals", padre.token)).veces, 1);
   // Sus juegos: el fundador, desde Agntia, no entra.
   assert.equal((await pide("/api/juego/juegos", hijo.token)).status, 200);
   assert.equal((await pide("/api/juego/juegos", fundador)).status, 403);
