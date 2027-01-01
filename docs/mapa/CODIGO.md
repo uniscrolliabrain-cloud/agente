@@ -15,7 +15,7 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 
 | Zona | Qué hay | Archivos | Líneas | Leerla |
 |---|---|---:|---:|---:|
-| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 226 | 36.755 | 57 KB |
+| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 226 | 36.766 | 57 KB |
 | [Motor de trabajo](codigo/motor.md) | Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. | 107 | 21.320 | 29 KB |
 | [Memoria y mente](codigo/memoria.md) | Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. | 78 | 11.447 | 22 KB |
 | [Agentes y conversación](codigo/agentes.md) | Los profesionales, sus sprints, el cambio de interlocutor y la voz. | 58 | 5588 | 16 KB |
@@ -23,12 +23,12 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6686 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6047 | 14 KB |
 | [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 126 | 15.083 | 31 KB |
-| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 305 | 27.560 | 68 KB |
+| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 305 | 27.561 | 68 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 166 | 21.743 | 37 KB |
-| [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 359 | 38.589 | 89 KB |
-| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 159 | 14.635 | 47 KB |
+| [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 361 | 38.681 | 89 KB |
+| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 159 | 14.638 | 47 KB |
 | [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 213 | 23.694 | 39 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 855 | 70.492 | 128 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 855 | 70.511 | 128 KB |
 
 ## Las piezas que más se usan
 
@@ -43,7 +43,7 @@ Cambiar una de estas afecta a mucho código.
 - [apps/server/src/engine/cognition/v2/storage.ts](../../apps/server/src/engine/cognition/v2/storage.ts) · lo usan 95 — Tablas y consultas de la memoria V2.
 - [apps/server/src/log.ts](../../apps/server/src/log.ts) · lo usan 71 — Registro técnico con su hilo de seguimiento y los secretos tapados.
 - [packages/domain/src/cognition-v2.ts](../../packages/domain/src/cognition-v2.ts) · lo usan 68 — Formas de los datos de la memoria V2.
-- [apps/web/src/workspaces/piel-v1/Piel.tsx](../../apps/web/src/workspaces/piel-v1/Piel.tsx) · lo usan 54 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior.
+- [apps/web/src/workspaces/piel-v1/Piel.tsx](../../apps/web/src/workspaces/piel-v1/Piel.tsx) · lo usan 55 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior.
 - [packages/domain/src/agent.ts](../../packages/domain/src/agent.ts) · lo usan 52 — Forma de una tarea, sus pasos y estados, y del rol de un agente.
 - [packages/domain/src/sop.ts](../../packages/domain/src/sop.ts) · lo usan 44 — Forma de un procedimiento y de cada uno de sus pasos. Contrato central.
 - [apps/server/src/config.ts](../../apps/server/src/config.ts) · lo usan 41 — Lee y comprueba todas las variables de configuración del servidor.
@@ -266,7 +266,7 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/workspaces/elia-v1](codigo/web-pantallas.md#appswebsrcworkspaceselia-v1) · 2 archivos — La charla con Elia, que vive en Agntia World. Lo que recuerda de ti se ve y se borra aquí.
 - [apps/web/src/workspaces/escritorio-v1](codigo/web-pantallas.md#appswebsrcworkspacesescritorio-v1) · 4 archivos — Escritorio de aplicaciones actual.
 - [apps/web/src/workspaces/estudio-v1](codigo/web-pantallas.md#appswebsrcworkspacesestudio-v1) · 1 archivo — La puerta del Estudio Creativo: sus herramientas y lo último hecho. Se trabaja dentro de Agntia Code.
-- [apps/web/src/workspaces/estudio-v1/render](codigo/web-pantallas.md#appswebsrcworkspacesestudio-v1render) · 3 archivos — La pantalla de Render 3D dentro del Estudio: visor, objetos, piezas y permisos.
+- [apps/web/src/workspaces/estudio-v1/render](codigo/web-pantallas.md#appswebsrcworkspacesestudio-v1render) · 5 archivos — La pantalla de Render 3D dentro del Estudio: visor, objetos, piezas y permisos.
 - [apps/web/src/workspaces/fichas-v1](codigo/web-pantallas.md#appswebsrcworkspacesfichas-v1) · 10 archivos — Clientes, compras, gastos, inventario, contratos y personal.
 - [apps/web/src/workspaces/formation](codigo/web-pantallas.md#appswebsrcworkspacesformation) · 1 archivo — Lista de cursos.
 - [apps/web/src/workspaces/formation-v4](codigo/web-pantallas.md#appswebsrcworkspacesformation-v4) · 2 archivos — Pantalla de Formación.

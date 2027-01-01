@@ -442,7 +442,7 @@
 - [registry.test.ts](../../../tests/registry.test.ts) · 3 — registry: dashboard pasa el schema
 - [reingest.test.ts](../../../tests/reingest.test.ts) · 2 — reingest endpoint existe y responde a POST
 - [reloj-puntual.test.ts](../../../tests/reloj-puntual.test.ts) · 3 — las 9 son las 9 de quien lo pide, en invierno y en verano
-- [render.test.ts](../../../tests/render.test.ts) · 8 — los cambios de una escena: todos o ninguno, con topes
+- [render.test.ts](../../../tests/render.test.ts) · 11 — los cambios de una escena: todos o ninguno, con topes
 - [rescate-fast-turn-composition.test.ts](../../../tests/rescate-fast-turn-composition.test.ts) · 3 — Fast usa la referencia autorizada sin filas y despacha los mensajes del sobre
 - [response-edit-patch.test.ts](../../../tests/response-edit-patch.test.ts) · 5 — selective patch preserves surrounding text
 - [response-format.test.ts](../../../tests/response-format.test.ts) · 4 — inline formatting preserves the surrounding response

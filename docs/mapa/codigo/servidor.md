@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 226 archivos, 36.755 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 226 archivos, 36.766 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -251,9 +251,9 @@ Patrimonio: ideas, uniones, pruebas, ramas, búsqueda, notas, equipos, lectura d
 
 Render 3D: proyectos, permisos, herramientas de los agentes y piezas que hace Blender, guardadas en Drive.
 
-- [estudio.ts](../../../apps/server/src/render/estudio.ts) · 183 líneas · lo usa index.ts · 1 prueba — Agntia Render: los proyectos 3D, quién puede tocarlos y las piezas que hace Blender, guardadas en el Drive de su dueño. Dentro: `Render`, `Quien`, `RenderDeps`.
-- [index.ts](../../../apps/server/src/render/index.ts) · 96 líneas · lo usa app.ts · 1 prueba — Las tres entradas de Agntia Render: la pantalla, el chat de los agentes y los procedimientos. Dentro: `renderRoutes`, `renderToolset`, `capacidadesDeRender`.
-- [motor.ts](../../../apps/server/src/render/motor.ts) · 36 líneas · lo usan 2 · 1 prueba — Habla con el motor de Agntia Render, que corre en esta misma máquina. Ni la llave ni la dirección salen de aquí. Dentro: `Motor`, `Trabajo`, `Pedido`.
+- [estudio.ts](../../../apps/server/src/render/estudio.ts) · 184 líneas · lo usa index.ts · 1 prueba — Agntia Render: los proyectos 3D, quién puede tocarlos y las piezas que hace Blender, guardadas en el Drive de su dueño. Dentro: `Render`, `Quien`, `RenderDeps`.
+- [index.ts](../../../apps/server/src/render/index.ts) · 101 líneas · lo usa app.ts · 1 prueba — Las tres entradas de Agntia Render: la pantalla, el chat de los agentes y los procedimientos. Dentro: `renderRoutes`, `renderToolset`, `capacidadesDeRender`.
+- [motor.ts](../../../apps/server/src/render/motor.ts) · 41 líneas · lo usan 2 · 1 prueba — Habla con el motor de Agntia Render, que corre en esta misma máquina. Ni la llave ni la dirección salen de aquí. Dentro: `Motor`, `Trabajo`, `Pedido`.
 
 ## apps/server/src/routes
 

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 159 archivos, 14.635 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 159 archivos, 14.638 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -82,7 +82,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [professional-domains.ts](../../../packages/domain/src/professional-domains.ts) · 54 líneas · lo usa viva-domain-plan.ts · 1 prueba — Áreas profesionales. Dentro: `PROFESSIONAL_DOMAIN_CANDIDATES`, `compileProfessionalDomains`.
 - [published-card.ts](../../../packages/domain/src/published-card.ts) · 8 líneas · lo usa published-card.ts — Forma de una tarjeta publicada. Dentro: `PublishedCard`.
 - [reaction.ts](../../../packages/domain/src/reaction.ts) · 33 líneas · lo usan 3 — Regla: cuando pasa esto, proponer aquello. Dentro: `reactionTriggerSchema`, `reactionTargetSchema`, `reactionDefinitionSchema`, `ReactionTrigger`, `ReactionTarget`.
-- [render.ts](../../../packages/domain/src/render.ts) · 76 líneas · lo usan 6 · 1 prueba — Agntia Render: cómo es una escena 3D y cómo se cambia. Lo usan la pantalla, el servidor y los agentes, así que tocar un botón o pedirlo en el chat hace lo mismo. Dentro: `FORMAS`, `MATERIALES`, `LUCES`, `NOMBRE_LUZ`, `MAX_OBJETOS`.
+- [render.ts](../../../packages/domain/src/render.ts) · 79 líneas · lo usan 7 · 1 prueba — Agntia Render: cómo es una escena 3D y cómo se cambia. Lo usan la pantalla, el servidor y los agentes, así que tocar un botón o pedirlo en el chat hace lo mismo. Dentro: `FORMAS`, `MATERIALES`, `LUCES`, `NOMBRE_LUZ`, `MAX_OBJETOS`.
 - [representation-ontology.ts](../../../packages/domain/src/representation-ontology.ts) · 112 líneas · lo usan 5 · 3 pruebas — Cómo se representa cada cosa en pantalla. Dentro: `representationOntologySchema`, `discoverRepresentations`, `resolveRepresentationNative`, `RepresentationOntology`.
 - [runtime-outcome.ts](../../../packages/domain/src/runtime-outcome.ts) · 12 líneas · lo usan 2 — Resultado de un trabajo del runtime. Dentro: `runtimeOutcomeSchema`, `RuntimeOutcome`.
 - [runtime.ts](../../../packages/domain/src/runtime.ts) · 50 líneas · lo usan 2 — Fases de una ejecución. Dentro: `runtimePhaseSchema`, `agentRuntimeSchema`, `runtimeCheckpointSchema`, `RuntimePhase`, `AgentRuntime`.
