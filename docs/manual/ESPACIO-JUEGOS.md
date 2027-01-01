@@ -96,9 +96,10 @@ La Academia tiene pestañas: Luau Academy, con Gonzo, y las materias de Maya. Ca
 - Maya tiene tarjetas de conocimiento por materia, escritas a mano. Al escribirle, el servidor busca las que encajan y se las pone delante, sin gastar en otro modelo. También mira los fallos típicos: «j'ai allé» trae la tarjeta de los verbos con être.
 - Vale para su chat, sus llamadas y la llamada de la familia. Va aparte de «Cómo son Maya y Gonzo»: aunque quien dirige cambie su carácter, lo conserva.
 - Francés: `juego-saber-frances*.ts`, con su forma de enseñar y de corregir. Una materia nueva es su archivo y una línea en `MATERIAS`, en `juego-saber.ts`.
+- Ciencias: `juego-saber-ciencias.ts`, con la física como fuerte y algo de química, biología y geología. En los problemas va paso a paso y no da la solución.
 - Valores y habilidades: `juego-saber-valores.ts`, nueve tarjetas con los temas de Modo Emperador.
 
-Pruebas: `tests/juego-frances.test.ts`.
+Pruebas: `tests/juego-frances.test.ts` y `tests/juego-ciencias.test.ts`.
 
 ### Taller de manga (`TALLER_MANGA_V1`)
 
