@@ -175,12 +175,12 @@ Clase: defecto de observabilidad/semántica del censo. Prioridad P2. Confianza a
 
 Evidencia:
 - `apps/server/src/engine/observation/capabilities.ts` define `POR_OTRA_VIA` como conjunto fijo de IDs.
-- En `list`, el campo `executor` se calcula como `executors.has(id) || POR_OTRA_VIA.has(id)`. Para esas excepciones se devuelve `true` sin resolver una ruta concreta ni comprobar el perfil activo.
+- En `list`, el campo `executor` es `null` cuando el mapa genérico está vacío. Cuando hay al menos un executor, se calcula como `executors.has(id) || POR_OTRA_VIA.has(id)`; en ese caso las excepciones reciben `true` sin resolver una ruta concreta ni comprobar el perfil activo.
 - `withoutExecutor` solo se calcula cuando `executors.size` es truthy. Si no se entrega ningún executor, devuelve una lista vacía en lugar de marcar el estado como desconocido o sin executor.
 - `tests/capacidades-vivas.test.ts` comprueba que no haya IDs fuera del mapa y de `POR_OTRA_VIA`; para los especiales, busca el ID mediante regex en el texto de `sop-executor.ts`. No prueba que la ruta sea elegible en el perfil activo ni que su dependencia esté montada.
 
 Consecuencia:
-El censo puede afirmar `executor: true` por pertenencia a una allowlist nominal, y puede devolver `withoutExecutor: []` cuando no dispone de información de ejecutores. Es una señal de observabilidad engañosa, no prueba de ejecución fallida ni de bypass. La prueba actual es un detector de huérfanos aproximado, no una prueba end-to-end de ejecutabilidad.
+El censo puede afirmar `executor: true` por pertenencia a una allowlist nominal cuando existe al menos un executor genérico, y puede devolver `withoutExecutor: []` cuando no dispone de información de ejecutores. En este último caso `list[].executor` es `null`, no `true`. Es una señal de observabilidad engañosa, no prueba de ejecución fallida ni de bypass. La prueba actual es un detector de huérfanos aproximado, no una prueba end-to-end de ejecutabilidad.
 
 Fix mínimo propuesto:
 - Modelar el estado como `present | absent | unknown`, nunca convertir ausencia de fuente en lista vacía.
