@@ -63,15 +63,9 @@ export class Entrada {
         zone: hud.mando, mode: 'static', position: { left: '50%', top: '50%' },
         color: '#f5ead6', size: 118, restJoystick: true, fadeTime: 120, threshold: 0.04,
       });
-      type Mando = { on: (ev: string, cb: (evt: unknown, data: { vector?: { x: number; y: number } }) => void) => void };
-      const m = this.mando as unknown as Mando;
-      m.on('move', (_evt, data) => {
-        const v = data?.vector;
-        if (v) { this.joy.x = v.x; this.joy.y = v.y; }
-      });
-      const soltarMando = () => { this.joy.x = 0; this.joy.y = 0; };
-      m.on('end', soltarMando);
-      m.on('rest', soltarMando);
+      // nipplejs 1 avisa con un solo dato, { data }. Antes eran dos: leerlo como antes dejaba el mando pintado y sin mover nada.
+      this.mando.on('move', ({ data }) => { this.joy.x = data.vector.x; this.joy.y = data.vector.y; });
+      this.mando.on('end', () => { this.joy.x = 0; this.joy.y = 0; });
     } catch {
       // Sin joystick (pruebas): queda el teclado.
     }
@@ -86,6 +80,14 @@ export class Entrada {
     pulsar(hud.btnSaltar, () => { this.botonSaltarTactil = true; this.saltarPulsado = true; }, () => { this.botonSaltarTactil = false; });
     pulsar(hud.btnBajar, () => { this.botonBajarTactil = true; }, () => { this.botonBajarTactil = false; });
     pulsar(hud.btnAccion, () => { this.botonAccionTactil = true; this.accionPulsada = true; }, () => { this.botonAccionTactil = false; });
+  }
+
+  /** Al poner el móvil de pie a medias de un gesto: nada se queda pulsado. */
+  sueltaTodo(): void {
+    this.teclas.clear();
+    this.joy.x = 0; this.joy.y = 0;
+    this.punteroActivo = null;
+    this.botonSaltarTactil = this.botonBajarTactil = this.botonAccionTactil = false;
   }
 
   eje(): { x: number; y: number } {
