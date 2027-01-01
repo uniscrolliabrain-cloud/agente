@@ -230,6 +230,7 @@ Evidencia:
 - En ese mismo punto, si `capabilityMode !== "legacy"`, rechaza con `LEAD_GOVERNED_ADAPTER_REQUIRED` antes de llamar al worker especializado.
 - `apps/server/src/engine/worker.ts` implementa el worker: lee fichas ya aceptadas del pipeline del tenant, calcula una ficha revisable con fuente/procedencia y genera un artefacto. El stub de mapas impide buscar nuevos leads desde este flujo; no debe confundirse con prospección Places.
 - No se ha encontrado en el trazado un adaptador equivalente que ejecute ese worker bajo claims/receipts del Runtime gobernado.
+- Este SOP especializado no enlaza el composite bootstrap `investigar-leads`: el composite sigue otro camino (target de tipo capability desde Slow → operación de un paso) y no tiene executor en `tool-executors.ts`. CAP-11 y CAP-12 describen dos fronteras distintas.
 
 Consecuencia:
 La capacidad y su worker existen, pero no son utilizables cuando la aplicación opera en modos tenant o published. El bloqueo es explícito y seguro: evita que un camino especializado sin el mismo fence de efectos se cuele en el perfil gobernado. Desde administración debe mostrarse como `blocked: governed adapter missing`, no como instalada y operativa ni como error transitorio.
@@ -244,30 +245,33 @@ Pruebas:
 4. Planner/censo: la capability no aparece como ejecutable en perfiles que la bloquean.
 
 
-## CAP-12 — Los composites de correo, WhatsApp y calendario no están enlazados con sus servicios reales
+## CAP-12 — Los cinco composites bootstrap se exponen como targets del Kernel sin adapter en OperationExecutor
 
 Clase: discrepancia entre capacidad declarada y ruta de ejecución. Prioridad P1. Confianza alta sobre la composición estática inspeccionada.
 
 Evidencia:
-- `apps/server/src/engine/capabilities/bootstrap.ts` registra `send_email`, `send_whatsapp` y `create_calendar_event` como composites con `requiresApproval: true` y efectos externos.
-- `apps/server/src/engine/execution/tool-executors.ts` construye el mapa genérico. Sus entradas incluyen `prepare_email` y `prepare_event`, pero no los tres IDs `send_*` / `create_calendar_event`.
-- `OperationExecutor.execute()` ejecuta cada paso mediante `CapabilityRunner.runWithResult()`. Por tanto, el hecho de que los composites estén registrados o aparezcan en `POR_OTRA_VIA` no acredita un adapter que los ejecute desde una tarea `operation`.
+- `apps/server/src/engine/capabilities/bootstrap.ts` registra cinco composites: `run_sop`, `investigar-leads`, `send_email`, `send_whatsapp` y `create_calendar_event`. Los dos primeros declaran `requiresApproval: false` y `sideEffects: []`; los tres últimos declaran aprobación y efecto externo.
+- `createGatePorts.slowTargets()` devuelve todos los contratos del bundle del tenant como targets de tipo `capability`. `AuthorityGate.slowCatalog()` los puede mostrar cuando el rol incluye el ID en `allowedTools`. No filtra por presencia de executor.
+- `createGatePorts.enqueue()` convierte cualquier target `capability` en una operación de un paso mediante `singleStep(target.id)`. `OperationExecutor` clasifica `run_sop` e `investigar-leads` como lecturas (sin efectos y sin aprobación) y los pasa a `readWithResult`; los tres composites externos pasan por `runWithResult`.
+- `apps/server/src/engine/execution/tool-executors.ts` construye el mapa genérico y no incluye ninguno de los cinco IDs compuestos.
+- `CapabilityRunner.executeStep()` busca el executor por `capability.id` y, si falta, rechaza antes del adapter con `No executor for capability <id>`. La protección es fail-closed, pero la propuesta puede haber pasado catálogo, autorización y encolado antes de fallar.
+- Los caminos reales que se parecen a esos composites son distintos: la reacción `run_sop` crea una tarea SOP (`kind: "sop"`); `investigar-leads` se despacha desde una tarea cuyo `input.sopId` es `LEAD_INVESTIGATION_SOP`; correo/calendario usan ActionService; WhatsApp usa WhatsAppOutbound. Ninguno de esos recorridos constituye por sí solo el binding del ID composite al OperationExecutor.
 - Correo y calendario sí tienen otro circuito: `prepare_email` / `prepare_event` llaman a `ActionService.propose()`; `/api/actions/:id/decide` aplica `requireCompanyAccess(ctx, "actions.approve")`; `ActionService` despacha mediante `WorkspaceService.executeEffect()`. En live, email usa Google o Resend y calendario usa Google Calendar. El servicio devuelve efectos tipados y conserva recibos/proyección de resultado.
 - WhatsApp sí tiene otro circuito especializado: `whatsappRoutes` y `WhatsAppOutbound` preparan, aprueban y despachan con Meta o Evolution. La salida requiere modo live y `WHATSAPP_OUTBOUND_ENABLED=true`, además de conexión tenant/owner habilitada y destinatario permitido. La operación durable conserva revisión, attemptId, providerId y estado; una respuesta ambigua exige conciliación y no reenvío.
 - No se ha localizado binding productivo que traduzca los tres composites a esos servicios ni prueba que recorra cada ID desde AuthorityGate/OperationExecutor hasta el proveedor.
 - Hay pruebas separadas de los servicios propietarios: `tests/trans01-dispatch-outbox.test.ts`, `tests/actions/resend-workspace.test.ts`, `tests/vertical-slice-calendar.test.ts` y `tests/trans01-effect-receipt.test.ts`. Cubren claims/dispatch/unknown/recovery, Resend acceptance/delivery y Calendar create/reconcile. No prueban el binding de los composites al OperationExecutor. Fueron leídas, no ejecutadas.
 
 Consecuencia:
-Los servicios subyacentes no están globalmente ausentes: email/calendario y WhatsApp tienen caminos funcionales separados. La brecha es de enlace y semántica: una operación aceptada por la puerta con target `send_email`, `send_whatsapp` o `create_calendar_event` no queda acreditada como ejecutable por el Runtime de operaciones. El catálogo puede anunciar una capacidad cuyo adapter de ese camino no está conectado. No debe contarse `POR_OTRA_VIA` como evidencia suficiente.
+Los servicios subyacentes no están globalmente ausentes: SOP, investigación de leads, email/calendario y WhatsApp tienen caminos separados. La brecha es de enlace y semántica: una propuesta a cualquiera de los cinco IDs puede aparecer en el catálogo, superar la resolución/autorización y encolarse, pero el runner falla al buscar el executor. La denegación del runner evita el efecto; el fallo ocurre tarde, tras la aceptación y creación de tarea. No debe contarse `POR_OTRA_VIA` como evidencia suficiente.
 
 Fix propuesto, sin implementar:
-- Para cada composite, declarar explícitamente el propietario de la ruta, superficie, contrato de entrada, modo/perfil, precondiciones y resultado.
+- Para cada composite, declarar explícitamente el propietario de la ruta, superficie, contrato de entrada, modo/perfil, precondiciones y resultado. Para `run_sop` e `investigar-leads`, decidir si son alias de orquestación o capacidades invocables; si son alias, retirarlos del catálogo de targets del Kernel o resolverlos a tareas SOP tipadas antes de encolar.
 - Reutilizar el circuito de aprobación/dispatch/ledger que ya posee cada servicio. No crear un segundo envío ni duplicar claims, aprobaciones o reconciliación.
 - Si se integra en `OperationExecutor`, diseñar el binding exacto entre decisión Kernel, revisión del servicio, claim, digest y receipt; mantener una sola autoridad de dispatch por operación.
 - Hasta que exista el binding, mostrar estos composites como no disponibles desde `operation`/perfil gobernado, aunque el servicio especializado correspondiente funcione por su propia ruta.
 
 Prueba:
-Una matriz por ID y superficie debe probar: target propuesto → adapter resuelto → aprobación exacta → llamada simulada al proveedor → recibo válido → replay sin segundo efecto; y el rechazo previo al dispatch cuando falta adapter, conexión, permiso o flag. No usar credenciales reales ni proveedores reales.
+Una matriz por los cinco IDs y superficie debe probar: target propuesto → ruta/adapter resuelto → aprobación exacta cuando proceda → invocación simulada → recibo/resultado → replay sin segundo efecto; y rechazo antes de encolar si el target no tiene ruta en ese perfil. Para los dos composites de orquestación, verificar que no se intenten ejecutar como lecturas de proveedor. No usar credenciales reales ni proveedores reales.
 
 ## CAP-13 — La aprobación de WhatsApp no aplica explícitamente el permiso empresarial de aprobación
 
