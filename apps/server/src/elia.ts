@@ -31,9 +31,40 @@ export interface Duda { id: string; pregunta: string; pantalla?: string; veces: 
 export interface Leccion { id: string; pregunta: string; respuesta: string; at: string }
 interface Charla { id: string; lineas: Linea[] }
 export interface Turno { role: "system" | "user" | "assistant"; content: string }
-/** Clean-room is the default: only the current user message reaches the selected base model. */
+/** Clean-room is the default. Each Agntia context source has an independent, opt-in switch. */
 export const cleanRoomEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.ELIA_CLEAN_ROOM !== "0";
-export const cleanRoomMessages = (text: string): Turno[] => [{ role: "user", content: text }];
+export interface EliaContextSwitches {
+  identity: boolean; examples: boolean; rag: boolean; memory: boolean;
+  lessons: boolean; history: boolean; cognition: boolean; userContext: boolean; autoLearn: boolean;
+}
+export const eliaContextSwitchesFromEnv = (env: NodeJS.ProcessEnv = process.env): EliaContextSwitches => ({
+  identity: env.ELIA_CONTEXT_IDENTITY === "1",
+  examples: env.ELIA_CONTEXT_EXAMPLES === "1",
+  rag: env.ELIA_CONTEXT_RAG === "1",
+  memory: env.ELIA_CONTEXT_MEMORY === "1",
+  lessons: env.ELIA_CONTEXT_LESSONS === "1",
+  history: env.ELIA_CONTEXT_HISTORY === "1",
+  cognition: env.ELIA_CONTEXT_COGNITION === "1",
+  userContext: env.ELIA_CONTEXT_USER === "1",
+  autoLearn: env.ELIA_CONTEXT_AUTO_LEARN === "1",
+});
+export function cleanRoomMessages(text: string, context: {
+  switches?: Partial<EliaContextSwitches>; history?: readonly Linea[]; rag?: readonly FichaElia[];
+  memories?: readonly AgentMemory[]; lesson?: Leccion; cognition?: string; userContext?: string;
+} = {}): Turno[] {
+  const on = (key: keyof EliaContextSwitches) => context.switches?.[key] === true;
+  const messages: Turno[] = [];
+  if (on("identity")) messages.push({ role: "system", content: IDENTIDAD });
+  if (on("userContext") && context.userContext) messages.push({ role: "system", content: context.userContext });
+  if (on("rag") && context.rag?.length) messages.push({ role: "system", content: `Documentación recuperada:\n${context.rag.map((f) => f.texto).join("\n")}` });
+  if (on("memory") && context.memories?.length) messages.push({ role: "system", content: `Recuerdos recuperados:\n${context.memories.map((m) => m.text).join("\n")}` });
+  if (on("lessons") && context.lesson) messages.push({ role: "system", content: `Lección recuperada: ${context.lesson.respuesta}` });
+  if (on("cognition") && context.cognition) messages.push({ role: "system", content: context.cognition });
+  if (on("examples")) messages.push(...MUESTRAS.flatMap(({ dice, elia }): Turno[] => [{ role: "user", content: dice }, { role: "assistant", content: elia }]));
+  if (on("history")) messages.push(...(context.history ?? []).filter((l) => !l.aviso).map((l): Turno => ({ role: l.de === "elia" ? "assistant" : "user", content: l.texto.slice(0, 300) })));
+  messages.push({ role: "user", content: text });
+  return messages;
+}
 type Db = Store | TenantScopedStore;
 
 /** «subo», «subir» y «sube» son lo mismo. */
@@ -124,7 +155,7 @@ function grandes(p: Pensado, text: string): Pensado {
 }
 export interface EliaOptions { db: Db; memory: Pick<MemoryService, "rememberPrivate">; nameOf?: (owner: string) => Promise<string | undefined>; /** Quien dirige ve lo que no supo y se lo enseña. */ dirige?: (owner: string, tenantId: string) => Promise<boolean>; url?: string; model?: string; on?: boolean; /** Con qué motor piensa: se elige aquí o en Ajustes › Modelos. */ motores?: Pick<Motores, "todo" | "pon">; env?: NodeJS.ProcessEnv; fetch?: typeof fetch; waitMs?: number; /** Apagada (`ELIA_MENTE=0`), habla como antes: una sola respuesta, sin pensarla. */ mente?: boolean }
 export function createElia({ db, memory, nameOf, dirige = async () => false, url = process.env.ELIA_URL?.trim() || "http://127.0.0.1:11434", model = process.env.ELIA_MODEL?.trim() || "salamandra", on = process.env.ELIA !== "0", motores: elegidos, env = process.env, fetch: transport = fetch, waitMs = 90_000, mente: pensando = process.env.ELIA_MENTE !== "0" }: EliaOptions) {
-  const motores = createMotor({ url, model, waitMs, fetch: transport, env }), cleanRoom = cleanRoomEnabled(env), suyo = (owner: string) => `elia:${owner}`, talking = new Set<string>();
+  const motores = createMotor({ url, model, waitMs, fetch: transport, env }), cleanRoom = cleanRoomEnabled(env), contextSwitches = eliaContextSwitchesFromEnv(env), suyo = (owner: string) => `elia:${owner}`, talking = new Set<string>();
   const empresa = () => { const id = currentTenantScope()?.tenantId; if (!id) throw new AppError("Entra en tu empresa para hablar con Elia", 403); return id; };
   const motor = async () => (await elegidos?.todo(empresa()))?.elia?.modelo ?? motores.base;
   const chat = async (owner: string) => (await db.get<Charla>(owner, KIND, CHAT))?.lineas ?? [];
@@ -162,13 +193,18 @@ export function createElia({ db, memory, nameOf, dirige = async () => false, url
       if (talking.has(owner)) throw new AppError("Elia todavía te está contestando.", 409);
       talking.add(owner);
       try {
-        const lineas = await chat(owner), known = cleanRoom ? [] : await recuerdos(owner), valen = cleanRoom ? [] : vigentes(known), aviso = cleanRoom ? null : revisa(text), asked = new Date().toISOString();
+        const lineas = await chat(owner), known = cleanRoom ? (contextSwitches.memory || contextSwitches.autoLearn ? await recuerdos(owner) : []) : await recuerdos(owner), valen = cleanRoom ? (contextSwitches.memory ? vigentes(known) : []) : vigentes(known), aviso = cleanRoom ? null : revisa(text), asked = new Date().toISOString();
         let answer: string, va: string | undefined, con: string | undefined, dentro: PorDentro | undefined, propone: Plan | undefined;
         if (cleanRoom) {
           // No Agntia identity, system prompt, examples, RAG, memories, lessons, cognition, or chat history.
           // The provider receives exactly one user message; the model's own safety/alignment remains its responsibility.
           const now = await motor();
-          const said = await motores.di(now, cleanRoomMessages(text), LARGO).catch((e: unknown) => { if (e instanceof AppError) throw e; throw new AppError("El modelo no contesta ahora mismo. Prueba en un momento.", 503); });
+          const lesson = contextSwitches.lessons ? aprendida(text, await lecciones()) : undefined;
+          const selectedMemories = contextSwitches.memory ? eligeRecuerdos(valen, text, 2) : [];
+          const cognition = contextSwitches.cognition ? piensa({ text, lineas: contextSwitches.history ? lineas : [], recuerdos: selectedMemories }).nota : undefined;
+          const userContext = contextSwitches.userContext ? [await nameOf?.(owner).catch(() => undefined), lugar, pantalla].filter(Boolean).join(". ") : undefined;
+          const messages = cleanRoomMessages(text, { switches: contextSwitches, history: contextSwitches.history ? reciente(lineas) : [], rag: contextSwitches.rag ? busca(text) : [], memories: selectedMemories, lesson, cognition, userContext });
+          const said = await motores.di(now, messages, LARGO).catch((e: unknown) => { if (e instanceof AppError) throw e; throw new AppError("El modelo no contesta ahora mismo. Prueba en un momento.", 503); });
           answer = said.texto.trim();
           if (!answer) throw new AppError("El modelo ha devuelto una respuesta vacía.", 503);
           con = now;
@@ -212,7 +248,7 @@ export function createElia({ db, memory, nameOf, dirige = async () => false, url
         const mark = aviso ? { aviso } : {};
         const added: Linea[] = [{ id: crypto.randomUUID(), de: "persona", texto: text, at: asked, ...mark }, { id: crypto.randomUUID(), de: "elia", texto: answer, at: new Date().toISOString(), ...mark, ...(va ? { va } : {}), ...(con ? { motor: con } : {}), ...(dentro ? { mente: dentro } : {}), ...(propone ? { plan: propone.id } : {}) }];
         await db.put<Charla>(owner, KIND, { id: CHAT, lineas: [...lineas, ...added].slice(-GUARDA) });
-        const cuenta = cleanRoom || aviso || known.length >= MAX_RECUERDOS ? null : loQueCuenta(text);
+        const cuenta = (cleanRoom ? !contextSwitches.autoLearn : false) || aviso || known.length >= MAX_RECUERDOS ? null : loQueCuenta(text);
         const saved = cuenta ? (await memory.rememberPrivate(suyo(owner), cuenta, { source: "Elia" })).created : false;
         return { lineas: added, recuerdo: saved };
       } finally { talking.delete(owner); }
