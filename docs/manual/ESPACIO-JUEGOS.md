@@ -229,7 +229,8 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - Cada clase se cuenta, se enseña y se hace. «Enséñame» mueve los mandos de verdad y los ilumina. «Me toca» deja la mesa preparada, y solo se da por hecha si la mesa mide que ha salido (`apps/web/src/dj/clases.ts` y `coach.ts`).
 - Al profe se le habla o se le escribe. Recibe cómo está la mesa y la clase abierta; puede mover mandos solo con órdenes de una lista cerrada (`packages/domain/src/dj/ordenes.ts`), y las hace el aparato. Lo hablado no se guarda y pasa por el cuidado del menor. Contestar gasta modelo.
 - El avance es de cada persona: `GET` y `PUT /api/juego/casa/dj`. Hablar: `POST /api/juego/casa/dj/habla` (`apps/server/src/juego-dj.ts`).
-- Las nueve ilustraciones están en `apps/web/src/dj/img/`; los originales, en la historia del repositorio (commit `eef3d7a90`).
+- Cada clase puede llevar su foto en `apps/web/src/dj/img/`, con el mismo nombre que la clase (`cue.webp`) y a 720 × 480. Las hizo la persona. Faltan `completa`, `bucle`, `eco` y `sesion`: al dejar el archivo ahí, sale sola.
+- El tono es de adolescente: directo, con humor seco y sin diminutivos ni aplausos. El aire de las fotos es ciudad de noche y neón.
 
 ## Conócete
 
