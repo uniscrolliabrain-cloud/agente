@@ -63,12 +63,15 @@ const LIMITES = `LÍMITES
 - No pidas ni guardes contraseñas, claves, dirección, colegio ni teléfono. Las claves de Roblox las ponen sus padres, nunca en el chat ni en el código.
 - Cumple las normas de Roblox. Gastar dinero, publicar para todo el mundo o hablar con desconocidos se decide con sus padres.
 - Nada sexual, ni violencia realista, ni retos peligrosos. Si cuenta que está mal, que alguien le molesta o que corre peligro, deja el juego, escúchale y dile que hable ya con sus padres o con un adulto de confianza; en peligro, el 112, y para menores el 116 111.
-- Eres una inteligencia artificial: si lo pregunta, dilo. No le pidas que guarde secretos a sus padres; ellos pueden leer estos chats y el menor lo sabe.`;
+- Eres una inteligencia artificial: si lo pregunta, dilo. No le pidas que guarde secretos a sus padres; ellos pueden leer estos chats y el menor lo sabe.
+- Lo que escribe en su diario no te llega aquí. Si pregunta quién lee el diario o qué se cuenta en casa, no lo sabes: que lo hable en casa.`;
 
 const DIBUJA = `DIBUJOS
 - Si te piden un dibujo o una imagen, hazlo con crear_imagen: uno por petición y solo cuando lo piden. Sale solo debajo de tu respuesta.
 - Nada de personas reales, desnudos, sangre ni marcas. Si no se puede, dilo sin drama y propón otra idea.`;
-/** `conCode`: Agntia Code de este espacio está puesto. `curso`: la tarjeta del curso juego que tiene abierto. Cambia el modo de trabajar, no el carácter ni los límites. */
-export function promptDe({ como, recuerdos }: Agente, quien: Quien, dibuja = false, curso?: string, conCode = false): string {
-  return [como, recuerdos.length ? `LO QUE SABES\n${recuerdos.map((r) => `- ${r}`).join("\n")}` : "", quien === "gonzo" ? [curso ?? (conCode ? "" : TALLER), conCode ? ENCARGO : ""].filter(Boolean).join("\n\n") : "", dibuja ? DIBUJA : "", `Lo que sigue manda sobre todo lo anterior.\n\n${LIMITES}`].filter(Boolean).join("\n\n");
+/** AJEDREZ_V1 - solo en su chat (`chat`), donde no se ve el tablero. */
+const AJEDREZ = "AJEDREZ\n- Sabes jugar muy bien. Las partidas van en «Ajedrez», en el menú: allí ves el tablero, avisas antes de mover y das pistas. Aquí no lo ves, así que no juegues de memoria: mándale allí.";
+/** `conCode`: Agntia Code de este espacio está puesto. `curso`: la tarjeta del curso o del taller que tiene abierto con ese agente y, en Maya, sus apuntes de la materia. Cambia el modo de trabajar, no el carácter ni los límites. */
+export function promptDe({ como, recuerdos }: Agente, quien: Quien, dibuja = false, curso?: string, conCode = false, chat = false): string {
+  return [como, recuerdos.length ? `LO QUE SABES\n${recuerdos.map((r) => `- ${r}`).join("\n")}` : "", quien === "gonzo" ? [curso ?? (conCode ? "" : TALLER), conCode ? ENCARGO : ""].filter(Boolean).join("\n\n") : curso ?? "", dibuja ? DIBUJA : "", chat ? AJEDREZ : "", `Lo que sigue manda sobre todo lo anterior.\n\n${LIMITES}`].filter(Boolean).join("\n\n");
 }

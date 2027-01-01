@@ -6,8 +6,12 @@ import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Carrusel } from "./consejos-datos";
 import { portada } from "./Cursos";
+import { fotoMuro } from "./fotos-muro";
 
-export default function Consejos({ c, abrir }: { c: Carrusel; abrir: () => void }) {
+/** «materia/nombre» es una foto del muro; sin barra, la portada de un curso. */
+const foto = (f: string) => f.includes("/") ? fotoMuro(f) : portada(f);
+
+export default function Consejos({ c, abrir }: { c: Pick<Carrusel, "tema" | "titulo" | "boton" | "consejos">; abrir: () => void }) {
   const tira = useRef<HTMLUListElement>(null), [va, setVa] = useState(0), total = c.consejos.length;
   const fotos = () => [...(tira.current?.children ?? [])] as HTMLElement[];
   const mira = () => {
@@ -23,7 +27,7 @@ export default function Consejos({ c, abrir }: { c: Carrusel; abrir: () => void 
         <button type="button" className="jg-icono" aria-label={txt("Consejo anterior", undefined, "juego")} disabled={va === 0} onClick={() => pasa(va - 1)}><ChevronLeft size={20} /></button>
         <button type="button" className="jg-icono" aria-label={txt("Consejo siguiente", undefined, "juego")} disabled={va === total - 1} onClick={() => pasa(va + 1)}><ChevronRight size={20} /></button></header>
       <ul ref={tira} tabIndex={0} aria-label={txt("Consejos, desliza para ver más", undefined, "juego")} onScroll={mira}>{c.consejos.map((k, i) => <li key={k.foto} data-arriba={k.arriba}>
-        <img src={portada(k.foto)} alt="" loading="lazy" width={840} height={560} style={{ objectPosition: `${k.x}% 50%` }} />
+        <img src={foto(k.foto)} alt="" loading="lazy" width={840} height={560} style={{ objectPosition: `${k.x}% 50%` }} />
         <small>{i + 1}/{total}</small><p><b>{k.quien}</b>{k.dice}</p>
       </li>)}</ul>
       <button type="button" className="jg-accion" onClick={abrir}>{c.boton}<ChevronRight size={17} aria-hidden="true" /></button>

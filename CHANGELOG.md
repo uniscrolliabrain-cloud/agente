@@ -4,6 +4,50 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Maya, maestra de ciencias en El Mundo (sin probar con la IA real)
+
+- Tiene 29 tarjetas de ciencias, sobre todo de física, que le llegan según lo que se le pregunta. Con los problemas va paso a paso, sin dar la solución.
+
+### Modo Emperador en el muro del espacio de juegos (sin probar en un móvil real)
+
+- Memes propios de valores y habilidades para la vida, con Marco Aurelio, Maya y Gonzo. Al tocarlos se abre una historia corta con un reto, una pregunta y un botón para hablarlo con Maya.
+- Salen nueve, uno por tema. Otros nueve están hechos y guardados.
+- Maya tiene apuntes de esos nueve temas y los usa cuando se habla de ellos.
+
+### Francés con Maya en El Mundo (sin probar con la IA real ni en un móvil real)
+
+- La Academia tiene pestañas: Luau Academy, con Gonzo, y Francés con Maya. Cada una con su avance.
+- Francés: 8 mundos, 32 lecciones y 8 retos. Cuatro abiertos ya y uno más cada semana de enero.
+- Maya es maestra de francés: 123 tarjetas de conocimiento que le llegan según lo que se le pregunta o el fallo que se escribe, y una forma de corregir que deja pensar.
+- Al escribir, si solo fallan los acentos, lo dice; hay botones con las letras acentuadas.
+
+### Taller de manga con Maya en El Mundo (sin probar en un móvil real ni con la IA real)
+
+- «Crear manga», en el menú, en el muro y en los cursos: ocho prompts seguidos para elegir sitio, personajes, historia, página y estilo. Siempre se puede escribir «La mía».
+- En cada uno hay un duelo de prompts, una lámina en cuatro pasos y un cuaderno para dibujar con el dedo.
+- «Tu página»: cuatro plantillas de viñetas con dibujos, bocadillos y sonidos. Se descarga o se guarda en Drive.
+- Maya sigue la historia en su chat. Los dibujos con IA gastan los ocho al día que ya había; no se abre ningún gasto nuevo.
+
+### Conócete, Mi diario y el correo de la semana en El Mundo (sin probar en un móvil real ni con la IA y la voz reales)
+
+- «Conócete»: seis cuestionarios con humor, en el menú y en el muro. Se guarda solo el resultado, para quien lo hace.
+- «Mi diario»: contar el día hablando o escribiendo. Contesta Maya o Gonzo. Solo lo ve su dueño; una página quitada se conserva en la base de datos.
+- Un correo a la semana para quien dirige y lo pida, con lo que han hecho y nada de lo que cuentan. Su prompt se cambia en la app.
+
+### Materias en el muro del espacio de juegos
+
+- El muro admite otras materias, además de los juegos: carruseles de consejos y entradas cortas que se abren en una ventanita, con una pregunta para comprobar. Se turnan solas.
+- Puede haber contenido hecho y guardado que todavía no sale.
+- Primera materia: manga, con dos carruseles de trucos y dos entradas cortas con pregunta.
+
+### Ajedrez con Maya y Gonzo en El Mundo (sin probar en un móvil real ni con la IA real)
+
+- «Ajedrez», en el menú, en el muro y en el chat de Maya y Gonzo: una ventanita con el tablero y la charla. Uno enseña y el otro juega en contra.
+- Se mueve tocando o diciéndolo: «caballo a f3», «voy a mover la e2 a la e4», «me enroco». Si no se puede, se dice por qué.
+- Antes de una jugada mala avisa y da una pista sin decir la jugada. A veces deja fallar y después lo explica con su nombre, y se puede volver atrás.
+- Los avisos, las pistas y el rival salen de un cálculo en el propio aparato, sin IA. Solo gasta modelo lo que se pregunte.
+- Tres niveles, blancas o negras, y la partida se guarda en la cuenta de cada persona.
+
 ### Clips de sonido y scripts de Roblox (sin probar en un móvil real)
 
 - Clips de sonido guardados en el servidor, desde el Estudio o la mesa de DJ. Se oyen, se lanzan encima de la mezcla, van a un plato y se comparten con El Mundo uno a uno.
@@ -19,12 +63,18 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Las canciones propias se limpian, se igualan de volumen y, a partir de seis, sustituyen a las de la casa.
 - Los temas cortos, de unos 40 segundos, suenan casi enteros.
 
-### Render 3D, dentro del Estudio (sin encender en el servidor)
+### Render 3D con palabras o con una foto (sin probar en un móvil real)
+
+- «Con palabras» y «Con una foto» hacen una pieza 3D entera sin montarla. Las hacen dos modelos instalados en el servidor, sin gastar en IA, de una en una.
+- El fondo de la foto se quita en el móvil: se ve el resultado antes de mandarla y se toca lo que sobre para borrarlo.
+- Avisa al acabar, y si no sale dice por qué.
+
+### Render 3D, dentro del Estudio
 
 - Se montan piezas en 3D con formas, letras, materiales y luces, desde la pantalla o pidiéndoselo a un agente. Todo se puede deshacer.
 - «Hacer la pieza» la hace Blender en el propio servidor, sin gastar en IA. El archivo 3D, el de Blender, una foto y su recibo quedan en Drive, y la aprueba una persona.
 - Un agente no entra si su persona no le da permiso con la llave de Render 3D. Quien dirige decide qué personas de la empresa entran.
-- Kaggle, Colab y TripoSR salen como «En preparación»: aún no están conectados.
+- Kaggle y Colab salen como «En preparación»: aún no están conectados.
 
 ### Luau Academy y consejos en el muro del espacio de juegos (sin probar en un móvil real)
 

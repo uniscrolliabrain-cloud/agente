@@ -1,4 +1,5 @@
 // Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno.
+import type { Elegida, Elegidas } from "../../../../packages/domain/src/manga/taller";
 import type { Orden } from "../../../../packages/domain/src/dj/ordenes";
 import type { Rasgos } from "../lib/cara-viva";
 import type { Creacion } from "./chat-views";
@@ -57,18 +58,21 @@ export const mueveCurso = (activo: number | null, hechos?: number) => apiFetch<C
 
 /** LUAU_ACADEMIA_V1 - el mapa de Luau Academy, ejercicios y progreso. El servidor corrige y guarda. */
 export type EstadoAcademia = "introducida" | "practicando" | "consolidando" | "dominada" | "necesita_repaso";
-export interface EjercicioAcademia { id: string; tipo: string; competencia: string; pregunta: string; codigo?: string; opciones?: string[]; piezas?: string[]; izquierda?: string[]; derecha?: string[]; pistas: string[] }
+export interface EjercicioAcademia { id: string; tipo: string; competencia: string; pregunta: string; codigo?: string; idioma?: boolean; opciones?: string[]; piezas?: string[]; izquierda?: string[]; derecha?: string[]; pistas: string[] }
 export interface SesionAcademia { nodo: string; tipo: "leccion" | "reto" | "repaso"; mundo: string; indice: number; total: number; titulo: string; objetivo: string; guion: string; ejercicio: EjercicioAcademia }
 export interface NodoAcademia { id: string; tipo: "leccion" | "reto" | "repaso" | "pronto"; titulo: string; descripcion: string; estado: "hecho" | "ahora" | "disponible" | "bloqueado" }
 export interface MundoAcademia { id: string; n: number; titulo: string; lema: string; icono: string; color: string; pronto: boolean; desbloqueado: boolean; hechos: number; total: number; nodos: NodoAcademia[] }
 export interface InsigniaAcademia { id: string; nombre: string; como: string; ganada?: boolean }
 export interface CompetenciaAcademia { id: string; nombre: string; estado: EstadoAcademia; intentos: number }
-export interface Academia { xp: number; racha: number; rachaActiva: boolean; mejorRacha: number; insignias: InsigniaAcademia[]; competencias: CompetenciaAcademia[]; sesion: SesionAcademia | null; siguiente: { id: string; titulo: string } | null; mundos: MundoAcademia[] }
+/** ESCUELAS_V1 - Luau con Gonzo y las materias de Maya. Cada una lleva su avance. */
+export interface EscuelaAcademia { id: string; nombre: string; profe: Quien }
+export interface Academia { escuela: EscuelaAcademia & { lema: string }; escuelas: EscuelaAcademia[]; xp: number; racha: number; rachaActiva: boolean; mejorRacha: number; insignias: InsigniaAcademia[]; competencias: CompetenciaAcademia[]; sesion: SesionAcademia | null; siguiente: { id: string; titulo: string } | null; mundos: MundoAcademia[] }
 export interface FinAcademia { nodo: string; tipo: string; titulo: string; xpGanado: number; aciertos: number; total: number; errores: number; pistas: number; competencias: { id: string; nombre: string; estado: EstadoAcademia }[]; siguiente: { id: string; titulo: string } | null }
 export interface RespuestaAcademia { correcto: boolean; feedback: string; explicacion: string; xpGanado: number; nuevasInsignias: InsigniaAcademia[]; fin: FinAcademia | null; vista: Academia }
-export const leeAcademia = () => apiFetch<Academia>("/api/juego/casa/academia");
-export const abreAcademia = (nodo: string) => apiFetch<Academia>("/api/juego/casa/academia/abrir", { method: "POST", body: { nodo } });
-export const respondeAcademia = (ejercicio: string, respuesta: unknown, pista: number) => apiFetch<RespuestaAcademia>("/api/juego/casa/academia/responder", { method: "POST", body: { ejercicio, respuesta, pista } });
+const deEscuela = (id: string) => id === "luau" ? "" : `?escuela=${encodeURIComponent(id)}`;
+export const leeAcademia = (escuela = "luau") => apiFetch<Academia>(`/api/juego/casa/academia${deEscuela(escuela)}`);
+export const abreAcademia = (escuela: string, nodo: string) => apiFetch<Academia>(`/api/juego/casa/academia/abrir${deEscuela(escuela)}`, { method: "POST", body: { nodo } });
+export const respondeAcademia = (escuela: string, ejercicio: string, respuesta: unknown, pista: number) => apiFetch<RespuestaAcademia>(`/api/juego/casa/academia/responder${deEscuela(escuela)}`, { method: "POST", body: { ejercicio, respuesta, pista } });
 
 /** CURSO_DJ_V1 - por qué clase del curso de DJ va quien mira, y el profe contestando con la mesa delante. */
 export interface CaminoDj { hechas: string[]; profe: Quien; total: number }
@@ -77,3 +81,32 @@ export interface MesaDicha { a: PlatoDicho; b: PlatoDicho; cruce: number; desfas
 export const leeDj = () => apiFetch<CaminoDj>("/api/juego/casa/dj");
 export const guardaDj = (x: { hecha?: string; profe?: Quien }) => apiFetch<CaminoDj>("/api/juego/casa/dj", { method: "PUT", body: x });
 export const hablaDj = (x: { quien: Quien; dicho: string; antes: { de: string; texto: string }[]; clase?: string; mesa: MesaDicha }, signal: AbortSignal) => apiFetch<{ decir: string; hace: Orden[] }>("/api/juego/casa/dj/habla", { method: "POST", body: x, signal });
+
+/** TALLER_MANGA_V1 - lo que lleva elegido y hecho quien mira en el taller de manga. `decir`: lo que contesta Maya si lo escrito pide cuidado. */
+export interface CaminoManga { elegidas: Elegidas; hechos: string[]; decir?: string }
+export const leeManga = () => apiFetch<CaminoManga>("/api/juego/casa/manga");
+export const cambiaManga = (x: { elige?: Elegida & { id: string }; hecho?: string; otra?: true }) => apiFetch<CaminoManga>("/api/juego/casa/manga", { method: "PUT", body: x });
+export const leeDibujosManga = async () => (await apiFetch<{ dibujos: Creacion[] }>("/api/juego/casa/manga/dibujos")).dibujos;
+
+/** CONOCETE_V1 - los cuestionarios y lo que le ha salido a quien mira. */
+export interface Salio { nombre: string; dice: string; bien: string; ojo: string; prueba: string; segundo: string | null; at: string }
+export interface Cuestionario { id: string; titulo: string; lema: string; quien: Quien; pregunta: string; preguntas: { p: string; r: { n: number; texto: string }[] }[]; resultado: Salio | null }
+export const leeConocete = () => apiFetch<{ cuestionarios: Cuestionario[] }>("/api/juego/casa/conocete");
+export const hazCuestionario = (id: string, respuestas: number[]) => apiFetch<{ resultado: Salio }>(`/api/juego/casa/conocete/${encodeURIComponent(id)}`, { method: "POST", body: { respuestas } });
+/** DIARIO_JUEGO_V1 - el diario de quien mira, y de nadie más. */
+export interface Pagina { id: string; at: string; texto: string; animo: number | null; quien: Quien; respuesta: string | null }
+export const leeDiario = () => apiFetch<{ paginas: Pagina[] }>("/api/juego/casa/diario");
+export const guardaPagina = (p: Pick<Pagina, "id" | "texto" | "animo" | "quien">) => apiFetch<Pagina>("/api/juego/casa/diario", { method: "POST", body: p });
+export const quitaPagina = (id: string) => apiFetch(`/api/juego/casa/diario/${encodeURIComponent(id)}/quitar`, { method: "POST", body: {} });
+/** INFORME_JUEGO_V1 - el correo de la semana. Solo le contesta a quien dirige. */
+export interface Informe { correo: string | null; activo: boolean; como: string; reglas: string; espera: string | null; puede: boolean }
+export const leeInforme = () => apiFetch<Informe>("/api/juego/casa/informe");
+export const pideCodigo = (correo: string) => apiFetch<Informe>("/api/juego/casa/informe/correo", { method: "POST", body: { correo } });
+export const confirmaInforme = (codigo: string) => apiFetch<Informe>("/api/juego/casa/informe/codigo", { method: "POST", body: { codigo } });
+export const cambiaInforme = (x: { activo?: boolean; como?: string }) => apiFetch<Informe>("/api/juego/casa/informe", { method: "PUT", body: x });
+export const pruebaInforme = () => apiFetch<{ parrafos: string[] }>("/api/juego/casa/informe/prueba", { method: "POST", body: {} });
+/** AJEDREZ_V1 - la partida de quien mira, y el tutor contestando con el tablero delante. Los avisos y las pistas los calcula el aparato. */
+export interface PartidaAjedrez { jugadas: string[]; blancas: boolean; nivel: "facil" | "normal" | "dificil"; tutor: Quien }
+export const leeAjedrez = () => apiFetch<{ partida: PartidaAjedrez | null }>("/api/juego/casa/ajedrez");
+export const guardaAjedrez = (x: PartidaAjedrez) => apiFetch("/api/juego/casa/ajedrez", { method: "PUT", body: x });
+export const hablaAjedrez = (x: { quien: Quien; dicho: string; antes: { de: string; texto: string }[]; jugadas: string[]; blancas: boolean }, signal: AbortSignal) => apiFetch<{ decir: string }>("/api/juego/casa/ajedrez/habla", { method: "POST", body: x, signal });

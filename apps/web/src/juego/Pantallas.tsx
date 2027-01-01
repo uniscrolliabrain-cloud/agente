@@ -8,6 +8,7 @@ import type { Creacion } from "../api/chat-views";
 import Markdown from "../components/chat-ux-v2/Markdown";
 import type { ChatMessage } from "../types/api";
 import { conversacion, Copiar } from "./Copiar";
+import InformeSemana from "./InformeSemana";
 import { CARAS, Dibujo, Globo, hora } from "./Piezas";
 
 export interface Charla { messages: ChatMessage[]; streaming: boolean; streamBuf: string; sendDisabled?: boolean; error: string | null; send: (texto: string) => boolean | void; cancel: () => void }
@@ -42,7 +43,7 @@ export function Familia({ casa, fallo, anotar }: { casa: Casa | null; fallo: str
 }
 
 const EMPEZAR: Record<Quien, string[]> = {
-  maya: [txt("Explícame las fracciones", undefined, "juego"), txt("Hazme preguntas para un examen", undefined, "juego"), txt("Ayúdame a organizar la semana", undefined, "juego")],
+  maya: [txt("Explícame las fracciones", undefined, "juego"), txt("Quiero practicar francés. Dame tres opciones", undefined, "juego"), txt("Hazme preguntas para un examen", undefined, "juego"), txt("Ayúdame a organizar la semana", undefined, "juego")],
   gonzo: [txt("Haz un script que dé una moneda al tocar una pieza", undefined, "juego"), txt("¿Qué es un RemoteEvent?", undefined, "juego"), txt("Ponme un reto para hoy", undefined, "juego")],
 };
 /** Los dibujos del chat abierto. Mientras se hace uno, se mira cada poco. */
@@ -63,15 +64,15 @@ export function conDibujos<M extends { id?: string | undefined; role?: string | 
   for (const m of mensajes) { if (m.role === "user") { suelta(); suyos = dibujos.filter((d) => d.messageId === m.id); } sale.push(m); }
   suelta(); return sale;
 }
-export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase }: { quien: Quien; charla: Charla; hilo: string | null; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
+export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase, ajedrez }: { ajedrez: () => void; quien: Quien; charla: Charla; hilo: string | null; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
   const [texto, setTexto] = useState(idea), nombre = quien === "maya" ? "Maya" : "Gonzo", mensajes = listo ? charla.messages : [], dibujos = useDibujos(listo ? hilo : null, charla.streaming), fin = useFinal(`${mensajes.length}/${charla.streamBuf.length}/${dibujos.map((d) => d.estado).join()}`);
-  useEffect(() => { if (idea) gastada(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (idea) { setTexto(idea); gastada(); } }, [idea]); // eslint-disable-line react-hooks/exhaustive-deps
   const envia = (t = texto) => { if (charla.send(t.trim()) !== false) setTexto(""); };
   const suyo = (id: string, contenido: string, entero = true) => <div key={id} className="jg-globo"><span className="jg-cara" style={{ width: 34, height: 34 }}><img src={CARAS[quien]} alt="" /></span><div className="jg-dice"><Markdown text={contenido} />{entero && <Copiar texto={contenido} />}</div></div>;
   const todo = conversacion(mensajes.map((m) => ({ role: m.role, texto: m.content })), txt("Yo", undefined, "juego"), nombre);
   return <>
     <div className="jg-hilo" role="log" aria-label={txt("Charla con {nombre}", { nombre }, "juego")} aria-busy={charla.streaming}>
-      {!mensajes.length && !charla.streaming && <div className="jg-hola"><img src={CARAS[quien]} alt="" /><h2>{nombre}</h2>{frase && <p>{frase}</p>}{EMPEZAR[quien].map((t) => <button key={t} type="button" onClick={() => setTexto(t)}>{t}</button>)}</div>}
+      {!mensajes.length && !charla.streaming && <div className="jg-hola"><img src={CARAS[quien]} alt="" /><h2>{nombre}</h2>{frase && <p>{frase}</p>}{EMPEZAR[quien].map((t) => <button key={t} type="button" onClick={() => setTexto(t)}>{t}</button>)}<button type="button" onClick={ajedrez}>{txt("Jugar al ajedrez", undefined, "juego")}</button></div>}
       {conDibujos(mensajes, dibujos).map((m) => "dibujo" in m ? <Dibujo key={m.dibujo.id} d={m.dibujo} quien={quien} /> : m.role === "user" ? <div key={m.id} className="jg-globo" data-mio><div><p>{m.content}</p><Copiar texto={m.content} /></div></div> : m.role === "assistant" && m.content ? suyo(m.id, m.content) : null)}
       {listo && charla.streaming && (charla.streamBuf ? suyo("ahora", charla.streamBuf, false) : <p className="jg-suave" role="status">{txt("{nombre} está pensando…", { nombre }, "juego")}</p>)}
       {todo && !charla.streaming && <div className="jg-copias jg-todo"><Copiar texto={todo}>{txt("Copiar toda la conversación", undefined, "juego")}</Copiar></div>}
@@ -124,7 +125,8 @@ export function Vigilar({ avisos, visto }: { avisos: Aviso[]; visto: (id: string
       {mal && <p className="jg-fallo" role="alert">{mal}</p>}{!personas && !mal && <p className="jg-suave" role="status">{txt("Un momento…", undefined, "juego")}</p>}
       {avisos.some((a) => !a.leido) && <section><h2>{txt("Avisos", undefined, "juego")}</h2>{avisos.filter((a) => !a.leido).map((a) => <button key={a.id} type="button" className="jg-fila" disabled={!personas} onClick={() => void atiende(a)}><span><b>{a.titulo}</b><small>{a.texto}</small><small>{hora(a.at)}{a.chat ? "" : " " + txt("· Toca para darlo por leído", undefined, "juego")}</small></span>{a.chat && <ChevronRight size={18} aria-hidden="true" />}</button>)}</section>}
       {personas?.filter((p) => !p.yo).map((p) => <section key={p.id}><h2>{p.nombre}</h2>{!p.chats.some((c) => c.messageCount) && <p className="jg-suave">{txt("Todavía no ha hablado con nadie.", undefined, "juego")}</p>}
-        {p.chats.filter((c) => c.messageCount).map((c) => <button key={c.id} type="button" className="jg-fila" onClick={() => void abre(p, c.id)}><span><b>{c.title}</b><small>{hora(c.updatedAt)} · {c.messageCount === 1 ? txt("1 mensaje", undefined, "juego") : txt("{n} mensajes", { n: c.messageCount }, "juego")}</small></span><ChevronRight size={18} aria-hidden="true" /></button>)}</section>)}
+        {p.chats.filter((c) => c.messageCount).map((c) => <button key={c.id} type="button" className="jg-fila" onClick={() => void abre(p, c.id)}><span><b>{c.title}</b><small>{hora(c.updatedAt)} · {c.messageCount}{" "}{txt("mensajes", undefined, "juego")}</small></span><ChevronRight size={18} aria-hidden="true" /></button>)}</section>)}
+      <InformeSemana />
     </div>
   );
 }
