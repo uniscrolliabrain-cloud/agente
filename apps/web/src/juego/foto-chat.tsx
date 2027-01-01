@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { leeAdjunto } from "../api/juego";
 import type { ChatMessage } from "../types/api";
 
+/** Lo que se pide al selector de fotos del aparato. Sin HEIC, el iPhone las da ya en JPG. */
+export const ADMITE = "image/jpeg,image/png,image/webp,image/gif,image/avif";
 /** El modelo admite fotos de hasta 3,7 MB: se manda en JPG y a un tamaño que siempre cabe. */
 export async function paraChat(foto: Blob, lado = 1280): Promise<File> {
-  const m = await createImageBitmap(foto), k = Math.min(1, lado / Math.max(m.width, m.height)), l = document.createElement("canvas");
+  const m = await createImageBitmap(foto).catch(() => { throw new Error(txt("Esa imagen no se ha podido abrir.", undefined, "juego")); }), k = Math.min(1, lado / Math.max(m.width, m.height)), l = document.createElement("canvas");
   l.width = Math.max(1, Math.round(m.width * k)); l.height = Math.max(1, Math.round(m.height * k));
   const g = l.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, l.width, l.height); g.drawImage(m, 0, 0, l.width, l.height); m.close();
   const b = await new Promise<Blob | null>((bien) => l.toBlob(bien, "image/jpeg", .88)); if (!b) throw new Error(txt("Esa imagen no se ha podido abrir.", undefined, "juego"));

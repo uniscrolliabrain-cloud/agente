@@ -72,10 +72,11 @@ Copiar y guardar (`COPIAR_JUEGO_V1`, `apps/web/src/juego/Copiar.tsx`): cada mens
 
 Una ventanita (`apps/web/src/juego/Galeria.tsx`) que se abre desde el menú, la portada y el botón de imagen de los chats de Maya y Gonzo. Servidor: `apps/server/src/juego-galeria.ts`.
 
-- **De todos:** lo que su dueño ha puesto ahí y las imágenes de la app, que salen solas de sus carpetas (`fotos-app.ts`). Subir directamente aquí, solo quien dirige.
+- **De todos:** lo que su dueño ha puesto ahí y las imágenes de la app, que salen solas de sus carpetas (`fotos-app.ts`). Subir directamente aquí, solo quien dirige: a los demás el mismo botón se lo guarda en «Mías».
 - **Mías:** las imágenes del Drive de esa persona y los últimos dibujos de Maya y Gonzo. Lo subido va a la carpeta «Galería» de su Drive. Quien dirige no ve aquí lo privado de otra persona; en Drive sigue como siempre.
 - Una imagen es de todos si su dueño la ha puesto en la galería **y** sigue compartida en Drive. Compartir desde Drive no la mete en la galería.
 - Con cada una: llevarla a Maya o a Gonzo, crear una historia (chat de Maya), crear manga (a la primera viñeta vacía de su página; no pisa ninguna), descargar y compartir. El cortometraje sale como «Próximamente».
+- En los chats de Maya y Gonzo hay dos botones: subir una foto del aparato, que va solo con ese mensaje, y abrir la galería.
 - En el chat la imagen viaja como adjunto, reducida a 1280 puntos. Para dibujar a partir de ella, `crear_imagen` recibe su id y usa Muse Image 2 (un céntimo de dólar); sin imagen sigue Flux. Cuenta dentro de los ocho al día. El filtro mira el texto, no la imagen subida.
 - **Enlace para Claude:** quien dirige lo hace y lo corta al final de «De todos». Abre `GET /api/auth/galeria` (la lista) y `/api/auth/galeria/:id` (la imagen; `?mini` para la pequeña) con la llave en la cabecera `x-galeria`. Solo lee, y solo lo de todos. Se guarda la huella, nunca la llave: no la escribas en el repositorio.
 

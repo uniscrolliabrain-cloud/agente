@@ -9,11 +9,12 @@ import { cortaEnlaceGaleria, hazEnlaceGaleria, leeDibujosManga, leeEnlaceGaleria
 import type { Creacion } from "../api/chat-views";
 import { miniDe } from "../workspaces/drive-v1/miniaturas";
 import { Copiar, copiaFoto } from "./Copiar";
+import { ADMITE, paraChat } from "./foto-chat";
 import { FOTOS_APP } from "./fotos-app";
 import { Ventana } from "./Ventana";
 import "./galeria.css";
 
-const CARPETA = "Galería", TANDA = 60, ADMITE = "image/jpeg,image/png,image/webp,image/gif,image/avif";
+const CARPETA = "Galería", TANDA = 60;
 const SUBIDAS = txt("Subidas", undefined, "juego");
 const mal = (e: unknown) => e instanceof Error ? e.message : txt("No ha salido. Prueba otra vez.", undefined, "juego");
 interface Imagen { id: string; nombre: string; grupo: string; /** Ya se puede enseñar. */ url?: string | undefined; /** O está en Drive. */ nodo?: DeGaleria; mia: boolean }
@@ -21,7 +22,9 @@ const deNodo = (n: DeGaleria, mia: boolean): Imagen => ({ id: n.id, nombre: n.na
 
 let carpeta: Promise<string> | null = null;
 const laCarpeta = () => carpeta ??= (async () => ((await listDrive({ carpeta: null })).items.find((n) => n.kind === "carpeta" && n.mio && n.name === CARPETA) ?? await createFolder(CARPETA, null)).id)().catch((e: unknown) => { carpeta = null; throw e; });
-const sube = async (foto: Blob, nombre: string): Promise<DriveItem> => {
+const sube = async (dada: Blob, suNombre: string): Promise<DriveItem> => {
+  // Algunos móviles dejan elegir fotos en un formato que aquí no se ve (HEIC): se pasan a JPG o se dice que no se puede.
+  const vale = ADMITE.split(",").includes(dada.type), foto = vale ? dada : await paraChat(dada, 2560), nombre = vale ? suNombre : `${suNombre.replace(/\.\w{1,5}$/, "")}.jpg`;
   const limpio = nombre.replace(/[\\/\p{Cc}]/gu, " ").trim().slice(-150) || "imagen.png";
   // La carpeta se pudo borrar desde Drive con la galería abierta.
   return uploadToDrive(foto, limpio, { carpeta: await laCarpeta() }).catch(async (e: unknown) => { if ((e as { status?: number }).status !== 404) throw e; carpeta = null; return uploadToDrive(foto, limpio, { carpeta: await laCarpeta() }); });
@@ -60,8 +63,8 @@ export default function Galeria({ cierra, dirige, llevar, manga }: { cierra: () 
       {fallo && <p className="jg-fallo" role="alert">{fallo}</p>}
       {abierta ? <Ficha key={abierta.id} x={abierta} atras={() => setAbierta(null)} llevar={llevar} manga={manga} cambiada={async (id) => { const d = await refresca(), n = d.mias.find((m) => m.id === id); setMias(true); setGrupo(""); setAbierta(n ? deNodo(n, true) : null); }} /> : <>
         <div className="jg-tipos" role="group" aria-label={txt("Qué imágenes", undefined, "juego")}><button type="button" aria-pressed={!mias} onClick={() => cambia(false)}>{txt("De todos", undefined, "juego")}</button><button type="button" aria-pressed={mias} onClick={() => cambia(true)}>{txt("Mías", undefined, "juego")}</button></div>
-        {(mias || dirige) && <><button type="button" className="jg-accion" disabled={Boolean(subiendo)} onClick={() => elige.current?.click()}><ImagePlus size={18} aria-hidden="true" /><span aria-live="polite">{subiendo || (mias ? txt("Subir imágenes", undefined, "juego") : txt("Subir imágenes para todos", undefined, "juego"))}</span></button>
-          <input ref={elige} type="file" accept={ADMITE} multiple hidden onChange={(e) => { const f = [...e.target.files ?? []]; e.target.value = ""; if (f.length) void subeVarias(f); }} /></>}
+        <button type="button" className="jg-accion" disabled={Boolean(subiendo)} onClick={() => elige.current?.click()}><ImagePlus size={18} aria-hidden="true" /><span aria-live="polite">{subiendo || (mias || !dirige ? txt("Subir imágenes", undefined, "juego") : txt("Subir imágenes para todos", undefined, "juego"))}</span></button>
+          <input ref={elige} type="file" accept={ADMITE} multiple hidden onChange={(e) => { const f = [...e.target.files ?? []]; e.target.value = ""; if (f.length) void subeVarias(f); }} />
         {grupos.length > 1 && <div className="jg-tipos gl-grupos" role="group" aria-label={txt("Tema", undefined, "juego")}>{["", ...grupos].map((g) => <button key={g} type="button" aria-pressed={g === grupo} onClick={() => { setGrupo(g); setCaben(TANDA); }}>{g || txt("Todo", undefined, "juego")}</button>)}</div>}
         {!datos && !fallo && <p className="jg-suave" role="status">{txt("Un momento…", undefined, "juego")}</p>}
         {datos && !lista.length && <p className="jg-suave">{txt("Aquí van las imágenes que subas y las que te hagan Maya y Gonzo.", undefined, "juego")}</p>}
