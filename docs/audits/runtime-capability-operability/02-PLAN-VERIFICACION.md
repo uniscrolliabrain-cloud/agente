@@ -82,3 +82,7 @@ Todos los casos CAT-01 a CAT-22 son escenarios propuestos, no resultados PASS. N
 | CAT-25 | Paquete hijo instalado pero ausente del bundle tenant | Estado installed=true, tenantEnabled=false; no se presenta como invocable |
 | CAT-26 | Cinco composites marcados POR_OTRA_VIA | Cada uno muestra routeOwner y superficie real; no se cuentan como SOP tool genérica |
 | CAT-27 | Efecto send_email/send_whatsapp/calendar aprobado | Se prueba preparación, aprobación vinculada, dispatch proveedor, receipt y reconciliación por separado |
+
+| CAT-28 | investigar-leads en legacy/tenant/published | Legacy ejecuta; tenant/published bloquea antes del worker si no hay adaptador; UI explica el motivo |
+| CAT-29 | investigar-leads con adaptador gobernado futuro | Claim/fence, procedencia de fichas, artifact receipt y replay sin duplicado |
+| CAT-30 | Composite send_email/send_whatsapp/create_calendar_event | Confirmar cada binding hacia OperationExecutor; no inferirlo por nombre o por pertenecer a POR_OTRA_VIA |
