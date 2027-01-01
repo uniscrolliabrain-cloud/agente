@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 157 archivos, 14.360 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 159 archivos, 14.635 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -155,10 +155,15 @@ Contratos de los encargos.
 - [pinta.ts](../../../packages/domain/src/estudio/pinta.ts) · 124 líneas · lo usan 6 — Un solo pintor: lo que se ve en el móvil es lo que sale en el archivo. Dentro: `parteLineas`, `redondo`, `cubre`, `pintaMotion`, `pintaImagen`.
 - [tipos.ts](../../../packages/domain/src/estudio/tipos.ts) · 104 líneas · lo usan 28 · 2 pruebas — Lo que guarda cada herramienta del Estudio. Lo comparten el motor, los botones y el chat. Dentro: `HERRAMIENTAS`, `LETRAS`, `PELOS`, `BARBAS`, `ARRIBAS`.
 
+## packages/domain/src/manga
+
+- [taller.ts](../../../packages/domain/src/manga/taller.ts) · 244 líneas · lo usan 7 · 1 prueba — El taller de manga de Maya: ocho prompts seguidos, lo que se elige en cada uno, los duelos de prompts y las láminas para dibujar a mano. Dentro: `TALLER`, `PAGINAS`, `ELECCIONES`, `CABE_MIA`, `dicho`.
+
 ## packages/domain/src/muro
 
-- [index.ts](../../../packages/domain/src/muro/index.ts) · 13 líneas · lo usa Casa.tsx · 1 prueba — Las materias del muro. Una nueva es un archivo con su lista de piezas y una línea en TEMAS. Dentro: `TEMAS`, `piezasDelMuro`.
-- [tipos.ts](../../../packages/domain/src/muro/tipos.ts) · 17 líneas · lo usan 2 · 1 prueba — Cómo es una pieza del muro del espacio de juegos: un carrusel de consejos o una entrada corta. Dentro: `Destino`, `ConsejoMuro`, `Consejos`, `Prueba`, `Entrada`.
+- [index.ts](../../../packages/domain/src/muro/index.ts) · 15 líneas · lo usa Casa.tsx · 1 prueba — Las materias del muro. Una nueva es un archivo con su lista de piezas y una línea en TEMAS. Dentro: `TEMAS`, `piezasDelMuro`.
+- [manga.ts](../../../packages/domain/src/muro/manga.ts) · 29 líneas · lo usa index.ts — El manga en el muro: trucos de Maya y de los personajes del taller, y entradas cortas. Dentro: `MANGA`.
+- [tipos.ts](../../../packages/domain/src/muro/tipos.ts) · 17 líneas · lo usan 3 · 1 prueba — Cómo es una pieza del muro del espacio de juegos: un carrusel de consejos o una entrada corta. Dentro: `Destino`, `ConsejoMuro`, `Consejos`, `Prueba`, `Entrada`.
 
 ## packages/domain/src/patrimonio
 

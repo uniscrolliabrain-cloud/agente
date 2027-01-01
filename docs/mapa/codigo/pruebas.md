@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-853 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+854 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -365,6 +365,7 @@
 - [juego-dj.test.ts](../../../tests/juego-dj.test.ts) · 5 — el curso está entero: ocho partes con su foto, y cada clase con quien la mide y sus…
 - [juego-grupo.test.ts](../../../tests/juego-grupo.test.ts) · 6 — cada uno pone su cara; un regalo no se ve hasta que se conecta
 - [juego-imagen.test.ts](../../../tests/juego-imagen.test.ts) · 2 — qué se puede dibujar
+- [juego-manga.test.ts](../../../tests/juego-manga.test.ts) · 7 — ocho prompts enteros: cada duelo tiene un ganador, cada lámina sus cuatro pasos y nada…
 - [juego-muro.test.ts](../../../tests/juego-muro.test.ts) · 2 — el muro reparte las materias por turnos y no enseña lo guardado
 - [juego.test.ts](../../../tests/juego.test.ts) · 3 — el puente del juego nunca es el del fundador
 - [juntos.test.ts](../../../tests/juntos.test.ts) · 3 — una ficha y su aviso quedan juntos, o ninguno
