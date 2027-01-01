@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Campaña final de El Mundo: cierre (sin probar en móviles reales)
+
+- Guía de El Mundo, listas de pendientes y registro puestos al día con las fotos, Ciencias y Francés en el muro, el aviso de descarga, los botones de las cortinas y los acompañantes del otro jugador.
+
 ### Acompañantes del otro jugador en la sala (sin probar con dos móviles reales)
 
 - En una sala, cada jugador ve también a los acompañantes del otro siguiendo a su jugador. Si los dos eligen a la misma persona, manda el que la lleva en su aparato.
