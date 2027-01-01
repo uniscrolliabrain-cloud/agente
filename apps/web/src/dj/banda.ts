@@ -1,4 +1,5 @@
 // BANDA_SONORA_V1 - la música del juego: mira dónde estás y qué pasa, decide qué pega y se lo pide al DJ, que lo mezcla. Decidir es pura cuenta, sin IA ni red.
+import { candidatas } from "./estilos";
 import type { SesionDJ } from "./sesion";
 
 /** Lo que el juego sabe de este momento. */
@@ -54,6 +55,6 @@ export class Banda {
     if (!this.encendida || !this.s.dj.activo) return; if (this.pendiente) { this.sigue(); return; } if (!this.s.gusto) this.s.gusto = x;
     if (x.clave === this.s.gusto.clave) { this.nuevo = null; return; } const n = this.ahora(); if (this.nuevo?.clave !== x.clave) { this.nuevo = { clave: x.clave, at: n }; return; }
     if (n - this.nuevo.at < ESPERA || (this.cambio && n - this.cambio < DESCANSO) || this.s.dj.mezclando) return;
-    const antes = this.s.gusto; this.s.gusto = x; const suena = this.s.temas.find((q) => q.id === this.s.sonando?.id), mejor = Math.max(...this.s.temas.map((q) => cuantoPega(q, x))); if (!suena || cuantoPega(suena, x) < mejor - 20) { if (!this.s.dj.cambia()) { this.s.gusto = antes; return; } this.cambio = n; } this.nuevo = null;
+    const antes = this.s.gusto; this.s.gusto = x; const suena = this.s.temas.find((q) => q.id === this.s.sonando?.id), mejor = Math.max(...candidatas(this.s.temas, this.s.estilo).map((q) => cuantoPega(q, x))); if (!suena || cuantoPega(suena, x) < mejor - 20) { if (!this.s.dj.cambia()) { this.s.gusto = antes; return; } this.cambio = n; } this.nuevo = null;
   }
 }

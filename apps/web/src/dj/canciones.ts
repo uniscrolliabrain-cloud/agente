@@ -19,7 +19,7 @@ export function etiquetas(b: Uint8Array): { nombre?: string; artista?: string } 
 }
 export class Canciones {
   private obrero: Worker | null = null; private n = 0; private espera = new Map<number, (v: Vuelta) => void>(); private casa = new Map<string, Ficha>();
-  private nube = new Map<string, Clip>(); private bajados = new Map<string, Promise<File>>(); private mirado = -Infinity;
+  private nube = new Map<string, Clip>(); private bajados = new Map<string, Promise<File>>(); private mirado = -Infinity; private mirando: Promise<void> | null = null;
   constructor(private readonly lib: TrackLibrary, private readonly ctx: AudioContext) {}
   private prepara(m: Omit<Encargo, "id"> & ({ l: Float32Array; r: Float32Array } | { maqueta: number })): Promise<Vuelta> {
     if (!this.obrero) { this.obrero = new Worker(new URL("./prepara.worker.ts", import.meta.url), { type: "module" }); this.obrero.onmessage = (e: MessageEvent<Vuelta>) => { this.espera.get(e.data.id)?.(e.data); this.espera.delete(e.data.id); }; this.obrero.onerror = () => { for (const [id, f] of this.espera) f({ id, error: true } as Vuelta); this.espera.clear(); this.obrero?.terminate(); this.obrero = null; }; }
@@ -27,11 +27,13 @@ export class Canciones {
   }
   /** Lo del servidor, mirado como mucho una vez por minuto. Sin conexión se sigue con lo que ya se sabía. */
   private async delServidor(): Promise<Tema[]> {
-    if (performance.now() - this.mirado > 60_000) { this.mirado = performance.now(); await leeClips().then(({ clips }) => { this.nube.clear(); for (const c of clips) this.conoce(c); }, () => undefined); }
+    // Si ya se está mirando, se espera a la misma respuesta: si no, el primero en llegar creería que no hay nada. Si falla, se vuelve a probar en diez segundos.
+    if (performance.now() - this.mirado > 60_000) { this.mirado = performance.now(); this.mirando = leeClips().then(({ clips }) => { const hay = new Set(clips.map((c) => c.id)); for (const id of [...this.nube.keys()]) if (!hay.has(id)) this.olvida(id); for (const c of clips) this.conoce(c); }, () => { this.mirado = performance.now() - 50_000; }).finally(() => { this.mirando = null; }); }
+    await this.mirando;
     return [...this.nube.values()].filter((c) => c.cancion).map((c) => { const id = `nube-${c.id}`, ficha = this.casa.get(id) ?? null; return { id, casa: false, nube: true as const, estilo: c.estilo, ficha, nombre: c.nombre, sitios: ficha?.sitios ?? [], energia: ficha?.analisis.energia ?? 5 }; });
   }
   /** Un clip que se acaba de ver o cambiar. Si ahora suena distinto, se vuelve a bajar. Devuelve su nombre en la mesa. */
-  conoce(c: Clip): string { const id = `nube-${c.id}`, antes = this.nube.get(c.id); if (antes && antes.limpio !== c.limpio) { this.bajados.delete(c.id); this.casa.delete(id); } this.nube.set(c.id, c); return id; }
+  conoce(c: Clip): string { const id = `nube-${c.id}`, antes = this.nube.get(c.id); if (antes && antes.limpio !== c.limpio) { this.bajados.delete(c.id); this.casa.delete(id); } const f = this.casa.get(id); if (f && antes && antes.estilo !== c.estilo) this.casa.set(id, { ...f, estilo: c.estilo }); this.nube.set(c.id, c); return id; }
   olvida(id: string) { this.nube.delete(id); this.bajados.delete(id); this.casa.delete(`nube-${id}`); }
   sonido(c: Clip): Promise<File> { this.conoce(c); let f = this.bajados.get(c.id); if (!f) { f = sonidoDe(c); this.bajados.set(c.id, f); f.catch(() => this.bajados.delete(c.id)); if (this.bajados.size > 12) this.bajados.delete(this.bajados.keys().next().value!); } return f; }
   async lista(): Promise<Tema[]> { return [...await this.delServidor(), ...(await this.lib.fichas<Ficha>()).map(({ info, ficha }) => ({ id: info.id, casa: false, ficha, nombre: ficha?.nombre ?? info.nombre, sitios: ficha?.sitios ?? [], energia: ficha?.analisis.energia ?? 5 })), ...MAQUETAS.map((m, i) => ({ id: `casa-${i}`, casa: true, ficha: this.casa.get(`casa-${i}`) ?? null, nombre: m.nombre, sitios: this.casa.get(`casa-${i}`)?.sitios ?? m.sitios, energia: m.energia }))]; }
