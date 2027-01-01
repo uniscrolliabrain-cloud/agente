@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Botones de las cortinas con su dibujo (visto en página local, no en la app con cuenta)
+
+- Los iconos de los botones de las cortinas ya se ven: el trazo curvo de la cortina pisaba el dibujo de los iconos. Ahora solo cambia los trazos de la propia cortina.
+
 ### Francés en el muro (sin ver en un móvil real)
 
 - Seis piezas de Francés con Maya en el muro, con sus 11 fotos revisadas y textos en español, inglés y francés. `frances-calle` y `frances-escribir` quedan en reserva como indica el texto de la campaña.
