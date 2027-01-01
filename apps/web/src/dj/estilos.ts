@@ -1,4 +1,5 @@
 // ESTILOS_DJ_V1 - qué canciones puede poner el DJ: las del estilo elegido, y las tuyas en vez de las de la casa en cuanto hay unas pocas.
+import { txt } from "../i18n";
 import { MAQUETAS } from "../../../../packages/domain/src/dj/prueba";
 import type { Tema } from "./canciones";
 

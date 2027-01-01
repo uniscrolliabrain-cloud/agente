@@ -2,6 +2,7 @@
 import { hear, speech } from "../api/calls";
 import type { Quien } from "../api/juego";
 import { loudspeaker, TAP, wav } from "../lib/call-audio";
+import { diConNavegador, vozDelAparato } from "../lib/voz-navegador";
 import { muestras } from "../lib/pcm";
 import type { SesionDJ } from "./sesion";
 
@@ -13,7 +14,10 @@ export class Profe {
   onda(papel: Float32Array<ArrayBuffer>): number | null { if (!this.suena) return null; this.mide.getFloatTimeDomainData(papel); return this.mide.context.sampleRate; }
   /** Lo dice en voz alta. Acaba cuando termina de hablar, o enseguida si le callan o no hay voz. */
   async di(quien: Quien, texto: string): Promise<boolean> {
-    this.calla(); if (this.muerto || this.mudo) return false; const yo = this.habla = new AbortController(), { signal } = yo, c = this.s.mesa.ctx, sale = loudspeaker(c, 24000, this.mide, 0.15); let bien = false;
+    this.calla(); if (this.muerto || this.mudo) return false; const yo = this.habla = new AbortController(), { signal } = yo;
+    // La voz del servidor solo habla español: en los otros idiomas lo dice el aparato.
+    if (vozDelAparato()) { this.s.mesa.baja(HABLANDO); try { await diConNavegador(texto.slice(0, 900), quien === "maya", signal); } finally { if (this.habla === yo) { this.habla = null; if (!this.oido) this.s.mesa.baja(1); } } return !signal.aborted; }
+    const c = this.s.mesa.ctx, sale = loudspeaker(c, 24000, this.mide, 0.15); let bien = false;
     signal.addEventListener("abort", () => sale.stop());
     try {
       await c.resume(); const lee = (await speech(quien, texto.slice(0, 1400), 24000, signal)).getReader(), junta = muestras(); this.suena = true; this.s.mesa.baja(HABLANDO);

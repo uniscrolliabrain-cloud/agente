@@ -1,4 +1,5 @@
 // BANDA_SONORA_V1 - la música del juego: mira dónde estás y qué pasa, decide qué pega y se lo pide al DJ, que lo mezcla. Decidir es pura cuenta, sin IA ni red.
+import { txt } from "../i18n";
 import { candidatas } from "./estilos";
 import type { SesionDJ } from "./sesion";
 
@@ -13,11 +14,11 @@ export function animo(texto: string): "aventura" | "calma" | null { const t = ll
 const g = (clave: string, sitios: string[], energia: number, porque: string): Gusto => ({ clave, sitios, energia, porque });
 export function gustoDe(m: Momento): Gusto {
   const h = ((m.hora % 24) + 24) % 24, noche = h >= 21 || h < 7, s = llano(`${m.sitio} ${m.detalle}`), a = animo(m.charla);
-  if (m.fiesta < SE_OYE) return noche ? g("fiesta-noche", ["Fiesta"], 9, "la fiesta está en lo mejor") : g("fiesta-dia", ["Fiesta", "Chill out"], 7, "estás en la fiesta");
-  if (m.vuela) return g("vuelo", ["Aventura"], 8, "vas volando"); if (a === "aventura") return g("peligro", ["Aventura"], 8, "se habla de peligro"); if (m.mision) return g("mision", ["Aventura"], 7, `estás en la misión «${m.mision}»`);
-  if (a === "calma") return g("calma", ["Chill out", noche ? "Noche" : "Lago"], 2, "se habla con calma"); if (noche) return g("noche", ["Noche"], 2, "es de noche");
-  if (/navegando|nadando|orilla del lago|en el muelle|sailing|swimming|lakeshore|at the pier|navigue|nage dans|bord du lac|au ponton/.test(s)) return g("lago", ["Lago"], 3, "estás en el lago"); if (/campus/.test(s)) return g("campus", ["Campus"], 5, "estás en el campus"); if (/\bisla|\bisland|\bile\b/.test(s) && !/ m (de la isla|from the island|de l.ile)/.test(s)) return g("isla", ["Isla", "Bosque"], 4, "estás en la isla");
-  if (/bosque|forest|foret/.test(s)) return g("bosque", ["Bosque"], 3, "estás en el bosque"); return g("prado", ["Prado"], 3, "estás en el prado");
+  if (m.fiesta < SE_OYE) return noche ? g("fiesta-noche", ["Fiesta"], 9, txt("la fiesta está en lo mejor")) : g("fiesta-dia", ["Fiesta", "Chill out"], 7, txt("estás en la fiesta"));
+  if (m.vuela) return g("vuelo", ["Aventura"], 8, "vas volando"); if (a === "aventura") return g("peligro", ["Aventura"], 8, txt("se habla de peligro")); if (m.mision) return g("mision", ["Aventura"], 7, txt("estás en la misión «{mision}»", { mision: m.mision }));
+  if (a === "calma") return g("calma", ["Chill out", noche ? "Noche" : "Lago"], 2, txt("se habla con calma")); if (noche) return g("noche", ["Noche"], 2, txt("es de noche"));
+  if (/navegando|nadando|orilla del lago|en el muelle|sailing|swimming|lakeshore|at the pier|navigue|nage dans|bord du lac|au ponton/.test(s)) return g("lago", ["Lago"], 3, txt("estás en el lago")); if (/campus/.test(s)) return g("campus", ["Campus"], 5, txt("estás en el campus")); if (/\bisla|\bisland|\bile\b/.test(s) && !/ m (de la isla|from the island|de l.ile)/.test(s)) return g("isla", ["Isla", "Bosque"], 4, txt("estás en la isla"));
+  if (/bosque|forest|foret/.test(s)) return g("bosque", ["Bosque"], 3, txt("estás en el bosque")); return g("prado", ["Prado"], 3, txt("estás en el prado"));
 }
 /** MUSICA_MOVIDA_V1 - lo mismo, con más marcha. La fiesta ya la lleva, y si se habla con calma se respeta. */
 export function conMarcha(x: Gusto): Gusto { return x.clave === "calma" || x.clave.startsWith("fiesta") ? x : { ...x, clave: `${x.clave}-movida`, sitios: ["Fiesta", "Aventura", "Campus"], energia: Math.max(7, x.energia) }; }

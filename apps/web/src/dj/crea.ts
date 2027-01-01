@@ -1,4 +1,5 @@
 // MUSICA_IA_V1 - pedir canciones a la IA desde la mesa: se encargan al servidor, se espera y se guardan en este aparato con su ficha.
+import { txt } from "../i18n";
 import { apiFetch } from "../api/client";
 
 export interface Encargo { id: string; nombre: string; estado: "haciendo" | "lista" | "fallo"; fallo?: string }
@@ -13,4 +14,4 @@ export const recoge = async (id: string): Promise<Encargo & { archivo?: File }> 
 };
 export const olvida = (id: string) => apiFetch(`/api/musica/${id}`, { method: "DELETE" });
 /** Los estilos que se pueden tocar. Lo de dentro va en inglés porque el modelo lo entiende mejor. */
-export const ESTILOS: readonly [string, string][] = [["House", "house, 124 BPM, warm bassline"], ["Techno", "melodic techno, 130 BPM"], ["Chill out", "chill out downtempo, 90 BPM, soft pads"], ["Lo-fi", "lo-fi hip hop, 82 BPM, dusty drums"], ["Flamenco", "modern flamenco with Spanish guitar and handclaps"], ["Rumba", "Spanish rumba, guitars and palmas"], ["Reguetón", "reggaeton, 95 BPM"], ["Orquesta", "cinematic orchestral adventure"], ["Ambiente", "ambient, no drums, slow evolving pads"], ["Funk", "disco funk, 112 BPM, slap bass"]];
+export const ESTILOS: readonly [string, string][] = [[txt("House"), "house, 124 BPM, warm bassline"], [txt("Techno"), "melodic techno, 130 BPM"], [txt("Chill out"), "chill out downtempo, 90 BPM, soft pads"], ["Lo-fi", "lo-fi hip hop, 82 BPM, dusty drums"], [txt("Flamenco"), "modern flamenco with Spanish guitar and handclaps"], [txt("Rumba"), "Spanish rumba, guitars and palmas"], [txt("Reguetón"), "reggaeton, 95 BPM"], [txt("Orquesta"), "cinematic orchestral adventure"], [txt("Ambiente"), "ambient, no drums, slow evolving pads"], [txt("Funk"), "disco funk, 112 BPM, slap bass"]];
