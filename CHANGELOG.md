@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Aviso de descargar al abrir El Mundo (sin ver en un móvil real)
+
+- Al entrar en El Mundo desde el navegador sale arriba «Descargar la app» («Télécharger l'application» en francés), reutilizando el aviso de instalar y llevando a `/descargar`. Se cierra con una X, ocupa su sitio y no tapa nada, y no sale dentro de la app instalada.
+
 ### Música al abrir El Mundo (sin probar en un móvil real)
 
 - La música del DJ empieza al abrir la app, con el primer toque si el navegador no la deja antes. La nota de arriba abre el volumen, parar y otra canción.

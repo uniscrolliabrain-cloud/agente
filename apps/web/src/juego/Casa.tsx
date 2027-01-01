@@ -9,6 +9,7 @@ import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
 import { leeAcademia, leeCasa, leeCursos, nombres, type Academia as Camino, type Casa as Datos, type Cursos as Lista, type Mensaje, type Quien } from "../api/juego";
 import type { AppView } from "../components/SidebarV2";
 import { BrandMark } from "../components/BrandMark";
+import InstallAppNotice from "../components/InstallAppNotice";
 import type { CallMode } from "../lib/call";
 import { AppBridgeContext, type AppBridge } from "../lib/app-bridge";
 import { ComoSon, CrearJuego, Familia, Hablar, SinCode, Vigilar, type Charla } from "./Pantallas";
@@ -138,6 +139,8 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
           <footer><Cara persona={yo} size={38} /><span><b>{yo?.nombre ?? ""}</b><small>{dirige ? txt("Dirige el espacio", undefined, "juego") : txt("En línea", undefined, "juego")}</small></span><button type="button" className="jg-icono" aria-label={txt("Ajustes", undefined, "juego")} onClick={ajustes}><Settings2 size={19} /></button><button type="button" className="jg-icono" aria-label={txt("Cerrar sesión", undefined, "juego")} onClick={salir}><LogOut size={19} /></button></footer>
         </nav>
         <main className="jg-centro">
+          {/* DESCARGAR_MUNDO_V1 - en el navegador sale arriba; no tapa nada y dentro de la app instalada no sale. */}
+          <InstallAppNotice descargar />
           {sitio === "mundo" ? <Mundo nombre={nombre} casa={casa} fallo={fallo} aviso={aviso} ir={ir} hablar={hablar} menu={() => setMenu(true)} cursos={cursos} camino={camino} bajado={bajado} aprendeDj={() => void aprendeDj()} juegaAjedrez={juegaAjedrez} abreVentana={abreVentana} abreGaleria={abreGaleria} />
             : PANTALLAS.includes(sitio) ? <div className="jg-pantalla">{pantalla(sitio as AppView)}</div>
             : <div className="jg-vista">
