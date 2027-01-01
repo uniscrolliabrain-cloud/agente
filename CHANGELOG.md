@@ -9,6 +9,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - El muro admite otras materias, además de los juegos: carruseles de consejos y entradas cortas que se abren en una ventanita, con una pregunta para comprobar. Se turnan solas.
 - Puede haber contenido hecho y guardado que todavía no sale.
 
+### Ajedrez con Maya y Gonzo en El Mundo (sin probar en un móvil real ni con la IA real)
+
+- «Ajedrez», en el menú, en el muro y en el chat de Maya y Gonzo: una ventanita con el tablero y la charla. Uno enseña y el otro juega en contra.
+- Se mueve tocando o diciéndolo: «caballo a f3», «voy a mover la e2 a la e4», «me enroco». Si no se puede, se dice por qué.
+- Antes de una jugada mala avisa y da una pista sin decir la jugada. A veces deja fallar y después lo explica con su nombre, y se puede volver atrás.
+- Los avisos, las pistas y el rival salen de un cálculo en el propio aparato, sin IA. Solo gasta modelo lo que se pregunte.
+- Tres niveles, blancas o negras, y la partida se guarda en la cuenta de cada persona.
+
 ### Clips de sonido y scripts de Roblox (sin probar en un móvil real)
 
 - Clips de sonido guardados en el servidor, desde el Estudio o la mesa de DJ. Se oyen, se lanzan encima de la mezcla, van a un plato y se comparten con El Mundo uno a uno.
