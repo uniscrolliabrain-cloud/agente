@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Los juegos, en un carrusel y con el móvil tumbado (sin probar en un móvil real)
+
+- La portada de El Mundo enseña los juegos en un carrusel: el Lago del Bosque, Nácar y Aérea, el ajedrez y los hechos aquí. Se pulsa uno y se entra.
+- Jugar y construir solo van con el móvil tumbado. De pie sale un aviso para girarlo; al tumbarlo se sigue donde se estaba. En ordenador no cambia nada.
+- Nácar y Aérea: el mando vuelve a mover al personaje, cada uno entra con el suyo de El Mundo y los habitantes tienen cuerpo y cara de persona.
+
 ### El Mundo en español, inglés y francés (sin probar con la IA real ni en un móvil real)
 
 - Botones, misiones, diálogos, consejos, vida de la ciudad, piezas para construir, personajes y campus salen en el idioma elegido.

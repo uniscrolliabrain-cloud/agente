@@ -8,7 +8,9 @@ import { Entrada } from './motor/entrada.ts';
 import type { V3 } from './motor/geometria.ts';
 import { Hud, type Etiqueta } from './mundo/hud.ts';
 import { construirMundoVisual } from './mundo/escenas/index.ts';
-import { Jugador, crearMallaJugador, SUPERFICIE_PIES } from './mundo/jugador.ts';
+import { Jugador, SUPERFICIE_PIES } from './mundo/jugador.ts';
+import { CuerpoPropio, Pintor } from './mundo/cuerpos.ts';
+import { pideTumbado } from './mundo/tumbado.ts';
 import { crearBoro } from './mundo/habitantes/boro.ts';
 import { Habitantes, hablarCon } from './mundo/habitantes/sistema.ts';
 import { Fauna } from './mundo/fauna.ts';
@@ -108,8 +110,10 @@ for (const d of visual.dinamicos) {
 }
 
 // Personaje.
-const figura = montarMalla(app, mats, crearMallaJugador(), 'jugador').entidad;
-const jugador = new Jugador(inicioPos, inicioYaw, figura);
+const pintor = new Pintor(app, false, false);
+const figura = new pc.Entity('jugador', app);
+app.root.addChild(figura);
+const jugador = new Jugador(inicioPos, inicioYaw, figura, new CuerpoPropio(app, pintor, figura));
 if (inicioPitch !== undefined) jugador.pitch = inicioPitch;
 jugador.colocar(inicioPos, inicioYaw);
 cielo.fijar(ambienteDe(jugador.pos), true);
@@ -122,7 +126,7 @@ const focosBoro = new Focos(app, mats.haloBase, quad);
 focosBoro.crear(focoBoro);
 
 // Habitantes de Nácar y Aérea (P01–P28) y fauna animada.
-const habitantes = new Habitantes(app, mats);
+const habitantes = new Habitantes(app, pintor);
 const fauna = new Fauna(app, mats);
 
 // Viaje (ascensor o tirolina): estado propio, fundido en ascensor, sin botones nuevos.
@@ -358,6 +362,7 @@ let ultimaZona = '';
 let ultimoTitulo = '';
 let interaccionCercana: Interaccion | null = null;
 let tiempoBoro = 0;
+let miraBoro = 0;
 let reproduciendo = true;
 let aceleracion = 1;
 
@@ -447,7 +452,8 @@ function paso(dt: number, dtVisual = dt): void {
   if (superficieMar) superficieMar.enabled = !aerea && camara.getPosition().y > -0.35;
   boro.enabled = !aerea && pz < -36 && pz > -102 && px < 10;
   void py;
-  luzJugador.setPosition(jugador.pos[0], jugador.pos[1] + 1.4, jugador.pos[2]);
+  // Por encima de la cabeza: pegada al cuerpo lo quemaba de blanco.
+  luzJugador.setPosition(jugador.pos[0], jugador.pos[1] + 3.4, jugador.pos[2]);
 
   // Boro: respira, flota y mira al viajero cuando está cerca.
   const distBoro = Math.hypot(jugador.pos[0] - boroBase[0], jugador.pos[2] - boroBase[2]);
@@ -458,10 +464,10 @@ function paso(dt: number, dtVisual = dt): void {
     const dx = jugador.pos[0] - boroBase[0], dz = jugador.pos[2] - boroBase[2];
     yawBoro = Math.atan2(dx, dz);
   }
-  const yawActual = boro.getEulerAngles().y;
-  let diff = ((yawBoro - yawActual + 540) % 360) - 180;
+  let diff = ((((yawBoro * 180) / Math.PI - miraBoro + 180) % 360) + 360) % 360 - 180;
   diff = Math.max(-90 * dt, Math.min(90 * dt, diff));
-  boro.setEulerAngles(0, yawActual + diff, 0);
+  miraBoro += diff;
+  boro.setEulerAngles(0, miraBoro, 0);
   focosBoro.actualizar(camara, tiempo, jugador.pos, 95);
 
   // Zona y ambiente.
@@ -523,7 +529,7 @@ function paso(dt: number, dtVisual = dt): void {
 
   // Profundidad o altura.
   if (enAerea(jugador.pos)) {
-    hud.ponerProfundidad(`${Math.round(jugador.pos[1] - 272)} m sobre el mar · Aérea`);
+    hud.ponerProfundidad(`${Math.round(jugador.pos[1])} m sobre el mar · Aérea`);
   } else if (jugador.pos[1] < -2) {
     const prof = Math.round(-(jugador.pos[1] + 1.0));
     hud.ponerProfundidad(`${prof} m de profundidad · ${ambiente === 'marClaro' ? 'aguas claras' : ambiente === 'marMedio' ? 'bajamar' : 'abismo'}`);
@@ -575,13 +581,14 @@ function entradaTexto(tipo: 'acción'): string {
 
 // Actualización principal con reloj acotado.
 let ultimo = performance.now();
-let running = true;
+// Con el móvil de pie no se juega: se para y se pide tumbarlo.
+const tumbado = pideTumbado(() => entrada.sueltaTodo());
 app.on('update', () => {
   const ahora = performance.now();
   const dtReal = Math.min(0.6, Math.max(0.001, (ahora - ultimo) / 1000));
   const dt = Math.min(0.05, dtReal);
   ultimo = ahora;
-  if (running && reproduciendo) paso(Math.min(0.05, dt * aceleracion), dtReal);
+  if (tumbado() && reproduciendo) paso(Math.min(0.05, dt * aceleracion), dtReal);
 });
 app.start();
 
