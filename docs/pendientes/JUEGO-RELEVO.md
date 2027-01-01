@@ -45,6 +45,7 @@ El fundador no programa. Quiere español sencillo, respuestas cortas y ver captu
 - **Figuras:** Barba y traje, Sol, Sol (versión 1), Laia y Robot. Se eligen en Cuerpo › Figura.
 - **Motos:** una violeta y otra al 60 % turquesa. Se conducen y todos van agarrados al manillar.
 - **Coche volador** (`VOLADOR` en `open-engine.ts`): se eleva unos 7 m al coger velocidad y se posa al parar. Si te bajas sobre el agua o un tejado, vuelve al último suelo por el que pasó.
+- **Acompañantes en la sala:** cada jugador ve también a los del otro (`acompanaDe` en `W/live/campus/gente.ts` y `acomp` en `W/live/coop.ts`); si los dos llevan a la misma persona, manda la de su aparato. Falta probarlo con dos móviles reales.
 
 ## Dónde está cada cosa
 
@@ -106,10 +107,6 @@ Ya se les puede llamar (ver [ESPACIO-JUEGOS](../manual/ESPACIO-JUEGOS.md)). En e
 ### Regalo para la madre: su personaje
 
 Lo pide el responsable. Su figura se crea ya, pero queda guardada en su perfil sin activar. Cuando ella pulse «Conectar», se la pone en el mundo y su retrato habla con su propia voz, no con una IA que se haga pasar por ella. Hasta entonces no lo ve nadie más. Su retrato y su GLB van en el almacén privado del espacio, nunca en este repositorio, que es público. Falta hacerlo entero.
-
-### 5. Entre dos móviles
-
-Cada jugador ve a los acompañantes del suyo, no a los del otro. Las posiciones de la sala van por `W/live/coop.ts`.
 
 ### Falta probar de verdad
 
