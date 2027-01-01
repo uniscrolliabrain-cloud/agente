@@ -2,6 +2,7 @@
 import type { JSONContent } from "@tiptap/react";
 import { openDoc, openItem, type DriveItem } from "../../api/espacio";
 import { deDireccion, type Envio } from "../piel-v1/envio";
+import { txt } from "../../i18n";
 
 /** El texto de un documento, párrafo a párrafo. */
 export function escritoDe(n: JSONContent): string {
@@ -11,8 +12,8 @@ export function escritoDe(n: JSONContent): string {
   return n.type === "doc" || !["paragraph", "heading", "codeBlock"].includes(n.type ?? "") ? dentro : `${dentro}\n`;
 }
 export async function envioDe(n: DriveItem): Promise<Envio> {
-  if (n.kind === "carpeta") return { titulo: n.name, texto: `Es una carpeta de mi Drive: «${n.name}».` };
+  if (n.kind === "carpeta") return { titulo: n.name, texto: txt("Es una carpeta de mi Drive: «{nombre}».", { nombre: n.name }) };
   if (n.kind === "documento") return { titulo: n.name, texto: escritoDe((await openDoc(n)).doc).trim() };
   const { enlace } = await openItem(n);
-  return { titulo: n.name, texto: `Está en mi Drive: «${n.name}».`, mime: n.mime, ...(enlace ? { archivo: deDireccion(enlace, n.name, n.mime) } : {}) };
+  return { titulo: n.name, texto: txt("Está en mi Drive: «{nombre}».", { nombre: n.name }), mime: n.mime, ...(enlace ? { archivo: deDireccion(enlace, n.name, n.mime) } : {}) };
 }

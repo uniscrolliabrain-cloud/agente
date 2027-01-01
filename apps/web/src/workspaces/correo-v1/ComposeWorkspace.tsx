@@ -1,5 +1,6 @@
 // CORREO_V1 - «Nuevo correo»: redactar y revisar. El agente propone; enviar es siempre de una persona.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { txt, local } from "../../i18n";
 import { Bold, ChevronDown, FileText, ImageIcon, Italic, List, Paperclip, Send, Settings, X } from "lucide-react";
 import { BrandMark } from "../../components/BrandMark";
 import { useAppBridge } from "../../lib/app-bridge";
@@ -12,9 +13,9 @@ import "./correo.css";
 type Known = { id: string; version: number; state: MailDraft["state"]; fixed: boolean };
 type Attached = { id: string; name: string };
 const EMPTY: MailContent = { to: [], cc: [], bcc: [], subject: "", text: "", html: "", attachments: [] };
-const TONES: [string, string][] = [["Cercano", "Hazlo más cercano y cálido, sin ser informal."], ["Formal", "Hazlo más formal y respetuoso."], ["Directo", "Hazlo más directo y claro, sin rodeos."]];
-const said = (e: unknown) => e instanceof ApiError || e instanceof Error ? e.message : "No se pudo completar.";
-const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const TONES: [string, string][] = [["Cercano", txt("Hazlo más cercano y cálido, sin ser informal.")], ["Formal", txt("Hazlo más formal y respetuoso.")], ["Directo", txt("Hazlo más directo y claro, sin rodeos.")]];
+const said = (e: unknown) => e instanceof ApiError || e instanceof Error ? e.message : txt("No se pudo completar.");
+const when = (iso: string) => new Date(iso).toLocaleString(local(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 function People({ label, value, names, contacts, onChange }: { label: string; value: string[]; names: Map<string, string>; contacts: MailPerson[]; onChange: (v: string[]) => void }) {
   const [text, setText] = useState(""), [bad, setBad] = useState(false);
@@ -24,13 +25,13 @@ function People({ label, value, names, contacts, onChange }: { label: string; va
     <div className="cor-row cor-people" data-bad={bad || undefined}>
       <label htmlFor={`cor-${label}`}>{label}:</label>
       <div>
-        {value.map((email) => <span className="cor-chip" key={email}><Foto name={names.get(email) || email} size={26} /><b title={email}>{names.get(email) || email}</b><button type="button" aria-label={`Quitar ${names.get(email) || email}`} onClick={() => onChange(value.filter((x) => x !== email))}><X size={16} /></button></span>)}
+        {value.map((email) => <span className="cor-chip" key={email}><Foto name={names.get(email) || email} size={26} /><b title={email}>{names.get(email) || email}</b><button type="button" aria-label={txt("Quitar {nombre}", { nombre: names.get(email) || email })} onClick={() => onChange(value.filter((x) => x !== email))}><X size={16} /></button></span>)}
         <input id={`cor-${label}`} type="email" multiple inputMode="email" autoCapitalize="none" autoComplete="off" spellCheck={false} value={text} aria-invalid={bad}
           onChange={(e) => { setBad(false); if (/[,;]$/.test(e.target.value)) { setText(e.target.value); take(e.target.value); } else setText(e.target.value); }}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); take(text); } else if (e.key === "Backspace" && !text && value.length) onChange(value.slice(0, -1)); }}
           onBlur={() => take(text)} />
         {hits.length > 0 && <div className="cor-hits">{hits.map((p) => <button type="button" key={p.email} onPointerDown={(e) => e.preventDefault()} onClick={() => take(p.email)}><Foto name={p.name || p.email} size={32} /><span><b>{p.name || p.email}</b>{p.name && <small>{p.email}</small>}</span></button>)}</div>}
-        {bad && <small role="alert">Escribe una dirección completa, como nombre@empresa.com</small>}
+        {bad && <small role="alert">{txt("Escribe una dirección completa, como nombre@empresa.com")}</small>}
       </div>
     </div>
   );
@@ -38,13 +39,13 @@ function People({ label, value, names, contacts, onChange }: { label: string; va
 
 function Start({ home, onDone }: { home: MailHome; onDone: () => void }) {
   const [mine, setMine] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
-  if (!home.owner) return <div className="pz-empty"><p>Todavía no tienes ninguna dirección de correo. Te la da quien dirige la empresa.</p></div>;
+  if (!home.owner) return <div className="pz-empty"><p>{txt("Todavía no tienes ninguna dirección de correo. Te la da quien dirige la empresa.")}</p></div>;
   return (
     <form className="pz-empty" onSubmit={(e) => { e.preventDefault(); setBusy(true); prepareBoxes(mine).then(onDone, (x) => { setError(said(x)); setBusy(false); }); }}>
-      <h2>Tu correo propio</h2><p>Elige tu dirección. También se crea una para cada agente.</p>
-      <label className="cor-mine"><input aria-label="Tu dirección" placeholder="tu nombre" autoCapitalize="none" spellCheck={false} value={mine} onChange={(e) => setMine(e.target.value.trim().toLowerCase())} /><span>@{home.domain}</span></label>
+      <h2>{txt("Tu correo propio")}</h2><p>{txt("Elige tu dirección. También se crea una para cada agente.")}</p>
+      <label className="cor-mine"><input aria-label={txt("Tu dirección")} placeholder={txt("tu nombre")} autoCapitalize="none" spellCheck={false} value={mine} onChange={(e) => setMine(e.target.value.trim().toLowerCase())} /><span>@{home.domain}</span></label>
       {error && <p className="pz-error" role="alert">{error}</p>}
-      <button className="pz-main" disabled={!mine || busy}>{busy ? "Un momento…" : "Crear"}</button>
+      <button className="pz-main" disabled={!mine || busy}>{busy ? txt("Un momento…") : txt("Crear")}</button>
     </form>
   );
 }
@@ -80,7 +81,7 @@ export default function ComposeWorkspace() {
       const [t, d] = await Promise.all([listThreads({ carpeta: "todo", limite: 100 }), listDrafts()]); if (!alive.current) return;
       const seen = new Map<string, MailPerson>(); for (const p of t.items.flatMap((x) => x.people)) if (!seen.get(p.email)?.name) seen.set(p.email, p); setContacts([...seen.values()]);
       setWaiting(d.items.filter((x) => x.state !== "programado" && x.state !== "enviando")); return { h, drafts: d.items };
-    } catch (e) { if (alive.current) setFailed(e instanceof ApiError && e.status === 404 ? "El correo todavía no está encendido en esta empresa." : said(e)); }
+    } catch (e) { if (alive.current) setFailed(e instanceof ApiError && e.status === 404 ? txt("El correo todavía no está encendido en esta empresa.") : said(e)); }
     return undefined;
   }, []);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -114,8 +115,8 @@ export default function ComposeWorkspace() {
 
   const changeBox = async (b: MailBox) => {
     setSheet(null); if (b.id === boxId) return;
-    if (known?.fixed) { setNotice("Una respuesta sale desde la dirección que recibió el correo."); return; }
-    if (files.length) { setNotice("Quita los adjuntos para cambiar de dirección."); return; }
+    if (known?.fixed) { setNotice(txt("Una respuesta sale desde la dirección que recibió el correo.")); return; }
+    if (files.length) { setNotice(txt("Quita los adjuntos para cambiar de dirección.")); return; }
     setBusy("de");
     try {
       await chain.current; const old = live.current.known, from = live.current.boxId, el = body.current;
@@ -130,12 +131,12 @@ export default function ComposeWorkspace() {
     catch (e) { setNotice(said(e)); } finally { setBusy(""); }
   };
   const improve = async (how: string, order: string) => {
-    setSheet(null); const el = body.current; if (!el || !content.text.trim()) { setNotice("Escribe algo antes."); return; }
+    setSheet(null); const el = body.current; if (!el || !content.text.trim()) { setNotice(txt("Escribe algo antes.")); return; }
     const turn = epoch.current, mark = dirty.current; setBusy(how); setNotice("");
     try {
       const r = await improveText(boxId, content.text, order); if (turn !== epoch.current || !alive.current) return;
-      if (dirty.current > mark) { setNotice("Has seguido escribiendo: no he cambiado nada."); return; }
-      if (r.texto === content.text.trim()) { setNotice("No hace falta cambiar nada."); return; }
+      if (dirty.current > mark) { setNotice(txt("Has seguido escribiendo: no he cambiado nada.")); return; }
+      if (r.texto === content.text.trim()) { setNotice(txt("No hace falta cambiar nada.")); return; }
       setBefore({ html: clean(el.innerHTML) }); paint(fromText(r.texto)); read();
     } catch (e) { setNotice(said(e)); } finally { setBusy(""); }
   };
@@ -143,7 +144,7 @@ export default function ComposeWorkspace() {
     if (!box) return; setSheet(null); setBusy("enviar"); setNotice("");
     try {
       await new Promise((r) => setTimeout(r)); // el campo que tenía el foco termina de entregar su dirección
-      const now = live.current.content; if (!now.to.length) throw new Error("Escribe a quién va dirigido."); if (!now.subject.trim()) throw new Error("Escribe el asunto.");
+      const now = live.current.content; if (!now.to.length) throw new Error(txt("Escribe a quién va dirigido.")); if (!now.subject.trim()) throw new Error(txt("Escribe el asunto."));
       const k = await save(); if (!k) return;
       if (!box.canSend) { setNotice(""); setSent({ box: box.id, id: "", at: "", left: 0, done: true }); return; }
       const d = await sendDraft(box.id, k.id, k.version, cuando ? { cuando } : {}); setSent({ box: box.id, id: d.id, at: d.sendAt!, left: Math.max(0, Math.ceil((Date.parse(d.sendAt!) - Date.now()) / 1000)), done: false });
@@ -167,53 +168,53 @@ export default function ComposeWorkspace() {
 
   const back = () => bridge?.go("whatsapp");
   if (failed || !home || !home.boxes.length) return (
-    <Pantalla className="cor-root"><Cabecera title="Nuevo correo" onBack={back} action={null} />
-      {failed ? <div className="pz-empty"><p>{failed}</p></div> : !home ? <div className="pz-empty"><p>Abriendo el correo…</p></div> : <Start home={home} onDone={() => { void load().then((r) => r && blank(r.h.boxes[0])); }} />}
+    <Pantalla className="cor-root"><Cabecera title={txt("Nuevo correo")} onBack={back} action={null} />
+      {failed ? <div className="pz-empty"><p>{failed}</p></div> : !home ? <div className="pz-empty"><p>{txt("Abriendo el correo…")}</p></div> : <Start home={home} onDone={() => { void load().then((r) => r && blank(r.h.boxes[0])); }} />}
     </Pantalla>
   );
   return (
     <Pantalla className="cor-root">
-      <Cabecera title="Nuevo correo" saving={saving} onBack={back} action={<button type="button" className="pz-round" aria-label="Ajustes del correo" onClick={() => { setSheet("ajustes"); void load(); }}><Settings size={21} /></button>} />
+      <Cabecera title={txt("Nuevo correo")} saving={saving} onBack={back} action={<button type="button" className="pz-round" aria-label={txt("Ajustes del correo")} onClick={() => { setSheet("ajustes"); void load(); }}><Settings size={21} /></button>} />
       <fieldset className="cor-mail" disabled={sent !== null || busy === "de"}>
-        <button type="button" className="cor-row cor-from" onClick={() => setSheet("de")} aria-label={`De: ${boxId}. Cambiar`}><span>De:</span><Foto agent={box?.agent} name={box?.name ?? ""} /><b>{boxId}</b><ChevronDown size={18} /></button>
-        <People label="Para" value={content.to} names={names} contacts={contacts} onChange={(to) => { live.current.content = { ...live.current.content, to }; touch({ to }); }} />
-        <People label="Cc" value={content.cc} names={names} contacts={contacts} onChange={(cc) => { live.current.content = { ...live.current.content, cc }; touch({ cc }); }} />
-        <label className="cor-row cor-subject"><span>Asunto:</span><textarea rows={1} maxLength={300} value={content.subject} onChange={(e) => touch({ subject: e.target.value.replace(/[\r\n]+/g, " ") })} /></label>
-        <div className="cor-body" ref={body} contentEditable={!sent && busy !== "de"} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Mensaje" data-empty={!content.text.trim() || undefined} onInput={() => { setBefore(null); read(); }}
+        <button type="button" className="cor-row cor-from" onClick={() => setSheet("de")} aria-label={txt("De: {buzon}. Cambiar", { buzon: boxId })}><span>{txt("De:")}</span><Foto agent={box?.agent} name={box?.name ?? ""} /><b>{boxId}</b><ChevronDown size={18} /></button>
+        <People label={txt("Para")} value={content.to} names={names} contacts={contacts} onChange={(to) => { live.current.content = { ...live.current.content, to }; touch({ to }); }} />
+        <People label={txt("Cc")} value={content.cc} names={names} contacts={contacts} onChange={(cc) => { live.current.content = { ...live.current.content, cc }; touch({ cc }); }} />
+        <label className="cor-row cor-subject"><span>{txt("Asunto:")}</span><textarea rows={1} maxLength={300} value={content.subject} onChange={(e) => touch({ subject: e.target.value.replace(/[\r\n]+/g, " ") })} /></label>
+        <div className="cor-body" ref={body} contentEditable={!sent && busy !== "de"} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={txt("Mensaje")} data-empty={!content.text.trim() || undefined} onInput={() => { setBefore(null); read(); }}
           onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); }} onDrop={(e) => e.preventDefault()} />
-        {files.length > 0 && <div className="cor-files">{files.map((f) => <span className="cor-chip" key={f.id}><FileText size={16} /><b>{f.name}</b><button type="button" aria-label={`Quitar ${f.name}`} onClick={() => { setFiles(files.filter((x) => x.id !== f.id)); touch({ attachments: content.attachments.filter((x) => x !== f.id) }); }}><X size={16} /></button></span>)}</div>}
+        {files.length > 0 && <div className="cor-files">{files.map((f) => <span className="cor-chip" key={f.id}><FileText size={16} /><b>{f.name}</b><button type="button" aria-label={txt("Quitar {nombre}", { nombre: f.name })} onClick={() => { setFiles(files.filter((x) => x.id !== f.id)); touch({ attachments: content.attachments.filter((x) => x !== f.id) }); }}><X size={16} /></button></span>)}</div>}
       </fieldset>
       <div className="cor-foot">
         {notice && <p className="pz-note" role="alert">{notice}</p>}
         {sent ? (
           <section className="pz-bar cor-bar" role="status">
             <span className="cor-logo"><BrandMark size={28} /></span>
-            <strong>{sent.done ? sent.id ? "Enviado" : "Listo. Lo envía quien dirige la empresa." : later ? `Saldrá el ${when(sent.at)}` : sent.left > 0 ? `Se envía en ${sent.left} s` : "Enviando…"}</strong>
-            <div>{sent.done || later ? <button type="button" className="pz-second" onClick={() => { blank(box); void load(); }}>Escribir otro</button> : null}{!sent.done && (sent.left > 0) && <button type="button" className="pz-second" onClick={undo}>Deshacer</button>}</div>
+            <strong>{sent.done ? sent.id ? txt("Enviado") : txt("Listo. Lo envía quien dirige la empresa.") : later ? txt("Saldrá el {fecha}", { fecha: when(sent.at) }) : sent.left > 0 ? txt("Se envía en {segundos} s", { segundos: sent.left }) : txt("Enviando…")}</strong>
+            <div>{sent.done || later ? <button type="button" className="pz-second" onClick={() => { blank(box); void load(); }}>{txt("Escribir otro")}</button> : null}{!sent.done && (sent.left > 0) && <button type="button" className="pz-second" onClick={undo}>{txt("Deshacer")}</button>}</div>
           </section>
         ) : (
           <section className="pz-bar cor-bar" aria-busy={["Acortar", "Tono", "Corregir"].includes(busy)}>
             <span className="cor-logo"><BrandMark size={28} /></span>
-            <strong>{["Acortar", "Tono", "Corregir"].includes(busy) ? `${helper?.name} lo está mejorando…` : before ? "Correo mejorado. Revísalo." : `${helper?.id === "laia" ? "LAIA" : helper?.name} puede mejorar este correo`}</strong>
+            <strong>{["Acortar", "Tono", "Corregir"].includes(busy) ? txt("{nombre} lo está mejorando…", { nombre: helper?.name ?? "" }) : before ? txt("Correo mejorado. Revísalo.") : txt("{nombre} puede mejorar este correo", { nombre: helper?.id === "laia" ? "LAIA" : (helper?.name ?? "") })}</strong>
             <div>
-              {before ? <><button type="button" className="pz-second" onClick={() => { paint(before.html); setBefore(null); read(); }}>Deshacer</button><button type="button" className="pz-second" onClick={() => setBefore(null)}>Me gusta así</button></> : <>
-              <button type="button" className="pz-second" disabled={!!busy} onClick={() => void improve("Acortar", "Hazlo más corto y breve, con lo esencial.")}>Acortar</button>
-              <button type="button" className="pz-second" disabled={!!busy} onClick={() => setSheet("tono")}>Tono</button>
-              <button type="button" className="pz-second" disabled={!!busy} onClick={() => void improve("Corregir", "Corrige la ortografía y la puntuación sin cambiar el estilo.")}>Corregir</button></>}
+              {before ? <><button type="button" className="pz-second" onClick={() => { paint(before.html); setBefore(null); read(); }}>{txt("Deshacer")}</button><button type="button" className="pz-second" onClick={() => setBefore(null)}>{txt("Me gusta así")}</button></> : <>
+              <button type="button" className="pz-second" disabled={!!busy} onClick={() => void improve("Acortar", txt("Hazlo más corto y breve, con lo esencial."))}>{txt("Acortar")}</button>
+              <button type="button" className="pz-second" disabled={!!busy} onClick={() => setSheet("tono")}>{txt("Tono")}</button>
+              <button type="button" className="pz-second" disabled={!!busy} onClick={() => void improve("Corregir", txt("Corrige la ortografía y la puntuación sin cambiar el estilo."))}>{txt("Corregir")}</button></>}
             </div>
           </section>
         )}
-        {format && !sent && <div className="cor-format" role="toolbar" aria-label="Formato" onPointerDown={(e) => e.preventDefault()}><button type="button" aria-label="Negrita" onClick={() => style("bold")}><Bold size={20} /></button><button type="button" aria-label="Cursiva" onClick={() => style("italic")}><Italic size={20} /></button><button type="button" aria-label="Lista" onClick={() => style("insertUnorderedList")}><List size={20} /></button></div>}
+        {format && !sent && <div className="cor-format" role="toolbar" aria-label={txt("Formato")} onPointerDown={(e) => e.preventDefault()}><button type="button" aria-label={txt("Negrita")} onClick={() => style("bold")}><Bold size={20} /></button><button type="button" aria-label={txt("Cursiva")} onClick={() => style("italic")}><Italic size={20} /></button><button type="button" aria-label={txt("Lista")} onClick={() => style("insertUnorderedList")}><List size={20} /></button></div>}
         <div className="cor-actions">
-          <button type="button" aria-label="Adjuntar archivo" disabled={!!sent || !!busy} onClick={() => pick.current?.click()}><Paperclip size={23} /></button>
-          <button type="button" aria-label="Añadir imagen" disabled={!!sent || !!busy} onClick={() => pickImage.current?.click()}><ImageIcon size={23} /></button>
-          <button type="button" className="cor-aa" aria-label="Formato" aria-pressed={format} disabled={!!sent} onClick={() => setFormat(!format)}>Aa</button>
-          <button type="button" className="pz-main" disabled={!!sent || !!busy} onClick={() => void send()}><Send size={20} />{box?.canSend === false ? "Pedir visto bueno" : "Enviar"}</button>
+          <button type="button" aria-label={txt("Adjuntar archivo")} disabled={!!sent || !!busy} onClick={() => pick.current?.click()}><Paperclip size={23} /></button>
+          <button type="button" aria-label={txt("Añadir imagen")} disabled={!!sent || !!busy} onClick={() => pickImage.current?.click()}><ImageIcon size={23} /></button>
+          <button type="button" className="cor-aa" aria-label={txt("Formato")} aria-pressed={format} disabled={!!sent} onClick={() => setFormat(!format)}>{txt("Aa")}</button>
+          <button type="button" className="pz-main" disabled={!!sent || !!busy} onClick={() => void send()}><Send size={20} />{box?.canSend === false ? txt("Pedir visto bueno") : txt("Enviar")}</button>
         </div>
         <input ref={pick} type="file" multiple hidden onChange={(e) => { void attach(e.target.files).finally(() => { if (pick.current) pick.current.value = ""; }); }} /><input ref={pickImage} type="file" accept="image/*" multiple hidden onChange={(e) => { void attach(e.target.files).finally(() => { if (pickImage.current) pickImage.current.value = ""; }); }} />
       </div>
-      {sheet === "de" && <Hoja title="Enviar desde" onClose={() => setSheet(null)}><div className="pz-list">{home.boxes.filter((b) => b.active).map((b) => <button type="button" key={b.id} aria-current={b.id === boxId} onClick={() => void changeBox(b)}><Foto agent={b.agent} name={b.name} size={40} /><span><b>{b.name}</b><small>{b.id}</small></span></button>)}</div></Hoja>}
-      {sheet === "tono" && <Hoja title="Tono" onClose={() => setSheet(null)}><div className="pz-wrap">{TONES.map(([name, order]) => <button type="button" className="pz-second" key={name} onClick={() => void improve("Tono", order)}>{name}</button>)}</div></Hoja>}
+      {sheet === "de" && <Hoja title={txt("Enviar desde")} onClose={() => setSheet(null)}><div className="pz-list">{home.boxes.filter((b) => b.active).map((b) => <button type="button" key={b.id} aria-current={b.id === boxId} onClick={() => void changeBox(b)}><Foto agent={b.agent} name={b.name} size={40} /><span><b>{b.name}</b><small>{b.id}</small></span></button>)}</div></Hoja>}
+      {sheet === "tono" && <Hoja title={txt("Tono")} onClose={() => setSheet(null)}><div className="pz-wrap">{TONES.map(([name, order]) => <button type="button" className="pz-second" key={name} onClick={() => void improve("Tono", order)}>{name}</button>)}</div></Hoja>}
       {sheet === "ajustes" && box && <MailSettings key={box.id} home={home} box={box} waiting={waiting.filter((d) => d.id !== known?.id)} onClose={() => setSheet(null)} onOpen={(d) => { setSheet(null); void (dirty.current && worth ? save() : Promise.resolve()).catch(() => undefined).then(() => open(d)); }} onNew={() => { setSheet(null); void (dirty.current && worth ? save() : Promise.resolve()).catch(() => undefined).then(() => blank(box)); }}
         onLater={box.canSend && !sent ? (d) => void send(d) : undefined} onDiscard={known && !sent ? () => { setSheet(null); void chain.current.then(() => { const k = live.current.known; epoch.current++; return k ? discardDraft(box.id, k.id) : null; }).then(() => { blank(box); void load(); }, (e) => setNotice(said(e))); } : undefined} onChanged={(h) => { setHome({ ...home, ...h }); }} />}
     </Pantalla>
@@ -223,15 +224,15 @@ export default function ComposeWorkspace() {
 function MailSettings({ home, box, waiting, onClose, onOpen, onNew, onLater, onDiscard, onChanged }: { home: MailHome; box: MailBox; waiting: MailDraft[]; onClose: () => void; onOpen: (d: MailDraft) => void; onNew: () => void; onLater?: ((iso: string) => void) | undefined; onDiscard?: (() => void) | undefined; onChanged: (h: Partial<MailHome>) => void }) {
   const [signature, setSignature] = useState(box.signature), [date, setDate] = useState(() => { const d = new Date(Date.now() + 86_400_000); d.setHours(9, 0, 0, 0); return localInput(d); }), [error, setError] = useState("");
   const mayEdit = box.kind === "persona" || home.owner, ask = waiting.filter((d) => d.state === "por_aprobar"), mine = waiting.filter((d) => d.state !== "por_aprobar");
-  const group = (title: string, list: MailDraft[]) => list.length > 0 && <div className="pz-field"><span>{title}</span><div className="pz-list">{list.slice(0, 20).map((d) => { const from = home.boxes.find((b) => b.id === d.box); return <button type="button" key={d.id} onClick={() => onOpen(d)}><Foto agent={d.author.kind === "agente" ? d.author.id : from?.agent} name={d.author.name || from?.name || ""} size={40} /><span><b>{d.subject || "Sin asunto"}</b><small>{d.to.join(", ") || "Sin destinatario"}</small></span></button>; })}</div></div>;
+  const group = (title: string, list: MailDraft[]) => list.length > 0 && <div className="pz-field"><span>{title}</span><div className="pz-list">{list.slice(0, 20).map((d) => { const from = home.boxes.find((b) => b.id === d.box); return <button type="button" key={d.id} onClick={() => onOpen(d)}><Foto agent={d.author.kind === "agente" ? d.author.id : from?.agent} name={d.author.name || from?.name || ""} size={40} /><span><b>{d.subject || txt("Sin asunto")}</b><small>{d.to.join(", ") || txt("Sin destinatario")}</small></span></button>; })}</div></div>;
   return (
-    <Hoja title="Correo" onClose={onClose}>
-      {group("Por aprobar", ask)}{group("Borradores", mine)}
-      {!box.agent && <div className="pz-field"><span>Quién te ayuda a escribir</span><div className="pz-wrap">{home.agents.map((a) => <button type="button" className="pz-second" key={a.id} aria-pressed={(home.assistant ?? "laia") === a.id} onClick={() => { chooseAssistant(a.id as AgentId).then(({ assistant }) => onChanged({ assistant }), (e) => setError(said(e))); }}>{a.name}</button>)}</div></div>}
-      {mayEdit && <div className="pz-field"><span>Firma de {box.id}</span><textarea aria-label="Firma" rows={3} maxLength={4000} value={signature} onChange={(e) => setSignature(e.target.value)} />{signature !== box.signature && <button type="button" className="pz-second" onClick={() => { editBox(box.id, box.version, { signature }).then((b) => onChanged({ boxes: home.boxes.map((x) => x.id === b.id ? { ...x, signature: b.signature, version: b.version } : x) }), (e) => setError(said(e))); }}>Guardar firma</button>}</div>}
-      {onLater && <div className="pz-field"><span>Enviar más tarde</span><input type="datetime-local" aria-label="Día y hora" value={date} min={localInput(new Date())} onChange={(e) => setDate(e.target.value)} /><button type="button" className="pz-second" disabled={!date} onClick={() => { const at = new Date(date); if (at.getTime() < Date.now()) { setError("Esa hora ya ha pasado."); return; } onLater(at.toISOString()); }}>Programar envío</button></div>}
+    <Hoja title={txt("Correo")} onClose={onClose}>
+      {group(txt("Por aprobar"), ask)}{group(txt("Borradores"), mine)}
+      {!box.agent && <div className="pz-field"><span>{txt("Quién te ayuda a escribir")}</span><div className="pz-wrap">{home.agents.map((a) => <button type="button" className="pz-second" key={a.id} aria-pressed={(home.assistant ?? "laia") === a.id} onClick={() => { chooseAssistant(a.id as AgentId).then(({ assistant }) => onChanged({ assistant }), (e) => setError(said(e))); }}>{a.name}</button>)}</div></div>}
+      {mayEdit && <div className="pz-field"><span>{txt("Firma de")}{" "}{box.id}</span><textarea aria-label={txt("Firma")} rows={3} maxLength={4000} value={signature} onChange={(e) => setSignature(e.target.value)} />{signature !== box.signature && <button type="button" className="pz-second" onClick={() => { editBox(box.id, box.version, { signature }).then((b) => onChanged({ boxes: home.boxes.map((x) => x.id === b.id ? { ...x, signature: b.signature, version: b.version } : x) }), (e) => setError(said(e))); }}>{txt("Guardar firma")}</button>}</div>}
+      {onLater && <div className="pz-field"><span>{txt("Enviar más tarde")}</span><input type="datetime-local" aria-label={txt("Día y hora")} value={date} min={localInput(new Date())} onChange={(e) => setDate(e.target.value)} /><button type="button" className="pz-second" disabled={!date} onClick={() => { const at = new Date(date); if (at.getTime() < Date.now()) { setError(txt("Esa hora ya ha pasado.")); return; } onLater(at.toISOString()); }}>{txt("Programar envío")}</button></div>}
       {error && <p role="alert">{error}</p>}
-      <div className="pz-wrap"><button type="button" className="pz-second" onClick={onNew}>Correo en blanco</button>{onDiscard && <button type="button" className="pz-second" onClick={onDiscard}>Descartar este</button>}</div>
+      <div className="pz-wrap"><button type="button" className="pz-second" onClick={onNew}>{txt("Correo en blanco")}</button>{onDiscard && <button type="button" className="pz-second" onClick={onDiscard}>{txt("Descartar este")}</button>}</div>
     </Hoja>
   );
 }

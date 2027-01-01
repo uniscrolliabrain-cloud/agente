@@ -1,18 +1,19 @@
 // CODE_WORK_UI_V1 - logica pura de la vista de trabajos de codigo (testeable sin DOM).
 // Tipo estructural minimo: el modelo no depende del cliente HTTP (se testea en Node).
+import { txt } from "../../i18n/index.ts";
 export interface CodeWorkLike { status: string; updatedAt: string; approval?: unknown }
 type CodeWorkItem = CodeWorkLike;
 
 const LABELS: Record<string, string> = {
-  queued: "En cola",
-  running: "Trabajando",
-  scheduled: "Trabajando",
-  waiting_input: "Necesita tu decisión",
-  waiting_approval: "Esperando aprobación",
-  paused: "En pausa",
-  succeeded: "Terminado · sin revisar",
-  failed: "Falló",
-  cancelled: "Cancelado",
+  queued: txt("En cola"),
+  running: txt("Trabajando"),
+  scheduled: txt("Trabajando"),
+  waiting_input: txt("Necesita tu decisión"),
+  waiting_approval: txt("Esperando aprobación"),
+  paused: txt("En pausa"),
+  succeeded: txt("Terminado · sin revisar"),
+  failed: txt("Falló"),
+  cancelled: txt("Cancelado"),
 };
 
 export function statusLabel(status: string): string {

@@ -1,5 +1,6 @@
 // TAREAS_V2 - lo que el equipo tiene entre manos: qué te espera, qué está en marcha, qué viene y qué acabó.
 import { useEffect, useRef, useState } from "react";
+import { txt, local } from "../../i18n";
 import { ListChecks, Plus, Search } from "lucide-react";
 import { listAgents } from "../../api/agents";
 import { controlTask } from "../../api/tasks";
@@ -15,8 +16,8 @@ import { Foto } from "../piel-v1/Piel";
 import Acciones from "../piel-v1/Acciones";
 import { validatePage, type TaskCursor, type TaskRow } from "./live-task-model";
 
-const GROUPS: readonly [Stage, string][] = [["review", "Te esperan"], ["running", "En marcha"], ["pending", "Por empezar"], ["interrupted", "No salieron"], ["done", "Terminadas"], ["unknown", "Sin confirmar"]];
-const when = (iso: string | undefined) => iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+const GROUPS: readonly [Stage, string][] = [["review", txt("Te esperan")], ["running", txt("En marcha")], ["pending", txt("Por empezar")], ["interrupted", txt("No salieron")], ["done", txt("Terminadas")], ["unknown", txt("Sin confirmar")]];
+const when = (iso: string | undefined) => iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toLocaleString(local(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 const SHOWN = 12;
 
 export default function LiveTaskBoard({ view }: { view: "trabajo" | "calendario" }) {
@@ -26,7 +27,7 @@ export default function LiveTaskBoard({ view }: { view: "trabajo" | "calendario"
   const [query, setQuery] = useState(""), [owner, setOwner] = useState(""), [open, setOpen] = useState<readonly Stage[]>([]);
   useEffect(() => {
     const controller = new AbortController(); if (!request.quiet) setState("loading");
-    if (!session.session?.tenantId || !session.isCurrent()) { setState("error"); setError("No he podido confirmar tu empresa."); return; }
+    if (!session.session?.tenantId || !session.isCurrent()) { setState("error"); setError(txt("No he podido confirmar tu empresa.")); return; }
     const tenant = session.session.tenantId, suffix = request.cursor ? "?" + new URLSearchParams(request.cursor).toString() : "";
     void apiFetch<unknown>("/api/agent/tasks" + suffix, { signal: controller.signal }).then((raw) => {
       const page = validatePage(raw, tenant); if (controller.signal.aborted || !session.isCurrent()) return;
@@ -35,7 +36,7 @@ export default function LiveTaskBoard({ view }: { view: "trabajo" | "calendario"
     }).catch((e) => {
       const denied = e instanceof ApiError && e.status === 403;
       if (controller.signal.aborted || !session.isCurrent() || (request.quiet && !denied)) return;
-      setRows([]); setCursor(null); setState("error"); setError(denied ? "No tienes permiso para ver las tareas." : "Ahora mismo no puedo leer las tareas.");
+      setRows([]); setCursor(null); setState("error"); setError(denied ? txt("No tienes permiso para ver las tareas.") : txt("Ahora mismo no puedo leer las tareas."));
     });
     return () => controller.abort();
   }, [request, session]);
@@ -57,7 +58,7 @@ export default function LiveTaskBoard({ view }: { view: "trabajo" | "calendario"
   const known = new Map([...rows.flatMap((t) => { const p = professionalOf(t.assignedTo ?? ""); return p ? [[t.assignedTo!, p.name] as const] : []; }), ...names]);
   const people = [...new Set(rows.flatMap((t) => t.assignedTo && known.has(t.assignedTo) ? [t.assignedTo] : []))].sort((x, y) => known.get(x)!.localeCompare(known.get(y)!, "es"));
   const items = filterWork(rows.filter((t) => !owner || t.assignedTo === owner).map((t) => projectRuntimeTask(t, known)), { query });
-  const ask = talk && <button type="button" className="pz-main" onClick={() => talk("Quiero encargar un trabajo: ")}><Plus size={18} /> Encargar algo</button>;
+  const ask = talk && <button type="button" className="pz-main" onClick={() => talk(txt("Quiero encargar un trabajo: "))}><Plus size={18} /> {" "}{txt("Encargar algo")}</button>;
   const row = (i: WorkItem, time: string) => (
     <div className="es-row" key={i.ref.id}>
       <button type="button" disabled={!bridge} onClick={() => bridge?.openTask(i.ref.id)}>
@@ -69,26 +70,26 @@ export default function LiveTaskBoard({ view }: { view: "trabajo" | "calendario"
   const groups = groupWork(items), days = groupSchedule(scheduledWork(items, Date.now()));
   return (
     <div className="es-body">
-      {rows.length > 0 && <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar tareas" aria-label="Buscar tareas" /></label>}
-      {people.length > 1 && <div className="cu-filter" role="group" aria-label="De quién">
-        <button type="button" aria-pressed={!owner} onClick={() => setOwner("")}>Todo el equipo</button>
+      {rows.length > 0 && <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={txt("Buscar tareas")} aria-label={txt("Buscar tareas")} /></label>}
+      {people.length > 1 && <div className="cu-filter" role="group" aria-label={txt("De quién")}>
+        <button type="button" aria-pressed={!owner} onClick={() => setOwner("")}>{txt("Todo el equipo")}</button>
         {people.map((id) => <button key={id} type="button" aria-pressed={owner === id} onClick={() => setOwner(id)}><Foto agent={professionalOf(id)?.id} name={known.get(id)!} size={32} />{known.get(id)}</button>)}
       </div>}
-      {state === "error" ? <div className="pz-empty"><p role="alert">{error}</p><button type="button" className="pz-second" onClick={() => refresh(false)}>Probar otra vez</button></div>
-        : state === "loading" && !rows.length ? <p className="pz-quiet" role="status">Abriendo…</p>
-        : !rows.length ? <div className="pz-empty"><h2>Todo tranquilo</h2><p>Cuando encargues algo a tu equipo, aquí verás cómo va.</p>{ask}</div>
-        : !items.length ? <div className="pz-empty"><p>No encuentro nada con eso.</p></div>
+      {state === "error" ? <div className="pz-empty"><p role="alert">{error}</p><button type="button" className="pz-second" onClick={() => refresh(false)}>{txt("Probar otra vez")}</button></div>
+        : state === "loading" && !rows.length ? <p className="pz-quiet" role="status">{txt("Abriendo…")}</p>
+        : !rows.length ? <div className="pz-empty"><h2>{txt("Todo tranquilo")}</h2><p>{txt("Cuando encargues algo a tu equipo, aquí verás cómo va.")}</p>{ask}</div>
+        : !items.length ? <div className="pz-empty"><p>{txt("No encuentro nada con eso.")}</p></div>
         : view === "calendario" ? days.length ? <div className="cu-groups">{days.map((d) => (
-          <section className="cu-group" key={d.day}><h2>{new Date(d.entries[0]!.at).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}</h2>
-            {d.entries.map((e) => row(e.item, `${new Date(e.at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}${e.elapsed ? ", ya pasó la hora" : ""}`))}</section>))}</div>
-          : <div className="pz-empty"><h2>Nada programado</h2><p>Aquí salen los trabajos que tienen día y hora.</p></div>
+          <section className="cu-group" key={d.day}><h2>{new Date(d.entries[0]!.at).toLocaleDateString(local(), { weekday: "long", day: "numeric", month: "long" })}</h2>
+            {d.entries.map((e) => row(e.item, `${new Date(e.at).toLocaleTimeString(local(), { hour: "2-digit", minute: "2-digit" })}${e.elapsed ? txt(", ya pasó la hora") : ""}`))}</section>))}</div>
+          : <div className="pz-empty"><h2>{txt("Nada programado")}</h2><p>{txt("Aquí salen los trabajos que tienen día y hora.")}</p></div>
         : <div className="cu-groups cu-board">{GROUPS.filter(([s]) => groups[s].length).map(([stage, name]) => { const all = groups[stage], list = open.includes(stage) ? all : all.slice(0, SHOWN); return (
           <section className="cu-group" key={stage}><h2>{name} <small>{all.length}</small></h2>{list.map((i) => row(i, when(i.updatedAt)))}
-            {all.length > list.length && <div className="cu-more"><button type="button" className="pz-second" onClick={() => setOpen((o) => [...o, stage])}>Ver las {all.length}</button></div>}</section>); })}</div>}
-      {state !== "error" && <Acciones nombre="tus tareas" {...(talk ? { crear: { dice: "Encargar algo", haz: () => talk("Quiero encargar un trabajo: ") } } : {})} cosas={items.map((i) => ({ id: i.ref.id, nombre: i.title, detalle: [i.assignee?.name, workStatusLabel(i)].filter(Boolean).join(" · ") }))}
-        {...(bridge ? { editar: (id: string) => bridge.openTask(id) } : {})} borrar={{ dice: "Cancelar la tarea", vale: (id) => { const s = rows.find((t) => t.id === id)?.status ?? ""; return !["completed", "failed", "cancelled", "done"].includes(s); }, aviso: () => "Tu equipo deja de trabajar en ella. Lo que ya haya hecho se queda.", haz: async (id) => { await controlTask(id, "cancel"); refresh(true); } }}
-          enviar={(id) => { const i = items.find((x) => x.ref.id === id)!; return { titulo: i.title, texto: `Tarea${i.assignee ? ` de ${i.assignee.name}` : ""}. ${workStatusLabel(i)}.` }; }} />}
-      {cursor && state !== "error" && rows.length > 0 && <div className="cu-more"><button type="button" className="pz-second" disabled={state === "loading"} onClick={() => setRequest((old) => ({ cursor, revision: old.revision + 1 }))}>{state === "loading" ? "Un momento…" : "Ver tareas más antiguas"}</button></div>}
+            {all.length > list.length && <div className="cu-more"><button type="button" className="pz-second" onClick={() => setOpen((o) => [...o, stage])}>{txt("Ver las")}{" "}{all.length}</button></div>}</section>); })}</div>}
+      {state !== "error" && <Acciones nombre={txt("tus tareas")} {...(talk ? { crear: { dice: txt("Encargar algo"), haz: () => talk(txt("Quiero encargar un trabajo: ")) } } : {})} cosas={items.map((i) => ({ id: i.ref.id, nombre: i.title, detalle: [i.assignee?.name, workStatusLabel(i)].filter(Boolean).join(" · ") }))}
+        {...(bridge ? { editar: (id: string) => bridge.openTask(id) } : {})} borrar={{ dice: txt("Cancelar la tarea"), vale: (id) => { const s = rows.find((t) => t.id === id)?.status ?? ""; return !["completed", "failed", "cancelled", "done"].includes(s); }, aviso: () => txt("Tu equipo deja de trabajar en ella. Lo que ya haya hecho se queda."), haz: async (id) => { await controlTask(id, "cancel"); refresh(true); } }}
+          enviar={(id) => { const i = items.find((x) => x.ref.id === id)!; return { titulo: i.title, texto: txt("Tarea{de}. {estado}.", { de: i.assignee ? txt(" de {nombre}", { nombre: i.assignee.name }) : "", estado: workStatusLabel(i) }) }; }} />}
+      {cursor && state !== "error" && rows.length > 0 && <div className="cu-more"><button type="button" className="pz-second" disabled={state === "loading"} onClick={() => setRequest((old) => ({ cursor, revision: old.revision + 1 }))}>{state === "loading" ? txt("Un momento…") : txt("Ver tareas más antiguas")}</button></div>}
     </div>
   );
 }

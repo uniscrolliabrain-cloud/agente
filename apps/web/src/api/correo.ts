@@ -1,5 +1,6 @@
 // CORREO_V1 - cliente del correo. La guía con ejemplos está en docs/manual/CORREO.md.
 import { apiFetch, ApiError, captureSession, handleUnauthorized, isDemoSession } from "./client";
+import { txt, txtDato } from "../i18n";
 
 export type AgentId = "laia" | "marcos" | "carla" | "ana-publicista" | "pedro" | "antonio" | "juan" | "lucas";
 export type Folder = "recibidos" | "destacados" | "pospuestos" | "enviados" | "archivo" | "papelera" | "spam" | "todo";
@@ -67,12 +68,12 @@ export const removeTemplate = (id: string) => apiFetch<{ ok: boolean }>(`${root}
 /** Los archivos van en crudo: no caben en el JSON de apiFetch. */
 async function raw(path: string, init: RequestInit): Promise<Response> {
   const { session, assertCurrent } = captureSession();
-  if (!session?.tenantId) throw new ApiError(403, "Empresa de sesión no resuelta");
+  if (!session?.tenantId) throw new ApiError(403, txt("Empresa de sesión no resuelta"));
   const response = await fetch(path, { ...init, cache: "no-store", redirect: "error", headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${session.token}`, "X-Tenant-Id": session.tenantId } });
   assertCurrent();
-  if (response.status === 401) { handleUnauthorized(); throw new ApiError(401, "Sesión expirada"); }
-  if (!response.ok) throw new ApiError(response.status, ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "No se pudo completar.");
-  if (response.headers.get("X-Tenant-Id") !== session.tenantId) { await response.body?.cancel(); throw new ApiError(409, "Respuesta de empresa no verificada"); }
+  if (response.status === 401) { handleUnauthorized(); throw new ApiError(401, txt("Sesión expirada")); }
+  if (!response.ok) throw new ApiError(response.status, txtDato(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "") || txt("No se pudo completar."));
+  if (response.headers.get("X-Tenant-Id") !== session.tenantId) { await response.body?.cancel(); throw new ApiError(409, txt("Respuesta de empresa no verificada")); }
   return response;
 }
 /** Hasta 10 MB por archivo y 20 MB por correo. El `id` devuelto va en `attachments` del borrador. */
@@ -81,7 +82,7 @@ export async function uploadFile(box: string, file: File, signal?: AbortSignal):
   return (await raw(at(box, "adjuntos"), { method: "POST", body: file, headers: { "Content-Type": file.type || "application/octet-stream", "X-Nombre": encodeURIComponent(file.name) }, ...(signal ? { signal } : {}) })).json() as Promise<MailFile>;
 }
 export async function downloadFile(box: string, id: string, signal?: AbortSignal): Promise<Blob> {
-  if (isDemoSession()) return new Blob(["Archivo de ejemplo"], { type: "text/plain" });
+  if (isDemoSession()) return new Blob([txt("Archivo de ejemplo")], { type: "text/plain" });
   return (await raw(at(box, `adjuntos/${id}`), signal ? { signal } : {})).blob();
 }
 
