@@ -15,7 +15,7 @@ export const addProyecto = (app: ModeloAppId, nombre: string, instrucciones: str
 export const setProyecto = (app: ModeloAppId, id: string, body: { nombre?: string; instrucciones?: string }) => apiFetch<ProyectoModelo>(at(app, `/proyectos/${id}`), { method: "PATCH", body });
 export const dropProyecto = (app: ModeloAppId, id: string) => apiFetch<{ ok: boolean }>(at(app, `/proyectos/${id}`), { method: "DELETE" });
 
-export interface Envio { chat?: string; proyecto?: string; texto: string; foto?: string; desde?: string }
+export interface Envio { chat?: string; proyecto?: string; texto: string; foto?: string; desde?: string; /** Botón «Coding»: el modelo puede usar tu GitHub en ese chat. */ coding?: boolean }
 export interface Paso { empieza?: { chat: ChatModelo; mensaje: MensajeChat }; piensa?: true; t?: string; acaba?: { mensaje: MensajeChat | null; fallo?: string } }
 export async function decir(app: ModeloAppId, body: Envio, paso: (p: Paso) => void, signal: AbortSignal): Promise<void> {
   if (isSyntheticWorkspace()) return demoDecir(app, body, paso, signal);

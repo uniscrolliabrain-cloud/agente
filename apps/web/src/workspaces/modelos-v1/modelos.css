@@ -11,7 +11,7 @@
 .mc-bad { display: grid; justify-items: start; gap: 10px; } .mc-end { scroll-margin-bottom: 130px; }
 .pz-root .mc-ask form { align-items: flex-end; padding: 5px 6px; border-radius: 28px; gap: 6px; }
 .mc-ask textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 180px; padding: 10px 8px; border: 0; background: none; color: var(--pz-ink); font: 500 16px/1.5 Manrope, var(--font), sans-serif; resize: none; outline: none !important; box-sizing: border-box; } .mc-ask textarea::placeholder { color: var(--pz-muted); opacity: 1; }
-.mc-pick { position: relative; cursor: pointer; } .es-ask .mc-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .mc-pick:focus-within { outline: 2px solid var(--pz-violet); }
+.mc-pick { position: relative; cursor: pointer; } :is(.es-ask, .pz-scrim) .mc-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .mc-pick:focus-within { outline: 2px solid var(--pz-violet); }
 .mc-with { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 12px; color: var(--pz-ink); font-size: 14px; }
 .mc-ask .es-chips button small { margin-left: 7px; opacity: .7; font-weight: 500; } .mc-ask .es-chips button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--pz-violet); }
 .mc-list { display: grid; gap: 12px; min-width: 0; } .mc-list section { display: grid; } .mc-list h3, .mc-set h3 { margin: 8px 0 0; color: var(--pz-muted); font-size: 14px; font-weight: 700; } .mc-set { display: grid; gap: 10px; }
@@ -28,3 +28,5 @@
 .pz-root .mc-his .cux-markdown p { margin-bottom: 14px; } .pz-root .mc-his .cux-markdown li p { margin-bottom: 4px; }
 .pz-root .mc-ask textarea, .pz-root .mc-ask textarea:is(:focus, :focus-visible) { border: 0 !important; outline: none !important; box-shadow: none !important; background: none !important; }
 .pz-root .mc-ask form:focus-within { border-color: var(--pz-violet); }
+/* CODING_V1 - lo que se añade a un mensaje, dentro del «+». */
+.pz-scrim .mc-model > svg { flex: none; color: var(--pz-violet); }
