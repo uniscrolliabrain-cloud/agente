@@ -12,7 +12,6 @@ import { AppError } from "./errors.ts";
 import { cuida } from "./juego-cuidado.ts";
 import { promptDe, type Agente, type Quien } from "./juego-gonzo.ts";
 import type { GrupoDeps } from "./juego-grupo.ts";
-import { backgroundFailure } from "./log.ts";
 
 const CASA = "juego-casa", CAMINOS = "dj";
 interface Camino { id: string; hechas: string[]; profe: Quien }
@@ -44,7 +43,7 @@ export function mesaDicha(m: z.infer<typeof mesa>): string { return [cuenta("A",
 
 type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string } } } };
 /** Va montada dentro de la casa, que ya comprueba que quien entra es de este espacio. */
-export function djRoutes({ db, agente, completa, avisa }: { db: Db; agente(quien: Quien): Promise<Agente>; completa?: GrupoDeps["completa"]; avisa?: GrupoDeps["avisa"] }) {
+export function djRoutes({ db, agente, completa }: { db: Db; agente(quien: Quien): Promise<Agente>; completa?: GrupoDeps["completa"] }) {
   const app = new Hono<Env>();
   const lee = async (yo: string): Promise<Camino> => { const v = await db.get<Camino>(CASA, CAMINOS, yo); return { id: yo, hechas: v?.hechas.filter((x) => CLASES.some((k) => k.id === x)) ?? [], profe: v?.profe ?? "gonzo" }; };
   const vista = ({ hechas, profe }: Camino) => ({ hechas, profe, total: CLASES.length });
@@ -58,7 +57,7 @@ export function djRoutes({ db, agente, completa, avisa }: { db: Db; agente(quien
   app.post("/dj/habla", async (c) => {
     const yo = c.get("owner"), leido = charla.safeParse(await c.req.json().catch(() => null)); if (!leido.success) throw new AppError("Datos no válidos", 422);
     const { quien: q, dicho, antes, clase: id, mesa: m } = leido.data, que = cuida(dicho);
-    if (que) { await avisa?.(yo, que, q).catch((e: unknown) => backgroundFailure("aviso a quien dirige el espacio de juegos", e, { owner: yo })); return c.json({ decir: que.respuesta, hace: [] }); }
+    if (que) return c.json({ decir: que.respuesta, hace: [] });
     if (!completa) throw new AppError("Ahora no puede contestar.", 503);
     const x = CLASES.find((k) => k.id === id), suyo = await agente(q), hechas = (await lee(yo)).hechas;
     // El curso entero no le hace falta: solo la clase de ahora y por dónde va.

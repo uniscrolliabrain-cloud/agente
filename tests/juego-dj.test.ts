@@ -10,13 +10,13 @@ import { orden, ordenes, separa } from "../packages/domain/src/dj/ordenes.ts";
 
 const plato = (x = {}) => ({ cancion: "Neón", bpm: 124, tono: "8A", toca: true, sync: false, pitch: 0, agudos: 0, medios: 0, graves: 0, filtro: 0, volumen: 0.85, ...x }), mesa = { a: plato(), b: plato({ toca: false }), cruce: 0, desfase: null };
 function casa(contesta = "Mira. [graves a -100]") {
-  const datos = new Map<string, any>(), pedido: { system: string; user: string }[] = [], avisos: string[] = [];
+  const datos = new Map<string, any>(), pedido: { system: string; user: string }[] = [];
   const db = { get: async (o: string, k: string, id: string) => structuredClone(datos.get(`${o}/${k}/${id}`) ?? null), put: async (o: string, k: string, v: any) => { datos.set(`${o}/${k}/${v.id}`, structuredClone(v)); return v; }, list: async () => [], insertIfAbsent: async () => null, compareAndSwap: async () => null } as never;
   const app = new Hono<any>(); app.onError((e, c) => c.json({ error: e.message }, ((e as any).statusCode ?? (e as any).status ?? 500)));
   app.use("*", async (c, next) => { c.set("owner", c.req.header("x-yo")); c.set("ctx", { tenantId: c.req.header("x-en") ?? "juego", actor: { kind: "human" } }); await next(); });
-  app.route("/", casaRoutes({ db, dentro: async (t) => t === "juego", personas: async () => [], dibujos: async () => [], completa: async (x) => { pedido.push(x); return contesta; }, avisa: async (yo) => { avisos.push(yo); } }) as never);
+  app.route("/", casaRoutes({ db, dentro: async (t) => t === "juego", personas: async () => [], dibujos: async () => [], completa: async (x) => { pedido.push(x); return contesta; } }) as never);
   const pide = async (yo: string, metodo: string, ruta: string, body?: unknown, en = "juego") => { const r = await app.request(ruta, { method: metodo, headers: { "x-yo": yo, "x-en": en, "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: r.status, json: await r.json() as any }; };
-  return { pide, pedido, avisos };
+  return { pide, pedido };
 }
 
 test("el curso está entero: ocho partes con sus fotos, y cada clase con quien la mide y sus órdenes bien escritas", () => {
@@ -35,8 +35,8 @@ test("el profe contesta sabiendo la clase y la mesa, y devuelve órdenes, no tex
   assert.equal(r.json.decir, "Dos bajos se pelean. Mira ahora."); assert.deepEqual(r.json.hace, [{ que: "graves", plato: "a", a: -1 }, { que: "espera", golpes: 4 }, { que: "graves", plato: "b", a: 0 }]);
   assert.match(pedido[0]!.system, /El cambio de graves/); assert.match(pedido[0]!.system, /LÍMITES/); assert.doesNotMatch(pedido[0]!.system, /ServerScriptService/); assert.match(pedido[0]!.user, /Plato A: «Neón», 124\.0 BPM, tono 8A, sonando/); assert.match(pedido[0]!.user, /¿Por qué suena feo\?/);
 });
-test("ante algo delicado no se llama al modelo, se avisa y no se mueve nada", async () => {
-  const { pide, pedido, avisos } = casa(), r = await pide("hijo", "POST", "/dj/habla", { quien: "maya", dicho: "me quiero morir", antes: [], mesa }); assert.equal(pedido.length, 0); assert.deepEqual(avisos, ["hijo"]); assert.deepEqual(r.json.hace, []); assert.match(r.json.decir, /112|adulto|padres/);
+test("ante algo delicado no se llama al modelo y no se mueve nada", async () => {
+  const { pide, pedido } = casa(), r = await pide("hijo", "POST", "/dj/habla", { quien: "maya", dicho: "me quiero morir", antes: [], mesa }); assert.equal(pedido.length, 0); assert.deepEqual(r.json.hace, []); assert.match(r.json.decir, /112|adulto|padres/);
   assert.equal((await pide("hijo", "POST", "/dj/habla", { quien: "elia", dicho: "hola", antes: [], mesa })).status, 422);
 });
 test("las órdenes tienen tope: nada fuera de los mandos ni de su recorrido", () => {
