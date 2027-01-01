@@ -141,6 +141,7 @@ export function createElia({ db, memory, nameOf, dirige = async () => false, url
 
   return {
     chat, recuerdos, lecciones, dudas, dirige,
+    cleanRoom: () => cleanRoom,
     async ensena(pregunta: string, respuesta: string, duda?: string): Promise<Leccion> {
       const id = createHash("sha256").update(terms(pregunta).join(" ")).digest("hex").slice(0, 32), saved = await db.put<Leccion>(TODOS, LECCIONES, { id, pregunta, respuesta, at: new Date().toISOString() });
       if (duda) await db.remove(TODOS, DUDAS, duda);
@@ -168,7 +169,7 @@ export function createElia({ db, memory, nameOf, dirige = async () => false, url
           // The provider receives exactly one user message; the model's own safety/alignment remains its responsibility.
           const now = await motor();
           const said = await motores.di(now, cleanRoomMessages(text), LARGO).catch((e: unknown) => { if (e instanceof AppError) throw e; throw new AppError("El modelo no contesta ahora mismo. Prueba en un momento.", 503); });
-          answer = limpia(said.texto);
+          answer = said.texto.trim();
           if (!answer) throw new AppError("El modelo ha devuelto una respuesta vacía.", 503);
           con = now;
         } else if (aviso) answer = RESPUESTAS[aviso];
@@ -235,7 +236,7 @@ export function eliaRoutes(elia: ReturnType<typeof createElia>, limiter = new Ra
   });
   app.post("/despertar", async (c) => { if (limiter.take(`elia:${c.get("owner")}`).allowed) await elia.prepara(); return c.json({ ok: true }); });
   app.delete("/", async (c) => { await elia.borraCharla(c.get("owner")); return c.json({ ok: true }); });
-  app.get("/recuerdos", async (c) => c.json({ recuerdos: (await elia.recuerdos(c.get("owner"))).map(({ id, text, createdAt }) => ({ id, texto: text, at: createdAt })) }));
+  app.get("/recuerdos", async (c) => c.json({ recuerdos: elia.cleanRoom() ? [] : (await elia.recuerdos(c.get("owner"))).map(({ id, text, createdAt }) => ({ id, texto: text, at: createdAt })) }));
   app.delete("/recuerdos/:id", async (c) => { await elia.olvida(c.get("owner"), c.req.param("id")); return c.json({ ok: true }); });
   app.get("/motor", async (c) => { await manda(c); return c.json(await elia.motores()); });
   app.put("/motor", async (c) => {
