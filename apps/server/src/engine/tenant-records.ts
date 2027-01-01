@@ -69,6 +69,7 @@ export const RECORD_KINDS: Readonly<Record<string, RecordScope>> = {
   "sprint-proposals": "actor",
   "chat-views": "actor",
   "chat-creaciones": "actor",
+  "chat-recibos": "actor",
   "waiting-cards": "actor",
   "prepared-knowledge": "actor",
   "google-credentials": "actor",

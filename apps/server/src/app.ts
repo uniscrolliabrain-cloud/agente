@@ -72,6 +72,7 @@ import { clipsRoutes, MAX_CLIP } from "./clips.ts";
 import { hayLimpieza, limpia } from "./clips-limpia.ts";
 import { montaMusica } from "./musica-ia.ts";
 import { creacionesDe, crearToolset, lleva } from "./crear-tools.ts";
+import { conRecibo, recibosDe } from "./recibos.ts";
 import { creaGasto } from "./motores-gasto.ts";
 import { apuntaCoste } from "./engine/observation/provider-usage.ts";
 import { MediaSession, authorizeMedia, cookieSecure, readCookie } from "./code/video-media-session.ts";
@@ -1412,7 +1413,12 @@ export async function createApp(
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
     const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), encargoToolset(agent, tdb, personaRegistry, scope, owner, signal, { threadId, messageId, personaId }), github.toolset(scope, owner, signal), mailToolset(mail, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal), crear(scope, owner, signal, { threadId, messageId, personaId })])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));
-    return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
+    if (!sets.length) return null;
+    const tools = sets.flatMap((set) => set.tools), instructions = sets.map((set) => set.instructions).join("");
+    // RECIBOS_DEL_CHAT_V1 - sin mensaje de una persona no hay chat donde dejarlo.
+    if (!messageId) return { tools, instructions };
+    const conSuRecibo = await conRecibo(tdb, { tenantId: scope.tenantId, owner, threadId, messageId, personaId }, tools);
+    return { tools: conSuRecibo.tools, instructions: instructions + conSuRecibo.instructions };
   };
   // CODE_RUN_GOVERNED_V1 - el mismo bridge privado del Computer, como puerto del
   // runtime para la capacidad gobernada code_run. Apagado salvo CODE_RUN_ENABLED=1.
@@ -1799,7 +1805,7 @@ app.post("/api/billing/customer", async (c) => {
       ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null, despertador));
   // FICHA_PROFESIONAL_V1 - su historia, sus procedimientos y su trabajo registrado.
   app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry, async (scope) => cognitionV2?.knowledge?.company(scope) ?? null));
-  app.route("/api/chat-views", chatViewsRoutes(tdb, readViews, (scope, threadId) => creacionesDe({ db: tdb, files }, scope, threadId)));
+  app.route("/api/chat-views", chatViewsRoutes(tdb, readViews, (scope, threadId) => creacionesDe({ db: tdb, files }, scope, threadId), (scope, threadId) => recibosDe(tdb, scope, threadId)));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   const olvido = new Olvido(tdb, db, cognitionV2 ? cognitionV2.context : null);
   // CHATS_SEMANALES_V1 - solo lo arranca index.ts, y solo con CHATS_SEMANALES=1.

@@ -33,6 +33,8 @@ Las aprobó el responsable el 27 de diciembre de 2026, después de que un arregl
 | Agntia Code (`code-relieve.css`) | El mismo blanco con volumen; lo elegido, en tinta | Código, Estudio y vídeo. El terminal y el de El Mundo siguen a oscuras |
 | Franja de abajo del móvil (`theme_color`, `installation-web.ts`) | Morado `#752cbf` | Los botones de Android, en la app instalada. Al responsable le gusta así. Arriba, en cambio, claro y sin nada (`theme-color` de `index.html`) |
 | Bloques (`bloques-v1`: `Mazo`, `Cortina`) | Montón de tarjetas como notificaciones; al tocar, cortina al 60 % | Avisos y novedades que se pasan uno a uno en el móvil. Derecha, el siguiente; izquierda, el siguiente y este importa menos. No es para listas que se consultan, como Drive o Clientes |
+| Tarjeta del chat (`agenda-v1/ChatCard`) | Blanca con relieve, esquinas de 24 px; las filas de dentro, en gris muy claro y planas | [Antes, después y a oscuras](referencias/43-tarjetas-del-chat.jpg). Todo lo que un agente enseña en la conversación. Nunca un bloque gris |
+| Recibo (`product/composition/Recibos`) | La misma tarjeta: icono morado en redondo, qué se hizo, un punto con el estado y un lápiz para ajustar | [Captura](referencias/42-recibo-en-el-chat.jpg). Lo que un agente ha hecho, debajo de su respuesta. Se mira, no se aprueba |
 | Blanco con relieve (`design-system/relieve-v1.css`) | Botones y bloques blancos que flotan; el morado, solo en iconos y detalles | Toda la app menos el juego y Agntia Code |
 
 Los colores y las letras están en [01-SISTEMA](01-SISTEMA.md) y mandan sobre cualquier otro.

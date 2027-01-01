@@ -115,6 +115,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - El fondo de la foto se quita en el móvil: se ve el resultado antes de mandarla y se toca lo que sobre para borrarlo.
 - Avisa al acabar, y si no sale dice por qué.
 
+### Recibos en el chat (sin probar con el modelo real ni en un móvil real)
+
+- Cada cosa que hace un agente deja debajo de su respuesta un recibo: qué, en qué aplicación y cómo quedó. Lo escribe el programa, no el agente.
+- Si dice que lo ha hecho y no consta, sale «Sin recibo: en esta respuesta no se ha hecho ni cambiado nada».
+- Repetir la misma orden en el mismo mensaje ya no crea dos veces lo mismo. Si se repite más tarde, el recibo lo avisa.
+- El lápiz deja escrito en el chat de qué se habla, para corregirlo.
+- Todas las tarjetas del chat pasan a ser blancas y con relieve, como el resto de la app.
+
 ### Render 3D, dentro del Estudio
 
 - Se montan piezas en 3D con formas, letras, materiales y luces, desde la pantalla o pidiéndoselo a un agente. Todo se puede deshacer.
