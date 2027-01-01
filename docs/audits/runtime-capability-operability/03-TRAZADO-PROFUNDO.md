@@ -104,3 +104,59 @@ El worker además no realiza búsqueda de Places: consume fichas ya aceptadas. E
 - valida digest de contrato y claimId en resultados de efectos antes de cerrar la revisión.
 
 Esto demuestra que existe un camino gobernado para operaciones/procedimientos de un paso. No demuestra automáticamente que cada uno de los composites bootstrap `send_email`, `send_whatsapp` o `create_calendar_event` se encuentre conectado a ese camino. El vínculo entre esos IDs y las operaciones debe probarse explícitamente antes de contar sus rutas como disponibles.
+
+
+## 10. Correo, calendario y WhatsApp: tres rutas de servicio, no tres adapters del OperationExecutor
+
+### 10.1 Frontera común de OperationExecutor
+
+- `AgentService` construye `OperationExecutor` con el `CapabilityRunner`.
+- Las tareas `kind: "operation"` se despachan a `this.operations.execute()`.
+- Cada paso de efecto usa `runner.runWithResult()`; el ejecutor exige digest de contrato y `claimId` en la proyección final.
+- El mapa construido por `buildToolExecutors()` no contiene `send_email`, `send_whatsapp` ni `create_calendar_event`. Sus declaraciones bootstrap no constituyen un adapter.
+
+### 10.2 Correo: ruta real de ActionService
+
+1. `prepare_email` valida `emailDraftSchema`, comprueba el scope de tarea y crea una propuesta `email.send` mediante `service.actions.propose()`. No envía.
+2. La propuesta queda ligada a owner, tenant, proveedor, revisión/hash y conexión/generación.
+3. `POST /api/actions/:id/decide` exige `actions.approve` para aprobar. `ActionService` reclama la decisión y escribe la intención durable de dispatch.
+4. Antes del proveedor, revalida conexión/generación y autoridad fresca del aprobador.
+5. Google usa `WorkspaceService.executeEffect()` y `google.sendEmail()`; Resend usa el adaptador `createResendWorkspace()`. En ambos casos la composición exige efecto tipado en el modo configurado.
+6. Los resultados inciertos quedan como `outcome_unknown`; no se permite retry ciego. Los recibos de proveedor distinguen aceptación y evidencia de entrega posterior.
+
+Conclusión: el servicio de correo está cableado a ActionService, pero no se ha localizado el adapter de ID `send_email` para OperationExecutor. No confundir `prepare_email` con el efecto externo.
+
+### 10.3 Calendario: ruta real de ActionService
+
+1. `prepare_event` valida `eventDraftSchema`, comprueba la conexión de Google y crea propuesta `calendar.create` mediante ActionService.
+2. `WorkspaceService.prepare()` comprueba calendario escribible, zona horaria y hueco libre.
+3. Tras la aprobación exacta, `ActionService` despacha a `WorkspaceService.executeEffect()`.
+4. En live, el servicio vuelve a resolver el calendario y comprueba el hueco dentro de una sección serializada antes de llamar a `google.createEvent()`.
+5. Devuelve un efecto tipado `mode: live, state: accepted` con `calendarId`, `eventId` y operación. El evento se cachea; `eventReceipt()` permite releer evidencia del evento real.
+
+Conclusión: la creación de eventos tiene ruta real y aprobada, pero por ActionService, no por adapter `create_calendar_event` dentro del mapa del OperationExecutor.
+
+### 10.4 WhatsApp: ruta especializada independiente
+
+1. `whatsappRoutes` monta endpoints autenticados para inbox, drafts, send/reject y reconcile.
+2. `WhatsAppOutbound.createDraft()` valida teléfono/texto, conexión scoped, generación, enabled y allowlist de destinatarios; guarda borrador con expiración y revisión SHA-256.
+3. `approve()` exige revisión exacta, salida habilitada en modo live, conexión vigente y canal consistente. Descifra credencial ligada a tenant/owner/generation.
+4. Inserta una operación durable `dispatching` con `attemptId` antes de llamar al proveedor. Meta y Evolution implementan `sendText()`; una respuesta aceptada debe incluir ID de proveedor.
+5. El estado `accepted` significa aceptación del proveedor, no entrega al destinatario. Errores ambiguos quedan `outcome_unknown`; replays no vuelven a despachar.
+6. `reconcile()` registra comprobación humana/proveedor y referencia de evidencia; no vuelve a enviar.
+
+Condiciones de disponibilidad: `config.mode === "live"`, `WHATSAPP_OUTBOUND_ENABLED === "true"`, conexión de empresa provisionada y habilitada, secreto descifrable y destinatario en allowlist.
+
+Conclusión: WhatsApp sí tiene un servicio de salida funcional por su ruta especializada, pero no está enlazado al composite `send_whatsapp` ni a OperationExecutor en el código inspeccionado.
+
+### 10.5 Hallazgo de autorización específico de WhatsApp
+
+La ruta `POST /drafts/:id/send` llama a `WhatsAppOutbound.approve()` sin comprobar localmente `actions.approve` ni rol owner. El PEP global valida el principal actual, pero `authzMiddleware` solo llama a `pdp.currentContext()`; no evalúa un permiso de acción por endpoint. La ruta común de acciones sí llama a `requireCompanyAccess(ctx, "actions.approve")`. Se registra CAP-13 como brecha de autorización que requiere prueba con un miembro sin permiso: no se afirma que pueda aprobar borradores de otros owners, porque el ledger y los drafts están owner-scoped.
+
+### 10.6 Qué no se debe inferir
+
+- `POR_OTRA_VIA` no identifica por sí mismo el servicio propietario ni prueba que el composite pueda invocarlo.
+- La existencia de ActionService o WhatsAppOutbound no demuestra el binding desde Kernel/OperationExecutor.
+- `accepted` no significa delivered.
+- No hay evidencia aquí de envío exactly-once distribuido; sí hay mecanismos de claim/ledger y de no reenvío ante incertidumbre.
+- No se ejecutaron pruebas ni se realizaron llamadas reales a proveedores.
