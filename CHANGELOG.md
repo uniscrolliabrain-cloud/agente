@@ -11,6 +11,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - «Tu página»: cuatro plantillas de viñetas con dibujos, bocadillos y sonidos. Se descarga o se guarda en Drive.
 - Maya sigue la historia en su chat. Los dibujos con IA gastan los ocho al día que ya había; no se abre ningún gasto nuevo.
 
+### Materias en el muro del espacio de juegos
+
+- El muro admite otras materias, además de los juegos: carruseles de consejos y entradas cortas que se abren en una ventanita, con una pregunta para comprobar. Se turnan solas.
+- Puede haber contenido hecho y guardado que todavía no sale.
+- Primera materia: manga, con dos carruseles de trucos y dos entradas cortas con pregunta.
+
 ### Ajedrez con Maya y Gonzo en El Mundo (sin probar en un móvil real ni con la IA real)
 
 - «Ajedrez», en el menú, en el muro y en el chat de Maya y Gonzo: una ventanita con el tablero y la charla. Uno enseña y el otro juega en contra.

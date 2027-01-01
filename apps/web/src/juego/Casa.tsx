@@ -18,6 +18,7 @@ import type { SesionDJ } from "../dj/sesion";
 import { girar, soltarGiro, tumbado } from "../workspaces/world-studio-v1/live/girar";
 import pinchar from "../dj/img/portada.webp";
 import { dictating } from "../ux/speech-recognition";
+import { piezasDelMuro } from "../../../../packages/domain/src/muro/index";
 import { CARRUSELES } from "./consejos-datos";
 import { Cara, CARAS, Globo } from "./Piezas";
 import lago from "./img/lago.webp";
@@ -29,7 +30,8 @@ const Llamada = lazy(() => import("./Llamada")), Retratos = lazy(() => import(".
 const MesaDJ = lazy(() => import("../dj/MesaDJ"));
 const Ajedrez = lazy(() => import("./Ajedrez")), TarjetaAjedrez = lazy(async () => ({ default: (await import("./Ajedrez")).TarjetaAjedrez }));
 const Cursos = lazy(() => import("./Cursos")), TiraCurso = lazy(async () => ({ default: (await import("./Cursos")).TiraCurso })), TarjetaCurso = lazy(async () => ({ default: (await import("./Cursos")).TarjetaCurso }));
-const Academia = lazy(() => import("./Academia")), TarjetaMundo = lazy(async () => ({ default: (await import("./Academia")).TarjetaMundo })), Consejos = lazy(() => import("./Consejos"));
+const Academia = lazy(() => import("./Academia")), TarjetaMundo = lazy(async () => ({ default: (await import("./Academia")).TarjetaMundo })), Consejos = lazy(() => import("./Consejos")), PiezaMuro = lazy(() => import("./Muro"));
+const PIEZAS = piezasDelMuro();
 
 type Sitio = "mundo" | "familia" | Quien | "codigo" | "crear" | "cursos" | "academia" | "gaming" | "drive" | "docs" | "hojas" | "pdf" | "perfil" | "vigilar" | "agentes" | "caras";
 interface Entrada { id: Sitio; label: string; icon: LucideIcon }
@@ -172,9 +174,11 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hab
   const mundos = [...(camino?.mundos ?? [])].sort((a, b) => orden(a) - orden(b) || a.n - b.n);
   const mundo = (i: number) => { const m = mundos[i]; return m && <Suspense fallback={null}><TarjetaMundo m={m} sigue={m.id === ahora && m.hechos > 0} abrir={() => ir("academia", m.id)} /></Suspense>; };
   const consejos = (i: number) => { const c = CARRUSELES[i]; return c && <Suspense fallback={null}><Consejos c={c} abrir={() => c.va === "gonzo" ? hablar("gonzo", c.pregunta) : ir(c.va)} /></Suspense>; };
+  // MURO_TEMAS_V1 - las piezas de cada materia: las primeras arriba, repartidas; las demás, de una en una por el muro.
+  const pieza = (i: number) => { const p = PIEZAS[i]; return p && <Suspense key={p.id} fallback={null}><PiezaMuro p={p} abrir={() => p.va === "maya" || p.va === "gonzo" ? hablar(p.va, p.pregunta) : ir(p.va)} /></Suspense>; };
   // Al final del muro: cada dos cursos sale un mundo, y cada seis, unos consejos.
-  const RESTO = 3, TROZOS = Math.max(Math.ceil(Math.max(0, muro.length - RESTO) / 2), mundos.length - 2);
-  const mezcla = Array.from({ length: Math.max(0, TROZOS) }, (_, i) => <Fragment key={i}>{tarjetas(RESTO + i * 2, RESTO + i * 2 + 2)}{mundo(i + 2)}{i % 3 === 1 && consejos(3 + (i - 1) / 3)}</Fragment>);
+  const RESTO = 3, ARRIBA = 6, TROZOS = Math.max(Math.ceil(Math.max(0, muro.length - RESTO) / 2), mundos.length - 2, PIEZAS.length - ARRIBA);
+  const mezcla = Array.from({ length: Math.max(0, TROZOS) }, (_, i) => <Fragment key={i}>{tarjetas(RESTO + i * 2, RESTO + i * 2 + 2)}{pieza(ARRIBA + i)}{mundo(i + 2)}{i % 3 === 1 && consejos(3 + (i - 1) / 3)}</Fragment>);
   const caja = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { if (caja.current) caja.current.scrollTop = bajado.current; }, [bajado]);
   return (
@@ -197,12 +201,15 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hab
         <em><Star size={13} fill="currentColor" aria-hidden="true" />NUESTRO MUNDO</em><h2>Lago del Bosque</h2><p>{nombres(gente)}{gente.length > 0 && ` • ${gente.length} jugadores`}</p>
         <footer><div><span><MapPin size={14} aria-hidden="true" />Bosque • Lago • Atardecer</span><span aria-hidden="true"><Trees size={18} /><Mountain size={18} /><Ship size={18} /></span></div><button type="button" onClick={() => ir("gaming")}><Play size={22} fill="currentColor" aria-hidden="true" />Jugar</button></footer>
       </section>
+      {pieza(0)}
       <button type="button" className="jg-aviso-llamada" onClick={() => ir("cursos")}><GraduationCap size={22} aria-hidden="true" /><span><b>Cursos de Gonzo</b><small>27 juegos para construir pasito a pasito</small></span><ChevronRight size={18} aria-hidden="true" /></button>
       {tarjetas(0, 1)}
+      {pieza(1)}
       <button type="button" className="jg-aviso-llamada" onClick={() => ir("academia")}><BookOpen size={22} aria-hidden="true" /><span><b>Luau Academy</b><small>Programa en Luau desde cero con Gonzo, como un juego</small></span><ChevronRight size={18} aria-hidden="true" /></button>
       {mundo(0)}
       <button type="button" className="jg-tarjeta" onClick={aprendeDj}><img src={pinchar} alt="" loading="lazy" width={840} height={560} /><span><em>CURSO DE DJ</em><b>Aprende a pinchar</b><small>Desde cero, en una mesa de verdad, con Gonzo o Maya al lado</small></span></button>
       <button type="button" className="jg-tarjeta" onClick={() => ir("cursos", "manga")}><img src={manga} alt="" loading="lazy" width={840} height={560} /><span><em>TALLER DE MANGA</em><b>Crea tu manga con Maya</b><small>Eliges, dibujas y montas tu página. El pato con corbata es opcional</small></span></button>
+      {pieza(2)}
       <Suspense fallback={null}><TarjetaAjedrez abrir={juegaAjedrez} /></Suspense>
       {consejos(0)}
       <div className="jg-dos">
@@ -210,14 +217,17 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hab
         <button type="button" data-verde onClick={() => ir("codigo")}><span><CodeXml size={22} aria-hidden="true" /></span><div><b>Agente coding</b><small>Agntia Code</small></div><ChevronRight size={18} aria-hidden="true" /></button>
       </div>
       <JuegosDelMundo />
+      {pieza(3)}
       {tarjetas(1, 2)}
       {consejos(1)}
       <h2 className="jg-titulo">Tus agentes</h2>
       <div className="jg-dos">{agente("maya", "COLE", Sparkles, "Hablar", () => hablar("maya"), Send)}{agente("gonzo", "CÓDIGO", CodeXml, "Hablar", () => hablar("gonzo"), Send)}</div>
       <button type="button" className="jg-tarjeta" onClick={() => window.location.assign("/nacar/")}><img src={nacar} alt="" loading="lazy" width={840} height={560} /><span><em>OTRO MUNDO</em><b>Nácar y Aérea</b><small>Una ciudad bajo el mar e islas en el cielo</small></span></button>
+      {pieza(4)}
       {tarjetas(2, 3)}
       {mundo(1)}
       {consejos(2)}
+      {pieza(5)}
       <section className="jg-hoy">
         <header><h2>Chat</h2>{otros.length > 0 && <span>Solo {nombres([{ nombre: "tú" }, ...otros])}</span>}</header>
         {casa && !casa.mensajes.length && <p className="jg-suave">Todavía no hay mensajes.</p>}
