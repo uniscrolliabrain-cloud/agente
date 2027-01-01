@@ -9,6 +9,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Fuera de la portada las caras con corona, el cartel de la llamada y las frases de «todos juntos». Arriba queda el perfil de cada uno.
 - La llamada se hace desde el chat, con el botón del teléfono, como en cualquier chat. Si alguien ya está dentro, sale un punto en el chat y «Toca para entrar».
 
+### Menos cortes al publicar
+
+- La app se para al momento. Antes esperaba 10 segundos en cuanto había una pestaña abierta, y mientras tanto Cloudflare daba error.
+- Si aun así no contesta, quien ya la ha usado en ese aparato ve «Ahora volvemos» y se abre sola. Lo que está leyendo la app se reintenta solo; lo que se envía no se repite.
+- Un fallo suelto en una tarea de fondo ya no apaga la app entera.
+
 ### Los juegos, en un carrusel y con el móvil tumbado (sin probar en un móvil real)
 
 - La portada de El Mundo enseña los juegos en un carrusel: el Lago del Bosque, Nácar y Aérea, el ajedrez y los hechos aquí. Se pulsa uno y se entra.
