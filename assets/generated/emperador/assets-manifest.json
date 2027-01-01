@@ -1,1 +1,170 @@
-{"schemaVersion":1,"assets":[]}
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "marco",
+      "courseId": null,
+      "path": "assets/generated/emperador/marco.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Una estatua de mármol blanco que ha cobrado vida: un emperador romano inventado, de rizos y barba rizada, cara de paciencia infinita y ojos vivos, con túnica y toga blancas con banda morada y unas zapatillas de deporte rojas; de pie, de cuerpo entero, se apoya en una columna rota con un café en la mano. Detalles: alguna grieta dorada en el mármol y una paloma en el hombro.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "reunion",
+      "courseId": null,
+      "path": "assets/generated/emperador/reunion.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Sala de reuniones con una mesa ovalada llena de Gonzos en pequeñito: uno duerme en un puf, otro come pizza, otro grita por un megáfono, otro se esconde bajo la mesa con una mochila; en la cabecera el Gonzo de verdad se tapa la cara con la mano.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "montana-ropa",
+      "courseId": null,
+      "path": "assets/generated/emperador/montana-ropa.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Gonzo vestido de alpinista, con cuerda y casco, clava una bandera en la cima de una montaña gigantesca de ropa sucia dentro de un dormitorio; un calcetín con ojos lo mira mal.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "sofa",
+      "courseId": null,
+      "path": "assets/generated/emperador/sofa.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Mudanza por una escalera: Maya carga sola con un sofá enorme, con cara de no creérselo; encima del sofá va tumbado Gonzo mirando el móvil y un mapache con una bolsa de patatas la anima con un pompón.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "volcan",
+      "courseId": null,
+      "path": "assets/generated/emperador/volcan.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "En una mesa de merienda, un volcán pequeño con patas y brazos cruzados sonríe muy forzado mientras le sale humo y se le derrite la silla; Maya, muy tranquila, le acerca un vaso de agua con pajita.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "detective",
+      "courseId": null,
+      "path": "assets/generated/emperador/detective.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "De madrugada, Gonzo con gabardina de detective frente a un tablón lleno de fotos de un móvil, chinchetas e hilo rojo enredado por todo el cuarto y por sus propias orejas; un pez en su pecera lo mira con lástima.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "bateria",
+      "courseId": null,
+      "path": "assets/generated/emperador/bateria.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "El móvil duerme arropado y feliz en una cama diminuta con antifaz y osito, conectado a su cargador; en el suelo, al lado, Gonzo con ojeras enormes y el pelo de punta intenta enchufarse un cable a la zapatilla.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "gamba",
+      "courseId": null,
+      "path": "assets/generated/emperador/gamba.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Dos sillas de jugar iguales, una al lado de otra: en una, Gonzo encorvadísimo con el mando y la nariz pegada a la pantalla; en la otra, una gamba gigante con cascos y mando, con exactamente la misma postura; se miran de reojo, incómodos.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "tostadora",
+      "courseId": null,
+      "path": "assets/generated/emperador/tostadora.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Taller de inventos: Maya, con gafas de soldar en la frente, lanza al aire una tostadora con alas que vuela disparando tostadas; detrás, una papelera desbordada de inventos malísimos: un paraguas de cactus, unas chanclas con ruedas, un peine para peces.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "tiburon-bus",
+      "courseId": null,
+      "path": "assets/generated/emperador/tiburon-bus.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "En una parada, llega un autobús que es un tiburón enorme con ruedas y ventanillas, muy educado, con pasajeros normales leyendo dentro; Maya, en la acera, le enseña el billete como si nada.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "ficha",
+      "courseId": null,
+      "path": "assets/generated/emperador/ficha.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Una cocina en pleno desastre en cadena: Gonzo acaba de tirar de una cuerdecita y han caído fichas de dominó gigantes, una sartén, una bañera y una vaca en patines que cruza la cocina; él se queda quieto con la cuerdecita en la mano y sonrisa culpable.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "grifo",
+      "courseId": null,
+      "path": "assets/generated/emperador/grifo.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Gonzo friega el suelo agotado, con el agua por las rodillas y patitos flotando, en un baño donde el grifo sigue abierto a chorro justo detrás de él; un gato en un flotador señala el grifo con la pata.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "paloma",
+      "courseId": null,
+      "path": "assets/generated/emperador/paloma.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Un escenario de conferencias: una paloma con bata de científico, muy segura de sí misma, señala una pizarra con un garabato sin sentido mientras un público de gallinas aplaude y toma notas; en primera fila Maya la mira con una lupa y una ceja levantada.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "castillo",
+      "courseId": null,
+      "path": "assets/generated/emperador/castillo.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "En una playa, Gonzo con armadura completa de caballero defiende a gritos, con una pala de juguete, un castillo de arena ya medio deshecho por las olas; un cangrejo le ofrece una bandera blanca.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "pestanas",
+      "courseId": null,
+      "path": "assets/generated/emperador/pestanas.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Dentro de una cabeza que parece una sala de control: decenas de televisores viejos encendidos a la vez con dibujos de colores, cables por todas partes; Gonzo corre con tres mandos a distancia y un mapache toca la batería en un rincón.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    }
+  ]
+}
