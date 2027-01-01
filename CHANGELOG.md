@@ -10,9 +10,15 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Las respuestas de la Academia se corrigen igual en los tres idiomas. El prompt de manga se monta en el idioma de quien lo usa.
 - Siguen en español los tutores de ajedrez, la escuela de Francés y la mesa de DJ por dentro.
 
+### El espacio de juegos ya no manda avisos a quien dirige
+
+- Se quitan los avisos por lo que alguien escribe a Maya, a Gonzo, a los personajes, en el diario o en Agntia Code, y su sitio en la campana y en «Los chats de todos».
+- Maya, Gonzo y los personajes siguen contestando igual.
+
 ### Maya, maestra de ciencias en El Mundo (sin probar con la IA real)
 
-- Tiene 29 tarjetas de ciencias, sobre todo de física, que le llegan según lo que se le pregunta. Con los problemas va paso a paso, sin dar la solución.
+- En el muro hay siete entradas de física con fotos de manga. Dos son «Encuentra el fallo»: la foto tiene un error de física y hay que pillarlo.
+- Tiene 30 tarjetas de ciencias, sobre todo de física, que le llegan según lo que se le pregunta. Con los problemas va paso a paso, sin dar la solución.
 
 ### Modo Emperador en el muro del espacio de juegos (sin probar en un móvil real)
 
@@ -30,7 +36,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 ### Taller de manga con Maya en El Mundo (sin probar en un móvil real ni con la IA real)
 
 - «Crear manga», en el menú, en el muro y en los cursos: ocho prompts seguidos para elegir sitio, personajes, historia, página y estilo. Siempre se puede escribir «La mía».
-- En cada uno hay un duelo de prompts, una lámina en cuatro pasos y un cuaderno para dibujar con el dedo.
+- En cada uno hay un duelo de prompts, una lámina en cuatro pasos como reto, casi siempre otra más fácil para calentar, y un cuaderno para dibujar con el dedo. Las quince se pueden poner también en «Tu cuaderno».
 - «Tu página»: cuatro plantillas de viñetas con dibujos, bocadillos y sonidos. Se descarga o se guarda en Drive.
 - Maya sigue la historia en su chat. Los dibujos con IA gastan los ocho al día que ya había; no se abre ningún gasto nuevo.
 
@@ -44,7 +50,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - El muro admite otras materias, además de los juegos: carruseles de consejos y entradas cortas que se abren en una ventanita, con una pregunta para comprobar. Se turnan solas.
 - Puede haber contenido hecho y guardado que todavía no sale.
-- Primera materia: manga, con dos carruseles de trucos y dos entradas cortas con pregunta.
+- Primera materia: manga, con tres carruseles de trucos y dos entradas cortas con pregunta.
 
 ### Ajedrez con Maya y Gonzo en El Mundo (sin probar en un móvil real ni con la IA real)
 
@@ -53,6 +59,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Antes de una jugada mala avisa y da una pista sin decir la jugada. A veces deja fallar y después lo explica con su nombre, y se puede volver atrás.
 - Los avisos, las pistas y el rival salen de un cálculo en el propio aparato, sin IA. Solo gasta modelo lo que se pregunte.
 - Tres niveles, blancas o negras, y la partida se guarda en la cuenta de cada persona.
+- En el muro, portada propia y un carrusel de cuatro consejos, con fotos hechas por el responsable.
 
 ### Clips de sonido y scripts de Roblox (sin probar en un móvil real)
 
@@ -68,6 +75,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - La música del chat y de las llamadas la mezcla el DJ de la casa. Se puede elegir estilo.
 - Las canciones propias se limpian, se igualan de volumen y, a partir de seis, sustituyen a las de la casa.
 - Los temas cortos, de unos 40 segundos, suenan casi enteros.
+- Catorce clases llevan su foto, con aire de ciudad de noche, y los textos del curso suenan más mayores.
 
 ### Render 3D con palabras o con una foto (sin probar en un móvil real)
 

@@ -12,15 +12,15 @@ const rasgos = mide([[0.62, 0.5], [0.4, 0.5], [0.43, 0.63], [0.6, 0.64], [0.52, 
 const GENTE = [{ id: "padre", nombre: "Padre", dirige: true, foto: null }, { id: "madre", nombre: "Madre", dirige: true, foto: null }, { id: "hijo", nombre: "Hijo", dirige: false, foto: null }];
 
 function casa(contesta = "¡Vamos a jugar!", conModelo = true) {
-  const datos = new Map<string, any>(), pedido: any[] = [], avisos: string[] = []; let ahora = Date.now();
+  const datos = new Map<string, any>(), pedido: any[] = []; let ahora = Date.now();
   const db = { get: async (o: string, k: string, id: string) => structuredClone(datos.get(`${o}/${k}/${id}`) ?? null), put: async (o: string, k: string, v: any) => { datos.set(`${o}/${k}/${v.id}`, structuredClone(v)); return v; }, list: async (o: string, k: string) => [...datos].filter(([c]) => c.startsWith(`${o}/${k}/`)).map(([, v]) => structuredClone(v)), insertIfAbsent: async () => null, compareAndSwap: async () => null };
   const app = new Hono<any>();
   app.onError((e, c) => c.json({ error: e.message }, ((e as any).statusCode ?? (e as any).status ?? 500)));
   app.use("*", async (c, next) => { c.set("owner", c.req.header("x-yo")); c.set("ctx", { tenantId: "juego", actor: { kind: "human" } }); await next(); });
   app.route("/", casaRoutes({ db: db as never, dentro: async (t) => t === "juego", personas: async () => GENTE, dibujos: async () => [], ahora: () => ahora,
-    avisa: async (owner, que) => { avisos.push(`${owner}:${que.aviso}`); }, ...(conModelo ? { completa: async (x) => { pedido.push(x); return contesta; } } : {}) }) as never);
+    ...(conModelo ? { completa: async (x) => { pedido.push(x); return contesta; } } : {}) }) as never);
   const pide = async (yo: string, ruta: string, metodo = "GET", body?: unknown) => { const r = await app.request(ruta, { method: metodo, headers: { "x-yo": yo, "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); return { status: r.status, json: await r.json() as any }; };
-  return { pide, pedido, avisos, pasa: (ms: number) => { ahora += ms; } };
+  return { pide, pedido, pasa: (ms: number) => { ahora += ms; } };
 }
 
 test("cada uno pone su cara; un regalo no se ve hasta que se conecta", async () => {
@@ -52,11 +52,11 @@ test("se ve quién está en la llamada y se borra solo si se corta", async () =>
 });
 
 test("Maya y Gonzo contestan en grupo y el cuidado va antes que el modelo", async () => {
-  const { pide, pedido, avisos } = casa(), r = await pide("hijo", "/grupo", "POST", { quien: "gonzo", dicho: "Gonzo, ¿jugamos?", antes: [{ de: "Padre", texto: "Hola a todos" }] });
+  const { pide, pedido } = casa(), r = await pide("hijo", "/grupo", "POST", { quien: "gonzo", dicho: "Gonzo, ¿jugamos?", antes: [{ de: "Padre", texto: "Hola a todos" }] });
   assert.deepEqual(r.json, { decir: "¡Vamos a jugar!" });
   assert.match(pedido[0].user, /Padre: Hola a todos\nHijo: Gonzo, ¿jugamos\?/); assert.match(pedido[0].system, /llamada de grupo/);
   const malo = await pide("hijo", "/grupo", "POST", { quien: "maya", dicho: "me quiero morir", antes: [] });
-  assert.equal(malo.status, 200); assert.equal(pedido.length, 1, "no se pregunta al modelo"); assert.deepEqual(avisos, ["hijo:peligro"]);
+  assert.equal(malo.status, 200); assert.equal(pedido.length, 1, "no se pregunta al modelo");
   assert.equal((await pide("hijo", "/grupo", "POST", { quien: "laia", dicho: "hola", antes: [] })).status, 422);
   assert.equal((await casa("", false).pide("hijo", "/grupo", "POST", { quien: "maya", dicho: "hola", antes: [] })).status, 503);
 });

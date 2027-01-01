@@ -15,8 +15,7 @@ export const rotulo = (p: Pick<Persona, "dirige" | "enLinea" | "rotulo">) => `${
 export const nombres = (gente: readonly Pick<Persona, "nombre">[]) => new Intl.ListFormat(local()).format(gente.map((p) => p.nombre.split(" ")[0]!));
 export interface Mensaje { id: string; de: string; texto: string; at: string }
 /** Solo le llegan a quien dirige. */
-export interface Aviso { id: string; titulo: string; texto: string; at: string; leido: boolean; persona?: string; chat?: string }
-export interface Casa { /** LLAMADA_GRUPO_V1 - quién está ahora en la llamada, y si hay una cara de regalo sin conectar. */ enLlamada: string[]; regalo: boolean; yo: string; avisos: Aviso[]; personas: Persona[]; agentes: Record<Quien, string>; mensajes: Mensaje[] }
+export interface Casa { /** LLAMADA_GRUPO_V1 - quién está ahora en la llamada, y si hay una cara de regalo sin conectar. */ enLlamada: string[]; regalo: boolean; yo: string; personas: Persona[]; agentes: Record<Quien, string>; mensajes: Mensaje[] }
 export interface Agente { frase: string; como: string; recuerdos: string[] }
 export interface ChatDe { id: string; title: string; updatedAt: string; messageCount: number }
 export interface ChatsDe { id: string; nombre: string; yo: boolean; chats: ChatDe[] }
@@ -29,7 +28,6 @@ export const guardaRetrato = (id: string, foto: string, rasgos: Rasgos) => apiFe
 export const conectaRetrato = () => apiFetch("/api/juego/casa/retratos/conectar", { method: "POST", body: {} });
 export const contestaEnGrupo = (quien: Quien, dicho: string, antes: { de: string; texto: string }[], signal: AbortSignal) => apiFetch<{ decir: string }>("/api/juego/casa/grupo", { method: "POST", body: { quien, dicho, antes }, signal });
 export const enviaMensaje = (id: string, texto: string) => apiFetch<Mensaje>("/api/juego/casa/mensajes", { method: "POST", body: { id, texto } });
-export const avisoLeido = (id: string) => apiFetch(`/api/juego/casa/avisos/${encodeURIComponent(id)}/leido`, { method: "POST", body: {} });
 export const leeDibujos = (hilo: string) => apiFetch<{ dibujos: Creacion[] }>(`/api/juego/casa/dibujos/${encodeURIComponent(hilo)}`);
 export const leeAgente = (quien: Quien) => apiFetch<Agente>(`/api/juego/casa/agentes/${quien}`);
 export const guardaAgente = (quien: Quien, agente: Agente) => apiFetch<Agente>(`/api/juego/casa/agentes/${quien}`, { method: "PUT", body: agente });

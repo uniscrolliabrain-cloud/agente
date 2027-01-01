@@ -72,7 +72,7 @@ test("francés va por libre, con su avance aparte, y los mundos con fecha se abr
 test("Maya recibe su clase y Gonzo la suya, sin mezclarse, y los límites van al final", async () => {
   const { db, pide } = casa();
   await pide("/academia/abrir?escuela=frances", { nodo: "fr2-l1" }); await pide("/academia/abrir", { nodo: "m0-l1" });
-  const maya = (await agenteDelChat(db, "hijo", "hilo-maya", undefined, undefined, false, { ahora: "no lo entiendo", antes: "" })).prompt, gonzo = (await agenteDelChat(db, "hijo")).prompt;
+  const maya = (await agenteDelChat(db, "hijo", "hilo-maya", undefined, false, { ahora: "no lo entiendo", antes: "" })).prompt, gonzo = (await agenteDelChat(db, "hijo")).prompt;
   assert.match(maya, /CLASE DE FRANCÉS CON MAYA/); assert.match(maya, /ERES MAESTRA DE FRANCÉS/); assert.doesNotMatch(maya, /LUAU/);
   assert.match(gonzo, /LUAU ACADEMY/); assert.doesNotMatch(gonzo, /FRANCÉS/);
   assert.ok(maya.lastIndexOf("LÍMITES") > maya.indexOf("ERES MAESTRA"));

@@ -16,6 +16,8 @@ import { foto, Recorte } from "./fotos";
 import TuPagina from "./Pagina";
 import "./manga.css";
 
+const laminasDe = (p: PasoManga) => [{ mano: p.mano, reto: true }, ...(p.calienta ? [{ mano: p.calienta, reto: false }] : [])];
+const TODAS = TALLER.flatMap(laminasDe).sort((a, b) => Number(b.reto) - Number(a.reto));
 const dichoMal = (e: unknown) => e instanceof Error ? e.message : txt("No ha salido. Prueba otra vez.", undefined, "juego");
 type Vista = "camino" | "pagina" | "cuaderno" | PasoManga;
 const Maya = ({ children }: { children: string }) => <div className="ac-gonzo mg-maya"><img src={CARAS.maya} alt="" /><div><b>Maya</b><p>{children}</p></div></div>;
@@ -30,7 +32,7 @@ export default function Taller({ yo, atras, maya }: { yo: string; atras: () => v
   const e = v.elegidas, pasos = puesto(TALLER), sigue = pasos.find((p) => !v.hechos.includes(p.id));
   if (typeof ve !== "string") { const i = pasos.findIndex((p) => p.id === ve.id), luego = pasos[i + 1]; return <div className="jg-hoja mg">{cabeza}<Paso key={ve.id} p={ve} n={i + 1} e={e} yo={yo} mal={mal} cambia={cambia} maya={maya} acaba={async () => { if (await cambia({ hecho: ve.id })) va(luego ?? "pagina"); }} /></div>; }
   if (ve === "pagina") return <div className="jg-hoja mg">{cabeza}<h2>{txt("Tu página", undefined, "juego")}</h2><TuPagina yo={yo} elegidas={e} maya={maya} /></div>;
-  if (ve === "cuaderno") return <div className="jg-hoja mg">{cabeza}<h2>{txt("Tu cuaderno", undefined, "juego")}</h2><p className="jg-suave">{txt("Hoja en blanco. Para calcar, entra en uno de los ocho prompts: cada uno trae su lámina.", undefined, "juego")}</p><Cuaderno yo={yo} /></div>;
+  if (ve === "cuaderno") return <div className="jg-hoja mg">{cabeza}<h2>{txt("Tu cuaderno", undefined, "juego")}</h2><p className="jg-suave">{txt("Dibuja lo que quieras o ponte una lámina debajo y cálcala. Calcar no es trampa: así se aprende.", undefined, "juego")}</p><Cuaderno yo={yo} laminas={puesto(TODAS)} /></div>;
   const cuento = historia(e, enSuIdioma);
   return (
     <div className="jg-hoja mg">
@@ -59,7 +61,7 @@ function Paso({ p, n, e, yo, mal, cambia, maya, acaba }: { p: PasoManga; n: numb
       <header><small>{txt("Prompt", undefined, "juego")}{" "}{n}{" "}{txt("de", undefined, "juego")}{" "}{TALLER.length} · {p.pieza}</small><h2>{p.titulo}</h2><span className="jg-avance" role="progressbar" aria-label={txt("Avance de este prompt", undefined, "juego")} aria-valuemin={0} aria-valuemax={total} aria-valuenow={fase + 1}><i style={{ width: `${(fase + 1) / total * 100}%` }} /></span></header>
       {eleccion && <Elige key={eleccion.id} x={eleccion} e={e} guion={fase === 0 ? p.dice : null} cambia={cambia} />}
       {k === 0 && <Duelo p={p} />}
-      {k === 1 && <section className="mg-bloque"><h3>{txt("Ahora a mano:", undefined, "juego")}{" "}{p.mano.titulo.charAt(0).toLowerCase() + p.mano.titulo.slice(1)}</h3><p className="jg-suave">{txt("En papel o aquí debajo. Si hoy no te apetece, pasa y vuelve otro día.", undefined, "juego")}</p><Cuaderno yo={yo} paso={p} /></section>}
+      {k === 1 && <section className="mg-bloque"><h3>{txt("Ahora a mano", undefined, "juego")}</h3><p className="jg-suave">{p.calienta ? txt("Ve directo al reto o suelta la mano antes con algo corto. En papel o aquí debajo.", undefined, "juego") : txt("En papel o aquí debajo. Si hoy no te apetece, pasa y vuelve otro día.", undefined, "juego")}</p><Cuaderno yo={yo} laminas={laminasDe(p)} puesta={0} /></section>}
       {k === 2 && <Crece e={e} ultimo={n === TALLER.length} maya={maya} />}
       {mal && <p className="jg-fallo" role="alert">{mal}</p>}
       <footer className="mg-pie">

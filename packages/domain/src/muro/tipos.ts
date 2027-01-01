@@ -1,6 +1,6 @@
 // MURO_TEMAS_V1 - cómo es una pieza del muro del espacio de juegos: un carrusel de consejos o una entrada corta.
 /** A dónde lleva el botón. A Maya o a Gonzo se les lleva `pregunta`, ya escrita. */
-export type Destino = "maya" | "gonzo" | "academia" | "cursos";
+export type Destino = "maya" | "gonzo" | "academia" | "cursos" | "ajedrez";
 interface Comun {
   /** Único en todo el muro y para siempre: por él se sabrá qué se ha visto ya. */ id: string;
   /** Lo pequeñito de encima del título. */ tema: string;
