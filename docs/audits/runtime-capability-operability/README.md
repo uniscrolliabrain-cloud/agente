@@ -20,7 +20,7 @@ La auditoría reconoce la arquitectura distribuida de AgntiaPro: LAIA, cognició
 
 ## Estado de esta pasada
 
-Once hallazgos documentados. El inventario separa 19 tools bootstrap, 5 contratos compuestos y rutas especiales, sin confundir declaraciones con disponibilidad. Incluye brechas de contrato/planner y bridge, comandos workspace cerrados por gobernanza, publicación de patrones sin wiring productivo localizado, elegibilidad por rol, readiness, admisión SOP, semántica del censo, cobertura de pruebas y el bloqueo de investigar-leads en perfiles gobernados. CAP-09/10 son hallazgos de observabilidad y tests, no nuevas capacidades de negocio defectuosas. El trazado y los límites de la evidencia están en 01-HALLAZGOS.md y 03-TRAZADO-PROFUNDO.md.
+Trece hallazgos documentados. El inventario separa 19 tools bootstrap, 5 contratos compuestos y rutas especiales, sin confundir declaraciones con disponibilidad. Incluye brechas de contrato/planner y bridge, comandos workspace cerrados por gobernanza, publicación de patrones sin wiring productivo localizado, elegibilidad por rol, readiness, admisión SOP, semántica del censo, cobertura de pruebas y el bloqueo de investigar-leads en perfiles gobernados, el desacople entre composites de efectos externos y sus servicios propietarios, y la brecha de permiso explícito en la aprobación de WhatsApp. CAP-09/10 son hallazgos de observabilidad y tests, no nuevas capacidades de negocio defectuosas. El trazado y los límites de la evidencia están en 01-HALLAZGOS.md y 03-TRAZADO-PROFUNDO.md.
 
 ## Clasificación
 - Defecto de cableado: información o implementación se pierde entre contratos conectados.
@@ -33,3 +33,5 @@ Los estados deny-by-default no son automáticamente bugs; deben ser visibles y e
 
 ## Regla de seguridad
 No modificar Kernel, Runtime, contratos, flags, bundles, paquetes, SOPs ni permisos durante esta auditoría. Los fixes se describen con alcance mínimo y pruebas propuestas. No abrir PR ni fusionar.
+
+La ampliación CAP-12/13 rastrea ActionService (Google/Resend), WorkspaceService (Calendar) y WhatsAppOutbound (Meta/Evolution). Sus servicios especializados existen, pero no equivalen a adapters de los composites para OperationExecutor. La ruta WhatsApp requiere una prueba específica de autorización actions.approve.
