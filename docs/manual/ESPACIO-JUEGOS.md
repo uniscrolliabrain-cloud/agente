@@ -191,3 +191,26 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - Al profe se le habla o se le escribe. Recibe cómo está la mesa y la clase abierta; puede mover mandos solo con órdenes de una lista cerrada (`packages/domain/src/dj/ordenes.ts`), y las hace el aparato. Lo hablado no se guarda y pasa por el cuidado del menor. Contestar gasta modelo.
 - El avance es de cada persona: `GET` y `PUT /api/juego/casa/dj`. Hablar: `POST /api/juego/casa/dj/habla` (`apps/server/src/juego-dj.ts`).
 - Las nueve ilustraciones están en `apps/web/src/dj/img/`; los originales, en la historia del repositorio (commit `eef3d7a90`).
+
+## Conócete
+
+- Seis cuestionarios de seis preguntas, en el menú y en el muro (`CONOCETE_V1`). Son un juego: ni notas, ni salud, ni diagnósticos. Se abren en una ventanita (`apps/web/src/juego/Conocete.tsx`).
+- El contenido se corrige en `apps/server/src/juego-conocete-datos.ts`. Se guarda solo el último resultado, no las respuestas, y no hay ruta para que lo lea otra persona.
+- «Seguir con Maya» lleva al chat una pregunta general. Nunca lo que ha salido, porque ese chat lo puede leer quien dirige.
+
+## Mi diario
+
+- Se cuenta el día hablando o escribiendo y contesta Maya o Gonzo (`DIARIO_JUEGO_V1`, `apps/server/src/juego-diario.ts`). El oído y la voz son los de las llamadas; el sonido no se guarda.
+- Es solo de quien lo escribe: no hay ruta ni pantalla para nadie más, tampoco para quien dirige. No llega a los chats ni al correo de la semana. Contestar sí manda esa página al modelo del chat.
+- «Quitar de mi diario» la esconde. La fila sigue en la base de datos, con la fecha en que se quitó (tipo `juego-diario`). Es decisión del responsable, y también que la app y Maya no hablen de ello: se habla en casa. No escribir en la app que nadie más puede leerlo ni que se borra para siempre.
+- Ante un peligro, la respuesta es fija y a quien dirige le llega un aviso sin copiar lo escrito. Si el peligro viene de sus padres o de quien vive con ellos, el aviso no sale: la respuesta lleva al 116 111, al 112 y a un profe. Lo demás delicado no avisa a nadie. Ante algo que duele sin ser un peligro claro, las instrucciones piden tomarlo en serio y proponer un adulto de confianza.
+
+## El correo de la semana
+
+- `INFORME_JUEGO_V1` (`apps/server/src/juego-informe.ts`). Domingos, de seis a diez de la tarde en la hora de quien lo recibe. Uno por semana; si no hay nada nuevo, no sale.
+- Lo enciende cada persona que dirige, para sí, en «Los chats de todos»: escribe su correo y el código que le llega. El correo se guarda en la base de datos, nunca en el repositorio.
+- Sale de cuentas: pasitos de cursos, lecciones de la Academia, clases de DJ y cuántos cuestionarios. No lee el diario, los chats ni los resultados. El modelo no recibe el nombre.
+- La prompt se cambia ahí mismo y se puede ver cómo quedaría sin enviarlo. Las reglas de detrás no se cambian. Si el modelo falla, van las cuentas tal cual.
+- Necesita `RESEND_API_KEY` y `EMAIL_FROM`. En la antesala no sale.
+
+Prueba de los tres: `tests/juego-conocete.test.ts`.
