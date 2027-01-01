@@ -15,7 +15,7 @@ const g = (clave: string, sitios: string[], energia: number, porque: string): Gu
 export function gustoDe(m: Momento): Gusto {
   const h = ((m.hora % 24) + 24) % 24, noche = h >= 21 || h < 7, s = llano(`${m.sitio} ${m.detalle}`), a = animo(m.charla);
   if (m.fiesta < SE_OYE) return noche ? g("fiesta-noche", ["Fiesta"], 9, txt("la fiesta está en lo mejor")) : g("fiesta-dia", ["Fiesta", "Chill out"], 7, txt("estás en la fiesta"));
-  if (m.vuela) return g("vuelo", ["Aventura"], 8, "vas volando"); if (a === "aventura") return g("peligro", ["Aventura"], 8, txt("se habla de peligro")); if (m.mision) return g("mision", ["Aventura"], 7, txt("estás en la misión «{mision}»", { mision: m.mision }));
+  if (m.vuela) return g("vuelo", ["Aventura"], 8, txt("vas volando")); if (a === "aventura") return g("peligro", ["Aventura"], 8, txt("se habla de peligro")); if (m.mision) return g("mision", ["Aventura"], 7, txt("estás en la misión «{mision}»", { mision: m.mision }));
   if (a === "calma") return g("calma", ["Chill out", noche ? "Noche" : "Lago"], 2, txt("se habla con calma")); if (noche) return g("noche", ["Noche"], 2, txt("es de noche"));
   if (/navegando|nadando|orilla del lago|en el muelle|sailing|swimming|lakeshore|at the pier|navigue|nage dans|bord du lac|au ponton/.test(s)) return g("lago", ["Lago"], 3, txt("estás en el lago")); if (/campus/.test(s)) return g("campus", ["Campus"], 5, txt("estás en el campus")); if (/\bisla|\bisland|\bile\b/.test(s) && !/ m (de la isla|from the island|de l.ile)/.test(s)) return g("isla", ["Isla", "Bosque"], 4, txt("estás en la isla"));
   if (/bosque|forest|foret/.test(s)) return g("bosque", ["Bosque"], 3, txt("estás en el bosque")); return g("prado", ["Prado"], 3, txt("estás en el prado"));

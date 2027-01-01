@@ -5,6 +5,8 @@
 import { txt } from "../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Lightbulb, Play, SendHorizontal, Settings2, Undo2 } from "lucide-react";
+import { alEspanol, esNo, esSi } from "./ajedrez-habla";
+import { di } from "../../../../packages/domain/src/ajedrez/habla";
 import { lee } from "../../../../packages/domain/src/ajedrez/lee";
 import type { Analisis } from "../../../../packages/domain/src/ajedrez/motor";
 import { a, clave, corona, de, enJaque, legales, NOMBRE, rehace, rey, type Fin, type Jugada, type Posicion } from "../../../../packages/domain/src/ajedrez/reglas";
@@ -22,7 +24,7 @@ const dicho = (e: unknown) => e instanceof Error ? e.message : txt("No ha salido
 interface Frase { id: number; mia: boolean; texto: string }
 /** Lo que está en el aire: una jugada avisada, una duda sobre ella, o elegir entre varias. */
 type Espera = { que: "aviso" | "duda"; m: Jugada; v: Valor } | { que: "cual"; cuales: Jugada[] };
-const seAcaba = (fin: Fin, gano: boolean, rival: string) => fin === "mate" ? gano ? `¡Jaque mate! Has ganado a ${rival}. GG.` : `Jaque mate de ${rival}. Vuelve atrás y busca dónde se torció, o pide la revancha.` : `Tablas: ${{ ahogado: "a quien le toca no le queda ninguna jugada, pero no está en jaque. Se llama ahogado", repetida: "la misma posición ha salido tres veces", cincuenta: "lleváis cincuenta jugadas sin comer nada ni mover un peón", material: "con las piezas que quedan nadie puede dar mate" }[fin]}.`;
+const seAcaba = (fin: Fin, gano: boolean, rival: string) => fin === "mate" ? gano ? txt("¡Jaque mate! Has ganado a {rival}. GG.", { rival }, "juego") : txt("Jaque mate de {rival}. Vuelve atrás y busca dónde se torció, o pide la revancha.", { rival }, "juego") : txt("Tablas: {por}.", { por: { ahogado: txt("a quien le toca no le queda ninguna jugada, pero no está en jaque. Se llama ahogado", undefined, "juego"), repetida: txt("la misma posición ha salido tres veces", undefined, "juego"), cincuenta: txt("lleváis cincuenta jugadas sin comer nada ni mover un peón", undefined, "juego"), material: txt("con las piezas que quedan nadie puede dar mate", undefined, "juego") }[fin] }, "juego");
 
 export default function Ajedrez({ cierra }: { cierra: () => void }) {
   const [x, setX] = useState<PartidaAjedrez | null>(null), [mal, setMal] = useState(""), [frases, setFrases] = useState<Frase[]>([]), [texto, setTexto] = useState(""), [elegida, setElegida] = useState<number | null>(null), [espera, setEspera] = useState<Espera | null>(null), [ocupado, setOcupado] = useState<"" | "rival" | "tutor" | "mira">(""), [ajustes, setAjustes] = useState(false);
@@ -30,7 +32,7 @@ export default function Ajedrez({ cierra }: { cierra: () => void }) {
   const dice = useCallback((t: string, mia = false) => setFrases((f) => [...f, { id: ++n.current, mia, texto: t }].slice(-60)), []);
   const partida = useMemo(() => rehace(x?.jugadas ?? [])!, [x?.jugadas]), { p } = partida, tutor = x?.tutor ?? "maya", rival: Quien = tutor === "maya" ? "gonzo" : "maya", R = NOMBRES[rival], yo = x?.blancas === false ? -1 : 1, mia = Boolean(x) && !partida.fin && p.turno === yo;
 
-  useEffect(() => { let vivo = true; leeAjedrez().then((r) => { if (!vivo) return; const v = r.partida && rehace(r.partida.jugadas) ? r.partida : NUEVA; setX(v); dice(v.jugadas.length ? "Aquí sigue la partida, como la dejaste. Te toca pensar." : saluda(v)); }, (e) => { if (vivo) setMal(dicho(e)); }); return () => { vivo = false; }; }, [dice]);
+  useEffect(() => { let vivo = true; leeAjedrez().then((r) => { if (!vivo) return; const v = r.partida && rehace(r.partida.jugadas) ? r.partida : NUEVA; setX(v); dice(v.jugadas.length ? txt("Aquí sigue la partida, como la dejaste. Te toca pensar.", undefined, "juego") : saluda(v)); }, (e) => { if (vivo) setMal(dicho(e)); }); return () => { vivo = false; }; }, [dice]);
   // Al cerrar se para todo: nada sigue calculando ni contestando a una ventana que ya no está.
   useEffect(() => { caja.current?.focus(); return () => { vez.current++; corta.current?.abort(); calculo.cierra(); }; }, [calculo]);
   // En toda la ventana: al cambiar los botones, el foco se puede quedar fuera.
@@ -62,33 +64,33 @@ export default function Ajedrez({ cierra }: { cierra: () => void }) {
       if (como === "duda") { dice(opina(v)); setEspera({ que: "duda", m, v }); return; }
       if (como === "mueve" && avisa(v, dejado.current)) { dejado.current = false; pistas.current = Math.max(1, pistas.current); dice(aviso(p, m, v, castigo, R, avisos.current++)); setEspera({ que: "aviso", m, v }); return; }
       if (flojea && como === "mueve") dejado.current = true;
-      const w = { ...x, jugadas: tras }, cuenta = comenta(p, m, v.grado, apertura(escritas(z.antes, z.jugadas)), sabidos.current); guarda(w); if (cuenta) dice(cuenta); if (z.fin) { if (z.fin !== "mate" || !cuenta) dice(seAcaba(z.fin, true, R)); else dice(`Has ganado a ${R}. GG.`); return; }
+      const w = { ...x, jugadas: tras }, cuenta = comenta(p, m, v.grado, apertura(escritas(z.antes, z.jugadas)), sabidos.current); guarda(w); if (cuenta) dice(cuenta); if (z.fin) { if (z.fin !== "mate" || !cuenta) dice(seAcaba(z.fin, true, R)); else dice(txt("Has ganado a {rival}. GG.", { rival: R }, "juego")); return; }
       void mueveRival(w, flojea ? { p, m, mejor: v.mejor, castigo, avisada: como === "igual" } : undefined); return "sigue";
     } catch (e) { if (vez.current === yoVez) setMal(dicho(e)); } finally { if (vez.current === yoVez) setOcupado((o) => o === "mira" ? "" : o); }
     return undefined;
   };
   const damePista = async () => { if (!x || !mia || ocupado) return; const yoVez = vez.current; setMal(""); try { const { opciones } = await mira(x.jugadas); if (vez.current === yoVez) dice(pista(pistaDe(p, opciones[0]!.m), pistas.current++)); } catch (e) { setMal(dicho(e)); } };
   /** Vuelve a la última vez que le tocaba a quien aprende. */
-  const atras = () => { if (!x || !x.jugadas.length) return; let k = x.jugadas.length - 1; while (k > 0 && (k % 2 === 0 ? 1 : -1) !== yo) k--; if ((k % 2 === 0 ? 1 : -1) !== yo) return; vez.current++; corta.current?.abort(); setOcupado(""); setEspera(null); setElegida(null); setMal(""); pistas.current = 0; guarda({ ...x, jugadas: x.jugadas.slice(0, k) }); dice("Atrás. Aquí no ha pasado nada."); };
+  const atras = () => { if (!x || !x.jugadas.length) return; let k = x.jugadas.length - 1; while (k > 0 && (k % 2 === 0 ? 1 : -1) !== yo) k--; if ((k % 2 === 0 ? 1 : -1) !== yo) return; vez.current++; corta.current?.abort(); setOcupado(""); setEspera(null); setElegida(null); setMal(""); pistas.current = 0; guarda({ ...x, jugadas: x.jugadas.slice(0, k) }); dice(txt("Atrás. Aquí no ha pasado nada.", undefined, "juego")); };
   const empieza = (v: PartidaAjedrez) => { vez.current++; corta.current?.abort(); setOcupado(""); setEspera(null); setElegida(null); setMal(""); setAjustes(false); pistas.current = 0; dejado.current = false; setFrases([]); guarda({ ...v, jugadas: [] }); dice(saluda(v)); };
 
   const toca = (c: number) => {
     if (!mia || ocupado) return; setEspera(null);
     const ms = elegida === null ? [] : legales(p).filter((m) => de(m) === elegida && a(m) === c);
-    if (ms.length > 1) { setElegida(null); dice("Ha llegado al final. ¿En qué lo conviertes?"); setEspera({ que: "cual", cuales: ms }); } else if (ms.length) void propone(ms[0]!); else setElegida(p.t[c]! * yo > 0 && c !== elegida ? c : null);
+    if (ms.length > 1) { setElegida(null); dice(txt("Ha llegado al final. ¿En qué lo conviertes?", undefined, "juego")); setEspera({ que: "cual", cuales: ms }); } else if (ms.length) void propone(ms[0]!); else setElegida(p.t[c]! * yo > 0 && c !== elegida ? c : null);
   };
   const envia = async (t: string) => {
-    if (!x || !t || ocupado) return; setTexto(""); setMal(""); dice(t, true); const corto = t.toLowerCase().replace(/[^a-záéíóú ]/g, "").trim();
-    if (espera && espera.que !== "cual") { if (/^(s[ií]|vale|seguro|dale|venga|muevo igual|mu[eé]vela|hazla|s[ií],? seguro)$/.test(corto)) { void propone(espera.m, "igual"); return; } if (/^(no|espera|lo pienso|mejor no|no espera)$/.test(corto)) { setEspera(null); dice("Bien. Con calma, que no hay reloj."); return; } }
+    if (!x || !t || ocupado) return; setTexto(""); setMal(""); dice(t, true); const corto = t.toLowerCase().replace(/[^a-zà-ÿ ]/g, "").trim();
+    if (espera && espera.que !== "cual") { if (esSi(corto)) { void propone(espera.m, "igual"); return; } if (esNo(corto)) { setEspera(null); dice(txt("Bien. Con calma, que no hay reloj.", undefined, "juego")); return; } }
     if (mia && /^((dame |otra |una )*pista|ay[uú]dame)$/.test(corto)) { void damePista(); return; } if (/^(volver|vuelve|deshacer|deshaz)( atr[aá]s)?$/.test(corto)) { atras(); return; }
-    const r = mia ? lee(t, p) : { que: "charla" as const };
+    const r = mia ? lee(alEspanol(t), p) : { que: "charla" as const };
     if (r.que === "jugada") { void propone(r.m, r.duda ? "duda" : "mueve"); return; }
     if (r.que === "imposible") { setEspera(null); dice(r.por); return; } if (r.que === "varias") { dice(r.por); setEspera({ que: "cual", cuales: r.cuales }); return; }
     const yoVez = vez.current, control = new AbortController(); corta.current = control; setOcupado("tutor");
     try {
       const antes = frases.slice(-8).map((f) => ({ de: f.mia ? "Quien aprende" : NOMBRES[tutor], texto: f.texto.slice(0, 900) })), { decir } = await hablaAjedrez({ quien: tutor, dicho: t.slice(0, 600), antes, jugadas: x.jugadas, blancas: x.blancas }, control.signal);
       const mejor = mia ? (await mira(x.jugadas)).opciones[0]?.m : undefined; if (vez.current !== yoVez) return;
-      dice(mejor !== undefined && chiva(decir, p, mejor) ? `Casi te suelto la jugada. Te lo dejo en pista: ${pista(pistaDe(p, mejor), 0).replace(/^M/, "m")}` : decir);
+      dice(mejor !== undefined && chiva(alEspanol(decir), p, mejor) ? txt("Casi te suelto la jugada. Te lo dejo en pista: {pista}", { pista: pista(pistaDe(p, mejor), 0).replace(/^./, (c) => c.toLowerCase()) }, "juego") : decir);
     } catch (e) { if (vez.current === yoVez) setMal(dicho(e)); } finally { if (vez.current === yoVez) setOcupado(""); }
   };
 
@@ -111,8 +113,8 @@ export default function Ajedrez({ cierra }: { cierra: () => void }) {
               {mal && <p className="jg-fallo" role="alert">{mal}</p>}<div ref={fin} />
             </div>
             <div className="aj-botones">
-              {espera?.que === "cual" ? espera.cuales.map((m) => <button key={m} type="button" className="jg-accion" onClick={() => void propone(m)}>{espera.cuales.every((q) => corona(q)) ? NOMBRE[corona(m)] : hablada(p, m)}</button>)
-                : espera ? <><button type="button" className="jg-accion" disabled={Boolean(ocupado)} onClick={() => void propone(espera.m, "igual")}>{espera.que === "aviso" ? txt("Mover igual", undefined, "juego") : txt("Moverla", undefined, "juego")}</button><button type="button" className="jg-accion" onClick={() => { setEspera(null); dice("Bien. Con calma, que no hay reloj."); }}>{txt("Lo pienso otra vez", undefined, "juego")}</button></> : null}
+              {espera?.que === "cual" ? espera.cuales.map((m) => <button key={m} type="button" className="jg-accion" onClick={() => void propone(m)}>{espera.cuales.every((q) => corona(q)) ? di(NOMBRE[corona(m)]!) : hablada(p, m)}</button>)
+                : espera ? <><button type="button" className="jg-accion" disabled={Boolean(ocupado)} onClick={() => void propone(espera.m, "igual")}>{espera.que === "aviso" ? txt("Mover igual", undefined, "juego") : txt("Moverla", undefined, "juego")}</button><button type="button" className="jg-accion" onClick={() => { setEspera(null); dice(txt("Bien. Con calma, que no hay reloj.", undefined, "juego")); }}>{txt("Lo pienso otra vez", undefined, "juego")}</button></> : null}
               {partida.fin && x ? <button type="button" className="jg-accion" onClick={() => empieza(x)}><Play size={17} aria-hidden="true" />{txt("Otra partida", undefined, "juego")}</button> : espera?.que !== "cual" && <button type="button" className="jg-accion" disabled={!mia || Boolean(ocupado)} onClick={() => void damePista()}><Lightbulb size={17} aria-hidden="true" />{txt("Pista", undefined, "juego")}</button>}
               {!espera && <button type="button" className="jg-accion" disabled={notas.length < (yo === 1 ? 1 : 2) || Boolean(ocupado)} onClick={atras}><Undo2 size={17} aria-hidden="true" />{txt("Volver atrás", undefined, "juego")}</button>}
             </div>
@@ -124,7 +126,7 @@ export default function Ajedrez({ cierra }: { cierra: () => void }) {
     </div>
   );
 }
-const saluda = (v: PartidaAjedrez) => `Juegas con ${v.blancas ? "blancas, así que empiezas tú" : `negras, así que empieza ${NOMBRES[v.tutor === "maya" ? "gonzo" : "maya"]}`}. Toca una pieza o dime la jugada, por ejemplo «${v.blancas ? "caballo a f3" : "caballo a f6"}». Yo te aviso si veo algo mejor… casi siempre.`;
+const saluda = (v: PartidaAjedrez) => v.blancas ? txt("Juegas con blancas, así que empiezas tú. Toca una pieza o dime la jugada, por ejemplo «caballo a f3». Yo te aviso si veo algo mejor… casi siempre.", undefined, "juego") : txt("Juegas con negras, así que empieza {rival}. Toca una pieza o dime la jugada, por ejemplo «caballo a f6». Yo te aviso si veo algo mejor… casi siempre.", { rival: NOMBRES[v.tutor === "maya" ? "gonzo" : "maya"] }, "juego");
 
 function Ajustes({ x, empieza, vuelve }: { x: PartidaAjedrez; empieza: (v: PartidaAjedrez) => void; vuelve: () => void }) {
   const [v, setV] = useState(x);

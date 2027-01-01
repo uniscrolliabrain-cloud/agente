@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { COMPETENCIAS, INSIGNIAS, MUNDOS } from "../../server/src/juego-academia-datos.ts";
+import { FRANCES } from "../../server/src/juego-frances-datos.ts";
 import { CURSOS } from "../../server/src/juego-cursos-datos.ts";
 import { CUESTIONARIOS } from "../../server/src/juego-conocete-datos.ts";
 import { historia, NOMBRE_GOLPE, prompt, TALLER, type Elegidas } from "../../../packages/domain/src/manga/taller.ts";
@@ -10,7 +11,8 @@ import { piezasDelMuro, TEMAS } from "../../../packages/domain/src/muro/index.ts
 import { dicho, enEspanol, prepara, recuerda } from "../src/juego/textos.ts";
 
 const lee = (l: string, parte = "cursos") => JSON.parse(readFileSync(new URL(`../src/juego/textos/${parte}-${l}.json`, import.meta.url), "utf8")) as Record<string, string>;
-const ejercicios = MUNDOS.flatMap((m) => [...m.lecciones, ...(m.reto ? [m.reto] : [])]).flatMap((l) => l.ejercicios);
+const ejerciciosDe = (mundos: readonly (typeof MUNDOS)[number][]) => mundos.flatMap((m) => [...m.lecciones, ...(m.reto ? [m.reto] : [])]).flatMap((l) => l.ejercicios);
+const ejercicios = ejerciciosDe(MUNDOS);
 const frases = (x: unknown, v = new Set<string>()): Set<string> => { if (typeof x === "string") v.add(x); else if (x && typeof x === "object") for (const y of Object.values(x)) frases(y, v); return v; };
 
 for (const idioma of ["en", "fr"]) {
@@ -19,12 +21,12 @@ for (const idioma of ["en", "fr"]) {
     assert.deepEqual(faltan, []);
   });
   test(`${idioma}: no sobra ninguna frase y las variables coinciden`, () => {
-    const t = lee(idioma), hay = frases([CURSOS, MUNDOS, COMPETENCIAS, INSIGNIAS]), propias = readFileSync(new URL("../../server/src/juego-academia.ts", import.meta.url), "utf8") + readFileSync(new URL("../../server/src/juego-escuelas.ts", import.meta.url), "utf8");
+    const t = lee(idioma), hay = frases([CURSOS, MUNDOS, COMPETENCIAS, INSIGNIAS, FRANCES]), propias = readFileSync(new URL("../../server/src/juego-academia.ts", import.meta.url), "utf8") + readFileSync(new URL("../../server/src/juego-escuelas.ts", import.meta.url), "utf8");
     for (const [k, v] of Object.entries(t)) { assert.ok(hay.has(k) || propias.includes(k) || /^Repaso del Mundo \d+$/.test(k), k); assert.equal(v.split("{quien}").length, k.split("{quien}").length, k); assert.ok(v.trim(), k); }
   });
   test(`${idioma}: cada opción vuelve a su frase española`, () => {
     prepara(lee(idioma));
-    for (const e of ejercicios) for (const grupo of [e.opciones ?? [], e.piezas ?? [], (e.parejas ?? []).map((p) => p[0]), (e.parejas ?? []).map((p) => p[1])]) {
+    for (const e of [...ejercicios, ...ejerciciosDe(FRANCES.mundos)]) for (const grupo of [e.opciones ?? [], e.piezas ?? [], (e.parejas ?? []).map((p) => p[0]), (e.parejas ?? []).map((p) => p[1])]) {
       assert.equal(new Set(grupo.map(dicho)).size, new Set(grupo).size, `${e.id}: dos opciones dicen lo mismo`);
       recuerda([...(e.opciones ?? []), ...(e.piezas ?? []), ...(e.parejas ?? []).flat()]);
       assert.deepEqual(enEspanol(grupo.map(dicho)), [...grupo], e.id);

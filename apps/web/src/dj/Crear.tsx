@@ -1,5 +1,5 @@
 // MUSICA_IA_V1 - la hoja para crear una canción con IA. Dice lo que cuesta antes de pedirla.
-import { txt } from "../i18n";
+import { txt, txtDato } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, Sparkles, X } from "lucide-react";
 import { SITIOS } from "./canciones";
@@ -23,7 +23,7 @@ export function Crear({ s, falla, cierra }: { s: SesionDJ; falla: (x: unknown) =
       <fieldset><legend>{txt("Voz")}</legend><button type="button" aria-pressed={!canta} onClick={() => setCanta(false)}>{txt("Solo música")}</button><button type="button" aria-pressed={canta} onClick={() => setCanta(true)}>{txt("Cantada")}</button></fieldset>
       {canta && <label><span>{txt("Letra")}</span><textarea value={letra} rows={4} maxLength={3000} placeholder={txt("Tu letra. Vacío, la inventa ella en español.")} onChange={(e) => setLetra(e.target.value)}/></label>}
       <fieldset><legend>{txt("Cuánto dura")}</legend>{[1, 2, 3, 4].map((n) => <button key={n} type="button" aria-pressed={minutos === n} onClick={() => setMinutos(n)}>{n}{" "}{txt("min")}</button>)}</fieldset>
-      <fieldset><legend>{txt("Dónde suena en el juego")}</legend>{SITIOS.map((x) => <button key={x} type="button" aria-pressed={sitio === x} onClick={() => setSitio(x)}>{x}</button>)}</fieldset>
+      <fieldset><legend>{txt("Dónde suena en el juego")}</legend>{SITIOS.map((x) => <button key={x} type="button" aria-pressed={sitio === x} onClick={() => setSitio(x)}>{txtDato(x)}</button>)}</fieldset>
       <button type="button" className="dj-gordo" disabled={pide || vivos.filter((e) => e.estado === "haciendo").length >= 2} onClick={() => void manda()}>{pide ? <LoaderCircle size={18} className="dj-gira"/> : <Sparkles size={18}/>}{txt("Crear ·")}{" "}{Math.round(ia.precio * 100)}{" "}{txt("céntimos de dólar")}</button>
       <p>{txt("La hace")}{" "}{ia.modelo}{txt(". Tarda cerca de un minuto. Si cierras, se recoge al volver aquí en menos de una hora.")}</p></div>}
     {vivos.length > 0 && <ul>{vivos.map((e) => <li key={e.id}><div className="dj-tema"><button type="button" disabled><b>{e.nombre}</b><small>{e.estado === "fallo" ? e.fallo : e.estado === "lista" ? txt("Guardándola…") : txt("Haciéndola…")}</small></button>{e.estado === "fallo" ? <button type="button" aria-label={txt("Quitar {nombre}", { nombre: e.nombre })} onClick={() => { void olvida(e.id).catch(() => undefined); setVivos((v) => v.filter((x) => x.id !== e.id)); }}><X size={16}/></button> : <LoaderCircle size={18} className="dj-gira"/>}</div></li>)}</ul>}</section>;

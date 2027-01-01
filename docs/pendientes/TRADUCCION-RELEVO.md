@@ -163,13 +163,16 @@ Ramas `traduccion/arreglos` y `traduccion/frances`, unidas con `main` en `traduc
 
 Los textos largos de la app del hijo también están en inglés y en francés: los 27 cursos, Luau Academy, el muro con el Modo Emperador, «Conócete» y el taller de manga. No van en los catálogos: están en `apps/web/src/juego/textos/` (`cursos-*.json` y `casa-*.json`), con la frase española como clave, y se cargan al abrir cada parte (`textos.ts`). El servidor sigue en español: las respuestas de la Academia vuelven a su frase española antes de mandarlas. Si se cambia o se añade un texto en el contenido español, `apps/web/tests/textos-juego.test.ts` avisa de la traducción que falta.
 
-Queda en español: lo que dicen los tutores de ajedrez, la escuela de Francés, la mesa de DJ por dentro; y los datos de ejemplo de la demostración.
+La escuela de francés va en `cursos-*.json`. En francés no es una traducción literal: los ejercicios piden escribir bien a quien ya lo habla. El ajedrez monta sus frases en `packages/domain/src/ajedrez` con `di()` y la web se las da en otro idioma desde `juego/ajedrez-textos.ts`; `ajedrez-habla.ts` entiende las jugadas en inglés y francés. El curso de DJ está en los catálogos como `dato|` (`dj/curso-textos.ts`).
+
+Agntia Code está en los tres idiomas. Los modelos y herramientas del Estudio pasan por `estudio/nombres.ts`. Quedan en español los avisos del servidor de código y lo leído de agntia-gaming.
+
+Quedan en español los datos de ejemplo de la demostración.
 
 ## Lo que no entra ahora
 
 Cada cosa necesita que el fundador la decida aparte:
 
-- Agntia Code está en los tres idiomas. Los modelos y herramientas del Estudio pasan por `estudio/nombres.ts`. Quedan en español los avisos del servidor de código y lo leído de agntia-gaming.
 - En qué idioma contestan los agentes. Algunos ya usan el de quien escribe; otros llevan «en español» en sus instrucciones. Cambiarlo obliga a probar con modelos de pago.
 - Voz y teléfono.
 - Correos automáticos y páginas que ve un cliente: hay que saber en qué idioma lee cada uno.
