@@ -28,7 +28,7 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 366 | 38.959 | 90 KB |
 | [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 164 | 14.933 | 48 KB |
 | [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 213 | 23.721 | 39 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 874 | 71.175 | 130 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 875 | 71.212 | 130 KB |
 
 ## Las piezas que más se usan
 
@@ -351,7 +351,7 @@ Cambiar una de estas afecta a mucho código.
 ## Lo demás del repositorio
 
 - [apps/ui-lab](../../apps/ui-lab) · 1 archivo — Laboratorio de diseño: maquetas y pruebas de pantallas. La aplicación no lo usa. Es lo que más ocupa del repositorio.
-- [docs](../../docs) · 5648 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
+- [docs](../../docs) · 5650 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
 - [vendor](../../vendor) · 27 archivos — Paquetes de los repositorios hijos, con su versión fijada.
 - [clientes](../../clientes) · 330 archivos — Lo que define cada empresa: profesionales, procedimientos y plantillas. Los datos reales viven en la base de datos, no aquí.
 - [.github](../../.github) · 20 archivos — Comprobaciones y publicaciones automáticas de GitHub.

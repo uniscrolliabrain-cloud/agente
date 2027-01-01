@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-874 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+875 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -84,6 +84,7 @@
 - [bosque-dos-orillas.test.ts](../../../apps/web/tests/bosque-dos-orillas.test.ts) · 4 — los claros tienen vecinos y todos se alcanzan desde el comienzo de su capa
 - [bosque-excursiones.test.ts](../../../apps/web/tests/bosque-excursiones.test.ts) · 2 — las tres puertas salen de claros de la isla y las paradas se pueden distinguir
 - [bosque-laberinto.test.ts](../../../apps/web/tests/bosque-laberinto.test.ts) · 2 — los 49 claros del ramal siguen conectados y las tres vueltas cortas abren caminos nuevos
+- [campana-fotos.test.ts](../../../apps/web/tests/campana-fotos.test.ts) · 3 — las tres fotos nuevas del taller de manga salen solas
 - [campus-construir.test.ts](../../../apps/web/tests/campus-construir.test.ts) · 3 — el mundo guarda si tiene campus, las zonas quitadas y el piso de cada pieza; los…
 - [chat-audit.test.ts](../../../apps/web/tests/chat-audit.test.ts) · 8 — DEEP-003: el cajón solo se vacía si el mensaje se ha admitido, y una edición en curso…
 - [chat-draft.test.ts](../../../apps/web/tests/chat-draft.test.ts) · 5 — lo escrito en una conversación no aparece en otra y sigue al volver

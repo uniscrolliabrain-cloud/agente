@@ -13,6 +13,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - Al entrar en El Mundo desde el navegador sale arriba «Descargar la app» («Télécharger l'application» en francés), reutilizando el aviso de instalar y llevando a `/descargar`. Se cierra con una X, ocupa su sitio y no tapa nada, y no sale dentro de la app instalada.
 
+### Campaña final de El Mundo: fotos colocadas
+
+- 49 fotos ya preparadas en su carpeta: 28 de Ciencias, 11 de Francés, 7 portadas de la Academia de francés (fr0 a fr6) y 3 del taller de manga (mercado, estadio y faro).
+
 ### Música al abrir El Mundo (sin probar en un móvil real)
 
 - La música del DJ empieza al abrir la app, con el primer toque si el navegador no la deja antes. La nota de arriba abre el volumen, parar y otra canción.

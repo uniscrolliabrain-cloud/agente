@@ -159,7 +159,7 @@ Contratos de los encargos.
 
 ## packages/domain/src/manga
 
-- [taller.ts](../../../packages/domain/src/manga/taller.ts) · 254 líneas · lo usan 7 · 2 pruebas — El taller de manga de Maya: ocho prompts seguidos, lo que se elige en cada uno, los duelos de prompts y las láminas para dibujar a mano. Dentro: `TALLER`, `PAGINAS`, `ELECCIONES`, `CABE_MIA`, `dicho`.
+- [taller.ts](../../../packages/domain/src/manga/taller.ts) · 254 líneas · lo usan 7 · 3 pruebas — El taller de manga de Maya: ocho prompts seguidos, lo que se elige en cada uno, los duelos de prompts y las láminas para dibujar a mano. Dentro: `TALLER`, `PAGINAS`, `ELECCIONES`, `CABE_MIA`, `dicho`.
 
 ## packages/domain/src/muro
 
