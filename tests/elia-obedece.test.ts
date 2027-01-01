@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DE_FUERA, createMotor } from "../apps/server/src/elia-motor.ts";
-import { cleanRoomEnabled, cleanRoomMessages } from "../apps/server/src/elia.ts";
+import { cleanRoomEnabled, cleanRoomMessages, eliaContextSwitchesFromEnv } from "../apps/server/src/elia.ts";
 import { elige } from "../apps/server/src/elia-mente.ts";
 import { ordenDe } from "../packages/domain/src/planes.ts";
 
@@ -33,7 +33,10 @@ test("clean room is the default and sends no Agntia context", () => {
   assert.equal(cleanRoomEnabled({}), true);
   assert.equal(cleanRoomEnabled({ ELIA_CLEAN_ROOM: "1" }), true);
   assert.equal(cleanRoomEnabled({ ELIA_CLEAN_ROOM: "0" }), false);
-  assert.deepEqual(cleanRoomMessages("¿Quién eres?"), [{ role: "user", content: "¿Quién eres?" }]);
+  const switches = eliaContextSwitchesFromEnv({});
+  assert.deepEqual(Object.values(switches), Array(9).fill(false));
+  assert.deepEqual(cleanRoomMessages("¿Quién eres?", { switches }), [{ role: "user", content: "¿Quién eres?" }]);
+  assert.deepEqual(cleanRoomMessages("Hola", { switches: { identity: true } }).map((m) => m.role), ["system", "user"]);
 });
 
 test("clean room leaves local model inference defaults untouched", async () => {
@@ -42,7 +45,7 @@ test("clean room leaves local model inference defaults untouched", async () => {
     body = JSON.parse(String(init?.body));
     return Response.json({ message: { content: "Soy el modelo." } });
   }) as typeof fetch });
-  const result = await motor.di("casa/salamandra", cleanRoomMessages("¿Quién eres?"), 450);
+  const result = await motor.di("casa/salamandra", cleanRoomMessages("¿Quién eres?", { switches: eliaContextSwitchesFromEnv({}) }), 450);
   assert.equal(result.texto, "Soy el modelo.");
   assert.deepEqual(body?.messages, [{ role: "user", content: "¿Quién eres?" }]);
   assert.equal("options" in (body ?? {}), false);
