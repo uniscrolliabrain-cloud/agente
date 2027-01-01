@@ -1,0 +1,129 @@
+# 01 — Hallazgos iniciales de capacidades y Runtime
+
+Base: 5cfb4031225fe37275a2e1b1172310ee9a09b7f7  
+Método: lectura estática de los archivos indicados. No son resultados de tests ejecutados.
+
+## Resumen
+
+| ID | Prioridad | Clase | Hallazgo |
+|---|---|---|---|
+| CAP-01 | P1 | Brecha de comprensión | El planner recibe nombres/descripciones, no esquemas de entrada/salida ni precondiciones |
+| CAP-02 | P1 | Defecto de cableado | El puente de workspaces descarta inputs y outputs declarados en origen |
+| CAP-03 | P1 | Capacidad no disponible | Los comandos de WorkspaceDispatcher están cerrados: mapa vacío y adaptador pendiente |
+| CAP-04 | P1 | Brecha de administración | Los patrones aprendidos llegan a borrador, pero no se localizó activación productiva |
+| CAP-05 | P2 | Brecha de descubrimiento | El planner filtra por executor, no por elegibilidad del rol |
+| CAP-06 | P2 | Diagnóstico | Readiness depende de pins, host ports, bundles, allowlists y permisos sin vista integral demostrada |
+
+## CAP-01 — El planner no recibe el contrato necesario para construir invocaciones
+Clase: brecha de comprensión. Prioridad P1. Confianza alta sobre el camino inspeccionado.
+
+Evidencia:
+- apps/server/src/engine/planner/planner.ts: PlannerInput.capabilities solo contiene id, kind y description.
+- apps/server/src/engine/planner/llm-planner.ts: el prompt muestra esos tres campos, pide JSON con capabilityId e inputs y configura tools vacías. No recibe schemas ni puede consultar el registro mediante tools en ese paso.
+- apps/server/src/engine/service.ts: el orquestador devuelve id, kind y description, filtrando por existencia de executor en toolExecutors.
+- apps/server/src/engine/capabilities/bootstrap.ts: las capacidades nativas se registran con inputs y outputs vacíos y, en la mayoría, description igual al ID.
+- apps/server/src/engine/execution/tool-executors.ts: varios adaptadores sí tienen validaciones Zod reales que el planner no recibe.
+
+Consecuencia:
+El planner puede seleccionar una capacidad existente, pero no conocer campos obligatorios, tipos, límites, referencias, salidas ni condiciones de uso. Puede generar entradas incorrectas y descubrirlo al ejecutar. Afecta al camino BusinessOS Planner inspeccionado; no implica que todas las superficies conversacionales o SOPs tengan la misma limitación.
+
+Fix propuesto, sin implementar:
+- Construir proyección de descubrimiento tipada a partir del contrato vivo y del adaptador: inputs/outputs, precondiciones, efectos, riesgo, aprobación y modo de ejecución.
+- No exponer secretos ni conceder autoridad por incluir esos campos.
+- Si no hay schema real, marcar inputSchemaStatus=missing; no fingir que {} significa “no requiere datos”.
+- Validar el plan antes de ejecutar y devolver errores estructurados.
+
+Prueba:
+El planner recibe una capacidad con input obligatorio y genera una invocación válida; con campo ausente/tipo incorrecto se rechaza antes del despacho. La proyección respeta tenant y no incluye secretos.
+
+## CAP-02 — El puente de workspaces pierde esquemas de entrada y salida
+Clase: defecto de cableado. Prioridad P1. Confianza alta.
+
+Evidencia:
+- packages/workspaces/src/contracts/capability-declaration.ts permite inputs y outputs en CapabilityDeclaration.
+- apps/server/src/engine/workspaces/bridge.ts construye CapabilityContract con inputs={} y outputs={}, ignorando c.inputs y c.outputs.
+- apps/server/src/app.ts compone algunas capacidades seleccionadas al AgentService si existen tanto contratoEnFichas(id) como ejecutor en ejecutoresDeFichas. El enriquecimiento parcial de descripción/efectos no restaura los schemas de origen.
+
+Consecuencia:
+El contrato puede conocer la forma de una operación y perderla al entrar en el registro del engine. Los ejecutores pueden seguir validando internamente, así que el fallo se manifiesta como invocaciones inválidas en lugar de una ausencia evidente.
+
+Fix propuesto:
+- Preservar y validar c.inputs y c.outputs.
+- Definir si los schemas son JSON Schema, Zod serializado u otro formato estable; hoy son records de unknown y requieren semántica más estricta.
+- Añadir prueba round-trip: declaración → bridge → registry → catalog snapshot conserva schema y digest.
+
+## CAP-03 — Los comandos de workspace están deliberadamente cerrados y no ejecutan
+Clase: capacidad no disponible. Prioridad P1 operativa. Confianza alta.
+
+Evidencia:
+- apps/server/src/engine/workspaces/governed-command-map.ts: BINDINGS está vacío.
+- apps/server/src/engine/workspaces/governed-command-port.ts: sin binding exacto de workspace/comando/versión devuelve WORKSPACE_COMMAND_NOT_GOVERNED.
+- apps/server/src/app.ts: execute devuelve WORKSPACE_COMMAND_RUNTIME_ADAPTER_PENDING en vez de ejecutar una operación gobernada.
+- apps/server/src/engine/workspaces/dispatcher.ts: no llama a module.handle; exige el puerto gobernado.
+- apps/server/src/routes/workspaces.ts: convierte esos rechazos en respuestas de error.
+
+Consecuencia:
+Los módulos pueden declarar comandos y mostrar catálogo, pero no hay ruta efectiva de comandos gobernados en esta composición. Las lecturas de workspace son un circuito separado. No afirmar que los workspaces enteros están inutilizados: algunas consultas y capacidades enlazadas mediante otros adaptadores pueden funcionar. El cierre es intencional y evita un bypass.
+
+Fix propuesto:
+No rellenar el mapa con todos los comandos del manifest. Por cada comando habilitado, definir binding exacto a capacidad real, versión y riesgo; ejecutar mediante Runtime existente; vincular actor, tenant, input digest, aprobación/claim y receipt; añadir prueba E2E. Exponer readiness como declarado pero no gobernado.
+
+## CAP-04 — El ciclo de publicación de patrones aprendidos está incompleto
+Clase: brecha de administración. Prioridad P1. Confianza media-alta (búsqueda estática de consumidores).
+
+Evidencia:
+- apps/server/src/skills/learning-review-routes.ts permite al owner aprobar una propuesta y PatternDraftStore.prepareFromCandidate guarda un borrador inactivo.
+- apps/server/src/engine/execution/pattern-publication.ts define stageApprovedPattern, activateApprovedPattern y reconcilePatternActivation.
+- docs/mapa/codigo/capacidades.md indica que pattern-publication.ts solo tiene consumidores de pruebas; la búsqueda de símbolos no localizó montaje productivo de rutas/servicio para esas funciones.
+
+Consecuencia:
+Se puede llegar a borrador aprobado, pero no se ha demostrado el camino productivo de staging, segunda aprobación, activación y reconciliación. El agente puede proponer una receta y el owner revisarla, pero el circuito puede detenerse antes de publicarla.
+
+Fix propuesto:
+Diseñar adaptador owner-only con scope explícito y transacción; no invocar desde cliente ni usar Store crudo sin revisar claves tenant/owner. Mantener aprobaciones separadas de stage y activate, digest, versión, dependencias y evento durable. Exponer draft/staged/active/stale y motivo de bloqueo.
+
+Prueba:
+Candidate → approve → draft → stage approval → activation approval → active publication → read by governed SOP. Incluir replay de ACK perdido, revocación y dos tenants con mismo SOP ID. Confirmar consumidores indirectos antes de elevar a defecto definitivo.
+
+## CAP-05 — El descubrimiento del planner no está ligado al rol ejecutor
+Clase: brecha de descubrimiento. Prioridad P2. Confianza alta sobre el flujo inspeccionado.
+
+Evidencia:
+- apps/server/src/engine/service.ts resuelve bundle de tenant y filtra por toolExecutors.has(c.id).
+- Esa función no recibe roleId ni calcula intersección con permisos/allowlist del rol.
+- apps/server/src/engine/orchestrator/orchestrator.ts entrega la lista al planner y solo comprueba pertenencia del ID.
+- La autorización efectiva se realiza más tarde en ejecución/runner y otros caminos gobernados.
+
+Consecuencia:
+Un agente puede recibir una capacidad instalada y habilitada en tenant, pero no autorizada para su rol. El sistema puede denegar correctamente al ejecutar, pero el planner ya habrá construido un plan inviable.
+
+Fix propuesto:
+Separar tenantAvailable, roleEligible y currentlyAuthorized. Dar al planner proyección de elegibilidad del rol sin convertirla en grant. Mantener reautorización fresca en ejecución.
+
+Prueba:
+Dos roles con bundles idénticos y grants distintos reciben catálogos de elegibilidad distintos; una revocación entre planificación y despacho sigue denegando.
+
+## CAP-06 — No se ha demostrado readiness unificado por capacidad
+Clase: brecha de diagnóstico. Prioridad P2. Confianza media.
+
+Evidencia:
+- Pins de paquetes se resuelven desde CAPABILITY_PACKAGE_PINS al componer la app.
+- Algunos instaladores requieren host ports concretos y pueden fallar si faltan.
+- El bundle del tenant decide selección; el rol mantiene allowedTools; el runner comprueba autoridad, claim y adaptador.
+- capabilityCensus() ya ofrece censo de contratos, ejecutores y evidencia de instalación, pero no cubre por sí solo todos los motivos: host-port readiness, conexión/proveedor, bundle, role eligibility, SOP path, approval route y salud del worker.
+
+Consecuencia:
+Un agente o administrador puede ver que existe una capacidad y no saber por qué no puede usarla: no instalada, no habilitada, sin puerto, sin conexión, sin rol, sin ruta gobernada o sin executor. El censo es un punto de partida; no duplicarlo.
+
+Fix propuesto:
+Extender la proyección existente con estados separados y motivo tipado por capacidad y tenant. Mostrar readiness sin credenciales ni datos sensibles. Mantenerlo descriptivo, no como permiso.
+
+## No son hallazgos
+- legacy_v1 no es por sí solo un bug: hay compatibilidad explícita.
+- Una capacidad especial fuera del mapa genérico no está ausente si POR_OTRA_VIA señala un camino especial real.
+- El mapa vacío de comandos de workspace es un cierre de seguridad deliberado; se clasifica como no disponible, no bypass.
+- Paquetes hijos no instalados por defecto no son defectos automáticamente.
+- Catálogo no concede autoridad y una proyección no sustituye autorización fresca.
+
+## Estado de verificación
+Todo lo anterior es estático. No se han ejecutado tests ni conectado proveedores. CAP-01/02 tienen evidencia directa en tipos/adaptadores; CAP-03 está cableado a rechazo; CAP-04 requiere confirmar consumidores indirectos; CAP-05 describe diferencia entre catálogo tenant y autorización por rol; CAP-06 es una brecha de visibilidad propuesta.
