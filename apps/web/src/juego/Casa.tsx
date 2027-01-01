@@ -48,6 +48,9 @@ const DIRIGE: Entrada[] = [{ id: "vigilar", label: txt("Los chats de todos", und
 const PANTALLAS: readonly Sitio[] = ["gaming", "drive", "docs", "hojas", "pdf", "perfil"];
 const LEIDO = "agntia.juego.leido";
 
+/** Alguien habla o dicta: la música baja. */
+const habla = () => dictating() || Boolean(window.speechSynthesis?.speaking);
+
 export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, pantalla, code, ajustes, salir }: {
   nombre: string; charla: Charla; /** El chat abierto, para buscar sus dibujos. */ hilo: string | null; abrirChat: (quien: ChatAgent, nuevo?: boolean) => Promise<unknown>; chatDe: ChatAgent | null; llamar: (quien: Quien, modo: CallMode) => void;
   pantalla: (vista: AppView) => ReactNode; code: (cerrar: () => void) => ReactNode; ajustes: () => void; salir: () => void;
@@ -91,6 +94,9 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
   useEffect(() => { if (!malDj) return; const t = window.setTimeout(() => setMalDj(""), 5000); return () => window.clearTimeout(t); }, [malDj]);
   // CONOCETE_V1 y DIARIO_JUEGO_V1 - ventanitas: se abren encima de lo que haya, sin cambiar de sitio.
   const [ventana, setVentana] = useState<"conocete" | "diario" | null>(null), abreVentana = (v: "conocete" | "diario") => { setMenu(false); setVentana(v); };
+  // MUSICA_AL_ABRIR_V1 - suena en toda la casa desde que se abre. El juego lleva la suya; en el diario y en una llamada sin Maya ni Gonzo, se calla.
+  const calla = useRef<(hayLlamada: boolean) => boolean>(() => false); calla.current = (hayLlamada) => ventana === "diario" || (enGrupo && !hayLlamada);
+  useEffect(() => sitio === "gaming" ? undefined : musica.usa({ habla, llamada: false, mudo: (x) => calla.current(x) }), [sitio === "gaming"]); // eslint-disable-line react-hooks/exhaustive-deps
   // AJEDREZ_V1 - una ventanita encima de lo que haya, desde el menú, la portada o el chat con Maya y Gonzo.
   const [ajedrez, setAjedrez] = useState(false), juegaAjedrez = () => { setMenu(false); setAjedrez(true); };
   const hablar = (quien: Quien, texto = "") => { setIdea(texto); ir(quien); };
@@ -138,7 +144,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
               <header className="jg-cabeza"><button type="button" className="jg-icono jg-movil" aria-label={txt("Abrir menú", undefined, "juego")} onClick={() => setMenu(true)}><Menu size={21} /></button>
                 {(sitio === "maya" || sitio === "gonzo") && <img src={CARAS[sitio]} alt="" />}<h1>{sitio === "familia" ? "Chat" : sitio === "codigo" ? "Agntia Code" : sitio === "crear" ? txt("Crear juego", undefined, "juego") : sitio === "cursos" ? txt("Cursos", undefined, "juego") : sitio === "academia" ? txt("Academia", undefined, "juego") : sitio === "caras" ? txt("Mi cara", undefined, "juego") : sitio === "vigilar" ? txt("Los chats de todos", undefined, "juego") : sitio === "agentes" ? txt("Cómo son Maya y Gonzo", undefined, "juego") : sitio === "maya" ? "Maya" : "Gonzo"}</h1>
                 {sitio === "familia" && <button type="button" className="jg-icono" aria-label={txt("Llamar", undefined, "juego")} disabled={!casa || enGrupo} onClick={() => setEnGrupo(true)}><Phone size={20} /></button>}
-                {(sitio === "maya" || sitio === "gonzo") && <Musica donde="chat" aprende={() => void aprendeDj()} habla={() => dictating() || Boolean(window.speechSynthesis?.speaking)} />}
+                <Musica donde="chat" aprende={() => void aprendeDj()} habla={habla} />
                 {(sitio === "maya" || sitio === "gonzo") && ([["voice", Phone], ["video", Video]] as const).map(([modo, Icon]) => <button key={modo} type="button" className="jg-icono" aria-label={modo === "voice" ? txt("Llamar a {nombre}", { nombre: sitio === "maya" ? "Maya" : "Gonzo" }, "juego") : txt("Videollamada con {nombre}", { nombre: sitio === "maya" ? "Maya" : "Gonzo" }, "juego")} disabled={enGrupo || !hilo || chatDe !== CHAT_DE[sitio] || charla.streaming} onClick={() => llamar(sitio, modo)}><Icon size={20} /></button>)}
                 {(sitio === "maya" || sitio === "gonzo") && <button type="button" className="jg-icono" aria-label={txt("Chat nuevo", undefined, "juego")} title={txt("Chat nuevo", undefined, "juego")} disabled={charla.streaming} onClick={() => void abrirChat(CHAT_DE[sitio], true)}><Plus size={21} /></button>}</header>
               {sitio === "familia" && <Familia casa={casa} fallo={fallo} anotar={anotar} entrar={llamando ? () => setEnGrupo(true) : null} />}
@@ -202,6 +208,7 @@ function Mundo({ nombre, casa, fallo, aviso, ir, hablar, menu, cursos, camino, b
         <button type="button" className="jg-icono jg-movil" aria-label={txt("Abrir el menú lateral", undefined, "juego")} onClick={menu}><Menu size={21} /></button>
         <button type="button" className="jg-logo" aria-label={txt("Abrir menú", undefined, "juego")} onClick={menu}><BrandMark size={44} /></button>
         <div><h1>{primera}{resto.length > 0 && <> <span>{resto.join(" ")}</span></>}</h1></div>
+        <Musica donde="chat" aprende={aprendeDj} habla={habla} />
         <button type="button" className="jg-icono" aria-label={aviso || txt("Mensajes", undefined, "juego")} onClick={() => ir("familia")}><Bell size={21} />{aviso && <i />}</button>
         <button type="button" className="jg-yo" aria-label={txt("Mi perfil", undefined, "juego")} onClick={() => ir("perfil")}><Cara persona={yo} size={44} /></button>
       </header>

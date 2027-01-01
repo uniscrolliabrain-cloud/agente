@@ -233,7 +233,7 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 ## Música y eco
 
 - El botón de la nota abre el mismo reproductor (`apps/web/src/juego/Musica.tsx`) en el chat con Maya o Gonzo, en las llamadas y en el juego 3D: parar, otra canción, «Movida» o «Tranquila», estilo, volumen y, menos en las llamadas, «Aprender DJ». De entrada, movida y de todos los estilos.
-- En el chat y en las llamadas suena `apps/web/src/juego/musica-fondo.ts`: una sola música aunque haya dos botones. La mezcla el DJ de la casa con la misma mesa del juego; sigue al pasar del chat a la llamada y se apaga al salir de Maya y Gonzo.
+- En el chat y en las llamadas suena `apps/web/src/juego/musica-fondo.ts`: una sola música aunque haya dos botones. La mezcla el DJ de la casa con la misma mesa del juego; empieza al abrir El Mundo, con el primer toque si el navegador no la deja antes, y sigue por todas sus pantallas. Solo calla en el diario, en una llamada sin Maya ni Gonzo, o si se para: entonces sigue parada la próxima vez. El botón está arriba, en la portada y en las demás pantallas de la casa.
 - En el juego los mandos mueven la banda sonora de siempre (`apps/web/src/dj/banda.ts`). «Movida» hace que pida canciones con energía en cualquier sitio, menos si se habla con calma. Con el juego abierto, la música de la llamada se calla.
 - Los estilos de la casa son House, Pop, Tambores y Ambiente. Los de las canciones propias salen de lo que diga cada una (`apps/web/src/dj/estilos.ts`).
 - Con dos canciones del Estudio, o seis propias de cualquier sitio, las de la casa dejan de sonar solas; siguen en la lista. Con menos, se mezclan unas con otras.
