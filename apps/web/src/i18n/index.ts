@@ -9,12 +9,22 @@ let actual: Idioma = "es", catalogo: Catalogo = {};
 
 const esIdioma = (x: unknown): x is Idioma => typeof x === "string" && Object.hasOwn(IDIOMAS, x);
 const pon = (t: string, d?: Datos) => d ? t.replace(/\{(\w+)\}/g, (todo, k: string) => Object.hasOwn(d, k) ? String(d[k]) : todo) : t;
-/** Lo elegido por la persona. Sin elegir, español: el navegador no decide. Abrir la app con ?idioma=en lo deja puesto, para revisar antes de que haya botón. */
+/** Países por su zona horaria, sin pedir permiso de ubicación ni preguntar a nadie. */
+const ZONAS: readonly (readonly [Idioma, RegExp])[] = [
+  ["es", /^(Europe\/(Madrid|Andorra)|Atlantic\/Canary|Africa\/(Ceuta|Malabo)|America\/(Argentina\/.+|Buenos_Aires|Bogota|Lima|Santiago|Punta_Arenas|Caracas|Guayaquil|Montevideo|Asuncion|La_Paz|Havana|Panama|Costa_Rica|Managua|Tegucigalpa|El_Salvador|Guatemala|Santo_Domingo|Puerto_Rico|Mexico_City|Monterrey|Merida|Cancun|Tijuana|Hermosillo|Chihuahua|Ciudad_Juarez|Mazatlan|Matamoros|Ojinaga|Bahia_Banderas)|Pacific\/(Easter|Galapagos))$/],
+  ["fr", /^(Europe\/(Paris|Monaco|Brussels|Luxembourg)|America\/(Martinique|Guadeloupe|Cayenne|Port-au-Prince|St_Barthelemy|Marigot|Miquelon|Montreal)|Indian\/(Reunion|Mayotte|Antananarivo)|Pacific\/(Noumea|Tahiti|Marquesas|Gambier|Wallis)|Africa\/(Abidjan|Dakar|Algiers|Tunis|Casablanca|Bamako|Ouagadougou|Niamey|Lome|Porto-Novo|Douala|Libreville|Brazzaville|Kinshasa|Bangui|Ndjamena|Conakry))$/],
+];
+/** IDIOMA_DE_LLEGADA_V1 - la primera vez manda el idioma del aparato; si no lo tenemos, el país. En los demás países, inglés. */
+export function idiomaDeLlegada(lenguas: readonly string[], zona: string): Idioma {
+  for (const l of lenguas) { const x = l.toLowerCase().split("-")[0]!; if (esIdioma(x)) return x; if (x === "ca" || x === "gl" || x === "eu") return "es"; }
+  return ZONAS.find(([, z]) => z.test(zona))?.[0] ?? "en";
+}
+/** Lo elegido por la persona. Sin elegir, el de llegada. Abrir la app con ?idioma=en lo deja puesto. */
 export function idiomaElegido(): Idioma {
   try {
     const pedido = new URLSearchParams(location.search).get("idioma");
     if (esIdioma(pedido)) localStorage.setItem(GUARDADO, pedido);
-    const x = localStorage.getItem(GUARDADO); return esIdioma(x) ? x : "es";
+    const x = localStorage.getItem(GUARDADO); return esIdioma(x) ? x : idiomaDeLlegada(navigator.languages ?? [navigator.language], Intl.DateTimeFormat().resolvedOptions().timeZone);
   } catch { return "es"; }
 }
 /** Se llama una vez, antes de cargar la app: así también salen traducidos los textos de las listas que se crean al importar un archivo. */
@@ -29,8 +39,8 @@ export function cambiaIdioma(cual: Idioma): void {
   const aqui = new URL(location.href); aqui.searchParams.delete("idioma"); history.replaceState(history.state, "", aqui);
   location.reload();
 }
-/** El que toca al pulsar el botón: va pasando por todos. */
-export const idiomaSiguiente = (): Idioma => { const todos = Object.keys(IDIOMAS) as Idioma[]; return todos[(todos.indexOf(actual) + 1) % todos.length]!; };
+/** La bandera que toca `pasos` más allá, dando la vuelta. */
+export const banderaA = (desde: number, pasos: number, cuantas = Object.keys(IDIOMAS).length): number => ((desde + pasos) % cuantas + cuantas) % cuantas;
 export const idioma = (): Idioma => actual;
 /** Para fechas y números: `toLocaleDateString(local(), …)`. */
 export const local = (): string => IDIOMAS[actual].local;

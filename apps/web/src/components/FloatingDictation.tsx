@@ -1,5 +1,5 @@
 import { useEffect,useRef,useState,type PointerEvent as ReactPointerEvent,type RefObject,type CSSProperties } from "react";
-import { txt } from "../i18n";
+import { local, txt } from "../i18n";
 import { BrandMark } from "./BrandMark";
 import { speechRecognitionConstructor,collectSpeech,type SpeechRecognitionLike } from "../ux/speech-recognition";
 import "./floating-dictation.css";
@@ -84,7 +84,7 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
     setError("");setPreview("");
     let recognition:SpeechRecognitionLike;
     try{recognition=new Recognition()}catch{setError(txt("No se pudo iniciar el reconocimiento de voz."));return;}
-    recognition.lang="es-ES";recognition.continuous=true;recognition.interimResults=true;
+    recognition.lang=local();recognition.continuous=true;recognition.interimResults=true;
     const current:Run<T>={recognition,target:destination,final:"",preview:"",stopping:false};
     run.current=current;
     recognition.onresult=event=>{
