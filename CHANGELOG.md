@@ -4,6 +4,17 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Conócete, Mi diario y el correo de la semana en El Mundo (sin probar en un móvil real ni con la IA y la voz reales)
+
+- «Conócete»: seis cuestionarios con humor, en el menú y en el muro. Se guarda solo el resultado, para quien lo hace.
+- «Mi diario»: contar el día hablando o escribiendo. Contesta Maya o Gonzo. Solo lo ve su dueño; una página quitada se conserva en la base de datos.
+- Un correo a la semana para quien dirige y lo pida, con lo que han hecho y nada de lo que cuentan. Su prompt se cambia en la app.
+
+### Materias en el muro del espacio de juegos
+
+- El muro admite otras materias, además de los juegos: carruseles de consejos y entradas cortas que se abren en una ventanita, con una pregunta para comprobar. Se turnan solas.
+- Puede haber contenido hecho y guardado que todavía no sale.
+
 ### Ajedrez con Maya y Gonzo en El Mundo (sin probar en un móvil real ni con la IA real)
 
 - «Ajedrez», en el menú, en el muro y en el chat de Maya y Gonzo: una ventanita con el tablero y la charla. Uno enseña y el otro juega en contra.
