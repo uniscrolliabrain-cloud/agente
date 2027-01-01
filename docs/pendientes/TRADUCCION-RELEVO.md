@@ -172,3 +172,5 @@ Cada cosa necesita que el fundador la decida aparte:
 Cuando el inglés esté entero: una línea en `IDIOMAS` (`i18n/index.ts`), un archivo nuevo en `catalogos/` y la puerta. Orden previsto: francés e italiano, griego, alemán y portugués. Árabe y hebreo se leen de derecha a izquierda y piden una campaña propia.
 
 La plantilla para hacer un idioma entero (dos voces, bloques, puerta y mensaje para pegar al agente) y la lista de idiomas en orden están en [TRADUCCION-IDIOMAS.md](TRADUCCION-IDIOMAS.md).
+
+- **Italiano (rama `traduccion/it`):** catálogo completo (6.096 claves), voz de empresa y voz de niños.
