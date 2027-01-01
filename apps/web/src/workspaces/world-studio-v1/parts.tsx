@@ -30,8 +30,8 @@ export function Sheet({ title, note, step, onClose, children }: { title: string;
 export function Segments<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
   return <div className="ws-seg" role="group" aria-label={label}>{options.map((o) => <button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)}>{txtDato(o)}</button>)}</div>;
 }
-export function Chips<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T | null; onChange: (v: T) => void }) {
-  return <div className="ws-chips" data-noswipe role="group" aria-label={label}>{options.map((o) => <button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)}>{txtDato(o)}</button>)}</div>;
+export function Chips<T extends string>({ label, options, value, onChange, pinta = txtDato }: { pinta?: (v: string) => string; label: string; options: readonly T[]; value: T | null; onChange: (v: T) => void }) {
+  return <div className="ws-chips" data-noswipe role="group" aria-label={label}>{options.map((o) => <button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)}>{pinta(o)}</button>)}</div>;
 }
 export function Swatches({ label, colors, value, onChange }: { label: string; colors: readonly string[]; value: string | undefined; onChange: (c: string) => void }) {
   return (

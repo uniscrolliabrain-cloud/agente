@@ -491,7 +491,7 @@ export class BigEngine {
       }
     }
 
-    const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity(txt("laberinto de raíces"), this.app);
+    const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity("laberinto de raíces", this.app);
     const instancia = new pc.MeshInstance(mesh, this.mat);
     instancia.castShadows = false;
     entity.addComponent("render", { meshInstances: [instancia] });
@@ -603,7 +603,7 @@ export class BigEngine {
       return;
     }
     if (this.arboleda) { this.arboleda.entity.enabled = true; return; }
-    const g = new Geo(), { copa, suelo, detalle, nombre } = ESTACIONES_BOSQUE[this.estacion];
+    const g = new Geo(), { copa, suelo, detalle } = ESTACIONES_BOSQUE[this.estacion];
     for (let i = 0; i < 6; i++) {
       const a = i * Math.PI / 3, tx = ARBOLEDA.x + Math.cos(a) * 11, tz = ARBOLEDA.z + Math.sin(a) * 9;
       const ty = this.alto(tx, tz), h = 3.9 + (i % 3) * 0.5;
@@ -619,7 +619,7 @@ export class BigEngine {
         blob(g, fx + 0.62, fy + 0.21, fz, 0.32, 0.19, 0.34, detalle);
       }
     }
-    const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity(txt("Arboleda de {nombre}", { nombre }), this.app);
+    const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity("Arboleda", this.app);
     const instancia = new pc.MeshInstance(mesh, this.mat);
     instancia.castShadows = false;
     entity.addComponent("render", { meshInstances: [instancia] });

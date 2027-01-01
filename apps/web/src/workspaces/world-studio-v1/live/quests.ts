@@ -40,7 +40,7 @@ export function questsForWorld(seed: number): WorldQuest[] {
         { id: "camino-a", kind: "lugar", x: a.x, z: a.z, radius: 18, text: txt("Pisa el final del camino cian") },
         { id: "camino-b", kind: "lugar", x: b.x, z: b.z, radius: 18, text: txt("Pisa el final del camino rosa") },
         { id: "rebote", kind: "objeto", target: "rebote", text: txt("Cae encima de una seta que rebota") },
-        { id: "guardian", kind: "pregunta", answer: "setas", prompt: txt("¿En qué zona del bosque hay setas que te lanzan hacia arriba?"), text: txt("Contesta la adivinanza del guardián") },
+        { id: "guardian", kind: "pregunta", answer: txt("setas"), prompt: txt("¿En qué zona del bosque hay setas que te lanzan hacia arriba?"), text: txt("Contesta la adivinanza del guardián") },
       ],
       reward: txt("La salida secreta del bosque"),
     },

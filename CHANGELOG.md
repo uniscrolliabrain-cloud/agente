@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### El Mundo en español, inglés y francés (sin probar con la IA real ni en un móvil real)
+
+- Botones, misiones, diálogos, consejos, vida de la ciudad, piezas para construir, personajes y campus salen en el idioma elegido.
+- Lo que se guarda sigue en español por dentro: un mundo hecho en un idioma se abre igual en otro.
+
 ### La app reconoce tu idioma y Maya y Gonzo hablan tres (sin probar con la IA real ni en un móvil real)
 
 - La primera vez, la app sale en el idioma del móvil u ordenador. Si no es español, inglés ni francés, mira el país.

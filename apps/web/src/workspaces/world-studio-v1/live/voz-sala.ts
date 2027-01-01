@@ -8,7 +8,7 @@ import { microConEfectos } from "../../../voz-fx/cadena";
 import type { VozFxGuardado } from "../../../../../../packages/domain/src/voz-fx";
 
 const JUNTA = 4096;
-const cabeceras = (): Record<string, string> | null => { const { session } = captureSession(); return session?.token ? { Authorization: txt("Bearer {token}", { token: session.token }), ...(session.tenantId ? { "X-Tenant-Id": session.tenantId } : {}) } : null; };
+const cabeceras = (): Record<string, string> | null => { const { session } = captureSession(); return session?.token ? { Authorization: `Bearer ${session.token}`, ...(session.tenantId ? { "X-Tenant-Id": session.tenantId } : {}) } : null; };
 export function pcm16(chunks: readonly Float32Array[]): Uint8Array {
   const out = new DataView(new ArrayBuffer(chunks.reduce((n, c) => n + c.length, 0) * 2)); let at = 0;
   for (const chunk of chunks) for (const v of chunk) { out.setInt16(at, Math.max(-1, Math.min(1, v)) * 32767, true); at += 2; }

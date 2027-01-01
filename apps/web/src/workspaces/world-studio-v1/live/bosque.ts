@@ -100,18 +100,18 @@ export const ramalRaices = (sector: bigint, ramal: 0 | 1) => 2n * sector + BigIn
 export const orillaAnterior = (sector: bigint) => sector > PRIMERA_ORILLA ? sector / 2n : null;
 
 const CAPITULOS_RAICES = [
-  [txt("Las escaleras del musgo"), txt("Un musgo claro ha cubierto los peldaños. La savia cae del techo en gotas cuadradas."), txt("Nelo"), txt("Ayer limpié el tercer peldaño. Hoy, para no dejarlo solo, han bajado las plantas del cuarto.")],
-  [txt("El mercado sin pesos"), txt("Los cestos cuelgan del techo junto a las balanzas. Una pesa gira sola, buscando su mitad."), txt("Oja"), txt("Aquí todo tiene el peso que le das. El chiste de un desconocido cuesta una cereza.")],
-  [txt("Las lámparas del viento"), txt("Un viento suave mueve lámparas de papel. La más oscura gira sin que nadie la empuje."), txt("Junco"), txt("Si se apaga la última lámpara, camina hacia la que oigas. Tenemos velas que saben toser.")],
-  [txt("El herbario de invierno"), txt("Hay hierba nueva bajo una tela que alguien llama nieve. Las raíces la atraviesan sin romperla."), txt("Bisa"), txt("Este invierno se quedó dormido. Estamos pensando en dejarle la manta otro rato.")],
-  [txt("Los platos de la luna"), txt("Cada plato guarda un reflejo diferente. En la mesa del fondo los reflejos han empezado a hablar."), txt("Nubia"), txt("El plato que brilla es mío. El que canta es de mi prima. El que hace las dos cosas no deberías tocarlo.")],
-  [txt("La estación sin tren"), txt("Un hilillo de vapor sale de una raíz cortada. Debajo hay dos bancos y un cartel de andén."), txt("Tilo"), txt("Lo perdí el día antes de que inauguraran la estación. Todavía me guardan el billete.")],
-  [txt("El país de las bolsitas"), txt("Bolsas translúcidas con flores diminutas iluminan una plaza enterrada."), txt("Rizo"), txt("Aquí aprendemos primero a abrigar una semilla y después a escribir nuestro nombre.")],
-  [txt("La marea de las semillas"), txt("Miles de semillas han subido a la altura de una persona. Entre todas dejan un camino."), txt("Anta"), txt("Las del borde quieren viajar. Las del medio solo quieren saber hasta dónde llega el borde.")],
-  [txt("El refugio de la nieve verde"), txt("Copos de luz bajan hasta la mesa. Al tocar madera se quedan quietos, como posavasos."), txt("Maro"), txt("Hay sitio. Si llegaste junto a alguien y se quedó atrás, también le hemos sacado una silla.")],
-  [txt("El huerto al otro lado"), txt("La misma mata de fresas crece encima y debajo de un arco. Una hormiga cosecha las dos a la vez."), txt("Aro"), txt("En la otra orilla los frutos salen primero. Yo les mando las flores para que sepan de dónde vienen.")],
-  [txt("El archivo de las alas"), txt("Cientos de alas mudadas cuelgan en un corredor. Las recientes tienen escrita una fecha."), txt("Níspero"), txt("Un ala sola mide el viento. Guardé la primera hasta que aprendí a despegar con las dos.")],
-  [txt("La fiesta que quedó pequeña"), txt("Guirnaldas antiguas rodean una mesa recién barnizada. Los vecinos han traído instrumentos diminutos."), txt("Lúa"), txt("Íbamos a dar una fiesta para todos. Llegaron cuatro. La fiesta fue mucho mejor cuando les hicimos sitio.")],
+  [txt("Las escaleras del musgo"), txt("Un musgo claro ha cubierto los peldaños. La savia cae del techo en gotas cuadradas."), "Nelo", txt("Ayer limpié el tercer peldaño. Hoy, para no dejarlo solo, han bajado las plantas del cuarto.")],
+  [txt("El mercado sin pesos"), txt("Los cestos cuelgan del techo junto a las balanzas. Una pesa gira sola, buscando su mitad."), "Oja", txt("Aquí todo tiene el peso que le das. El chiste de un desconocido cuesta una cereza.")],
+  [txt("Las lámparas del viento"), txt("Un viento suave mueve lámparas de papel. La más oscura gira sin que nadie la empuje."), "Junco", txt("Si se apaga la última lámpara, camina hacia la que oigas. Tenemos velas que saben toser.")],
+  [txt("El herbario de invierno"), txt("Hay hierba nueva bajo una tela que alguien llama nieve. Las raíces la atraviesan sin romperla."), "Bisa", txt("Este invierno se quedó dormido. Estamos pensando en dejarle la manta otro rato.")],
+  [txt("Los platos de la luna"), txt("Cada plato guarda un reflejo diferente. En la mesa del fondo los reflejos han empezado a hablar."), "Nubia", txt("El plato que brilla es mío. El que canta es de mi prima. El que hace las dos cosas no deberías tocarlo.")],
+  [txt("La estación sin tren"), txt("Un hilillo de vapor sale de una raíz cortada. Debajo hay dos bancos y un cartel de andén."), "Tilo", txt("Lo perdí el día antes de que inauguraran la estación. Todavía me guardan el billete.")],
+  [txt("El país de las bolsitas"), txt("Bolsas translúcidas con flores diminutas iluminan una plaza enterrada."), "Rizo", txt("Aquí aprendemos primero a abrigar una semilla y después a escribir nuestro nombre.")],
+  [txt("La marea de las semillas"), txt("Miles de semillas han subido a la altura de una persona. Entre todas dejan un camino."), "Anta", txt("Las del borde quieren viajar. Las del medio solo quieren saber hasta dónde llega el borde.")],
+  [txt("El refugio de la nieve verde"), txt("Copos de luz bajan hasta la mesa. Al tocar madera se quedan quietos, como posavasos."), "Maro", txt("Hay sitio. Si llegaste junto a alguien y se quedó atrás, también le hemos sacado una silla.")],
+  [txt("El huerto al otro lado"), txt("La misma mata de fresas crece encima y debajo de un arco. Una hormiga cosecha las dos a la vez."), "Aro", txt("En la otra orilla los frutos salen primero. Yo les mando las flores para que sepan de dónde vienen.")],
+  [txt("El archivo de las alas"), txt("Cientos de alas mudadas cuelgan en un corredor. Las recientes tienen escrita una fecha."), "Níspero", txt("Un ala sola mide el viento. Guardé la primera hasta que aprendí a despegar con las dos.")],
+  [txt("La fiesta que quedó pequeña"), txt("Guirnaldas antiguas rodean una mesa recién barnizada. Los vecinos han traído instrumentos diminutos."), "Lúa", txt("Íbamos a dar una fiesta para todos. Llegaron cuatro. La fiesta fue mucho mejor cuando les hicimos sitio.")],
 ] as const;
 
 export function orillaDe(sector: bigint, seed: number) {
@@ -124,11 +124,11 @@ type RecuerdoBosque = { accion: string; sucede: string; quien: string; despues: 
 export const RECUERDOS_BOSQUE: Readonly<Record<string, RecuerdoBosque | undefined>> = {
   umbral: {
     accion: "Compartir el banco con Bruna", sucede: txt("Bruna corre una cesta para dejarte sitio. Durante un rato solo se oye un ala entre las hojas."),
-    quien: txt("Bruna"), despues: txt("Guardé sitio para ti. A Gajo le he dicho que las cestas tampoco tienen derecho a dos plazas."),
+    quien: "Bruna", despues: txt("Guardé sitio para ti. A Gajo le he dicho que las cestas tampoco tienen derecho a dos plazas."),
   },
   vivero: {
     accion: "Sujetar la hoja de aterrizaje", sucede: txt("Pizca salta. Durante un segundo la hoja se queda abajo y ella, arriba."),
-    quien: txt("Pizca"), despues: txt("He vuelto a saltar sin que me sujeten. De todas formas, mañana podemos cambiar la hoja por una más pequeña."),
+    quien: "Pizca", despues: txt("He vuelto a saltar sin que me sujeten. De todas formas, mañana podemos cambiar la hoja por una más pequeña."),
   },
   alamo: {
     accion: "Dejar una hoja en el buzón vacío", sucede: txt("La corteza se abre un dedo. Cerca de la silla aparecen los surcos de una palabra nueva."),
@@ -136,14 +136,14 @@ export const RECUERDOS_BOSQUE: Readonly<Record<string, RecuerdoBosque | undefine
   },
   silencio: {
     accion: "Esperar a que cese el eco", sucede: txt("Se oye rodar una silla. Cuando el sonido se apaga, llega el ruido tranquilo de una taza que alguien recoge."),
-    quien: txt("Ume"), despues: txt("La cuarta silla era de mi hermana. Ahora que sé a quién espero, el pasillo me devuelve mi voz."),
+    quien: "Ume", despues: txt("La cuarta silla era de mi hermana. Ahora que sé a quién espero, el pasillo me devuelve mi voz."),
   },
   taller: {
     accion: "Dejar el cuenco pequeño para el silencio", sucede: txt("Iria aparta un cuenco de la lluvia. En el hueco se distingue el agua lejos de la bóveda."),
-    quien: txt("Iria"), despues: txt("Desde que falta ese cuenco se oye el río. Igual estaba haciendo música todo el rato."),
+    quien: "Iria", despues: txt("Desde que falta ese cuenco se oye el río. Igual estaba haciendo música todo el rato."),
   },
   hogar: {
     accion: "Guardar la silla de Faro", sucede: txt("Duna la arrima a la mesa. La madera conserva calor al otro lado de la lámpara."),
-    quien: txt("Duna"), despues: txt("Faro dejó un botón para que le reconozcamos cuando vuelva. Lo he cosido al respaldo."),
+    quien: "Duna", despues: txt("Faro dejó un botón para que le reconozcamos cuando vuelva. Lo he cosido al respaldo."),
   },
 };

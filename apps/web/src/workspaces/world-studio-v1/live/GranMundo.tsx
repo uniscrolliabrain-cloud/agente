@@ -1,5 +1,6 @@
 // GRAN_MUNDO_V2 - la pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla.
 // Un solo mundo: aquí se juega, se construye, se habla con los personajes IA y se juegan misiones.
+import { nombrePieza } from "./nombre-pieza";
 import { txt, txtDato, txtForma } from "../../../i18n";
 import { tellElia, wakeElia } from "../../../api/elia"; // ORILLA_V1
 import { MapaCampus } from "./campus/MapaCampus"; // CAMPUS_V1
@@ -630,7 +631,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   };
   const removePiece = (id: string): ActionResult => {
     if (id === "yo") return { status: "cancelada", message: txt("Sin ti no se puede jugar") }; const p = pieceById(id); if (!p) return { status: "cancelada", message: txt("{eso} viene con el mundo y se queda", { eso: charById(id)?.name ?? txt("Eso") }) };
-    rememberBuilt(); dataRef.current.built = dataRef.current.built.filter((x) => x.id !== id); commitBuilt(); return done(`${p.name} eliminado. Puedes deshacerlo`, null);
+    rememberBuilt(); dataRef.current.built = dataRef.current.built.filter((x) => x.id !== id); commitBuilt(); return done(txt("{name} eliminado. Puedes deshacerlo", { name: nombrePieza(p.name) }), null);
   };
   const dentroDeMedida = (draft: CharacterDraft): CharacterDraft => {
     const b = draft.brain, name = draft.name.trim().slice(0, 40) || txt("Sin nombre");

@@ -1,5 +1,6 @@
 // WORLD_STUDIO_V1 - Agntia World Studio, la pantalla de Gonzo. Es una pieza suelta: no crea chat, no guarda
 // y no mueve el mundo por su cuenta. Todo lo que hace el usuario sale por `onAction` (ver contracts.ts).
+import { nombrePieza } from "./live/nombre-pieza";
 import { txt } from "../../i18n";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as Ptr } from "react";
@@ -245,7 +246,7 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
         </div></Sheet>}
       {panel?.kind === "look" && entity && <LookSheet live={live} entity={entity} tab={panel.tab} look={look ?? {}} onTab={(tab) => setPanel({ kind: "look", tab })} onLook={(next) => patch({ looks: { ...s.looks, [entity.id]: next } })} onClose={() => setPanel(null)}
         same={scene.entities.filter((x) => x.kind === entity.kind)} onApply={(ids) => { setPanel(null); void act({ type: "entity.look", entityIds: ids, look: look ?? {} }, ids.length > 1 ? txt("Cambiar {length} piezas", { length: ids.length }) : txt("Cambiar {name}", { name: entity.name })); }} />}
-      {asset && <AssetSheet asset={asset} onClose={() => setPanel(null)} onImport={() => { setPanel(null); void act({ type: "asset.import", assetId: asset.id }, txt("Importar {name}", { name: asset.name })); }} onPlace={(variant) => { setPanel(null); goTo(WORLD); void act({ type: "asset.place", assetId: asset.id, ...(variant ? { variant } : {}) }, txt("Colocar {name}", { name: asset.name })); }} />}
+      {asset && <AssetSheet asset={asset} onClose={() => setPanel(null)} onImport={() => { setPanel(null); void act({ type: "asset.import", assetId: asset.id }, txt("Importar {name}", { name: nombrePieza(asset.name) })); }} onPlace={(variant) => { setPanel(null); goTo(WORLD); void act({ type: "asset.place", assetId: asset.id, ...(variant ? { variant } : {}) }, txt("Colocar {name}", { name: nombrePieza(asset.name) })); }} />}
     </div>
   );
 }

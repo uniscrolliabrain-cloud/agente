@@ -1,4 +1,5 @@
 // WORLD_STUDIO_V1 - menú lateral derecho para construir. Se abre y se cierra con el botón de abajo a la derecha.
+import { nombrePieza } from "./live/nombre-pieza";
 import { txt } from "../../i18n";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Package, PersonStanding } from "lucide-react";
@@ -44,7 +45,7 @@ export function SidePanel({ without = [], extra, world, onPage, open, tab, onTab
         {tab === "Construir" && <div className="ws-doors"><button type="button" onClick={() => onPage("Personajes")}><PersonStanding size={26} />{"Personajes"}</button><button type="button" onClick={() => onPage("Recursos")}><Package size={26} />{"Recursos"}</button></div>}
         {tab === "Construir" && without_(without).map((f) => <div role="group" aria-label={f.label} key={f.id}><h3>{f.label}</h3><div className="ws-toolgrid">{f.tools.map((t) => { const Icon = t.icon; return <button key={t.id} type="button" aria-pressed={t.id === tool} onClick={() => onTool(t, f.id)}><Icon size={21} strokeWidth={1.9} /><span>{t.label}</span></button>; })}</div></div>)}
         {tab === "Escena" && <><label className="ws-search"><span className="ws-sr">{txt("Buscar en la escena")}</span><input type="search" value={q} placeholder={txt("Buscar en la escena")} onChange={(ev) => setQ(ev.target.value)} /></label>
-          <ul className="ws-tree">{list.slice(0, 200).map((x) => <li key={x.id}><button type="button" aria-pressed={x.id === selectedId} onClick={() => onFocus(x.id)}>{x.thumb && <Thumb asset={x} />}<span><b>{x.name}</b><small>{KIND[x.kind]}</small></span></button></li>)}</ul>{!list.length && <p className="ws-hint">{txt("No hay nada con ese nombre.")}</p>}</>}
+          <ul className="ws-tree">{list.slice(0, 200).map((x) => <li key={x.id}><button type="button" aria-pressed={x.id === selectedId} onClick={() => onFocus(x.id)}>{x.thumb && <Thumb asset={x} />}<span><b>{nombrePieza(x.name)}</b><small>{KIND[x.kind]}</small></span></button></li>)}</ul>{!list.length && <p className="ws-hint">{txt("No hay nada con ese nombre.")}</p>}</>}
         {tab === "Juego" && <>{world}<Slider label={txt("Hora del día")} value={settings.hour} max={23} unit=":00" onChange={set("hour")} />
           <div className="ws-field"><span>{txt("Clima")}</span><Chips label={txt("Clima")} options={[txt("Sol"), txt("Nublado"), txt("Lluvia"), txt("Niebla")]} value={settings.weather} onChange={set("weather")} /></div>
           <Slider label={txt("Luz")} value={settings.light} unit=" %" onChange={set("light")} /><Slider label={txt("Gravedad")} value={settings.gravity} unit=" %" onChange={set("gravity")} />{extra === undefined && <Slider label={txt("Jugadores")} value={settings.players} min={1} max={30} onChange={set("players")} />}

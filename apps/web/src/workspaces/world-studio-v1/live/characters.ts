@@ -181,16 +181,16 @@ export function localAnswer(profile: CharacterProfile, text: string, context = "
   if (orden === "vuelve") return { decir: txt("Me vuelvo a mi sitio. ¡Hasta luego!"), accion: "volver" };
   if (!t) return { decir: txt("Soy {name}. Dime algo y te contesto.", { name: profile.name }), accion: null };
   if (HAS(t, ["hola", "buenas", "hey", "saludos"])) return { decir: txt("¡Hola! Soy {name}, {tolowercase}. ¿Paseamos por el lago?", { name: profile.name, tolowercase: profile.role.toLowerCase() }), accion: null };
-  if (HAS(t, ["quien eres", txt("como te llamas"), txt("tu nombre")])) return { decir: introduce, accion: null };
+  if (HAS(t, ["quien eres", "como te llamas", txt("tu nombre")])) return { decir: introduce, accion: null };
   if (HAS(t, ["baila", "baile", "bailar", "fiesta", "musica", "cancion", "suena"]) && (has("baile") || has("musica"))) {
     const accion = HAS(t, ["baila", "baile", "bailar", "fiesta"]) ? can("baile") : can("musica");
     return { decir: accion === "baile" ? txt("¡Me encanta bailar! Mira qué ritmo.") : txt("¡Marchando! Te pongo otra música del mundo."), accion: accion ?? can("baile") };
   }
-  if (HAS(t, ["pista", "ayuda", "tesoro", "mision", txt("que hago"), "escapar", "secreto", "cofre"]) && has("pista")) {
+  if (HAS(t, ["pista", "ayuda", "tesoro", "mision", "que hago", "escapar", "secreto", "cofre"]) && has("pista")) {
     const hit = retrieve(text, context.split("\n").map((s, i) => ({ id: String(i), text: s })), 1)[0];
     return { decir: hit ? `Te doy una pista: ${cleanLine(hit.text)}`.slice(0, 240) : txt("Mira el panel de Misiones: ahí dice el paso que toca. Si te pierdes, busca los caminos de colores de la isla."), accion: "pista" };
   }
-  if (HAS(t, ["donde estoy", txt("donde esta"), "muelle", "isla", "lejos", "guia", "orienta", "barco", "lago"]) && has("faro")) {
+  if (HAS(t, ["donde estoy", "donde esta", "muelle", "isla", "lejos", "guia", "orienta", "barco", "lago"]) && has("faro")) {
     return { decir: txt("Mira tu brújula arriba: te digo dónde estás y cuánto te falta. El muelle está al este del prado y la barca te lleva a la isla."), accion: "faro" };
   }
   if (HAS(t, ["brilla", "luz", "magia", "hechizo", "sorpresa"]) && has("brillar")) return { decir: txt("¡Abracadabra! Un destello para ti."), accion: "brillar" };

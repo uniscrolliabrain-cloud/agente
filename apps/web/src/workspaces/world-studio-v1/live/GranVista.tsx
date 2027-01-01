@@ -1,4 +1,5 @@
 // CONSTRUIR_V2 - la ventana del estudio al gran mundo: no pinta nada, pasa los dedos al motor que ya está debajo.
+import { nombrePieza } from "./nombre-pieza";
 import { txt } from "../../../i18n";
 import { createContext, useContext, useEffect, useRef } from "react";
 import { BIG_SIZE, type BigPiece } from "../../../../../../packages/domain/src/world-doc";
@@ -71,7 +72,7 @@ export function GranVista({ world, scene, camera, selectedId, tool, settings, on
       onWheel={(ev) => { engine.pinchBuild(ev.deltaY < 0 ? 1.1 : 0.9, 0); tell(); }}
       onKeyDown={(ev) => { const k = ({ ArrowLeft: [18, 0], ArrowRight: [-18, 0], ArrowUp: [0, 18], ArrowDown: [0, -18] } as Record<string, [number, number]>)[ev.key]; if (k) { ev.preventDefault(); ev.stopPropagation(); engine.dragBuild(...k, 2); tell(); } if (ev.key === "Escape") onSelect(null); if ((ev.key === "Delete" || ev.key === "Backspace") && selectedId) obra.remove(selectedId); }}>
       {settings.weather === "Lluvia" && <span className="ws-weather" data-kind="Lluvia" />}
-      <div ref={over} aria-hidden="true">{tags.map((x) => <span key={x.id} data-id={x.id} data-on={x.id === selectedId || undefined} className="ws-tag">{x.name}</span>)}</div>
+      <div ref={over} aria-hidden="true">{tags.map((x) => <span key={x.id} data-id={x.id} data-on={x.id === selectedId || undefined} className="ws-tag">{nombrePieza(x.name)}</span>)}</div>
     </div>
   );
 }

@@ -41,8 +41,8 @@ export const worldsFor = (): Worlds => (isDemoSession() || !localStorage.getItem
 export function familyOf(): Family {
   try {
     const user = JSON.parse(localStorage.getItem("agente_user") ?? "null") as { name?: string; tenantId?: string; companies?: { tenantId: string; role: string }[] } | null, me = user?.name?.trim().split(/\s+/)[0]?.slice(0, 24);
-    if (!me || isDemoSession()) return { me: txt("Leo"), other: txt("Papá"), dad: false };
-    return user!.companies?.some((c) => c.tenantId === user!.tenantId && c.role === "owner") ? { me, other: txt("Leo"), dad: true } : { me, other: txt("Papá"), dad: false };
-  } catch { return { me: txt("Leo"), other: txt("Papá"), dad: false }; }
+    if (!me || isDemoSession()) return { me: "Leo", other: txt("Papá"), dad: false };
+    return user!.companies?.some((c) => c.tenantId === user!.tenantId && c.role === "owner") ? { me, other: "Leo", dad: true } : { me, other: txt("Papá"), dad: false };
+  } catch { return { me: "Leo", other: txt("Papá"), dad: false }; }
 }
 export const sonName = async (): Promise<string | null> => (await readGift().catch(() => null))?.guest?.name.trim().split(/\s+/)[0] ?? null;

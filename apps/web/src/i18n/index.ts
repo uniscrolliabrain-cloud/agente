@@ -27,9 +27,12 @@ export function idiomaElegido(): Idioma {
     const x = localStorage.getItem(GUARDADO); return esIdioma(x) ? x : idiomaDeLlegada(navigator.languages ?? [navigator.language], Intl.DateTimeFormat().resolvedOptions().timeZone);
   } catch { return "es"; }
 }
+let vuelta: Map<string, string> | null = null, formas: { lee: RegExp; pon: string; nombres: string[] }[] | null = null;
 /** Se llama una vez, antes de cargar la app: así también salen traducidos los textos de las listas que se crean al importar un archivo. */
 export async function cargaIdioma(cual: Idioma = idiomaElegido()): Promise<void> {
   if (cual !== "es") try { catalogo = (await import(`./catalogos/${cual}.json`) as { default: Catalogo }).default; actual = cual; } catch { catalogo = {}; actual = "es"; }
+  else { catalogo = {}; actual = "es"; }
+  vuelta = null; formas = null;
   if (typeof document !== "undefined") document.documentElement.lang = actual;
 }
 /** Cambiar de idioma recarga la página: es lo que evita textos a medias. */
@@ -51,7 +54,6 @@ export function txtN(n: number, una: string, varias: string, d?: Datos): string 
   const t = catalogo[varias], forma = new Intl.PluralRules(local()).select(n), dicho = t && typeof t !== "string" ? t[forma] ?? t.other : undefined;
   return pon(dicho ?? (n === 1 ? una : varias), { n: n.toLocaleString(local()), ...d });
 }
-let vuelta: Map<string, string> | null = null;
 /** De lo que se ve al español: para buscar por el nombre de un botón. Las frases con variables se quedan igual. */
 export function original(dicho: string): string {
   if (actual === "es") return dicho;
@@ -60,7 +62,6 @@ export function original(dicho: string): string {
 }
 /** Un valor que también es un dato guardado («Por aprobar»): se traduce al pintarlo y nunca al guardarlo ni al compararlo. */
 export const txtDato = (valor: string): string => { const t = catalogo[`dato|${valor}`]; return typeof t === "string" ? t : valor; };
-let formas: { lee: RegExp; pon: string; nombres: string[] }[] | null = null;
 /** Una frase ya montada que llega de fuera («Manzana: +3 créditos»): se busca por su forma entre los `dato|` con variables y se traduce también lo de dentro. */
 export function txtForma(frase: string): string {
   if (actual === "es" || !frase) return frase;
