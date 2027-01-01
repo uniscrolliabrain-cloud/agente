@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { MessageSchema } from "@ag-ui/core";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { webComercial } from "./web-comercial.ts";
+import { portadaSol, SOL_ORIGIN } from "./portada-sol.ts";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -755,7 +756,7 @@ export async function createApp(
   const app = new Hono<{
     Variables: { owner: string; actor?: Actor; ctx: AppCtx };
   }>();
-  const origins = new Set([...config.allowedOrigins, new URL(config.publicUrl).origin]);
+  const origins = new Set([...config.allowedOrigins, new URL(config.publicUrl).origin, SOL_ORIGIN]);
   /**
    * Prepara el workspace de un usuario ya autenticado. El sembrado de ejemplo vivia solo en
    * POST /api/session con el owner "local-user", asi que quien entraba por /api/auth/login
@@ -846,6 +847,8 @@ export async function createApp(
       credentials: true,
     }),
   );
+  // PORTADA_SOL_V1 - la misma app con otra puerta; solo cambia el nombre de la página.
+  app.use("*", portadaSol(webDist));
   // MEDIATECA_V1 - la subida de la mediateca lleva su propio límite (vídeos).
   const generalBodyLimit = bodyLimit({
       maxSize: 12 * 1024 * 1024,

@@ -18,6 +18,16 @@ Quien dirige, dentro del espacio, en **Mi perfil › Mi cuenta › Añadir a alg
 
 Mamá y papá dirigen; hija e hijo colaboran. Quienes dirigen cuidan por igual de quien colabora: leen sus chats y archivos, cambian a Maya y Gonzo y añaden personas. Entre ellos, cada uno lo suyo: no ven los chats ni los archivos del otro, ni pueden cambiarle la contraseña o quitarle el acceso. Mientras no haya entrado nunca, se le puede dar otro enlace. Si después olvida su contraseña, la app todavía no la recupera.
 
+## Su propia dirección (`PORTADA_SOL_V1`)
+
+`elmundodesol.agntiapro.com` es otra puerta a esta misma app y al mismo servidor. Sin sesión enseña su portada (`apps/web/src/portada-sol/`); al entrar lleva a El Mundo, también a quien tenga además otra empresa. Una cuenta que no sea del espacio no pasa por aquí. Quien entra con Google usa la web de siempre, que sigue igual.
+
+- El servidor (`apps/server/src/portada-sol.ts`) cambia el título, la foto al compartir y el nombre al instalarla, y acepta ese origen exacto. No hace falta tocar `ALLOWED_ORIGINS` ni `PUBLIC_API_URL`.
+- El proxy o el túnel tiene que dejar pasar el `Host` tal cual. Con otro `Host` sigue saliendo la portada, pero con el nombre de AgntiaPro al compartirla.
+- Para verla en cualquier dominio: `/?portada=sol`.
+- Cada dirección guarda lo suyo en el navegador: hay que entrar otra vez, y lo que solo vive en el aparato (música subida a la mesa de DJ, tema, avisos) no pasa de una a otra. Lo que está en la cuenta sale en las dos.
+- Los enlaces para elegir contraseña siguen abriendo app.agntiapro.com.
+
 ## Si una contraseña no entra
 
 El fundador no puede verla ni volver a ponerla desde Ajustes. Para la de quien colabora, quien dirige entra en el espacio y, en **Mi perfil › Mi cuenta**, toca a esa persona y «Ha olvidado su contraseña»: sale un enlace de un solo uso para elegir otra. Si ahí pone «sin acceso», antes hay que devolvérselo.

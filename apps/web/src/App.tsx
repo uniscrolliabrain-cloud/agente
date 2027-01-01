@@ -36,6 +36,7 @@ import LoginV3 from "./components/login-v3/LoginV3";
 import Landing from "./landing/Landing.jsx";
 
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
+import { esPuertaSol } from "./portada-sol/puerta";
 import {isRealSession, demoEnabled, getSession, isDemoSession, isSyntheticWorkspace } from "./api/client";
 import { DEMO_TENANT_NAME } from "./demo/tenant";
 import { useStudioChat } from "./workspaces/world-studio-v1/useStudioChat";
@@ -87,6 +88,7 @@ const LiveCall = lazy(() => import("./components/LiveCall"));
 import { CARAS as CARAS_JUEGO } from "./juego/Piezas";
 const CasaJuego = lazy(() => import("./juego/Casa"));
 const Voces = lazy(() => import("./voces/Voces"));
+const PortadaSol = lazy(() => import("./portada-sol/PortadaSol"));
 const GiftEntry = lazy(() => import("./gift/GiftEntry"));
 const GiftCurtain = lazy(() => import("./gift/GiftCurtain"));
 const BusinessCommandStudio = lazy(() => import("./workspaces/business-command-studio/BusinessCommandStudio"));
@@ -434,6 +436,9 @@ function Application() {
 
   // CUENTA_V1 - quien llega con su enlace elige antes su contraseña, aunque aquí hubiera otra sesión.
   const invited = Boolean(inviteToken());
+  // PORTADA_SOL_V1 - elmundodesol.agntiapro.com es otra puerta a esta misma aplicación.
+  const puerta = invited ? null : esPuertaSol(window.location);
+  if (puerta === "muestra" || (puerta && !auth.isAuthenticated)) return <Suspense fallback={<div className="boot-screen" />}><PortadaSol /></Suspense>;
   if (!auth.isAuthenticated || invited) {
     if (auth.personal) return (
       <div className="boot-screen">
