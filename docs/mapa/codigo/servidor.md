@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 229 archivos, 36.929 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 230 archivos, 36.978 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -19,7 +19,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [agent.ts](../../../apps/server/src/agent.ts) · 54 líneas · lo usan 2 · 1 prueba — Prepara la conexión de los agentes con la app y dice si hay modelo configurado. Dentro: `agentConfigured`, `chatAgent`, `makeRuntime`.
 - [agntia-notebook-seed.ts](../../../apps/server/src/agntia-notebook-seed.ts) · 842 líneas · lo usan 2 · 1 prueba — Contenido inicial del cuaderno de Mi Empresa, generado desde `clientes/agntia`. Dentro: `agntiaNotebookSeed`, `agntiaInitialBlocks`.
 - [antesala.ts](../../../apps/server/src/antesala.ts) · 37 líneas · lo usa app.ts · 1 prueba — Encender o apagar la antesala desde Ajustes. Solo quien fundó la empresa. Dentro: `interruptor`, `antesalaRoutes`.
-- [app.ts](../../../apps/server/src/app.ts) · 2445 líneas · lo usan 5 · 76 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
+- [app.ts](../../../apps/server/src/app.ts) · 2448 líneas · lo usan 5 · 77 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
 - [asistente-modelos.ts](../../../apps/server/src/asistente-modelos.ts) · 95 líneas · lo usa app.ts · 1 prueba — Los dos modelos que usa el móvil para oír «hey Laia» y reconocer una voz. Dentro: `VOICE_MODELS`, `tarFromZip`, `voiceModelRoutes`.
 - [auth-routes.ts](../../../apps/server/src/auth-routes.ts) · 480 líneas · lo usa app.ts — Rutas de entrar, salir y consultar la sesión. Dentro: `authRoutes`, `AuthRouteOptions`.
 - [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
@@ -53,7 +53,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [crear-tools.ts](../../../apps/server/src/crear-tools.ts) · 111 líneas · lo usan 6 · 2 pruebas — Pedir una imagen o un vídeo en el chat, y llevar un archivo del chat al Drive o a la mediateca. Dentro: `CREACIONES`, `lleva`, `crearToolset`, `creacionesDe`, `CreacionServida`.
 - [db-rls.ts](../../../apps/server/src/db-rls.ts) · 148 líneas · lo usan 14 · 2 pruebas — Reglas de la base de datos que impiden leer filas de otra empresa. Dentro: `enableRls`, `assertRecordsRls`, `withTenantRls`.
 - [db-tenant.ts](../../../apps/server/src/db-tenant.ts) · 415 líneas · lo usan 114 · 69 pruebas — Envuelve la base de datos para que cada empresa solo vea lo suyo. Dentro: `TenantScopedStore`.
-- [db.ts](../../../apps/server/src/db.ts) · 875 líneas · lo usan 216 · 311 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
+- [db.ts](../../../apps/server/src/db.ts) · 875 líneas · lo usan 216 · 312 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
 - [despertador.ts](../../../apps/server/src/despertador.ts) · 175 líneas · lo usan 3 · 2 pruebas — Alarmas de la agenda: a su hora despiertan a un agente, hace su tarea con un tiempo máximo y se vuelve a apagar. Dentro: `DESPERTAR_KIND`, `enAlarma`, `despiertoAhora`, `enSuReloj`, `zonaValida`.
 - [document-content-integrity.ts](../../../apps/server/src/document-content-integrity.ts) · 11 líneas · lo usa document-read-routes.ts · 1 prueba — Comprueba que un documento no ha cambiado desde que se guardó. Dentro: `verifyDocumentBytes`.
 - [document-read-routes.ts](../../../apps/server/src/document-read-routes.ts) · 70 líneas · lo usa app.ts — Rutas para listar y abrir documentos con permiso. Dentro: `documentReadRoutes`.
@@ -155,6 +155,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [olvido.ts](../../../apps/server/src/olvido.ts) · 110 líneas · lo usan 2 — Si la persona lo activa, borrar un chat borra también lo que los agentes recordaban de él. Dentro: `privacidadDe`, `olvidaLoDicho`, `Olvido`, `privacidadRoutes`, `Privacidad`.
 - [own-speech.ts](../../../apps/server/src/own-speech.ts) · 129 líneas · lo usan 7 · 3 pruebas — Voz y dictado hechos en este servidor (infra/servidor/voz). Dentro: `ownService`, `own`, `ownVoices`, `withVoiceTurn`, `ownSpeech`.
 - [papelera-archivos.ts](../../../apps/server/src/papelera-archivos.ts) · 79 líneas · lo usan 2 · 2 pruebas — La papelera de la mediateca y de los archivos de la empresa: tirar, recuperar y borrar para siempre. Dentro: `PapeleraArchivos`, `papeleraRoutes`, `PapeleraDeps`.
+- [portada-sol.ts](../../../apps/server/src/portada-sol.ts) · 46 líneas · lo usa app.ts · 1 prueba — Lo propio de elmundodesol.agntiapro.com: el título, la foto al compartirlo y el nombre al instalarlo. Dentro: `SOL_HOST`, `SOL_ORIGIN`, `paginaSol`, `portadaSol`.
 - [portfolio-routes.ts](../../../apps/server/src/portfolio-routes.ts) · 31 líneas · lo usa app.ts — Rutas de proyectos para la Cartera. Dentro: `portfolioRoutes`.
 - [professional-routes.ts](../../../apps/server/src/professional-routes.ts) · 108 líneas · lo usa app.ts — Ficha de cada profesional: su historia y su trabajo real. La historia se escribe como borrador y solo llega a la conversación cuando la persona la valida. Dentro: `professionalRoutes`.
 - [projects-routes.ts](../../../apps/server/src/projects-routes.ts) · 310 líneas · lo usa app.ts — Rutas de proyectos: crear, editar, bloques y memorias enlazadas. Dentro: `projectRoutes`.

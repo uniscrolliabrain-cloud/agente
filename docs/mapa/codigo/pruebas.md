@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-861 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+863 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -134,6 +134,7 @@
 - [piezas-propias.test.ts](../../../apps/web/tests/piezas-propias.test.ts) · 2 — cada figura tiene cuerpo y foto
 - [pilot-navigation.test.ts](../../../apps/web/tests/pilot-navigation.test.ts) · 3 — certified read spaces are connected, Conocimiento y Estudio incluidos
 - [planes.test.ts](../../../apps/web/tests/planes.test.ts) · 1 — Los planes de Elia existen en el juego
+- [portada-sol.test.ts](../../../apps/web/tests/portada-sol.test.ts) · 1 — la portada sale en su dominio y, para verla antes, con ?portada=sol
 - [product-activity-metrics.test.ts](../../../apps/web/tests/product-activity-metrics.test.ts) · 6 — additional activity measures preserve partial coverage and period
 - [product-base.test.ts](../../../apps/web/tests/product-base.test.ts) · 6 — scope and references do not collide
 - [product-code-work.test.ts](../../../apps/web/tests/product-code-work.test.ts) · 3 — read validates source response and rejects duplicate work IDs
@@ -425,6 +426,7 @@
 - [plan-vacio.test.ts](../../../tests/plan-vacio.test.ts) · 1 — un plan sin pasos se para y lo dice
 - [pmv-enrollment-roster.test.ts](../../../tests/pmv-enrollment-roster.test.ts) · 3 — selects only the two missing employees in roster order
 - [policy-engine.test.ts](../../../tests/policy-engine.test.ts) · 5 — rol sin permissions declarados: allowlist no activa
+- [portada-sol.test.ts](../../../tests/portada-sol.test.ts) · 3 — la página lleva su nombre y no pierde nada de la app
 - [professional-brief.test.ts](../../../tests/professional-brief.test.ts) · 4 — lectura: Word y PDF dan texto; lo ilegible no inventa nada ni destruye el original
 - [professional-days.test.ts](../../../tests/professional-days.test.ts) · 2 — jornadas: se leen limpias y el calendario cuenta días seguidos
 - [prompt-tone.test.ts](../../../tests/prompt-tone.test.ts) · 2 — el prompt tiene las reglas 1-9 de tono
