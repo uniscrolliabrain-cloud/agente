@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 325 archivos, 29.129 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 325 archivos, 29.139 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -232,7 +232,7 @@ Datos y estado que comparten las pantallas.
 - [Academia.tsx](../../../apps/web/src/juego/Academia.tsx) · 199 líneas · lo usa Casa.tsx — La Academia: las escuelas (Luau con Gonzo, las materias con Maya), el mapa de mundos, la clase con ejercicios y el resumen de fin. Dentro: `TarjetaMundo`, `Academia`.
 - [Ajedrez.tsx](../../../apps/web/src/juego/Ajedrez.tsx) · 145 líneas · lo usa Casa.tsx — La ventanita de ajedrez: el tablero y, al lado, la charla con quien enseña. El otro juega en contra. Dentro: `Ajedrez`, `TarjetaAjedrez`.
 - [CaraViva.tsx](../../../apps/web/src/juego/CaraViva.tsx) · 15 líneas · lo usan 3 — Un retrato que habla: mueve la boca con el sonido que le den. Lo usan la llamada de la familia, «Mi cara» y el profe de la mesa de DJ. Dentro: `CaraViva`.
-- [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 257 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
+- [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 264 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
 - [CodeGaming.tsx](../../../apps/web/src/juego/CodeGaming.tsx) · 33 líneas · lo usa CodeChatShell.tsx — Lo que distingue al Agntia Code de El Mundo: los botones de Estudio, Vídeo y Terminal y el inicio de gaming y Roblox. Dentro: `MandosGaming`, `InicioGaming`, `Paneles`.
 - [Conocete.tsx](../../../apps/web/src/juego/Conocete.tsx) · 44 líneas · lo usa Casa.tsx — «Conócete»: seis cuestionarios para reírse y pensar un rato. Una pregunta cada vez y, al final, qué ha salido. Dentro: `foto`, `Conocete`.
 - [Consejos.tsx](../../../apps/web/src/juego/Consejos.tsx) · 37 líneas · lo usan 2 — Un carrusel de consejos del muro: los personajes de las portadas hablan encima de su foto. Dentro: `Consejos`.
@@ -269,7 +269,7 @@ Datos y estado que comparten las pantallas.
 - [juego.css](../../../apps/web/src/juego/juego.css) · 184 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
 - [jugar.css](../../../apps/web/src/juego/jugar.css) · 14 líneas · lo usa Jugar.tsx — Los juegos hechos con Agntia Code: la ventana donde se juegan y sus botones.
 - [muro.css](../../../apps/web/src/juego/muro.css) · 15 líneas · lo usa Muro.tsx — La ventanita de las entradas cortas del muro y los memes.
-- [musica-fondo.ts](../../../apps/web/src/juego/musica-fondo.ts) · 75 líneas · lo usan 3 · 1 prueba — La música de fondo de El Mundo, en el chat y en las llamadas: una sola para todo, y la mezcla el DJ de la casa con la misma mesa del juego. Dentro: `leeGustos`, `guardaGustos`, `volumen`, `gustoDeFondo`, `musica`.
+- [musica-fondo.ts](../../../apps/web/src/juego/musica-fondo.ts) · 78 líneas · lo usan 3 · 1 prueba — La música de fondo de El Mundo, en el chat y en las llamadas: una sola para todo, y la mezcla el DJ de la casa con la misma mesa del juego. Dentro: `leeGustos`, `guardaGustos`, `volumen`, `gustoDeFondo`, `musica`.
 - [musica.css](../../../apps/web/src/juego/musica.css) · 28 líneas · lo usa Musica.tsx — El reproductor flota encima de los botones de la llamada.
 - [textos.ts](../../../apps/web/src/juego/textos.ts) · 45 líneas · lo usan 4 · 1 prueba — Los textos largos de la app del hijo en otros idiomas: cursos, Luau Academy, muro, «Conócete» y taller de manga. Dentro: `trae`, `prepara`, `dicho`, `enIdioma`, `puesto`.
 
