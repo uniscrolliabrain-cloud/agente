@@ -16,7 +16,7 @@ En **Ajustes › Espacio de juegos**, solo el fundador y desde Agntia. Por dentr
 
 Quien dirige, dentro del espacio, en **Mi perfil › Mi cuenta › Añadir a alguien**. Se escribe su nombre y su dirección, se dice quién es (mamá, papá, hija o hijo) y sale un enlace de un solo uso, que caduca en 3 días, para que esa persona elija su contraseña. No se recrea nada: el chat, los archivos y los mundos siguen igual. Mayúsculas y minúsculas dan lo mismo en la dirección. Cómo se ve: [captura](ux-estilo/referencias/37-familia-de-tres.jpg).
 
-Mamá y papá dirigen; hija e hijo colaboran. Quienes dirigen cuidan por igual de quien colabora: leen sus chats y archivos, reciben los avisos, cambian a Maya y Gonzo y añaden personas. Entre ellos, cada uno lo suyo: no ven los chats ni los archivos del otro, ni pueden cambiarle la contraseña o quitarle el acceso. Mientras no haya entrado nunca, se le puede dar otro enlace. Si después olvida su contraseña, la app todavía no la recupera.
+Mamá y papá dirigen; hija e hijo colaboran. Quienes dirigen cuidan por igual de quien colabora: leen sus chats y archivos, cambian a Maya y Gonzo y añaden personas. Entre ellos, cada uno lo suyo: no ven los chats ni los archivos del otro, ni pueden cambiarle la contraseña o quitarle el acceso. Mientras no haya entrado nunca, se le puede dar otro enlace. Si después olvida su contraseña, la app todavía no la recupera.
 
 ## Si una contraseña no entra
 
@@ -46,7 +46,7 @@ El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps
 
 Maya ayuda con el cole y acompaña; Gonzo enseña a programar. Quien dirige cambia su frase, su carácter y lo que saben en «Cómo son Maya y Gonzo». Detrás van siempre, y no se cambian desde la app, cómo se programa en Roblox y los límites con un menor (`apps/server/src/juego-gonzo.ts`). Por dentro, el chat de Maya es el hilo del agente `laia` y el de Gonzo, el de `lucas`. No es la Elia de Agntia: no lleva su historia ni su motor.
 
-Antes de llamar al modelo se mira lo escrito (`apps/server/src/juego-cuidado.ts`). Si habla de un peligro o de algo sexual, la respuesta es fija, el modelo no interviene y a quien dirige le llega un aviso sin copiar el mensaje. Los personajes del juego contestan igual y también avisan, una vez por hora como mucho; su charla no se guarda, así que el aviso pide hablar con la persona. Lo que contesta el modelo de los personajes pasa por la misma revisión; lo de Maya y Gonzo, todavía no. Entiende español y las frases más claras en francés (`CUIDADO_FRANCES_V1`); la respuesta fija sale siempre en español. Es una lista de palabras: puede saltar jugando o no ver algo escrito de otra forma.
+Antes de llamar al modelo se mira lo escrito (`apps/server/src/juego-cuidado.ts`). Si habla de un peligro o de algo sexual, la respuesta es fija y el modelo no interviene. Los personajes del juego contestan igual; su charla no se guarda. Lo que contesta el modelo de los personajes pasa por la misma revisión; lo de Maya y Gonzo, todavía no. Entiende español y las frases más claras en francés (`CUIDADO_FRANCES_V1`); la respuesta fija sale siempre en español. Es una lista de palabras: puede saltar jugando o no ver algo escrito de otra forma.
 
 Contestan por el chat normal, no por Cognition V2: no hace falta tocar `COGNITION_V2_TENANTS`. Aparte de dibujar, no tienen herramientas de correo, archivos de empresa ni tareas.
 
@@ -122,8 +122,6 @@ No cuesta dinero de voz ni de cara; el modelo que contesta es el del chat. En es
 
 La cara es un retrato que dibuja el propio aparato (`CARA_VIVA_V1`, `apps/web/src/lib/cara-viva.ts`): abre la boca con el sonido, parpadea y se mueve un poco. Para cambiarlo, otra foto cuadrada en `apps/web/src/juego/img/` y sus medidas en `apps/web/src/juego/caras.ts`. Los retratos de la familia no se guardan aquí: el repositorio es público.
 
-Los avisos salen en la campana de la portada y en «Los chats de todos», solo a quien dirige. Tocar uno abre su chat y lo da por leído (`POST /api/juego/casa/avisos/:id/leido`).
-
 ## Agntia Code (`CODE_JUEGO_V2`)
 
 Se piensa con Gonzo, se copia su encargo y se pega en «Código». Agntia Code construye el juego y se juega en El Mundo. No sirve para otra cosa.
@@ -143,7 +141,7 @@ Los botones: «Probar», «Volver atrás», «Hacer público». Mientras constru
 
 **Scripts de Roblox (`SCRIPTS_ROBLOX_V1`).** Si el encargo es para Roblox, los escribe en `roblox/server`, `roblox/client` y `roblox/shared` y salen en «Scripts de Roblox», bajo el chat, para copiarlos. No se ejecutan ni se publican. Si uno descarga código, habla con internet, pide Robux o usa módulos ajenos, lo dice antes de copiarlo.
 
-Ante un peligro contesta el servidor y avisa en la campana de quien dirige, sin copiar lo escrito.
+Ante un peligro contesta el servidor con un texto fijo.
 
 Necesita **su propio contenedor**, con la misma imagen que Agntia Code (`apps/computer/Dockerfile.code-service`), otro disco, otra llave y el programa `/usr/local/bin/coder-juego`. Nunca se usa el del fundador como reserva: sin estas dos variables en la app, responde 503, el botón dice «Todavía no conectado» y Gonzo sigue escribiendo los scripts como antes.
 
@@ -242,7 +240,7 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - Se cuenta el día hablando o escribiendo y contesta Maya o Gonzo (`DIARIO_JUEGO_V1`, `apps/server/src/juego-diario.ts`). El oído y la voz son los de las llamadas; el sonido no se guarda.
 - Es solo de quien lo escribe: no hay ruta ni pantalla para nadie más, tampoco para quien dirige. No llega a los chats ni al correo de la semana. Contestar sí manda esa página al modelo del chat.
 - «Quitar de mi diario» la esconde. La fila sigue en la base de datos, con la fecha en que se quitó (tipo `juego-diario`). Es decisión del responsable, y también que la app y Maya no hablen de ello: se habla en casa. No escribir en la app que nadie más puede leerlo ni que se borra para siempre.
-- Ante un peligro, la respuesta es fija y a quien dirige le llega un aviso sin copiar lo escrito. Si el peligro viene de sus padres o de quien vive con ellos, el aviso no sale: la respuesta lleva al 116 111, al 112 y a un profe. Lo demás delicado no avisa a nadie. Ante algo que duele sin ser un peligro claro, las instrucciones piden tomarlo en serio y proponer un adulto de confianza.
+- Ante un peligro, la respuesta es fija. Ante algo que duele sin ser un peligro claro, las instrucciones piden tomarlo en serio y proponer un adulto de confianza.
 
 ## El correo de la semana
 

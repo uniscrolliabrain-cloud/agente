@@ -10,7 +10,6 @@ import type { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
 import { cuida } from "./juego-cuidado.ts";
 import type { GrupoDeps } from "./juego-grupo.ts";
-import { backgroundFailure } from "./log.ts";
 
 const CASA = "juego-casa", CAMINOS = "manga";
 /** Maya habla del taller mientras está reciente; al día siguiente vuelve a ser la del cole. */
@@ -45,7 +44,7 @@ const cambio = z.strictObject({
 });
 type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string } } } };
 /** Va montada dentro de la casa, que ya comprueba que quien entra es de este espacio. */
-export function mangaRoutes({ db, avisa, dibujos, ahora = Date.now }: { db: Db; avisa?: GrupoDeps["avisa"]; dibujos(owner: string): Promise<CreacionServida[]>; ahora?: () => number }) {
+export function mangaRoutes({ db, dibujos, ahora = Date.now }: { db: Db; dibujos(owner: string): Promise<CreacionServida[]>; ahora?: () => number }) {
   const app = new Hono<Env>();
   const vista = ({ elegidas, hechos }: Camino) => ({ elegidas, hechos });
   app.get("/manga", async (c) => c.json(vista(await lee(db, c.get("owner")))));
@@ -58,7 +57,7 @@ export function mangaRoutes({ db, avisa, dibujos, ahora = Date.now }: { db: Db; 
     if (elige) {
       const e = ELECCIONES.get(elige.id); if (!e || (elige.op !== undefined && !e.opciones.some((x) => x.id === elige.op)) || (elige.mia !== undefined && !e.mia)) throw new AppError("Eso no se puede elegir", 404);
       const que = elige.mia ? cuida(elige.mia) : null;
-      if (que) { await avisa?.(yo, que, "maya").catch((x: unknown) => backgroundFailure("aviso a quien dirige el espacio de juegos", x, { owner: yo })); return c.json({ ...vista(v), decir: que.respuesta }); }
+      if (que) return c.json({ ...vista(v), decir: que.respuesta });
       v.elegidas = { ...v.elegidas, [elige.id]: elige.mia !== undefined ? { mia: elige.mia } : { op: elige.op! } };
     }
     if (hecho !== undefined) { if (!TALLER.some((p) => p.id === hecho)) throw new AppError("Ese paso no existe", 404); v.hechos = [...new Set([...v.hechos, hecho])]; }

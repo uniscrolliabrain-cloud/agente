@@ -55,8 +55,8 @@ export interface JuegoDeps {
   isFounder(ctx: Env["Variables"]["ctx"]): Promise<boolean>;
   /** La foto de perfil de esa persona, con una dirección temporal para quien la mira. */
   foto(viewer: string, userId: string): Promise<string | null>;
-  /** LLAMADA_GRUPO_V1 - para que Maya y Gonzo contesten en la llamada de la familia, y el aviso si algo pide cuidado. */
-  completa?: GrupoDeps["completa"]; avisa?: GrupoDeps["avisa"];
+  /** LLAMADA_GRUPO_V1 - para que Maya y Gonzo contesten en la llamada de la familia. */
+  completa?: GrupoDeps["completa"];
   /** INFORME_JUEGO_V1 - con qué se envía el correo de la semana. Sin esto, no sale ninguno. */
   envia?: InformePuertos["envia"];
   /** Los dibujos que Maya o Gonzo han hecho en un chat de esa persona. */
@@ -66,7 +66,7 @@ const persona = z.strictObject({ nombre: z.string().trim().min(1, "Escribe su no
 const alta = z.strictObject({ nombre: z.string().trim().min(1, "Escribe el nombre del espacio").max(80), dueno: persona, colaborador: persona });
 interface Hilo { id: string; agent?: string; title: string; updatedAt: string; messageCount: number }
 
-export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, foto, dibujos, completa, avisa, envia }: JuegoDeps) {
+export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, foto, dibujos, completa, envia }: JuegoDeps) {
   const app = new Hono<Env>();
   app.use("*", async (c, next) => { c.header("Cache-Control", "no-store"); await next(); });
 
@@ -97,7 +97,7 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, 
   // JUEGO_CASA_V1 - lo que ven todos: su chat, quién está y cómo son Maya y Gonzo.
   const gente = async () => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => { const papel = (await tenants.findMembership(a.userId, JUEGO_TENANT))?.role, user = await users.getById(a.userId); return papel && user?.active !== false ? [{ id: a.userId, nombre: user?.name ?? a.id, dirige: papel === "owner" }] : []; }))).flat();
   const informe = new InformeSemanal({ db: records, tenantId: JUEGO_TENANT, personas: gente, abierto: async () => await esJuego(db, JUEGO_TENANT) && !(await tenants.tenantState(JUEGO_TENANT)).suspended, completa, envia });
-  app.route("/casa", casaRoutes({ db: records, dibujos, completa, avisa, informe: informe.rutas(), dentro: (tenantId) => esJuego(db, tenantId), personas: async (viewer) => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => {
+  app.route("/casa", casaRoutes({ db: records, dibujos, completa, informe: informe.rutas(), dentro: (tenantId) => esJuego(db, tenantId), personas: async (viewer) => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => {
     const papel = (await tenants.findMembership(a.userId, JUEGO_TENANT))?.role, user = await users.getById(a.userId);
     return papel && user?.active !== false ? [{ id: a.userId, nombre: user?.name ?? a.id, dirige: papel === "owner", ...(a.rotulo ? { rotulo: a.rotulo } : {}), foto: await foto(viewer, a.userId) }] : [];
   }))).flat().sort((x, y) => Number(y.dirige) - Number(x.dirige)) }));

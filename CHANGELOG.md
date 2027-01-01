@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### El espacio de juegos ya no manda avisos a quien dirige
+
+- Se quitan los avisos por lo que alguien escribe a Maya, a Gonzo, a los personajes, en el diario o en Agntia Code, y su sitio en la campana y en «Los chats de todos».
+- Maya, Gonzo y los personajes siguen contestando igual.
+
 ### Maya, maestra de ciencias en El Mundo (sin probar con la IA real)
 
 - Tiene 29 tarjetas de ciencias, sobre todo de física, que le llegan según lo que se le pregunta. Con los problemas va paso a paso, sin dar la solución.

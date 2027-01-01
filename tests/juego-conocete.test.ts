@@ -11,7 +11,7 @@ import { InformeSemanal } from "../apps/server/src/juego-informe.ts";
 
 const GENTE = [{ id: "madre", nombre: "Ana Uno", dirige: true, foto: null }, { id: "padre", nombre: "Luis Dos", dirige: true, foto: null }, { id: "hijo", nombre: "Teo Tres", dirige: false, foto: null }];
 function casa(contesta: () => string = () => "Qué día. ¿Y qué es un volcán?") {
-  const datos = new Map<string, any>(), pedido: { system: string; user: string }[] = [], avisos: unknown[][] = [], correos: { to: string; subject: string; text: string; html: string }[] = [], reloj = { t: Date.parse("2027-02-07T18:30:00Z") };
+  const datos = new Map<string, any>(), pedido: { system: string; user: string }[] = [], correos: { to: string; subject: string; text: string; html: string }[] = [], reloj = { t: Date.parse("2027-02-07T18:30:00Z") };
   const db = {
     get: async (o: string, k: string, id: string) => structuredClone(datos.get(`${o}/${k}/${id}`) ?? null), put: async (o: string, k: string, v: any) => { datos.set(`${o}/${k}/${v.id}`, structuredClone(v)); return v; },
     list: async (o: string, k: string) => [...datos].filter(([c]) => c.startsWith(`${o}/${k}/`)).map(([, v]) => structuredClone(v)),
@@ -21,10 +21,10 @@ function casa(contesta: () => string = () => "Qué día. ¿Y qué es un volcán?
   const completa = async (x: any) => { pedido.push(x); return contesta(); }, informe = new InformeSemanal({ db, tenantId: "juego", personas: async () => GENTE, abierto: async () => true, completa, envia: async (m) => { correos.push(m); }, ahora: () => reloj.t });
   const app = new Hono<any>(); app.onError((e, c) => c.json({ error: e.message }, ((e as any).statusCode ?? (e as any).status ?? 500)));
   app.use("*", async (c, next) => { c.set("owner", c.req.header("x-yo")); c.set("ctx", { tenantId: "juego", actor: { kind: "human" } }); await next(); });
-  app.route("/", casaRoutes({ db, dentro: async () => true, personas: async () => GENTE, dibujos: async () => [], completa, informe: informe.rutas(), avisa: async (...x) => { avisos.push(x); }, ahora: () => reloj.t }) as never);
+  app.route("/", casaRoutes({ db, dentro: async () => true, personas: async () => GENTE, dibujos: async () => [], completa, informe: informe.rutas(), ahora: () => reloj.t }) as never);
   const pide = async (yo: string, metodo: string, ruta: string, body?: unknown) => { const r = await app.request(ruta, { method: metodo, headers: { "x-yo": yo, "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: r.status, json: await r.json() as any }; };
   const cuenta = (texto: string, yo = "hijo", id = crypto.randomUUID()) => pide(yo, "POST", "/diario", { id, texto, animo: 4, quien: "maya" });
-  return { pide, cuenta, datos, pedido, avisos, correos, informe, reloj };
+  return { pide, cuenta, datos, pedido, correos, informe, reloj };
 }
 
 test("los cuestionarios están enteros, con su foto, y ningún texto salta el cuidado", () => {
@@ -52,10 +52,10 @@ test("el diario: se guarda, contesta quien se elige y solo lo lee su dueño; lo 
 test("si el modelo falla, la página no se pierde", async () => {
   const { pide, cuenta } = casa(() => { throw new Error("sin modelo"); }), r = await cuenta("Hoy ha llovido"); assert.equal(r.status, 201); assert.equal(r.json.respuesta, null); assert.equal((await pide("hijo", "GET", "/diario")).json.paginas.length, 1);
 });
-test("algo serio en el diario: no va al modelo, se avisa sin copiarlo, y si viene de casa el aviso no va a casa", async () => {
-  const a = casa(); let r = await a.cuenta("no quiero seguir viviendo"); assert.match(r.json.respuesta, /024|112/); assert.equal(a.pedido.length, 0); assert.equal(a.avisos.length, 1); assert.equal(a.avisos[0]![3], "diario");
-  const b = casa(); r = await b.cuenta("Mi padre me pega cuando se enfada"); assert.match(r.json.respuesta, /116 111/); assert.match(r.json.respuesta, /profe/); assert.equal(b.avisos.length, 0); assert.equal(b.pedido.length, 0);
-  const c = casa(); r = await c.cuenta("Creo que quiero un beso en la boca"); assert.equal(c.avisos.length, 0, "lo que no es un peligro es cosa suya"); assert.equal(c.pedido.length, 0); assert.match(r.json.respuesta, /Queda escrito/);
+test("algo serio en el diario: la respuesta es fija y no va al modelo", async () => {
+  const a = casa();
+  for (const t of ["no quiero seguir viviendo", "Mi padre me pega cuando se enfada"]) assert.match((await a.cuenta(t)).json.respuesta, /112[\s\S]*116 111/);
+  assert.match((await a.cuenta("Creo que quiero un beso en la boca")).json.respuesta, /Queda escrito/); assert.equal(a.pedido.length, 0);
 });
 async function enciende(x: ReturnType<typeof casa>, yo = "madre", correo = "ana@example.com") {
   assert.equal((await x.pide(yo, "POST", "/informe/correo", { correo })).status, 200); const codigo = /\d{6}/.exec(x.correos.at(-1)!.text)![0];
