@@ -30,6 +30,8 @@ export function installPostponed(now = Date.now()): boolean {
 }
 /** El navegador no siempre da su diálogo; en el móvil se ofrece igual y se explican los pasos. */
 export const canOfferInstall = (): boolean => !isInstalled() && !installPostponed() && (offer !== undefined || isPhone());
+/** DESCARGAR_MUNDO_V1 - en El Mundo el aviso de descarga sale en cualquier navegador, también en ordenador, y nunca dentro de la app instalada. */
+export const canDownloadApp = (): boolean => !isInstalled() && !installPostponed();
 /** false: no hay diálogo del navegador y toca explicar los pasos. */
 export function askInstall(): boolean {
   if (!offer) return false;
