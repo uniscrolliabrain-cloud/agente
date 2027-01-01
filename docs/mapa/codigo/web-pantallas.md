@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 366 archivos, 38.939 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 366 archivos, 38.958 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -149,14 +149,14 @@ Centro de mando en vista espacial.
 
 Mi Empresa: cuaderno, datos y equipo.
 
-- [CompanyNotebook.tsx](../../../apps/web/src/workspaces/company-v2/CompanyNotebook.tsx) · 251 líneas · lo usa visual-composition.tsx — Cuaderno de Mi Empresa. Dentro: `CompanyNotebook`, `CompanyNotebookProps`.
-- [NotebookCanvas.tsx](../../../apps/web/src/workspaces/company-v2/NotebookCanvas.tsx) · 92 líneas · lo usa CompanyNotebook.tsx — Editor de bloques del cuaderno. Dentro: `NotebookCanvas`, `NotebookCanvasProps`.
+- [CompanyNotebook.tsx](../../../apps/web/src/workspaces/company-v2/CompanyNotebook.tsx) · 253 líneas · lo usa visual-composition.tsx — Cuaderno de Mi Empresa. Dentro: `CompanyNotebook`, `CompanyNotebookProps`.
+- [NotebookCanvas.tsx](../../../apps/web/src/workspaces/company-v2/NotebookCanvas.tsx) · 93 líneas · lo usa CompanyNotebook.tsx — Editor de bloques del cuaderno. Dentro: `NotebookCanvas`, `NotebookCanvasProps`.
 - [company-exercise-guides.ts](../../../apps/web/src/workspaces/company-v2/company-exercise-guides.ts) · 517 líneas · lo usa CompanyNotebook.tsx · 1 prueba — Guías y preguntas de los ejercicios. Dentro: `exerciseGuides`, `ExerciseGuide`.
 - [company-exercises.ts](../../../apps/web/src/workspaces/company-v2/company-exercises.ts) · 3 líneas · lo usa CompanyNotebook.tsx · 1 prueba — Los ejercicios son contrato común: la web los pinta y los agentes los leen.
 - [company-notebook.css](../../../apps/web/src/workspaces/company-v2/company-notebook.css) · 59 líneas · lo usa CompanyNotebook.tsx — Estilos de Mi Empresa.
 - [notebook-canvas.css](../../../apps/web/src/workspaces/company-v2/notebook-canvas.css) · 41 líneas · lo usa NotebookCanvas.tsx — Estilos del editor.
 - [notebook-dictation-target.ts](../../../apps/web/src/workspaces/company-v2/notebook-dictation-target.ts) · 33 líneas · lo usa CompanyNotebook.tsx — En qué bloque cae lo dictado. Dentro: `resolveNotebookDrop`.
-- [notebook-model.ts](../../../apps/web/src/workspaces/company-v2/notebook-model.ts) · 37 líneas · lo usan 4 · 2 pruebas — Páginas y bloques del cuaderno. Dentro: `blockKinds`, `newBlock`, `initialPage`, `reorderBlocks`, `insertDictation`.
+- [notebook-model.ts](../../../apps/web/src/workspaces/company-v2/notebook-model.ts) · 38 líneas · lo usan 4 · 2 pruebas — Páginas y bloques del cuaderno. Dentro: `blockKinds`, `newBlock`, `initialPage`, `reorderBlocks`, `insertDictation`.
 
 ## apps/web/src/workspaces/comunicacion-v1
 
@@ -323,20 +323,20 @@ Conocimiento: biblioteca, mediateca, memoria y buscador.
 
 Observabilidad.
 
-- [AlertsPanel.tsx](../../../apps/web/src/workspaces/observability-v1/AlertsPanel.tsx) · 26 líneas · lo usa RealObservability.tsx — Alertas de la empresa. Dentro: `AlertsPanel`.
-- [CensusPanel.tsx](../../../apps/web/src/workspaces/observability-v1/CensusPanel.tsx) · 113 líneas · lo usa RealObservability.tsx — Recuento de lo que hay y se usa. Dentro: `CensusPanel`, `CensusLens`.
-- [CircuitPanel.tsx](../../../apps/web/src/workspaces/observability-v1/CircuitPanel.tsx) · 68 líneas · lo usa RealObservability.tsx — Circuito por dentro: bus, JEV, pensamientos y grafo. Dentro: `CircuitPanel`, `CircuitMode`.
-- [CodePanel.tsx](../../../apps/web/src/workspaces/observability-v1/CodePanel.tsx) · 17 líneas · lo usa RealObservability.tsx — Desarrollo del codigo. El informe diario lo genera el workflow observe-code en GitHub Actions; traerlo aqui necesita un token de GitHub en el servidor (pendiente). Dentro: `CodePanel`.
-- [ContextPanel.tsx](../../../apps/web/src/workspaces/observability-v1/ContextPanel.tsx) · 64 líneas · lo usa RealObservability.tsx — Qué contexto recibió el modelo, sin el texto. Dentro: `ContextPanel`.
-- [FactoryPanel.tsx](../../../apps/web/src/workspaces/observability-v1/FactoryPanel.tsx) · 18 líneas · lo usa RealObservability.tsx — Embudo de la fábrica de integraciones (APIs, SDK, Composio, MCP, webhooks). La fábrica aún está en diseño: se muestra el embudo vacío como "sin fuente", nunca como cero. Dentro: `FactoryPanel`.
-- [IntelligencePanel.tsx](../../../apps/web/src/workspaces/observability-v1/IntelligencePanel.tsx) · 36 líneas · lo usa RealObservability.tsx — Cada pieza de la inteligencia, con su color y su motivo en palabras. Dentro: `IntelligencePanel`.
-- [ObservabilityApp.tsx](../../../apps/web/src/workspaces/observability-v1/ObservabilityApp.tsx) · 582 líneas · lo usa visual-composition.tsx — Observabilidad de demostración. Dentro: `ObservabilityApp`, `ObservabilitySectionId`.
-- [OverviewPanel.tsx](../../../apps/web/src/workspaces/observability-v1/OverviewPanel.tsx) · 130 líneas · lo usa RealObservability.tsx — Informe de entrada con hallazgos. Dentro: `OverviewPanel`.
-- [RealObservability.tsx](../../../apps/web/src/workspaces/observability-v1/RealObservability.tsx) · 68 líneas · lo usa ObservabilityApp.tsx — Observabilidad real. Dentro: `RealObservability`.
-- [ReplayPanel.tsx](../../../apps/web/src/workspaces/observability-v1/ReplayPanel.tsx) · 40 líneas · lo usa RealObservability.tsx — Recorrido de un turno paso a paso. Dentro: `ReplayPanel`.
-- [ReportsPanel.tsx](../../../apps/web/src/workspaces/observability-v1/ReportsPanel.tsx) · 28 líneas · lo usa RealObservability.tsx — Informes a petición. Dentro: `ReportsPanel`.
-- [SopsPanel.tsx](../../../apps/web/src/workspaces/observability-v1/SopsPanel.tsx) · 31 líneas · lo usa RealObservability.tsx — Procedimientos y su ensayo. Dentro: `SopsPanel`.
-- [observability-read-model.ts](../../../apps/web/src/workspaces/observability-v1/observability-read-model.ts) · 21 líneas · lo usan 2 · 1 prueba — Comprueba el recorrido que llega. Dentro: `validateJourney`, `mergeJourney`, `Phase`, `Journey`.
+- [AlertsPanel.tsx](../../../apps/web/src/workspaces/observability-v1/AlertsPanel.tsx) · 27 líneas · lo usa RealObservability.tsx — Alertas de la empresa. Dentro: `AlertsPanel`.
+- [CensusPanel.tsx](../../../apps/web/src/workspaces/observability-v1/CensusPanel.tsx) · 114 líneas · lo usa RealObservability.tsx — Recuento de lo que hay y se usa. Dentro: `CensusPanel`, `CensusLens`.
+- [CircuitPanel.tsx](../../../apps/web/src/workspaces/observability-v1/CircuitPanel.tsx) · 69 líneas · lo usa RealObservability.tsx — Circuito por dentro: bus, JEV, pensamientos y grafo. Dentro: `CircuitPanel`, `CircuitMode`.
+- [CodePanel.tsx](../../../apps/web/src/workspaces/observability-v1/CodePanel.tsx) · 18 líneas · lo usa RealObservability.tsx — Desarrollo del codigo. El informe diario lo genera el workflow observe-code en GitHub Actions; traerlo aqui necesita un token de GitHub en el servidor (pendiente). Dentro: `CodePanel`.
+- [ContextPanel.tsx](../../../apps/web/src/workspaces/observability-v1/ContextPanel.tsx) · 65 líneas · lo usa RealObservability.tsx — Qué contexto recibió el modelo, sin el texto. Dentro: `ContextPanel`.
+- [FactoryPanel.tsx](../../../apps/web/src/workspaces/observability-v1/FactoryPanel.tsx) · 19 líneas · lo usa RealObservability.tsx — Embudo de la fábrica de integraciones (APIs, SDK, Composio, MCP, webhooks). La fábrica aún está en diseño: se muestra el embudo vacío como "sin fuente", nunca como cero. Dentro: `FactoryPanel`.
+- [IntelligencePanel.tsx](../../../apps/web/src/workspaces/observability-v1/IntelligencePanel.tsx) · 37 líneas · lo usa RealObservability.tsx — Cada pieza de la inteligencia, con su color y su motivo en palabras. Dentro: `IntelligencePanel`.
+- [ObservabilityApp.tsx](../../../apps/web/src/workspaces/observability-v1/ObservabilityApp.tsx) · 583 líneas · lo usa visual-composition.tsx — Observabilidad de demostración. Dentro: `ObservabilityApp`, `ObservabilitySectionId`.
+- [OverviewPanel.tsx](../../../apps/web/src/workspaces/observability-v1/OverviewPanel.tsx) · 132 líneas · lo usa RealObservability.tsx — Informe de entrada con hallazgos. Dentro: `OverviewPanel`.
+- [RealObservability.tsx](../../../apps/web/src/workspaces/observability-v1/RealObservability.tsx) · 69 líneas · lo usa ObservabilityApp.tsx — Observabilidad real. Dentro: `RealObservability`.
+- [ReplayPanel.tsx](../../../apps/web/src/workspaces/observability-v1/ReplayPanel.tsx) · 41 líneas · lo usa RealObservability.tsx — Recorrido de un turno paso a paso. Dentro: `ReplayPanel`.
+- [ReportsPanel.tsx](../../../apps/web/src/workspaces/observability-v1/ReportsPanel.tsx) · 29 líneas · lo usa RealObservability.tsx — Informes a petición. Dentro: `ReportsPanel`.
+- [SopsPanel.tsx](../../../apps/web/src/workspaces/observability-v1/SopsPanel.tsx) · 32 líneas · lo usa RealObservability.tsx — Procedimientos y su ensayo. Dentro: `SopsPanel`.
+- [observability-read-model.ts](../../../apps/web/src/workspaces/observability-v1/observability-read-model.ts) · 22 líneas · lo usan 2 · 1 prueba — Comprueba el recorrido que llega. Dentro: `validateJourney`, `mergeJourney`, `Phase`, `Journey`.
 - [observability.css](../../../apps/web/src/workspaces/observability-v1/observability.css) · 836 líneas · lo usa ObservabilityApp.tsx — Estilos de Observabilidad.
 - [workspace-registry.ts](../../../apps/web/src/workspaces/observability-v1/workspace-registry.ts) · 43 líneas · lo usan 2 · 1 prueba — Una sola lista de los 30 espacios de diagnostico y su fuente. Debe coincidir con OVERVIEW_WORKSPACES del servidor (overview.ts); un test lo comprueba. Dentro: `WORKSPACE_CATALOG`, `WORKSPACE_TOTALS`, `WorkspaceAvailability`.
 

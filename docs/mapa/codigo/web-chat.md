@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 167 archivos, 21.804 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 167 archivos, 21.814 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -157,7 +157,7 @@ Piezas del Centro de mando.
 
 Centro de mando anterior.
 
-- [CommandCenterEditorial.tsx](../../../apps/web/src/components/command-center-editorial-legacy/CommandCenterEditorial.tsx) · 307 líneas · lo usa CommandCenterEditorialView.tsx — Composición editorial del Centro de Mando. Dentro: `CommandCenterEditorial`, `CommandCenterEditorialProps`.
+- [CommandCenterEditorial.tsx](../../../apps/web/src/components/command-center-editorial-legacy/CommandCenterEditorial.tsx) · 304 líneas · lo usa CommandCenterEditorialView.tsx — Composición editorial del Centro de Mando. Dentro: `CommandCenterEditorial`, `CommandCenterEditorialProps`.
 - [EditorialFrame.tsx](../../../apps/web/src/components/command-center-editorial-legacy/EditorialFrame.tsx) · 11 líneas · lo usa CommandCenterEditorial.tsx — Marco del Centro de mando anterior. Dentro: `EditorialFrame`.
 - [command-center-editorial.css](../../../apps/web/src/components/command-center-editorial-legacy/command-center-editorial.css) · 585 líneas · lo usa EditorialFrame.tsx — CENTRO DE MANDO · EDITORIAL V2 (cce-legacy-*) Namespace aislado: todo vive bajo .cce-legacy-root.
 
@@ -165,17 +165,17 @@ Centro de mando anterior.
 
 Bloques del Centro de mando anterior.
 
-- [EditorialAttention.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialAttention.tsx) · 113 líneas · lo usa CommandCenterEditorial.tsx — Requiere tu atención. Una decisión se revisa con el flujo existente (`onReviewTask`, ApprovalInbox): aquí no se aprueba nada directamente. Dentro: `AttentionCard`, `EditorialAttention`.
-- [EditorialBriefing.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialBriefing.tsx) · 38 líneas · lo usa CommandCenterEditorial.tsx — Briefing de LAIA como pieza protagonista. Dentro: `EditorialBriefing`.
-- [EditorialFeed.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialFeed.tsx) · 78 líneas · lo usa CommandCenterEditorial.tsx — "Lo que te has perdido": feed cronológico construido con las tareas recientes del tenant, ordenadas por `updatedAt` verificable. Dentro: `EditorialFeed`.
-- [EditorialFilters.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialFilters.tsx) · 38 líneas · lo usa CommandCenterEditorial.tsx — Perspectivas del día. Mismos cinco filtros que la vista original, con el mismo estado y las mismas etiquetas: solo cambia la lectura visual. Dentro: `EditorialFilters`.
-- [EditorialHero.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialHero.tsx) · 86 líneas · lo usa CommandCenterEditorial.tsx — Cabecera editorial: identidad de la empresa, rol, alta de personas/agentes y actualización. Dentro: `EditorialHero`.
-- [EditorialKpis.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialKpis.tsx) · 67 líneas · lo usa CommandCenterEditorial.tsx — Cifras abiertas con separadores. Cada KPI escribe el mismo estado de filtro que la vista original: no hay dos verdades sobre qué se está mirando. Dentro: `EditorialKpis`.
-- [EditorialOperational.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialOperational.tsx) · 187 líneas · lo usa CommandCenterEditorial.tsx — Estado operativo: seis bloques con el mismo contenido que producción (agentes, en marcha, aprobaciones, equipo, incidencias, actividad). Dentro: `EditorialOperational`.
-- [EditorialPanels.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialPanels.tsx) · 107 líneas · lo usa CommandCenterEditorial.tsx — Equipo y agentes: mismos datos, mismos permisos y mismos enlaces de salida que la vista original. Dentro: `EditorialPanels`.
-- [EditorialSheet.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialSheet.tsx) · 86 líneas · lo usa EditorialOperational.tsx — Hoja inferior para móvil: mismo contenido que el detalle de escritorio, con foco inicial, Escape, cierre por fondo y devolución del foco al disparador. Dentro: `EditorialSheet`.
-- [EditorialStates.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialStates.tsx) · 111 líneas · lo usan 5 — Piezas compartidas del Centro de Mando editorial. Solo presentación: reciben datos y callbacks ya resueltos por la vista. Dentro: `SectionHeader`, `Notice`, `SampleBanner`, `ErrorState`, `LoadingState`.
-- [EditorialWork.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialWork.tsx) · 105 líneas · lo usa CommandCenterEditorial.tsx — Trabajo en marcha y terminado, versión anterior. Dentro: `EditorialRunning`, `EditorialDone`.
+- [EditorialAttention.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialAttention.tsx) · 114 líneas · lo usa CommandCenterEditorial.tsx — Requiere tu atención. Una decisión se revisa con el flujo existente (`onReviewTask`, ApprovalInbox): aquí no se aprueba nada directamente. Dentro: `AttentionCard`, `EditorialAttention`.
+- [EditorialBriefing.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialBriefing.tsx) · 39 líneas · lo usa CommandCenterEditorial.tsx — Briefing de LAIA como pieza protagonista. Dentro: `EditorialBriefing`.
+- [EditorialFeed.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialFeed.tsx) · 79 líneas · lo usa CommandCenterEditorial.tsx — "Lo que te has perdido": feed cronológico construido con las tareas recientes del tenant, ordenadas por `updatedAt` verificable. Dentro: `EditorialFeed`.
+- [EditorialFilters.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialFilters.tsx) · 39 líneas · lo usa CommandCenterEditorial.tsx — Perspectivas del día. Mismos cinco filtros que la vista original, con el mismo estado y las mismas etiquetas: solo cambia la lectura visual. Dentro: `EditorialFilters`.
+- [EditorialHero.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialHero.tsx) · 87 líneas · lo usa CommandCenterEditorial.tsx — Cabecera editorial: identidad de la empresa, rol, alta de personas/agentes y actualización. Dentro: `EditorialHero`.
+- [EditorialKpis.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialKpis.tsx) · 68 líneas · lo usa CommandCenterEditorial.tsx — Cifras abiertas con separadores. Cada KPI escribe el mismo estado de filtro que la vista original: no hay dos verdades sobre qué se está mirando. Dentro: `EditorialKpis`.
+- [EditorialOperational.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialOperational.tsx) · 188 líneas · lo usa CommandCenterEditorial.tsx — Estado operativo: seis bloques con el mismo contenido que producción (agentes, en marcha, aprobaciones, equipo, incidencias, actividad). Dentro: `EditorialOperational`.
+- [EditorialPanels.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialPanels.tsx) · 108 líneas · lo usa CommandCenterEditorial.tsx — Equipo y agentes: mismos datos, mismos permisos y mismos enlaces de salida que la vista original. Dentro: `EditorialPanels`.
+- [EditorialSheet.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialSheet.tsx) · 87 líneas · lo usa EditorialOperational.tsx — Hoja inferior para móvil: mismo contenido que el detalle de escritorio, con foco inicial, Escape, cierre por fondo y devolución del foco al disparador. Dentro: `EditorialSheet`.
+- [EditorialStates.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialStates.tsx) · 112 líneas · lo usan 5 — Piezas compartidas del Centro de Mando editorial. Solo presentación: reciben datos y callbacks ya resueltos por la vista. Dentro: `SectionHeader`, `Notice`, `SampleBanner`, `ErrorState`, `LoadingState`.
+- [EditorialWork.tsx](../../../apps/web/src/components/command-center-editorial-legacy/components/EditorialWork.tsx) · 106 líneas · lo usa CommandCenterEditorial.tsx — Trabajo en marcha y terminado, versión anterior. Dentro: `EditorialRunning`, `EditorialDone`.
 
 ## apps/web/src/components/legal
 
@@ -242,8 +242,8 @@ Gestos: ordenar, dividir pantalla, deslizar y dictar.
 
 ## apps/web/src/voces
 
-- [Voces.tsx](../../../apps/web/src/voces/Voces.tsx) · 148 líneas · lo usa App.tsx — Ventanita flotante para hablar en directo con tres voces y cambiar de una a otra sin colgar ni dejar de usar la app. Dentro: `Voces`, `ChatVoces`.
-- [charla.ts](../../../apps/web/src/voces/charla.ts) · 186 líneas · lo usan 2 · 1 prueba — Lleva una llamada con una voz en directo: conecta, cambia de voz sin colgar, mide lo que tarda y encarga a Agntia lo que haga falta. Dentro: `Charla`, `Linea`, `Donde`, `Enchufe`, `Puertos`.
+- [Voces.tsx](../../../apps/web/src/voces/Voces.tsx) · 149 líneas · lo usa App.tsx — Ventanita flotante para hablar en directo con tres voces y cambiar de una a otra sin colgar ni dejar de usar la app. Dentro: `Voces`, `ChatVoces`.
+- [charla.ts](../../../apps/web/src/voces/charla.ts) · 187 líneas · lo usan 2 · 1 prueba — Lleva una llamada con una voz en directo: conecta, cambia de voz sin colgar, mide lo que tarda y encarga a Agntia lo que haga falta. Dentro: `Charla`, `Linea`, `Donde`, `Enchufe`, `Puertos`.
 - [estado.ts](../../../apps/web/src/voces/estado.ts) · 11 líneas · lo usan 4 — Guarda si la ventana de voces está abierta y si hay una llamada en marcha, para que lo sepa toda la app. Dentro: `showVoces`, `setTalking`, `useVoces`.
 - [sonido.ts](../../../apps/web/src/voces/sonido.ts) · 44 líneas · lo usa Voces.tsx — Abre el micrófono y el altavoz de las voces en directo, a la velocidad de sonido que piden (24 kHz). Dentro: `RATE`, `pcm16`, `openSound`, `Sonido`.
 - [voces.css](../../../apps/web/src/voces/voces.css) · 38 líneas · lo usa Voces.tsx — Ventanita flotante: no tapa la app ni atrapa el foco.

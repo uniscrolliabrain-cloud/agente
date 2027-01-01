@@ -1,6 +1,7 @@
 // En marcha y trabajo cerrado. Se mantienen las dos secciones de la vista
 // original: las tarjetas de ejecución y la trazabilidad de lo terminado con su
 // acción de "Ver prueba" solo cuando existe callback real.
+import { txt } from "../../../i18n";
 import { ArrowUpRight, CheckCircle2, Clock, Play } from "lucide-react";
 import type { CompanyTask } from "../../../api/company";
 import { relativeTime } from "../../../lib/format";
@@ -21,20 +22,20 @@ export function EditorialRunning({
       <SectionHeader
         id="cce-legacy-running-title"
         icon={<Play size={16} aria-hidden="true" />}
-        title="En marcha ahora"
-        sub={tasks.length === 0 ? "Sin trabajo en curso" : `${tasks.length} en ejecución`}
+        title={txt("En marcha ahora")}
+        sub={tasks.length === 0 ? txt("Sin trabajo en curso") : txt("{length} en ejecución", { length: tasks.length })}
       />
       {tasks.length === 0 ? (
         <div className="cce-legacy-empty">
-          <Clock size={16} aria-hidden="true" /> Ningún agente está ejecutando una tarea en este momento.
+          <Clock size={16} aria-hidden="true" />{" "}{txt("Ningún agente está ejecutando una tarea en este momento.")}
         </div>
       ) : (
         <div className="cce-legacy-grid">
           {tasks.map((task) => (
             <article key={task.id} className="cce-legacy-card">
               <div className="cce-legacy-card-top">
-                <span className="cce-legacy-tag cce-legacy-tag--live">En curso</span>
-                <span className="cce-legacy-row-meta">{relativeTime(task.updatedAt) || "sin fecha"}</span>
+                <span className="cce-legacy-tag cce-legacy-tag--live">{txt("En curso")}</span>
+                <span className="cce-legacy-row-meta">{relativeTime(task.updatedAt) || txt("sin fecha")}</span>
               </div>
               <h3>{task.title}</h3>
               <p className="cce-legacy-card-context">
@@ -43,7 +44,7 @@ export function EditorialRunning({
               {onOpenTask && (
                 <div className="cce-legacy-card-actions">
                   <button type="button" className="cce-legacy-btn cce-legacy-btn--small" onClick={() => onOpenTask(task.id)}>
-                    Ver tarea
+                    {txt("Ver tarea")}
                   </button>
                 </div>
               )}
@@ -69,11 +70,11 @@ export function EditorialDone({
       <SectionHeader
         id="cce-legacy-done-title"
         icon={<CheckCircle2 size={16} aria-hidden="true" />}
-        title="Qué hizo tu OS agéntico"
-        sub="Trazabilidad: quién hizo qué y con qué prueba"
+        title={txt("Qué hizo tu OS agéntico")}
+        sub={txt("Trazabilidad: quién hizo qué y con qué prueba")}
       />
       {tasks.length === 0 ? (
-        <div className="cce-legacy-empty">Todavía no hay trabajo cerrado que mostrar.</div>
+        <div className="cce-legacy-empty">{txt("Todavía no hay trabajo cerrado que mostrar.")}</div>
       ) : (
         <ul className="cce-legacy-timeline">
           {tasks.map((task) => {
@@ -86,12 +87,12 @@ export function EditorialDone({
                 <span className="cce-legacy-timeline-body">
                   <span className="cce-legacy-timeline-title">{task.title}</span>
                   <span className="cce-legacy-timeline-meta">
-                    {who} · {humanKind(task.kind)} · {relativeTime(task.updatedAt) || "sin fecha"}
+                    {who} · {humanKind(task.kind)} · {relativeTime(task.updatedAt) || txt("sin fecha")}
                   </span>
                 </span>
                 {onOpenTask && (
                   <button type="button" className="cce-legacy-btn cce-legacy-btn--small" onClick={() => onOpenTask(task.id)}>
-                    Ver prueba <ArrowUpRight size={13} aria-hidden="true" />
+                    {txt("Ver prueba")}{" "}<ArrowUpRight size={13} aria-hidden="true" />
                   </button>
                 )}
               </li>

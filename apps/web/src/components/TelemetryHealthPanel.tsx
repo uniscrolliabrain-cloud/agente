@@ -30,9 +30,9 @@ export default function TelemetryHealthPanel({enabled}:{enabled:boolean}){
       <button className="v2-need-action-btn" disabled={current?.loading} onClick={()=>setRefresh(n=>n+1)}>{txt("Consultar estado")}</button>
       {current?.loading?<p>{txt("Consultando…")}</p>:current?.error?<p role="status">{current.error}</p>:current?.health&&<>
         <p>{txt("Proceso:")}{" "}{current.health.role} {" "}{txt("· muestra:")}{" "}{new Date(current.health.asOf).toLocaleString(local())}{current.health.stopped?txt(" · detenido"):""}</p>
-        {([["OTLP / Grafana",current.health.otlp],["Sentry",current.health.sentry]] as const).map(([label,p])=><div key={label}>
+        {([[txt("OTLP / Grafana"),current.health.otlp],["Sentry",current.health.sentry]] as const).map(([label,p])=><div key={label}>
           <div className="v3-cc-panel-title">{label}</div><p>{p.status==="disabled"?txt("Desactivado"):p.status==="invalid_configuration"?txt("Configuración inválida"):p.stats?.stalled?txt("Transporte bloqueado"):p.stats?.stopped?txt("Detenido"):txt("Configurado")}</p>
-          {p.stats&&([["Observadas",p.stats.observed],["Aceptadas",p.stats.accepted],["Rechazadas",p.stats.rejected],["Exportadas al siguiente salto",p.stats.exported],["Descartadas",p.stats.discarded],["Inciertas",p.stats.uncertain],["En cola",p.stats.queued],["En vuelo lógico",p.stats.inFlight],["Retenidas físicamente",p.stats.retained],["Capacidad",p.stats.capacity],["Filtradas",p.stats.filtered],["Fuera de muestra",p.stats.sampledOut]] as const).map(([name,value])=><div key={name} className="v3-cc-stat"><span>{txtDato(name)}</span><b>{value}</b></div>)}
+          {p.stats&&([[txt("Observadas"),p.stats.observed],[txt("Aceptadas"),p.stats.accepted],[txt("Rechazadas"),p.stats.rejected],[txt("Exportadas al siguiente salto"),p.stats.exported],[txt("Descartadas"),p.stats.discarded],[txt("Inciertas"),p.stats.uncertain],[txt("En cola"),p.stats.queued],[txt("En vuelo lógico"),p.stats.inFlight],[txt("Retenidas físicamente"),p.stats.retained],[txt("Capacidad"),p.stats.capacity],[txt("Filtradas"),p.stats.filtered],[txt("Fuera de muestra"),p.stats.sampledOut]] as const).map(([name,value])=><div key={name} className="v3-cc-stat"><span>{txtDato(name)}</span><b>{value}</b></div>)}
         </div>)}
         <p>{txt("Exportación no certifica ingestión final del proveedor.")}</p>
       </>}

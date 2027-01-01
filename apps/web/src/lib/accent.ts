@@ -5,6 +5,7 @@
 // (--accent, --v2-purple*) y de cada workspace. Asi el cambio alcanza la banda,
 // los botones, las etiquetas y los acentos sin repintar componente a componente.
 
+import { txt } from "../i18n";
 export type AccentId = "lavanda" | "grafito" | "amarillo" | "naranja" | "rojo";
 
 export interface AccentOption {
@@ -16,11 +17,11 @@ export interface AccentOption {
 }
 
 export const ACCENTS: AccentOption[] = [
-  { id: "lavanda", label: "Lavanda", hint: "El de siempre, suave", swatch: ["#7a52c9", "#f2edfa"] },
-  { id: "grafito", label: "Grafito", hint: "Gris oscuro, casi negro", swatch: ["#2c2c31", "#cfccc5"] },
-  { id: "amarillo", label: "Amarillo", hint: "Mostaza cálida", swatch: ["#d0a01b", "#f7e9bb"] },
-  { id: "naranja", label: "Naranja", hint: "Terroso y templado", swatch: ["#c4651b", "#f4d8bb"] },
-  { id: "rojo", label: "Rojo", hint: "Rojo de YouTube", swatch: ["#d21f1f", "#f5cccc"] },
+  { id: "lavanda", label: txt("Lavanda"), hint: txt("El de siempre, suave"), swatch: ["#7a52c9", "#f2edfa"] },
+  { id: "grafito", label: txt("Grafito"), hint: txt("Gris oscuro, casi negro"), swatch: ["#2c2c31", "#cfccc5"] },
+  { id: "amarillo", label: txt("Amarillo"), hint: txt("Mostaza cálida"), swatch: ["#d0a01b", "#f7e9bb"] },
+  { id: "naranja", label: txt("Naranja"), hint: txt("Terroso y templado"), swatch: ["#c4651b", "#f4d8bb"] },
+  { id: "rojo", label: txt("Rojo"), hint: txt("Rojo de YouTube"), swatch: ["#d21f1f", "#f5cccc"] },
 ];
 
 const STORAGE_KEY = "agntia_accent_v1";

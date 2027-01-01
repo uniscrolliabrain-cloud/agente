@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 325 archivos, 29.114 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 325 archivos, 29.129 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -116,7 +116,7 @@ Direcciones públicas y versión visual.
 
 ## apps/web/src/cultura
 
-- [Cultura.tsx](../../../apps/web/src/cultura/Cultura.tsx) · 34 líneas · lo usa GranMundo.tsx — La Biblioteca y la Filmoteca del juego: eliges, lees por donde ibas o ves una película. Dentro: `Cultura`, `Sala`.
+- [Cultura.tsx](../../../apps/web/src/cultura/Cultura.tsx) · 36 líneas · lo usa GranMundo.tsx — La Biblioteca y la Filmoteca del juego: eliges, lees por donde ibas o ves una película. Dentro: `Cultura`, `Sala`.
 - [catalogo.ts](../../../apps/web/src/cultura/catalogo.ts) · 25 líneas · lo usa Cultura.tsx · 1 prueba — Los libros y las películas de la Biblioteca y la Filmoteca. Solo dominio público, con de dónde sale cada uno. Dentro: `LIBROS`, `PELICULAS`, `fichaCommons`, `reproductor`, `capitulos`.
 - [cultura.css](../../../apps/web/src/cultura/cultura.css) · 10 líneas · lo usa Cultura.tsx — Biblioteca y filmoteca del juego: papel cálido para leer, sala oscura para el cine.
 
@@ -225,7 +225,7 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/i18n
 
-- [index.ts](../../../apps/web/src/i18n/index.ts) · 82 líneas · lo usan 476 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`.
+- [index.ts](../../../apps/web/src/i18n/index.ts) · 82 líneas · lo usan 521 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`.
 
 ## apps/web/src/juego
 
@@ -296,7 +296,7 @@ Portada comercial.
 
 Utilidades: llamadas, voz, fotos, nombres y formato.
 
-- [accent.ts](../../../apps/web/src/lib/accent.ts) · 51 líneas · lo usan 2 — Color de la aplicación elegido en «Mi perfil». Dentro: `ACCENTS`, `readAccent`, `applyAccent`, `initAccent`, `AccentId`.
+- [accent.ts](../../../apps/web/src/lib/accent.ts) · 52 líneas · lo usan 2 — Color de la aplicación elegido en «Mi perfil». Dentro: `ACCENTS`, `readAccent`, `applyAccent`, `initAccent`, `AccentId`.
 - [app-bridge.ts](../../../apps/web/src/lib/app-bridge.ts) · 44 líneas · lo usan 39 · 1 prueba — Cómo una pantalla lleva a otra: abrir un trabajo, hablar con quien toca o contar algo en Mi Empresa. Dentro: `AppBridgeContext`, `useAppBridge`, `leaveDraft`, `takeDraft`, `onDraft`.
 - [asked-turn.ts](../../../apps/web/src/lib/asked-turn.ts) · 19 líneas · lo usa useChat.ts · 1 prueba — Recuerda lo que se pidió de verdad en un envío. Dentro: `requestOf`, `AskedTurn`.
 - [atras.ts](../../../apps/web/src/lib/atras.ts) · 41 líneas · lo usa useAtras.ts · 1 prueba — El botón Atrás del móvil: cierra lo que esté delante, vuelve dentro de la pantalla o va a la anterior. Dentro: `salida`, `sal`, `anda`, `Paso`.
@@ -316,7 +316,7 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [chat-photo.ts](../../../apps/web/src/lib/chat-photo.ts) · 31 líneas · lo usan 5 — Prepara el archivo que se adjunta en el chat: una foto grande se reduce para que los agentes puedan verla. Dentro: `photoForChat`, `uploadForChat`.
 - [company-brand.css](../../../apps/web/src/lib/company-brand.css) · 63 líneas · lo usa company-brand.tsx — Aplica la marca a los tokens existentes solo cuando hay una ficha activa.
 - [company-brand.tsx](../../../apps/web/src/lib/company-brand.tsx) · 107 líneas · lo usan 6 — Lee y aplica la identidad visual de la empresa activa. Dentro: `CompanyBrandContext`, `useBrand`, `brandImage`, `accentFor`, `useCompanyBrand`.
-- [connected-spaces.ts](../../../apps/web/src/lib/connected-spaces.ts) · 94 líneas · lo usan 4 · 5 pruebas — Que espacios tienen ya capa de datos real. Dentro: `isMetaappConnected`, `isSpaceConnected`, `SPACE_LABELS`, `isPilotSpace`.
+- [connected-spaces.ts](../../../apps/web/src/lib/connected-spaces.ts) · 95 líneas · lo usan 4 · 5 pruebas — Que espacios tienen ya capa de datos real. Dentro: `isMetaappConnected`, `isSpaceConnected`, `SPACE_LABELS`, `isPilotSpace`.
 - [consent.ts](../../../apps/web/src/lib/consent.ts) · 74 líneas · lo usan 3 — Una sola fuente para la elección de cookies del navegador. Guarda la decisión y avisa a quien la necesite. Dentro: `CONSENT_KEY`, `CONSENT_EVENT`, `OPEN_COOKIE_PREFERENCES_EVENT`, `readConsent`, `applyConsent`.
 - [en-grupo.ts](../../../apps/web/src/lib/en-grupo.ts) · 3 líneas · lo usan 2 — Si la llamada de la familia está abierta en este aparato. Lo mira la partida para no mandar la voz dos veces. Dentro: `enGrupo`.
 - [format.ts](../../../apps/web/src/lib/format.ts) · 17 líneas · lo usan 10 — Formato compartido por el panel lateral, la vista de tareas, documentos y usuarios. Dentro: `formatBytes`, `relativeTime`.
@@ -394,7 +394,7 @@ Vistas enviadas por el servidor.
 - [ChatViews.tsx](../../../apps/web/src/product/composition/ChatViews.tsx) · 146 líneas · lo usan 3 — Lo que enseña un profesional, dentro de la conversación y en grande. Dentro: `ViewSheet`, `ViewCard`, `talkingTo`, `useChatViews`.
 - [Recibos.tsx](../../../apps/web/src/product/composition/Recibos.tsx) · 31 líneas · lo usa ChatViews.tsx — El recibo de lo que un agente ha hecho en esta respuesta. Lo escribe el servidor; aquí solo se enseña. Dentro: `ReciboCard`, `SinRecibo`.
 - [ServedView.tsx](../../../apps/web/src/product/composition/ServedView.tsx) · 17 líneas · lo usan 2 — Pinta una vista enviada por el servidor. Dentro: `ServedView`.
-- [WaitingCard.tsx](../../../apps/web/src/product/composition/WaitingCard.tsx) · 65 líneas · lo usa MessageListUX.tsx — Una cosa útil, ya preparada, si la espera se nota. No pide nada al modelo. Dentro: `SHOW_AT`, `WaitingCard`, `WaitingInput`.
+- [WaitingCard.tsx](../../../apps/web/src/product/composition/WaitingCard.tsx) · 66 líneas · lo usa MessageListUX.tsx — Una cosa útil, ya preparada, si la espera se nota. No pide nada al modelo. Dentro: `SHOW_AT`, `WaitingCard`, `WaitingInput`.
 - [chat-views-model.ts](../../../apps/web/src/product/composition/chat-views-model.ts) · 33 líneas · lo usan 2 · 1 prueba — Dónde va cada vista y cuánto se enseña de un vistazo. Sin efectos. Dentro: `viewsAfter`, `glance`, `pickWaiting`, `Waiting`.
 - [model.ts](../../../apps/web/src/product/composition/model.ts) · 16 líneas · lo usa ServedView.tsx · 1 prueba — Prepara esa vista y dice si se puede usar. Dentro: `composeView`, `canDispatch`.
 
@@ -484,50 +484,50 @@ Tareas, proyectos y horario.
 Plantillas de pantalla para las vistas que sirve un agente.
 
 - [Frame.tsx](../../../apps/web/src/templates/Frame.tsx) · 16 líneas · lo usan 6 — Lo común de las plantillas: título, nota y vacío, con el mismo aspecto en toda la app. Dentro: `Frame`, `Empty`, `TemplateProps`.
-- [format.ts](../../../apps/web/src/templates/format.ts) · 21 líneas · lo usan 4 · 1 prueba — Valores tal como se dicen. Nunca se enseña un identificador ni un objeto. Dentro: `ago`, `cellText`.
+- [format.ts](../../../apps/web/src/templates/format.ts) · 22 líneas · lo usan 4 · 1 prueba — Valores tal como se dicen. Nunca se enseña un identificador ni un objeto. Dentro: `ago`, `cellText`.
 - [templates.css](../../../apps/web/src/templates/templates.css) · 116 líneas · lo usan 2 — Las plantillas con el aspecto del centro de control y las hojas: mismos tokens, radios y pesos.
 
 ## apps/web/src/templates/board
 
 Tablero.
 
-- [BoardTemplate.tsx](../../../apps/web/src/templates/board/BoardTemplate.tsx) · 33 líneas · lo usa ViewRenderer.tsx — Plantilla de tablero. Dentro: `BoardTemplate`.
+- [BoardTemplate.tsx](../../../apps/web/src/templates/board/BoardTemplate.tsx) · 34 líneas · lo usa ViewRenderer.tsx — Plantilla de tablero. Dentro: `BoardTemplate`.
 
 ## apps/web/src/templates/dashboard
 
 Panel de cifras.
 
-- [DashboardTemplate.tsx](../../../apps/web/src/templates/dashboard/DashboardTemplate.tsx) · 16 líneas · lo usa ViewRenderer.tsx — Plantilla de panel de cifras. Dentro: `DashboardTemplate`.
+- [DashboardTemplate.tsx](../../../apps/web/src/templates/dashboard/DashboardTemplate.tsx) · 17 líneas · lo usa ViewRenderer.tsx — Plantilla de panel de cifras. Dentro: `DashboardTemplate`.
 
 ## apps/web/src/templates/detail
 
 Ficha.
 
-- [DetailTemplate.tsx](../../../apps/web/src/templates/detail/DetailTemplate.tsx) · 27 líneas · lo usa ViewRenderer.tsx — Plantilla de ficha. Dentro: `DetailTemplate`.
+- [DetailTemplate.tsx](../../../apps/web/src/templates/detail/DetailTemplate.tsx) · 28 líneas · lo usa ViewRenderer.tsx — Plantilla de ficha. Dentro: `DetailTemplate`.
 
 ## apps/web/src/templates/form
 
 Formulario.
 
-- [FormTemplate.tsx](../../../apps/web/src/templates/form/FormTemplate.tsx) · 52 líneas · lo usa ViewRenderer.tsx — Plantilla de formulario. Dentro: `FormTemplate`.
+- [FormTemplate.tsx](../../../apps/web/src/templates/form/FormTemplate.tsx) · 53 líneas · lo usa ViewRenderer.tsx — Plantilla de formulario. Dentro: `FormTemplate`.
 
 ## apps/web/src/templates/inbox
 
 Bandeja.
 
-- [InboxTemplate.tsx](../../../apps/web/src/templates/inbox/InboxTemplate.tsx) · 21 líneas · lo usa ViewRenderer.tsx — Plantilla de bandeja. Dentro: `InboxTemplate`.
+- [InboxTemplate.tsx](../../../apps/web/src/templates/inbox/InboxTemplate.tsx) · 22 líneas · lo usa ViewRenderer.tsx — Plantilla de bandeja. Dentro: `InboxTemplate`.
 
 ## apps/web/src/templates/queue
 
 Cola.
 
-- [QueueTemplate.tsx](../../../apps/web/src/templates/queue/QueueTemplate.tsx) · 23 líneas · lo usa ViewRenderer.tsx — Plantilla de cola. Dentro: `QueueTemplate`.
+- [QueueTemplate.tsx](../../../apps/web/src/templates/queue/QueueTemplate.tsx) · 24 líneas · lo usa ViewRenderer.tsx — Plantilla de cola. Dentro: `QueueTemplate`.
 
 ## apps/web/src/templates/table
 
 Tabla.
 
-- [TableTemplate.tsx](../../../apps/web/src/templates/table/TableTemplate.tsx) · 27 líneas · lo usa ViewRenderer.tsx — Plantilla de tabla. Dentro: `TableTemplate`.
+- [TableTemplate.tsx](../../../apps/web/src/templates/table/TableTemplate.tsx) · 28 líneas · lo usa ViewRenderer.tsx — Plantilla de tabla. Dentro: `TableTemplate`.
 
 ## apps/web/src/types
 
@@ -545,7 +545,7 @@ Pinta una vista servida por un agente.
 
 Cambiar una voz en directo: tono, autotune y efectos.
 
-- [MandosVoz.tsx](../../../apps/web/src/voz-fx/MandosVoz.tsx) · 86 líneas · lo usa FichaPersonaje.tsx — Los mandos de una voz: recetas de partida, sliders por grupos y cómo oírlo mientras se mueven. Dentro: `MandosVoz`, `Receta`.
+- [MandosVoz.tsx](../../../apps/web/src/voz-fx/MandosVoz.tsx) · 87 líneas · lo usa FichaPersonaje.tsx — Los mandos de una voz: recetas de partida, sliders por grupos y cómo oírlo mientras se mueven. Dentro: `MandosVoz`, `Receta`.
 - [afinador.ts](../../../apps/web/src/voz-fx/afinador.ts) · 84 líneas · lo usa cadena.ts · 1 prueba — Cambia el tono, el tamaño y la afinación de una voz mientras suena, trocito a trocito y con un retraso fijo muy corto. Dentro: `crearAfinador`, `Afinado`, `Afinador`.
 - [cadena.ts](../../../apps/web/src/voz-fx/cadena.ts) · 108 líneas · lo usan 7 — La caja de efectos: se pone entre una voz y el altavoz y la cambia mientras suena. Dentro: `prepara`, `monta`, `miniEco`, `porEfectos`, `microConEfectos`.
-- [escucha.ts](../../../apps/web/src/voz-fx/escucha.ts) · 54 líneas · lo usa MandosVoz.tsx — Lo que suena en la pantalla de diseño: una frase del personaje, tu micrófono en directo o lo que te grabas, siempre con los efectos puestos. Dentro: `SEGUNDOS`, `Escucha`, `entero`, `Fuente`.
+- [escucha.ts](../../../apps/web/src/voz-fx/escucha.ts) · 55 líneas · lo usa MandosVoz.tsx — Lo que suena en la pantalla de diseño: una frase del personaje, tu micrófono en directo o lo que te grabas, siempre con los efectos puestos. Dentro: `SEGUNDOS`, `Escucha`, `entero`, `Fuente`.

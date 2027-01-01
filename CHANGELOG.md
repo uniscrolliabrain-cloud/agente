@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Mi Empresa, voces, biblioteca, centro de mando y Observabilidad en español, inglés y francés
+
+- Las 64 guías de Mi Empresa, los mandos de la voz, las voces en directo, la biblioteca y la filmoteca salen en el idioma elegido. Los libros siguen en español, y se avisa.
+- El centro de mando editorial y los paneles de Observabilidad, también.
+- Siguen en español los textos legales, el portal público, los datos de ejemplo de la demostración y los avisos que escribe el servidor.
+
 ### Escuela de francés, mesa de DJ y ajedrez en español, inglés y francés (sin probar con la IA real ni en un móvil real)
 
 - La escuela de francés se explica en español, en inglés o en francés. En francés se convierte en un repaso de ortografía y gramática para quien ya lo habla.
