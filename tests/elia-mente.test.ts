@@ -65,7 +65,7 @@ test("Mente de Elia: su identidad es la misma y los ejemplos no crecen con el ca
 test("Mente de Elia: piensa varias, dice la mejor y enseña lo que se calló; apagada, habla como antes", async (t) => {
   const db = await createStore({ dataDir: "memory://" }); t.after(() => db.close());
   const salen = ["Hola. ¿En qué puedo ayudarte hoy?", "¡Muy buena idea! ¿Quieres que te ayude?", "¿Un cine para quién?"]; let n = 0;
-  const con = (mente: boolean) => createElia({ db, memory: new MemoryService(db, {} as never), mente, env: {}, fetch: (async () => Response.json({ message: { content: salen[n++ % 3] }, logprobs: [{ logprob: -.8 }] })) as unknown as typeof fetch });
+  const con = (mente: boolean) => createElia({ db, memory: new MemoryService(db, {} as never), mente, env: { ELIA_CLEAN_ROOM: "0" }, fetch: (async () => Response.json({ message: { content: salen[n++ % 3] }, logprobs: [{ logprob: -.8 }] })) as unknown as typeof fetch });
   await runInTenantScope({ tenantId: "t", actorId: "ana" }, async () => {
     const r = (await con(true).contesta("ana", "Quiero montar un cine")).lineas[1]!; assert.equal(r.texto, salen[2]); assert.equal(n, 3); assert.equal(r.mente?.acto, "idea"); assert.equal(r.mente?.callo.length, 2); assert.ok(r.mente?.callo.some((c) => c.pegas.includes("suena a asistente")));
     n = 0; const antes = (await con(false).contesta("eva", "Quiero montar un cine")).lineas[1]!; assert.equal(antes.texto, salen[0]); assert.equal(n, 1); assert.equal(antes.mente, undefined);
@@ -78,7 +78,7 @@ test("Elia cicerone: propone planes que existen, no se repite y fuera del juego 
   const lineas: Linea[] = []; for (let i = 0; i < PLANES.length; i++) lineas.push(dice("persona", "¿Qué hacemos?"), { ...dice("elia", "x"), plan: elige("¿Qué hacemos?", lineas)!.id });
   assert.equal(new Set(lineas.flatMap((l) => l.plan ?? [])).size, PLANES.length, "los enseña todos antes de repetir"); assert.ok(elige("otro plan", lineas));
   const db = await createStore({ dataDir: "memory://" }); t.after(() => db.close());
-  const elia = createElia({ db, memory: new MemoryService(db, {} as never), mente: true, env: {}, fetch: (async () => Response.json({ message: { content: "Al nido. Te subes a Brasa y vuelas." } })) as unknown as typeof fetch });
+  const elia = createElia({ db, memory: new MemoryService(db, {} as never), mente: true, env: { ELIA_CLEAN_ROOM: "0" }, fetch: (async () => Response.json({ message: { content: "Al nido. Te subes a Brasa y vuelas." } })) as unknown as typeof fetch });
   await runInTenantScope({ tenantId: "t", actorId: "ana" }, async () => {
     assert.equal((await elia.contesta("ana", "Llévame a ver dragones", { pantalla: "gaming" })).lineas[1]!.plan, "dragones");
     assert.equal((await elia.contesta("ana", "Llévame a ver dragones")).lineas[1]!.plan, undefined);
