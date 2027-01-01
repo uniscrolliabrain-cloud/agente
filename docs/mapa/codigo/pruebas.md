@@ -357,7 +357,7 @@
 - [installable-app.test.ts](../../../tests/installable-app.test.ts) · 5 — manifiesto usa solo la marca pública de la instalación y asset links valida la huella
 - [juego-academia.test.ts](../../../tests/juego-academia.test.ts) · 9 — el currículo está entero, sin respuestas filtradas y con todos los nodos que se enseñan
 - [juego-ajedrez.test.ts](../../../tests/juego-ajedrez.test.ts) · 10 — las jugadas que valen son exactamente las que tienen que ser
-- [juego-ciencias.test.ts](../../../tests/juego-ciencias.test.ts) · 3 — cada pregunta trae su tarjeta de ciencias
+- [juego-ciencias.test.ts](../../../tests/juego-ciencias.test.ts) · 4 — cada pregunta trae su tarjeta de ciencias
 - [juego-code.test.ts](../../../tests/juego-code.test.ts) · 10 — el portero deja pasar juegos y para lo demás antes de gastar
 - [juego-conocete.test.ts](../../../tests/juego-conocete.test.ts) · 8 — los cuestionarios están enteros, con su foto, y ningún texto salta el cuidado
 - [juego-consejos.test.ts](../../../tests/juego-consejos.test.ts) · 2 — los consejos hablan de los tres temas, con fotos de cursos que existen y sin repetir

@@ -1,4 +1,5 @@
 // MURO_TEMAS_V1 - las materias del muro. Una nueva es un archivo con su lista de piezas y una línea en TEMAS.
+import { CIENCIAS } from "./ciencias.ts";
 import { AJEDREZ } from "./ajedrez.ts";
 import { MANGA } from "./manga.ts";
 import type { Pieza } from "./tipos.ts";
@@ -7,6 +8,7 @@ import { VALORES } from "./valores.ts";
 export const TEMAS: Readonly<Record<string, readonly Pieza[]>> = {
   valores: VALORES,
   manga: MANGA,
+  ciencias: CIENCIAS,
   ajedrez: AJEDREZ,
 };
 

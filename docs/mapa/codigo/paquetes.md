@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 161 archivos, 14.864 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 162 archivos, 14.895 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -162,9 +162,10 @@ Contratos de los encargos.
 ## packages/domain/src/muro
 
 - [ajedrez.ts](../../../packages/domain/src/muro/ajedrez.ts) · 12 líneas · lo usa index.ts — Ajedrez en el muro: consejos cortos para no regalar piezas. El botón abre la ventanita de ajedrez. Dentro: `AJEDREZ`.
-- [index.ts](../../../packages/domain/src/muro/index.ts) · 19 líneas · lo usa Casa.tsx · 1 prueba — Las materias del muro. Una nueva es un archivo con su lista de piezas y una línea en TEMAS. Dentro: `TEMAS`, `piezasDelMuro`.
+- [ciencias.ts](../../../packages/domain/src/muro/ciencias.ts) · 29 líneas · lo usa index.ts · 1 prueba — Ciencias con Maya en el muro: física sobre todo. Los textos se corrigen aquí. El orden de la lista es el orden en que salen. Dentro: `CIENCIAS`.
+- [index.ts](../../../packages/domain/src/muro/index.ts) · 21 líneas · lo usa Casa.tsx · 1 prueba — Las materias del muro. Una nueva es un archivo con su lista de piezas y una línea en TEMAS. Dentro: `TEMAS`, `piezasDelMuro`.
 - [manga.ts](../../../packages/domain/src/muro/manga.ts) · 29 líneas · lo usa index.ts — El manga en el muro: trucos de Maya y de los personajes del taller, y entradas cortas. Dentro: `MANGA`.
-- [tipos.ts](../../../packages/domain/src/muro/tipos.ts) · 17 líneas · lo usan 5 · 1 prueba — Cómo es una pieza del muro del espacio de juegos: un carrusel de consejos o una entrada corta. Dentro: `Destino`, `ConsejoMuro`, `Consejos`, `Prueba`, `Entrada`.
+- [tipos.ts](../../../packages/domain/src/muro/tipos.ts) · 17 líneas · lo usan 6 · 1 prueba — Cómo es una pieza del muro del espacio de juegos: un carrusel de consejos o una entrada corta. Dentro: `Destino`, `ConsejoMuro`, `Consejos`, `Prueba`, `Entrada`.
 - [valores.ts](../../../packages/domain/src/muro/valores.ts) · 212 líneas · lo usa index.ts · 1 prueba — Modo Emperador: valores y habilidades para la vida, en memes con truco, para el muro del espacio de juegos. Dentro: `VALORES`.
 
 ## packages/domain/src/patrimonio

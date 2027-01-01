@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 228 archivos, 36.840 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 228 archivos, 36.842 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -121,7 +121,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [juego-imagen.ts](../../../apps/server/src/juego-imagen.ts) · 37 líneas · lo usa app.ts · 2 pruebas — Las imágenes que hacen Maya y Gonzo en el espacio de juegos: un filtro para menores, un tope por persona y día y nada más que dibujos. Dentro: `IMAGENES_AL_DIA`, `dibujable`, `imagenesDeMaya`.
 - [juego-informe.ts](../../../apps/server/src/juego-informe.ts) · 164 líneas · lo usa juego.ts · 1 prueba — El correo de la semana: a quien dirige y lo pide, algo corto y divertido con lo que han hecho los demás en El Mundo. Dentro: `COMO_DE_SERIE`, `promptInforme`, `hazFoto`, `novedades`, `InformeSemanal`.
 - [juego-manga.ts](../../../apps/server/src/juego-manga.ts) · 69 líneas · lo usa juego-casa.ts — El taller de manga de Maya en el espacio de juegos: por qué prompt va cada persona, lo que ha elegido y lo que Maya sabe de su historia. Dentro: `mangaAbierto`, `mangaRoutes`.
-- [juego-saber-ciencias.ts](../../../apps/server/src/juego-saber-ciencias.ts) · 92 líneas · lo usa juego-saber.ts — Maya, maestra de ciencias: cómo enseña, cómo ayuda con los problemas y sus tarjetas de física, química, biología y geología. Dentro: `CIENCIAS_MATERIA`.
+- [juego-saber-ciencias.ts](../../../apps/server/src/juego-saber-ciencias.ts) · 94 líneas · lo usa juego-saber.ts — Maya, maestra de ciencias: cómo enseña, cómo ayuda con los problemas y sus tarjetas de física, química, biología y geología. Dentro: `CIENCIAS_MATERIA`.
 - [juego-saber-frances-escribir.ts](../../../apps/server/src/juego-saber-frances-escribir.ts) · 40 líneas · lo usa juego-saber-frances.ts — Tarjetas de francés de Maya: escribir bien, tipos de texto, historias, y cómo estudiar. Dentro: `FRANCES_ESCRIBIR`.
 - [juego-saber-frances-gramatica.ts](../../../apps/server/src/juego-saber-frances-gramatica.ts) · 82 líneas · lo usa juego-saber-frances.ts — Tarjetas de francés de Maya: gramática. Se corrigen a mano. Dentro: `FRANCES_GRAMATICA`.
 - [juego-saber-frances-ortografia.ts](../../../apps/server/src/juego-saber-frances-ortografia.ts) · 42 líneas · lo usa juego-saber-frances.ts — Tarjetas de francés de Maya: ortografía, homófonos, acentos y cómo suena. Se corrigen a mano. Dentro: `FRANCES_ORTOGRAFIA`.
