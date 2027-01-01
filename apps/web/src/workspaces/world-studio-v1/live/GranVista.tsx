@@ -1,4 +1,5 @@
 // CONSTRUIR_V2 - la ventana del estudio al gran mundo: no pinta nada, pasa los dedos al motor que ya está debajo.
+import { txt } from "../../../i18n";
 import { createContext, useContext, useEffect, useRef } from "react";
 import { BIG_SIZE, type BigPiece } from "../../../../../../packages/domain/src/world-doc";
 import type { CameraState, RendererProps } from "../contracts";
@@ -38,7 +39,7 @@ export function GranVista({ world, scene, camera, selectedId, tool, settings, on
     if (tap && !d.moved) onSelect(engine.pieceAt(d.x, d.y)); else if (d.kind === "camera") tell();
   };
   return (
-    <div ref={root} className="ws-photo ws-live" role="application" tabIndex={0} aria-label={`${world.name} en 3D. Toca una pieza para elegirla; arrastra para mirar alrededor`}
+    <div ref={root} className="ws-photo ws-live" role="application" tabIndex={0} aria-label={txt("{name} en 3D. Toca una pieza para elegirla; arrastra para mirar alrededor", { name: world.name })}
       onPointerDown={(ev) => {
         if (ev.button !== 0 || touches.current.size > 1) return;
         // La franja del borde izquierdo es del menú de la app.

@@ -1,5 +1,6 @@
 // WORLD_STUDIO_V1 - un botón que es varias herramientas.
 // Tocar: usa la que se ve. Mantener: pasa a la siguiente. Deslizar: las recorre. Flechas: igual con teclado.
+import { txt } from "../../i18n";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { LucideIcon } from "lucide-react";
 import { nudge } from "./motion";
@@ -79,7 +80,7 @@ export function MorphingToolButton({ name, items, index, active = false, side = 
         {used > 0 && <span className="ws-pulse" key={`u${used}`} aria-hidden="true" />}
         <span className="ws-dots" aria-hidden="true">{items.map((x, i) => <i key={x.id} data-on={i === at || undefined} />)}</span>
       </button>
-      <span id={id} hidden>Mantén pulsado o desliza para cambiar de herramienta.</span>
+      <span id={id} hidden>{txt("Mantén pulsado o desliza para cambiar de herramienta.")}</span>
       {label && <span className="ws-label" key={label.n} aria-hidden="true">{label.text}</span>}
     </div>
   );

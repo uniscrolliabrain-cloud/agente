@@ -1,4 +1,5 @@
 // RODAJE_V1 - lo que sale del plató: grabar el lienzo, guardar las tomas en este aparato y montar en el editor de Vídeo.
+import { txt } from "../../../i18n";
 import type { Take } from "./rodaje";
 
 const TYPES = ["video/mp4;codecs=avc1.4d0028,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
@@ -8,7 +9,7 @@ export const extensionOf = (type: string) => (type.includes("mp4") ? "mp4" : "we
 export class CanvasRecorder {
   private recorder: MediaRecorder | null = null; private chunks: Blob[] = []; private stream: MediaStream | null = null;
   start(canvas: HTMLCanvasElement, sound: MediaStream | null): void {
-    const type = videoType(); if (!type || !canvas.captureStream) throw new Error("Este navegador no sabe grabar vídeo. Prueba con Chrome.");
+    const type = videoType(); if (!type || !canvas.captureStream) throw new Error(txt("Este navegador no sabe grabar vídeo. Prueba con Chrome."));
     this.stream = canvas.captureStream(30); for (const t of sound?.getAudioTracks() ?? []) this.stream.addTrack(t);
     this.chunks = []; this.recorder = new MediaRecorder(this.stream, { mimeType: type, videoBitsPerSecond: 12_000_000 });
     this.recorder.ondataavailable = (e) => { if (e.data.size) this.chunks.push(e.data); };
@@ -27,10 +28,10 @@ export class CanvasRecorder {
 export interface SavedTake { id: string; at: number; take: Take; video: Blob | null }
 export const MAX_TAKES = 12;
 const NAME = "agntia-rodaje", STORE = "tomas";
-const open = () => new Promise<IDBDatabase>((resolve, reject) => { const ask = indexedDB.open(NAME, 1); ask.onupgradeneeded = () => { ask.result.createObjectStore(STORE, { keyPath: "id" }); }; ask.onsuccess = () => resolve(ask.result); ask.onerror = () => reject(ask.error ?? new Error("sin almacenamiento")); });
+const open = () => new Promise<IDBDatabase>((resolve, reject) => { const ask = indexedDB.open(NAME, 1); ask.onupgradeneeded = () => { ask.result.createObjectStore(STORE, { keyPath: "id" }); }; ask.onsuccess = () => resolve(ask.result); ask.onerror = () => reject(ask.error ?? new Error(txt("sin almacenamiento"))); });
 async function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await open();
-  try { return await new Promise<T>((resolve, reject) => { const tx = db.transaction(STORE, mode), req = work(tx.objectStore(STORE)); tx.oncomplete = () => resolve(req.result); tx.onerror = tx.onabort = () => reject(tx.error ?? new Error("sin espacio")); }); } finally { db.close(); }
+  try { return await new Promise<T>((resolve, reject) => { const tx = db.transaction(STORE, mode), req = work(tx.objectStore(STORE)); tx.oncomplete = () => resolve(req.result); tx.onerror = tx.onabort = () => reject(tx.error ?? new Error(txt("sin espacio"))); }); } finally { db.close(); }
 }
 /** Las tomas viven solo en este aparato. */
 export const listTakes = async (): Promise<SavedTake[]> => ((await run("readonly", (s) => s.getAll())) as SavedTake[]).sort((a, b) => b.at - a.at);
@@ -49,12 +50,12 @@ export async function toEditor(name: string, files: readonly File[], onStep: (te
   const v = await import("../../code-v1/adapters/CodeVideo");
   const project = await v.createVideo(name.slice(0, 80)), port = v.uploadPort(project.id), ids: string[] = [];
   for (const [i, file] of files.entries()) {
-    const asset = await v.uploadVideo(port, file, (part) => onStep(`Subiendo ${i + 1} de ${files.length}: ${Math.round(part * 100)} %`));
-    if (!asset) throw new Error("La subida se quedó a medias. Mira el montaje en Vídeo antes de repetir."); ids.push(asset.id);
+    const asset = await v.uploadVideo(port, file, (part) => onStep(txt("Subiendo {valor} de {length}: {round} %", { valor: i + 1, length: files.length, round: Math.round(part * 100) })));
+    if (!asset) throw new Error(txt("La subida se quedó a medias. Mira el montaje en Vídeo antes de repetir.")); ids.push(asset.id);
   }
-  onStep("Montando en orden…");
+  onStep(txt("Montando en orden…"));
   const now = (await v.readVideo(project.id)).project, segments = ids.flatMap((id) => { const a = now.assets.find((x) => x.id === id); return a && a.duration > 0 ? [{ asset_id: id, start: 0, end: a.duration }] : []; });
-  if (segments.length !== ids.length) throw new Error("El editor no ha podido leer alguno de los vídeos.");
+  if (segments.length !== ids.length) throw new Error(txt("El editor no ha podido leer alguno de los vídeos."));
   await v.updateVideo(project.id, now.revision, { settings: { format }, plan: { ...now.plan, segments } });
   return project.name;
 }

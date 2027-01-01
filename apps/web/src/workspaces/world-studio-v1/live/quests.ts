@@ -1,4 +1,5 @@
 // MISIONES_V1 - misiones, escapes y búsquedas del tesoro del gran mundo. Solo reglas: sin motor ni red.
+import { txt } from "../../../i18n";
 import type { WorldQuest, WorldQuestStep } from "../../../../../../packages/domain/src/world-doc";
 import { dockOf, islandLanding, pathsOf, SPAWN, ZONES } from "./worldgen";
 
@@ -23,35 +24,35 @@ export function questsForWorld(seed: number): WorldQuest[] {
   const a = end(0), b = end(1);
   return [
     {
-      id: "tesoro-lago", title: "El tesoro del lago", kind: "tesoro", intro: "Una leyenda dice que en la isla del lago hay un cofre dorado. Sigue las pistas y ábrelo.",
+      id: "tesoro-lago", title: txt("El tesoro del lago"), kind: "tesoro", intro: txt("Una leyenda dice que en la isla del lago hay un cofre dorado. Sigue las pistas y ábrelo."),
       steps: [
-        { id: "llegar", kind: "lugar", x: land.x, z: land.z, radius: 26, text: "Cruza el lago en barco y baja en la orilla oeste de la isla" },
-        { id: "concha", kind: "objeto", target: "concha", text: "Coge una concha de la playa" },
-        { id: "camino", kind: "lugar", x: a.x, z: a.z, radius: 20, text: "Sigue un camino de color hasta el corazón del bosque mágico" },
-        { id: "cofre", kind: "codigo", answer: clave, prompt: `El cofre pide una clave: multiplica los caminos de colores (${paths.length}) por las zonas del bosque mágico (${ZONES.length}).`, text: "Abre el cofre del tesoro con la clave" },
+        { id: "llegar", kind: "lugar", x: land.x, z: land.z, radius: 26, text: txt("Cruza el lago en barco y baja en la orilla oeste de la isla") },
+        { id: "concha", kind: "objeto", target: "concha", text: txt("Coge una concha de la playa") },
+        { id: "camino", kind: "lugar", x: a.x, z: a.z, radius: 20, text: txt("Sigue un camino de color hasta el corazón del bosque mágico") },
+        { id: "cofre", kind: "codigo", answer: clave, prompt: txt("El cofre pide una clave: multiplica los caminos de colores ({length}) por las zonas del bosque mágico ({lengthb}).", { length: paths.length, lengthb: ZONES.length }), text: txt("Abre el cofre del tesoro con la clave") },
       ],
-      reward: "El cofre dorado del lago",
+      reward: txt("El cofre dorado del lago"),
     },
     {
-      id: "escape-bosque", title: "Escapa del bosque mágico", kind: "escape", intro: "El bosque te ha atrapado. Para salir tienes que recorrer sus tres caminos, saltar en una seta y resolver su adivinanza.",
+      id: "escape-bosque", title: txt("Escapa del bosque mágico"), kind: "escape", intro: txt("El bosque te ha atrapado. Para salir tienes que recorrer sus tres caminos, saltar en una seta y resolver su adivinanza."),
       steps: [
-        { id: "isla", kind: "lugar", x: land.x, z: land.z, radius: 26, text: "Llega a la isla del lago" },
-        { id: "camino-a", kind: "lugar", x: a.x, z: a.z, radius: 18, text: "Pisa el final del camino cian" },
-        { id: "camino-b", kind: "lugar", x: b.x, z: b.z, radius: 18, text: "Pisa el final del camino rosa" },
-        { id: "rebote", kind: "objeto", target: "rebote", text: "Cae encima de una seta que rebota" },
-        { id: "guardian", kind: "pregunta", answer: "setas", prompt: "¿En qué zona del bosque hay setas que te lanzan hacia arriba?", text: "Contesta la adivinanza del guardián" },
+        { id: "isla", kind: "lugar", x: land.x, z: land.z, radius: 26, text: txt("Llega a la isla del lago") },
+        { id: "camino-a", kind: "lugar", x: a.x, z: a.z, radius: 18, text: txt("Pisa el final del camino cian") },
+        { id: "camino-b", kind: "lugar", x: b.x, z: b.z, radius: 18, text: txt("Pisa el final del camino rosa") },
+        { id: "rebote", kind: "objeto", target: "rebote", text: txt("Cae encima de una seta que rebota") },
+        { id: "guardian", kind: "pregunta", answer: "setas", prompt: txt("¿En qué zona del bosque hay setas que te lanzan hacia arriba?"), text: txt("Contesta la adivinanza del guardián") },
       ],
-      reward: "La salida secreta del bosque",
+      reward: txt("La salida secreta del bosque"),
     },
     {
-      id: "faro-muelle", title: "El farolero del muelle", kind: "mision", intro: "Nico cuida los faroles del muelle. Llévale una flor del prado y te enseñará a cruzar el lago.",
+      id: "faro-muelle", title: txt("El farolero del muelle"), kind: "mision", intro: txt("Nico cuida los faroles del muelle. Llévale una flor del prado y te enseñará a cruzar el lago."),
       steps: [
-        { id: "saludo", kind: "hablar", target: "nico", text: "Habla con Nico, el farolero del muelle" },
-        { id: "flor", kind: "objeto", target: "flor", text: "Coge una flor del prado" },
-        { id: "vuelta", kind: "lugar", x: dock.box.x, z: dock.box.z, radius: 14, text: "Vuelve al muelle" },
-        { id: "gracias", kind: "hablar", target: "nico", text: "Cuéntaselo a Nico" },
+        { id: "saludo", kind: "hablar", target: "nico", text: txt("Habla con Nico, el farolero del muelle") },
+        { id: "flor", kind: "objeto", target: "flor", text: txt("Coge una flor del prado") },
+        { id: "vuelta", kind: "lugar", x: dock.box.x, z: dock.box.z, radius: 14, text: txt("Vuelve al muelle") },
+        { id: "gracias", kind: "hablar", target: "nico", text: txt("Cuéntaselo a Nico") },
       ],
-      reward: "Un farol encantado",
+      reward: txt("Un farol encantado"),
     },
   ];
 }
@@ -66,10 +67,10 @@ export function allQuests(seed: number, custom: readonly WorldQuest[] = []): Wor
 
 /** Una misión hecha desde el panel de construir: llegar al sitio marcado y, si quieres, abrir un cofre con clave. */
 export function customQuest(input: { id: string; title: string; kind: WorldQuest["kind"]; at: { x: number; z: number }; back?: { x: number; z: number }; answer?: string; intro?: string }): WorldQuest {
-  const steps: WorldQuestStep[] = [{ id: "lugar", kind: "lugar", x: Math.round(input.at.x), z: Math.round(input.at.z), radius: 14, text: "Llega al sitio marcado" }];
-  if (input.answer?.trim()) steps.push({ id: "cofre", kind: "codigo", answer: input.answer.trim().slice(0, 60), prompt: "Di la clave para abrir lo que has escondido", text: "Abre el cofre escondido" });
-  if (input.back) steps.push({ id: "vuelta", kind: "lugar", x: Math.round(input.back.x), z: Math.round(input.back.z), radius: 14, text: "Vuelve al punto de partida" });
-  return { id: input.id.slice(0, 40), title: (input.title.trim() || "Mi búsqueda del tesoro").slice(0, 80), kind: input.kind, intro: (input.intro ?? "Una misión puesta para jugar en familia.").slice(0, 400), steps, reward: "¡Lo has conseguido!" };
+  const steps: WorldQuestStep[] = [{ id: "lugar", kind: "lugar", x: Math.round(input.at.x), z: Math.round(input.at.z), radius: 14, text: txt("Llega al sitio marcado") }];
+  if (input.answer?.trim()) steps.push({ id: "cofre", kind: "codigo", answer: input.answer.trim().slice(0, 60), prompt: txt("Di la clave para abrir lo que has escondido"), text: txt("Abre el cofre escondido") });
+  if (input.back) steps.push({ id: "vuelta", kind: "lugar", x: Math.round(input.back.x), z: Math.round(input.back.z), radius: 14, text: txt("Vuelve al punto de partida") });
+  return { id: input.id.slice(0, 40), title: (input.title.trim() || "Mi búsqueda del tesoro").slice(0, 80), kind: input.kind, intro: (input.intro ?? "Una misión puesta para jugar en familia.").slice(0, 400), steps, reward: txt("¡Lo has conseguido!") };
 }
 
 export const currentStep = (progress: QuestProgress, quests: readonly WorldQuest[]): { quest: WorldQuest; step: WorldQuestStep; index: number } | null => {
@@ -107,7 +108,7 @@ export function advance(progress: QuestProgress, quests: readonly WorldQuest[], 
   if (next >= quest.steps.length) {
     return { progress: { active: null, step: 0, done: [...new Set([...progress.done, quest.id])] }, changed: true, completed: quest, message: `¡${quest.title} completada! ${quest.reward ?? ""}`.trim() };
   }
-  return { progress: { ...progress, step: next }, changed: true, completed: null, message: `Siguiente paso: ${quest.steps[next]!.text}` };
+  return { progress: { ...progress, step: next }, changed: true, completed: null, message: txt("Siguiente paso: {text}", { text: quest.steps[next]!.text }) };
 }
 
 /** El jugador empieza cerca de su casa y el muelle queda a un paseo; esa distancia sirve para el faro. */

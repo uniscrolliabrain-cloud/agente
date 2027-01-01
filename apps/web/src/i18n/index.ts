@@ -51,5 +51,30 @@ export function txtN(n: number, una: string, varias: string, d?: Datos): string 
   const t = catalogo[varias], forma = new Intl.PluralRules(local()).select(n), dicho = t && typeof t !== "string" ? t[forma] ?? t.other : undefined;
   return pon(dicho ?? (n === 1 ? una : varias), { n: n.toLocaleString(local()), ...d });
 }
+let vuelta: Map<string, string> | null = null;
+/** De lo que se ve al español: para buscar por el nombre de un botón. Las frases con variables se quedan igual. */
+export function original(dicho: string): string {
+  if (actual === "es") return dicho;
+  vuelta ??= new Map(Object.entries(catalogo).filter((x): x is [string, string] => typeof x[1] === "string").reverse().map(([k, v]) => [v, k.slice(k.indexOf("|") + 1)]));
+  return vuelta.get(dicho) ?? dicho;
+}
 /** Un valor que también es un dato guardado («Por aprobar»): se traduce al pintarlo y nunca al guardarlo ni al compararlo. */
 export const txtDato = (valor: string): string => { const t = catalogo[`dato|${valor}`]; return typeof t === "string" ? t : valor; };
+let formas: { lee: RegExp; pon: string; nombres: string[] }[] | null = null;
+/** Una frase ya montada que llega de fuera («Manzana: +3 créditos»): se busca por su forma entre los `dato|` con variables y se traduce también lo de dentro. */
+export function txtForma(frase: string): string {
+  if (actual === "es" || !frase) return frase;
+  const igual = txtDato(frase); if (igual !== frase) return igual;
+  formas ??= Object.entries(catalogo).flatMap(([k, v]) => { if (!k.startsWith("dato|") || !/\{\w+\}/.test(k) || typeof v !== "string") return []; const nombres: string[] = []; const lee = k.slice(5).split(/\{(\w+)\}/).map((t, i) => i % 2 ? (nombres.push(t), "(.+?)") : t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(""); return [{ lee: new RegExp(`^${lee}$`), pon: v, nombres }]; }).sort((a, b) => b.lee.source.length - a.lee.source.length);
+  for (const f of formas) { const m = f.lee.exec(frase); if (m) return pon(f.pon, Object.fromEntries(f.nombres.map((n, i) => { const t = m[i + 1]!; return [n, minuscula(t)]; }))); }
+  return frase;
+}
+/** Dentro de una frase, «manzana» también es «Manzana». */
+const minuscula = (t: string): string => { const d = txtDato(t); if (d !== t) return d; const M = t.charAt(0).toUpperCase() + t.slice(1), q = txtDato(M); return q === M ? t : q.charAt(0).toLowerCase() + q.slice(1); };
+const hechos = new WeakMap<object, unknown>();
+/** Un contenido entero (nombres, consejos, diálogos) con sus textos traducidos. Las claves no se tocan y, en español, es el mismo objeto. */
+export function datosDe<T extends object>(x: T): T {
+  if (actual === "es") return x;
+  const ve = (y: unknown): unknown => typeof y === "string" ? txtDato(y) : Array.isArray(y) ? y.map(ve) : y && typeof y === "object" && Object.getPrototypeOf(y) === Object.prototype ? Object.fromEntries(Object.entries(y).map(([k, z]) => [k, k === "id" ? z : ve(z)])) : y;
+  if (!hechos.has(x)) hechos.set(x, ve(x)); return hechos.get(x) as T;
+}

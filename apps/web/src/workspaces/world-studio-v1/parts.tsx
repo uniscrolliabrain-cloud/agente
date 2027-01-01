@@ -1,4 +1,5 @@
 // WORLD_STUDIO_V1 - piezas pequeñas que comparten los paneles del estudio.
+import { txt, txtDato } from "../../i18n";
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useCascade } from "./motion";
@@ -19,7 +20,7 @@ export function Sheet({ title, note, step, onClose, children }: { title: string;
           onPointerUp={(ev) => { if (from.current?.id !== ev.pointerId) return; const far = ev.clientY - from.current.y > 90; from.current = null; if (far) onClose(); else { panel.current!.style.transition = ""; panel.current!.style.transform = ""; } }}
           onPointerCancel={() => { from.current = null; panel.current!.style.transition = ""; panel.current!.style.transform = ""; }}>
           <div><h2>{title}</h2>{note && <p>{note}</p>}</div>
-          <button type="button" className="ws-round" aria-label="Cerrar" onClick={onClose}><X size={19} /></button>
+          <button type="button" className="ws-round" aria-label={txt("Cerrar")} onClick={onClose}><X size={19} /></button>
         </div>
         <div className="ws-sheet-body">{children}</div>
       </div>
@@ -27,16 +28,16 @@ export function Sheet({ title, note, step, onClose, children }: { title: string;
   );
 }
 export function Segments<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
-  return <div className="ws-seg" role="group" aria-label={label}>{options.map((o) => <button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)}>{o}</button>)}</div>;
+  return <div className="ws-seg" role="group" aria-label={label}>{options.map((o) => <button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)}>{txtDato(o)}</button>)}</div>;
 }
 export function Chips<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T | null; onChange: (v: T) => void }) {
-  return <div className="ws-chips" data-noswipe role="group" aria-label={label}>{options.map((o) => <button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)}>{o}</button>)}</div>;
+  return <div className="ws-chips" data-noswipe role="group" aria-label={label}>{options.map((o) => <button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)}>{txtDato(o)}</button>)}</div>;
 }
 export function Swatches({ label, colors, value, onChange }: { label: string; colors: readonly string[]; value: string | undefined; onChange: (c: string) => void }) {
   return (
     <div className="ws-field"><span>{label}</span><div className="ws-swatches" data-noswipe role="group" aria-label={label}>
       {colors.map((c, i) => <button key={c} type="button" aria-label={`${label} ${i + 1}`} aria-pressed={c === value} style={{ "--c": c } as CSSProperties} onClick={() => onChange(c)} />)}
-      <label className="ws-any" data-on={(value && !colors.includes(value)) || undefined}><span className="ws-sr">{label}: otro color</span><input type="color" value={value ?? "#7a3fd0"} onChange={(ev) => onChange(ev.target.value)} /></label>
+      <label className="ws-any" data-on={(value && !colors.includes(value)) || undefined}><span className="ws-sr">{label}{txt(": otro color")}</span><input type="color" value={value ?? "#7a3fd0"} onChange={(ev) => onChange(ev.target.value)} /></label>
     </div></div>
   );
 }
