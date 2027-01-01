@@ -3,6 +3,8 @@
 // BANDERA_IDIOMA_V1 - cambiar recarga la página, así que espera un momento por si se quiere pasar a la siguiente bandera.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { banderaA, cambiaIdioma, idioma, IDIOMAS, txt, type Idioma } from "../i18n";
+import { getSession } from "../api/client";
+import { myLanguage } from "../api/espacio";
 
 const ESPERA_MS = 900, ANCHO = 30, TODOS = Object.keys(IDIOMAS) as Idioma[];
 const BANDERAS: Record<Idioma, ReactNode> = {
@@ -13,7 +15,11 @@ const BANDERAS: Record<Idioma, ReactNode> = {
 
 export function BotonIdioma() {
   const [cual, setCual] = useState(() => TODOS.indexOf(idioma())), [tira, setTira] = useState(0), dedo = useRef<number | null>(null), movido = useRef(false), elegido = TODOS[cual]!;
-  useEffect(() => { if (elegido === idioma()) return; const t = setTimeout(() => cambiaIdioma(elegido), ESPERA_MS); return () => clearTimeout(t); }, [elegido]);
+  useEffect(() => { if (elegido === idioma()) return; const t = setTimeout(() => {
+    // IDIOMA_CUENTA_V1 - lo elegido se guarda en la cuenta y, si no se puede, al menos en este aparato.
+    const guardar = getSession()?.mode === "live" ? myLanguage(elegido).catch(() => undefined) : Promise.resolve();
+    void guardar.finally(() => cambiaIdioma(elegido));
+  }, ESPERA_MS); return () => clearTimeout(t); }, [elegido]);
   const baja = (e: PointerEvent<HTMLButtonElement>) => { dedo.current = e.clientX; movido.current = false; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* el clic vale igual */ } };
   const mueve = (e: PointerEvent) => { if (dedo.current === null) return; const d = e.clientX - dedo.current; if (Math.abs(d) > 6) movido.current = true; setTira(Math.max(-ANCHO, Math.min(ANCHO, d))); };
   const sube = () => { if (dedo.current === null) return; dedo.current = null; if (Math.abs(tira) > 14) setCual((c) => banderaA(c, tira < 0 ? 1 : -1)); setTira(0); };

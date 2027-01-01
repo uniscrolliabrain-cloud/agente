@@ -12,7 +12,7 @@ import { AppError } from "../errors.ts";
 import { backgroundFailure } from "../log.ts";
 import { AGENT_LOCAL, localPart } from "../mail/types.ts";
 import { RateLimiter } from "../rate-limit.ts";
-import { hashPassword, type User, type UserService } from "../users.ts";
+import { hashPassword, idiomaSchema, type User, type UserService } from "../users.ts";
 
 const KIND = "agntia-accounts", SESSION_MS = 7 * 24 * 60 * 60 * 1000, INVITE_MS = 72 * 60 * 60 * 1000;
 /** Quien acaba de demostrar quién es puede cambiar la contraseña sin saber la anterior. */
@@ -53,7 +53,7 @@ export class Accounts {
     const secret = randomBytes(32).toString("base64url");
     await this.db.put("system", "sessions", { id: digest(secret), owner: user.id, expiresAt: Date.now() + SESSION_MS });
     if (this.deps.afterLogin) await this.deps.afterLogin(user.id).catch((error: unknown) => backgroundFailure("agntia account login", error));
-    return { token: secret, mode: this.deps.config.mode, user: { id: user.id, email: user.email, name: user.name, role: user.role, setup: user.setup } };
+    return { token: secret, mode: this.deps.config.mode, user: { id: user.id, email: user.email, name: user.name, role: user.role, setup: user.setup, ...(user.idioma ? { idioma: user.idioma } : {}) } };
   }
   /** El mismo error y el mismo trabajo para una dirección que no existe y para una contraseña equivocada. */
   async login(direccion: string, secret: string) {
@@ -155,7 +155,7 @@ export function accountRoutes(accounts: Accounts) {
   app.get("/", async (c) => {
     const me = c.get("owner"), a = await accounts.byUser(me, c.get("ctx").tenantId), user = await users.getById(me);
     const open = (await db.list<Session>("system", "sessions", { limit: 50_000 })).filter((s) => s.owner === me && s.expiresAt > Date.now()).length;
-    return c.json({ dominio: accounts.deps.domain, direccion: a?.id ?? null, nombre: user?.name ?? "", lista: a?.ready ?? false, reciente: fresh(await session(c)), sesiones: open, dirige: await role(c) === "owner", familia: await familia(c.get("ctx").tenantId) });
+    return c.json({ dominio: accounts.deps.domain, direccion: a?.id ?? null, nombre: user?.name ?? "", lista: a?.ready ?? false, reciente: fresh(await session(c)), sesiones: open, dirige: await role(c) === "owner", familia: await familia(c.get("ctx").tenantId), idioma: user?.idioma ?? null });
   });
   /** Quien dirige elige su dirección; a los demás se la da quien dirige. */
   app.post("/direccion", async (c) => {
@@ -175,11 +175,17 @@ export function accountRoutes(accounts: Accounts) {
     return c.json({ ok: true, cerradas: await accounts.closeSessions(me, now?.id) });
   });
   app.post("/cerrar-sesiones", async (c) => c.json({ cerradas: await accounts.closeSessions(c.get("owner"), (await session(c))?.id) }));
+  /** Cada persona elige el idioma de su cuenta; se guarda en ella y sale en cualquier aparato. */
+  app.put("/idioma", async (c) => {
+    const { idioma } = await read(c, z.strictObject({ idioma: idiomaSchema }));
+    await users.update(c.get("owner"), { idioma });
+    return c.json({ idioma });
+  });
 
   app.get("/personas", async (c) => {
     await boss(c);
     const items = [];
-    for (const a of await accounts.all(c.get("ctx").tenantId)) { const u = await users.getById(a.userId); if (u) items.push({ direccion: a.id, nombre: u.name, activa: u.active, lista: a.ready, pendiente: Boolean(a.invite && a.invite.expiresAt > Date.now()), yo: u.id === c.get("owner"), dirige: await role(c, a.userId) === "owner", ...(a.rotulo ? { rotulo: a.rotulo } : {}) }); }
+    for (const a of await accounts.all(c.get("ctx").tenantId)) { const u = await users.getById(a.userId); if (u) items.push({ direccion: a.id, nombre: u.name, activa: u.active, lista: a.ready, pendiente: Boolean(a.invite && a.invite.expiresAt > Date.now()), yo: u.id === c.get("owner"), dirige: await role(c, a.userId) === "owner", idioma: u.idioma ?? null, ...(a.rotulo ? { rotulo: a.rotulo } : {}) }); }
     return c.json({ items: items.sort((a, b) => a.nombre.localeCompare(b.nombre, "es")) });
   });
   app.post("/personas", async (c) => {
@@ -198,10 +204,13 @@ export function accountRoutes(accounts: Accounts) {
     return c.json({ direccion: a.id, enlace: await accounts.invite(a) }); });
   app.patch("/personas/:direccion", async (c) => {
     await boss(c);
-    const a = await person(c), { activa } = await read(c, z.strictObject({ activa: z.boolean() }));
-    if (a.userId === c.get("owner") || await role(c, a.userId) === "owner") throw new AppError("No se puede desactivar a quien dirige la empresa", 409);
-    await users.update(a.userId, { active: activa });
-    if (!activa) await accounts.closeSessions(a.userId);
+    const a = await person(c), { activa, idioma } = await read(c, z.strictObject({ activa: z.boolean().optional(), idioma: idiomaSchema.nullable().optional() }));
+    if (activa !== undefined) {
+      if (a.userId === c.get("owner") || await role(c, a.userId) === "owner") throw new AppError("No se puede desactivar a quien dirige la empresa", 409);
+      await users.update(a.userId, { active: activa });
+      if (!activa) await accounts.closeSessions(a.userId);
+    }
+    if (idioma !== undefined) await users.update(a.userId, { idioma });
     return c.json({ ok: true });
   });
   return app;
