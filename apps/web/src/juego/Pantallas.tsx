@@ -62,7 +62,7 @@ export function conDibujos<M extends { id?: string | undefined; role?: string | 
   for (const m of mensajes) { if (m.role === "user") { suelta(); suyos = dibujos.filter((d) => d.messageId === m.id); } sale.push(m); }
   suelta(); return sale;
 }
-export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase }: { quien: Quien; charla: Charla; hilo: string | null; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
+export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase, ajedrez }: { ajedrez: () => void; quien: Quien; charla: Charla; hilo: string | null; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
   const [texto, setTexto] = useState(idea), nombre = quien === "maya" ? "Maya" : "Gonzo", mensajes = listo ? charla.messages : [], dibujos = useDibujos(listo ? hilo : null, charla.streaming), fin = useFinal(`${mensajes.length}/${charla.streamBuf.length}/${dibujos.map((d) => d.estado).join()}`);
   useEffect(() => { if (idea) gastada(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const envia = (t = texto) => { if (charla.send(t.trim()) !== false) setTexto(""); };
@@ -70,7 +70,7 @@ export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase }: { q
   const todo = conversacion(mensajes.map((m) => ({ role: m.role, texto: m.content })), "Yo", nombre);
   return <>
     <div className="jg-hilo" role="log" aria-label={`Charla con ${nombre}`} aria-busy={charla.streaming}>
-      {!mensajes.length && !charla.streaming && <div className="jg-hola"><img src={CARAS[quien]} alt="" /><h2>{nombre}</h2>{frase && <p>{frase}</p>}{EMPEZAR[quien].map((t) => <button key={t} type="button" onClick={() => setTexto(t)}>{t}</button>)}</div>}
+      {!mensajes.length && !charla.streaming && <div className="jg-hola"><img src={CARAS[quien]} alt="" /><h2>{nombre}</h2>{frase && <p>{frase}</p>}{EMPEZAR[quien].map((t) => <button key={t} type="button" onClick={() => setTexto(t)}>{t}</button>)}<button type="button" onClick={ajedrez}>Jugar al ajedrez</button></div>}
       {conDibujos(mensajes, dibujos).map((m) => "dibujo" in m ? <Dibujo key={m.dibujo.id} d={m.dibujo} quien={quien} /> : m.role === "user" ? <div key={m.id} className="jg-globo" data-mio><div><p>{m.content}</p><Copiar texto={m.content} /></div></div> : m.role === "assistant" && m.content ? suyo(m.id, m.content) : null)}
       {listo && charla.streaming && (charla.streamBuf ? suyo("ahora", charla.streamBuf, false) : <p className="jg-suave" role="status">{nombre} está pensando…</p>)}
       {todo && !charla.streaming && <div className="jg-copias jg-todo"><Copiar texto={todo}>Copiar toda la conversación</Copiar></div>}
@@ -88,7 +88,7 @@ export function CrearJuego({ hablar }: { hablar: (q: Quien, texto?: string) => v
   // Con Agntia Code puesto se piensa con Gonzo y se construye allí; el juego se abre en El Mundo.
   const [conCode, setConCode] = useState(false); useEffect(() => { let vivo = true; leeJuegos().then((d) => { if (vivo) setConCode(d.conectado); }, () => undefined); return () => { vivo = false; }; }, []);
   const mia = idea.trim() ? ` Mi idea: ${idea.trim().replace(/[.\s]+$/, "")}.` : "";
-  const pide = conCode ? `Quiero crear un juego. Tipo: ${tipo}.${mia} Ayúdame a decidir lo más pequeño que ya se pueda jugar y dame el encargo para Agntia Code.` : `Quiero crear un juego de Roblox. Tipo: ${tipo}.${mia} Empieza por lo más pequeño que ya se pueda jugar.`;
+  const pide = conCode ? `Quiero crear un juego. Tipo: ${tipo}.${mia} Pregúntame si es para El Mundo o para Roblox, ayúdame a decidir lo más pequeño que ya se pueda jugar y dame el encargo para Agntia Code.` : `Quiero crear un juego de Roblox. Tipo: ${tipo}.${mia} Empieza por lo más pequeño que ya se pueda jugar.`;
   return (
     <div className="jg-hoja">
       <p>{conCode ? "Lo piensas con Gonzo, copias su encargo, lo pegas en Código y lo juegas aquí." : "Aquí se crean juegos de Roblox escribiendo código, sin Roblox Studio."}</p>
@@ -97,7 +97,7 @@ export function CrearJuego({ hablar }: { hablar: (q: Quien, texto?: string) => v
       <label>Tu idea<textarea rows={3} maxLength={600} value={idea} placeholder="Un volcán que sube y hay que escapar saltando" onChange={(e) => setIdea(e.target.value)} /></label>
       <button type="button" className="jg-boton" onClick={() => hablar("gonzo", pide)}>Empezar con Gonzo</button>
       <button type="button" className="jg-accion" onClick={() => hablar("gonzo", `Ayúdame a pensar un juego de tipo ${tipo}.${mia}`)}><Lightbulb size={17} aria-hidden="true" />Pensar antes la idea</button>
-      <section className="jg-falta"><h2>Publicar en Roblox</h2><p>Todavía no conectado. {conCode ? "Primero se juegan en El Mundo; Roblox viene después." : "Cuando lo esté, el juego se guardará aquí y saldrá en Roblox con un botón."}</p></section>
+      <section className="jg-falta"><h2>Publicar en Roblox</h2><p>Todavía no conectado. {conCode ? "Agntia Code escribe los scripts y los copias desde Código; publicarlos con un botón viene después." : "Cuando lo esté, el juego se guardará aquí y saldrá en Roblox con un botón."}</p></section>
     </div>
   );
 }

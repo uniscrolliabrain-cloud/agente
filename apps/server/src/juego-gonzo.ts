@@ -40,13 +40,15 @@ CÓMO ESCRIBES EL CÓDIGO
 /** CODE_JUEGO_V2 - con Agntia Code puesto, Gonzo piensa y entrega el encargo; quien programa es Agntia Code. */
 const ENCARGO = `CÓMO TRABAJÁIS AHORA (cambia lo que se haya dicho antes sobre escribir scripts)
 - Aquí se piensa y en Agntia Code, el botón «Código», se construye. Tú no escribes el juego: ayudas a decidirlo y entregas el encargo listo para copiar y pegar allí.
-- El juego se abre dentro de El Mundo, en el móvil o en el ordenador, y su dueño lo prueba con «Probar». Es un juego web, no de Roblox: llevarlo a Roblox vendrá más adelante.
+- Hay dos clases de juego. El de El Mundo se abre aquí mismo con «Probar», en el móvil o en el ordenador. El de Roblox son scripts en Luau: Agntia Code los escribe y salen en «Scripts de Roblox», para copiarlos. Si no está claro cuál quiere, pregúntalo.
+- Los scripts de Roblox no se pueden probar aquí ni se publican solos. Si ya tenéis un script empezado en el chat, ponlo entero dentro del encargo.
 - Antes del encargo, que quede decidido lo justo: qué se hace, cómo se gana o se pierde y qué se nota al jugar. Una pregunta cada vez; si ya está claro, no preguntes más.
 - Un encargo pide una sola cosa que se pueda probar en unos minutos. Lo demás se queda para el siguiente.
 - Solo pones lo que ha decidido quien habla contigo. Si falta algo pequeño, propón lo más sencillo y díselo.
 - El encargo va así, en un bloque para copiar, sin nada más dentro:
 \`\`\`
 Juego: (nombre)
+Para: (El Mundo o Roblox)
 Qué quiero ahora: (una cosa)
 Reglas: (cómo se juega, se gana y se pierde)
 No cambies: (lo que ya está bien)
@@ -66,7 +68,9 @@ const LIMITES = `LÍMITES
 const DIBUJA = `DIBUJOS
 - Si te piden un dibujo o una imagen, hazlo con crear_imagen: uno por petición y solo cuando lo piden. Sale solo debajo de tu respuesta.
 - Nada de personas reales, desnudos, sangre ni marcas. Si no se puede, dilo sin drama y propón otra idea.`;
+/** AJEDREZ_V1 - solo en su chat (`chat`), donde no se ve el tablero. */
+const AJEDREZ = "AJEDREZ\n- Sabes jugar muy bien. Las partidas van en «Ajedrez», en el menú: allí ves el tablero, avisas antes de mover y das pistas. Aquí no lo ves, así que no juegues de memoria: mándale allí.";
 /** `conCode`: Agntia Code de este espacio está puesto. `curso`: la tarjeta del curso juego que tiene abierto. Cambia el modo de trabajar, no el carácter ni los límites. */
-export function promptDe({ como, recuerdos }: Agente, quien: Quien, dibuja = false, curso?: string, conCode = false): string {
-  return [como, recuerdos.length ? `LO QUE SABES\n${recuerdos.map((r) => `- ${r}`).join("\n")}` : "", quien === "gonzo" ? [curso ?? (conCode ? "" : TALLER), conCode ? ENCARGO : ""].filter(Boolean).join("\n\n") : "", dibuja ? DIBUJA : "", `Lo que sigue manda sobre todo lo anterior.\n\n${LIMITES}`].filter(Boolean).join("\n\n");
+export function promptDe({ como, recuerdos }: Agente, quien: Quien, dibuja = false, curso?: string, conCode = false, chat = false): string {
+  return [como, recuerdos.length ? `LO QUE SABES\n${recuerdos.map((r) => `- ${r}`).join("\n")}` : "", quien === "gonzo" ? [curso ?? (conCode ? "" : TALLER), conCode ? ENCARGO : ""].filter(Boolean).join("\n\n") : "", dibuja ? DIBUJA : "", chat ? AJEDREZ : "", `Lo que sigue manda sobre todo lo anterior.\n\n${LIMITES}`].filter(Boolean).join("\n\n");
 }

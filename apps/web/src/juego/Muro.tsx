@@ -29,6 +29,8 @@ function Foto({ p, lazy = false }: { p: Entrada; lazy?: boolean }) {
 /** El diálogo del navegador ya atrapa el foco, se cierra con Escape y lo devuelve al sitio. */
 function Ventanita({ p, cerrar, abrir }: { p: Entrada; cerrar: () => void; abrir: () => void }) {
   const caja = useRef<HTMLDialogElement>(null), [dicha, setDicha] = useState<number | null>(null), t = p.prueba;
+  // Cada vez en otro orden, para que la buena no esté siempre en el mismo sitio.
+  const [orden] = useState(() => (t?.opciones ?? []).map((o, i) => ({ o, i, al: Math.random() })).sort((a, b) => a.al - b.al));
   useEffect(() => { caja.current?.showModal(); }, []);
   return (
     <dialog ref={caja} className="jm" aria-label={p.titulo} onClose={cerrar} onClick={(e) => { if (e.target === caja.current) caja.current?.close(); }}>
@@ -39,7 +41,7 @@ function Ventanita({ p, cerrar, abrir }: { p: Entrada; cerrar: () => void; abrir
           <em>{p.tema}</em><h2>{p.titulo}</h2>
           {p.parrafos.map((x) => <p key={x}>{x}</p>)}
           {t && <section><h3>{t.pregunta}</h3>
-            <div>{t.opciones.map((o, i) => <button key={o} type="button" disabled={dicha !== null} data-es={dicha === null ? undefined : i === t.buena ? "bien" : i === dicha ? "mal" : undefined} onClick={() => setDicha(i)}>{o}{dicha !== null && i === t.buena && <Check size={18} aria-label="La buena" />}</button>)}</div>
+            <div>{orden.map(({ o, i }) => <button key={o} type="button" disabled={dicha !== null} data-es={dicha === null ? undefined : i === t.buena ? "bien" : i === dicha ? "mal" : undefined} onClick={() => setDicha(i)}>{o}{dicha !== null && i === t.buena && <Check size={18} aria-label="La buena" />}</button>)}</div>
             <p role="status">{dicha !== null && <><b>{dicha === t.buena ? "¡Eso es!" : "Casi."}</b> {t.porque}</>}</p></section>}
           <button type="button" className="jg-boton" onClick={abrir}>{p.va === "maya" ? "Hablarlo con Maya" : p.va === "gonzo" ? "Hablarlo con Gonzo" : p.va === "academia" ? "Ir a la Academia" : "Ver los cursos"}<ChevronRight size={18} aria-hidden="true" /></button>
         </div>
