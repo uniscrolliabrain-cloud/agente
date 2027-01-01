@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-848 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+850 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -117,7 +117,9 @@
 - [live-document-model.test.ts](../../../apps/web/tests/live-document-model.test.ts) · 2 — foreign tenant and duplicate identifiers rejected
 - [live-portfolio.test.ts](../../../apps/web/tests/live-portfolio.test.ts) · 2 — foreign tenant and duplicate IDs rejected
 - [live-task-board.test.ts](../../../apps/web/tests/live-task-board.test.ts) · 2 — waiting and unknown states never become success
-- [mesa-dj-casa.test.ts](../../../apps/web/tests/mesa-dj-casa.test.ts) · 1 — las canciones de la casa suenan, no saturan y se conoce su paso
+- [mesa-dj-casa-1.test.ts](../../../apps/web/tests/mesa-dj-casa-1.test.ts) · 1 — las canciones de la casa suenan, no saturan y se conoce su paso (tanda 1 de 3)
+- [mesa-dj-casa-2.test.ts](../../../apps/web/tests/mesa-dj-casa-2.test.ts) · 1 — las canciones de la casa suenan, no saturan y se conoce su paso (tanda 2 de 3)
+- [mesa-dj-casa-3.test.ts](../../../apps/web/tests/mesa-dj-casa-3.test.ts) · 1 — las canciones de la casa suenan, no saturan y se conoce su paso (tanda 3 de 3)
 - [mesa-dj.test.ts](../../../apps/web/tests/mesa-dj.test.ts) · 11 — saca la velocidad exacta y dónde cae el golpe, también a contratiempo, lenta o rápida
 - [micro-vivo.test.ts](../../../apps/web/tests/micro-vivo.test.ts) · 3 — lo que dice el personaje no se cuela como tuyo; lo tuyo sí pasa
 - [mundo-3d.test.ts](../../../apps/web/tests/mundo-3d.test.ts) · 1 — el catálogo habla español, junta variantes y descarta lo que no se puede colocar
