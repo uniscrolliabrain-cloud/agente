@@ -53,11 +53,11 @@ Los números anteriores son conteos de declaraciones/código, no disponibilidad 
 |---|---|---|
 | run_sop | composite | Orquestación de procedimientos; no aparece como caso de herramienta en el switch de pasos SOP |
 | investigar-leads | composite | Flujo especializado de investigación de leads; requiere trazar su TaskWorker y admisión, no inferirlo desde el mapa genérico |
-| send_email | composite | Efecto externo sujeto a aprobación; no confundir con prepare_email, que crea propuesta |
-| send_whatsapp | composite | Efecto externo sujeto a aprobación; distinto de la preparación/propuesta |
-| create_calendar_event | composite | Efecto externo sujeto a aprobación; distinto de prepare_event |
+| send_email | composite | Declarado, pero sin adapter en buildToolExecutors; el envío real usa ActionService desde prepare_email + /api/actions/:id/decide (Google/Resend) |
+| send_whatsapp | composite | Declarado, pero sin adapter en buildToolExecutors; el envío real usa WhatsAppOutbound y /api/whatsapp/drafts/:id/send (Meta/Evolution) |
+| create_calendar_event | composite | Declarado, pero sin adapter en buildToolExecutors; la creación real usa ActionService desde prepare_event + /api/actions/:id/decide (Google Calendar) |
 
-La lista `POR_OTRA_VIA` incluye estos cinco IDs, pero no especifica el servicio propietario, la superficie de invocación ni readiness. La clasificación es demasiado plana para ser un censo operativo.
+La lista `POR_OTRA_VIA` incluye estos cinco IDs, pero no especifica el servicio propietario, la superficie de invocación ni readiness. Para los tres efectos externos, el trazado CAP-12 confirma servicios especializados separados y ausencia de adapter hacia OperationExecutor. La clasificación es demasiado plana para ser un censo operativo.
 
 ## Paquetes verticales: evidencia de composición positiva
 
@@ -90,3 +90,12 @@ Esto es evidencia estática y de tests leídos; no se ejecutó la suite en esta 
 4. Auditar schemas del adaptador contra los contratos y planner por superficie, empezando por los 13 ejecutores genéricos.
 5. Añadir a la observabilidad campos routeKind/routeOwner/routeReady y reason; nunca usar estos campos como autorización.
 
+
+
+## Ruta externa verificada estáticamente (CAP-12/13)
+
+- `send_email`: no adapter por ese ID; `prepare_email` → `ActionService.propose(email.send)` → aprobación `/api/actions/:id/decide` → Google/Resend → efecto tipado. Requiere conexión y autoridad `actions.approve`.
+- `create_calendar_event`: no adapter por ese ID; `prepare_event` → `ActionService.propose(calendar.create)` → aprobación → Google Calendar. Valida calendario y hueco antes de preparar y vuelve a comprobar el hueco justo antes de crear.
+- `send_whatsapp`: no adapter por ese ID; ruta separada `WhatsAppOutbound` → revisión → ledger durable → Meta/Evolution → `accepted`/`outcome_unknown` y conciliación. Requiere live + `WHATSAPP_OUTBOUND_ENABLED=true` + conexión/allowlist. La ruta no muestra comprobación explícita de `actions.approve`; ver CAP-13.
+
+No sumar estos servicios como adapters del mapa genérico ni contar sus recibos como `OperationExecutor` receipts. Inspección estática solamente; pruebas sin ejecutar.
