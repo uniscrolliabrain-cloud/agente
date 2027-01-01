@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Ciencias en el muro (sin ver en un móvil real)
+
+- 21 piezas nuevas de Ciencias con Maya, con sus fotos revisadas y textos en español, inglés y francés. Quedan en reserva las dos que esperan foto: `ciencias-casa` (hielo) y `ciencias-iman` (iman).
+- El buscador de Maya reconoce las preguntas nuevas de Ciencias y devuelve sus tarjetas.
+
 ### El idioma viaja con la cuenta (sin probar en un móvil real)
 
 - El idioma elegido se guarda en la cuenta y se aplica al entrar desde cualquier aparato. Quien dirige elige el de cada persona en «Mi cuenta»; la persona lo cambia con la bandera de Ajustes.
@@ -12,7 +17,6 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 ### Aviso de descargar al abrir El Mundo (sin ver en un móvil real)
 
 - Al entrar en El Mundo desde el navegador sale arriba «Descargar la app» («Télécharger l'application» en francés), reutilizando el aviso de instalar y llevando a `/descargar`. Se cierra con una X, ocupa su sitio y no tapa nada, y no sale dentro de la app instalada.
-
 ### Campaña final de El Mundo: fotos colocadas
 
 - 49 fotos ya preparadas en su carpeta: 28 de Ciencias, 11 de Francés, 7 portadas de la Academia de francés (fr0 a fr6) y 3 del taller de manga (mercado, estadio y faro).
