@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### El Mundo se ve bien en el navegador del móvil (sin probar en un móvil real)
+
+- La franja vacía de arriba y la de abajo salen del hueco de zona segura: ahora solo se reserva dentro de la app instalada. En el navegador el menú de abajo queda pegado al borde.
+- En el móvil estrecho la primera tarjeta del carrusel de juegos cabe con su nombre entero al abrir.
+- La mancha de la foto del Lago está en la imagen; la tarjeta encuadra la parte limpia.
+
 ### Escuela de francés, mesa de DJ y ajedrez en español, inglés y francés (sin probar con la IA real ni en un móvil real)
 
 - La escuela de francés se explica en español, en inglés o en francés. En francés se convierte en un repaso de ortografía y gramática para quien ya lo habla.
