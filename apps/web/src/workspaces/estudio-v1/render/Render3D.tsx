@@ -11,6 +11,7 @@ import Acciones from "../../piel-v1/Acciones";
 import { Pedir, said } from "../../piel-v1/Pedir";
 import { Cabecera, Foto, Hoja, Pantalla } from "../../piel-v1/Piel";
 import { DesdeFoto, DesdePalabras } from "./Encargar";
+import { FilaGpu, HojaGpu, useGpu } from "./Gpu";
 import { Visor3D } from "./visor3d";
 import "../../piel-v1/espacio.css";
 import "../../piel-v1/cuadros.css";
@@ -32,7 +33,7 @@ function FotoPieza({ proyecto, pieza, alt }: { proyecto: string; pieza: string; 
 }
 
 export default function Render3D({ onBack }: { onBack: () => void }) {
-  const [p, setP] = useState<Portada3D | null>(null), [mal, setMal] = useState(""), [abierto, setAbierto] = useState<string | null>(null), [nombrando, setNombrando] = useState(false), [permisos, setPermisos] = useState(false), [otra, setOtra] = useState(0);
+  const [p, setP] = useState<Portada3D | null>(null), [mal, setMal] = useState(""), [abierto, setAbierto] = useState<string | null>(null), [nombrando, setNombrando] = useState(false), [permisos, setPermisos] = useState(false), [otra, setOtra] = useState(0), { g, setG, setCerca } = useGpu(), [conGpu, setConGpu] = useState(false), pon = (si: boolean) => { setConGpu(si); setCerca(si); };
   useEffect(() => { if (abierto) return; const c = new AbortController(); portada3d(c.signal).then((x) => { setP(x); setMal(""); }, (e: unknown) => { if (!c.signal.aborted) setMal(said(e)); }); return () => c.abort(); }, [abierto, otra]);
   if (abierto) return <Proyecto key={abierto} id={abierto} sabe={p ?? SABE} onBack={() => setAbierto(null)} />;
   return (
@@ -44,11 +45,12 @@ export default function Render3D({ onBack }: { onBack: () => void }) {
         {p && !p.motor && <p className="pz-error" role="status">{txt("El motor 3D está apagado. Puedes montar escenas; hacer la pieza tendrá que esperar.")}</p>}
         {p && !p.proyectos.length && <div className="pz-empty"><h2>{txt("Tu primera pieza")}</h2><p>{txt("Ponle nombre y móntala con formas, o pídesela a un agente en el chat.")}</p><button type="button" className="pz-main" onClick={() => setNombrando(true)}>{txt("Empezar")}</button></div>}
         {p && p.proyectos.length > 0 && <div className="cu-cards">{p.proyectos.map((x) => <button key={x.id} type="button" className="cu-card r3-card" onClick={() => setAbierto(x.id)}><span className="r3-foto">{x.foto ? <FotoPieza proyecto={x.id} pieza={x.foto} alt="" /> : <Box size={30} aria-hidden="true" />}</span><b>{x.nombre}</b><small>{txtN(x.objetos, "{n} objeto", "{n} objetos")}{x.mio ? x.empresa ? " " + txt("· con la empresa") : "" : " " + txt("· compartido contigo")}</small></button>)}</div>}
-        {p && p.destinos.length > 0 && <section className="r3-donde"><h2 className="cu-title">{txt("Dónde se hacen")}</h2><ul>{p.destinos.map((d) => <li key={d.id}><span>{d.nombre}</span><span className="cu-tag" data-warn={d.conectado ? undefined : true}>{d.conectado ? txt("Conectado") : txt("En preparación")}</span></li>)}</ul></section>}
+        {p && (p.destinos.length > 0 || g) && <section className="r3-donde"><h2 className="cu-title">{txt("Dónde se hacen")}</h2><ul>{p.destinos.filter((d) => !g || d.conectado).map((d) => <li key={d.id}><span>{d.nombre}</span><span className="cu-tag" data-warn={d.conectado ? undefined : true}>{d.conectado ? txt("Conectado") : txt("En preparación")}</span></li>)}{g && <FilaGpu g={g} abre={() => pon(true)} />}</ul></section>}
       </div>
       {p && p.proyectos.length > 0 && <Acciones nombre={txt("tus proyectos 3D")} crear={{ dice: txt("Nuevo proyecto"), haz: () => setNombrando(true) }} cosas={p.proyectos.map((x) => ({ id: x.id, nombre: x.nombre }))} editar={(id) => setAbierto(id)} borrar={{ vale: (id) => p.proyectos.find((x) => x.id === id)?.mio ?? false, haz: (id) => borra3d(id).then(() => setOtra((n) => n + 1)), aviso: (c) => txt("Se borra «{nombre}» del estudio. Las piezas que ya están en tu Drive se quedan.", { nombre: c.nombre }) }} />}
       {nombrando && <Nombre titulo="Nuevo proyecto 3D" dice="Crear" onClose={() => setNombrando(false)} haz={async (n) => { const v = await nuevo3d(n); setNombrando(false); setAbierto(v.id); }} />}
       {permisos && <Permisos onClose={() => setPermisos(false)} />}
+      {conGpu && g && <HojaGpu g={g} setG={setG} onClose={() => pon(false)} />}
     </Pantalla>
   );
 }

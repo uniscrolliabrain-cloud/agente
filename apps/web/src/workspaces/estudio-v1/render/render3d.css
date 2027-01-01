@@ -26,3 +26,5 @@
 }
 .r3-sin { padding: 0 24px; text-align: center; }
 .pz-scrim .r3-elige { display: grid; place-items: center; cursor: pointer; text-align: center; } .r3-elige:focus-within { outline: 3px solid var(--pz-violet); outline-offset: 2px; } .r3-barra.r3-quita { grid-template-columns: auto 1fr; }
+.r3-donde .r3-gpu { min-height: 44px; padding: 0 16px; border: 0; font: inherit; font-size: 13px; cursor: pointer; } .r3-maquina { display: flex; flex-wrap: wrap; gap: 8px; } .r3-maquina button[aria-pressed="true"] { background: var(--pz-violet); color: #fff; }
+.r3-pasos { margin: 0; padding-left: 22px; list-style: decimal; display: grid; gap: 8px; font-size: 15px; line-height: 1.45; } .r3-orden { display: block; max-height: 132px; overflow: auto; padding: 12px; border-radius: 12px; background: var(--pz-soft-2); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; user-select: all; }
