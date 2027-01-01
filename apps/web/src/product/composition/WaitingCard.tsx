@@ -1,4 +1,5 @@
 // VISTAS_CHAT_V5 - una cosa útil, ya preparada, si la espera se nota. No pide nada al modelo.
+import { txt } from "../../i18n";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { checkWaiting, openWaiting, type ChatView, type WaitingItem } from "../../api/chat-views";
 import { Face } from "../../workspaces/agenda-v1/Task";
@@ -55,7 +56,7 @@ export function WaitingCard({ waiting, input, scroller }: { waiting: boolean; in
   return <>
     <div ref={box} className="vw-wait" data-held={was ? true : undefined} style={was ? { height: was.full, left: was.left, width: was.width } : undefined}>
       {card && person && <button type="button" className="ag-card vw-wait-card" data-leaving={leaving || undefined} style={was ? { top: was.top } : undefined}
-        aria-label={`Mientras tanto. ${card.lead}: ${card.title}. ${card.detail}`} onClick={() => void openWaiting(card).then(({ view }) => setOpen(view), () => undefined)}>
+        aria-label={txt("Mientras tanto. {lead}: {title}. {detail}", { lead: card.lead, title: card.title, detail: card.detail })} onClick={() => void openWaiting(card).then(({ view }) => setOpen(view), () => undefined)}>
         <Face person={person} size={36} /><span><small>{card.lead}</small><strong>{card.title}</strong>{card.detail && <small>{card.detail}</small>}</span>
       </button>}
     </div>

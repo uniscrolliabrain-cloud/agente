@@ -1,13 +1,14 @@
 // Perspectivas del día. Mismos cinco filtros que la vista original, con el
 // mismo estado y las mismas etiquetas: solo cambia la lectura visual.
+import { txt } from "../../../i18n";
 import type { CommandFilter } from "../../../components/command-center/labels";
 
 const FILTERS: { id: CommandFilter; label: string }[] = [
-  { id: "todo", label: "Todo" },
-  { id: "aprobaciones", label: "Solo aprobaciones" },
-  { id: "en-marcha", label: "En marcha" },
-  { id: "agentes", label: "Agentes" },
-  { id: "equipo", label: "Equipo" },
+  { id: "todo", label: txt("Todo") },
+  { id: "aprobaciones", label: txt("Solo aprobaciones") },
+  { id: "en-marcha", label: txt("En marcha") },
+  { id: "agentes", label: txt("Agentes") },
+  { id: "equipo", label: txt("Equipo") },
 ];
 
 export function EditorialFilters({
@@ -19,7 +20,7 @@ export function EditorialFilters({
 }) {
   return (
     <div className="cce-legacy-filters-wrap">
-      <div className="cce-legacy-filters" role="group" aria-label="Filtrar el centro de mando">
+      <div className="cce-legacy-filters" role="group" aria-label={txt("Filtrar el centro de mando")}>
         {FILTERS.map((item) => (
           <button
             key={item.id}

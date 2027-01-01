@@ -5,6 +5,7 @@
 // el resto muestra "Todavia no conectado" en vez de datos de ejemplo escritos
 // dentro del componente. Un espacio entra aqui cuando su capa de datos lee de
 // la API real de la empresa activa y esta probada con dos empresas.
+import { txt } from "../i18n";
 import type { AppView } from "../components/SidebarV2";
 import { MODULO_IDS, MODULOS, type ModuloId } from "@agente/domain/fichas";
 import { APPS_MODELO, MODELO_APP_IDS, type ModeloAppId } from "@agente/domain/modelos-chat";
@@ -56,35 +57,35 @@ export function isSpaceConnected(view: AppView): boolean {
 }
 
 export const SPACE_LABELS: Partial<Record<AppView, string>> = {
-  today: "Centro de mando",
-  "command-studio": "Estudio",
-  chat: "Chat",
-  tasks: "Tareas",
-  agenda: "Agenda",
-  correo: "Correo",
-  hojas: "Hojas de cálculo",
-  libro: "El libro",
-  patrimonio: "Patrimonio",
+  today: txt("Centro de mando"),
+  "command-studio": txt("Estudio"),
+  chat: txt("Chat"),
+  tasks: txt("Tareas"),
+  agenda: txt("Agenda"),
+  correo: txt("Correo"),
+  hojas: txt("Hojas de cálculo"),
+  libro: txt("El libro"),
+  patrimonio: txt("Patrimonio"),
   drive: "Drive",
-  docs: "Documentos",
+  docs: txt("Documentos"),
   pdf: "PDF",
-  perfil: "Perfil y cuenta",
+  perfil: txt("Perfil y cuenta"),
   ...(Object.fromEntries(MODULO_IDS.map((id) => [id, MODULOS[id].nombre])) as Record<ModuloId, string>),
   ...(Object.fromEntries(APPS_MODELO.map((a) => [a.id, a.nombre])) as Record<ModeloAppId, string>),
-  whatsapp: "Comunicación",
-  documents: "Archivos de la empresa",
-  memory: "Conocimiento",
-  projects: "Proyectos",
-  "control-center": "Centro de control",
-  operations: "Operaciones",
-  team: "Equipo",
-  workspace: "Workspaces",
-  "centro-mando": "Analítica",
+  whatsapp: txt("Comunicación"),
+  documents: txt("Archivos de la empresa"),
+  memory: txt("Conocimiento"),
+  projects: txt("Proyectos"),
+  "control-center": txt("Centro de control"),
+  operations: txt("Operaciones"),
+  team: txt("Equipo"),
+  workspace: txt("Workspaces"),
+  "centro-mando": txt("Analítica"),
   apps: "Apps",
-  formation: "Formación",
+  formation: txt("Formación"),
   gaming: "Gaming",
   elia: "Elia",
-  users: "Usuarios",
+  users: txt("Usuarios"),
 };
 
 // Explicitly opt-in, uncertified read candidates. Never promote CONNECTED here.

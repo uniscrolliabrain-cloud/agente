@@ -1,5 +1,6 @@
 // Piezas compartidas del Centro de Mando editorial.
 // Solo presentación: reciben datos y callbacks ya resueltos por la vista.
+import { txt } from "../../../i18n";
 import type { ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
 
@@ -32,7 +33,7 @@ export function Notice({ text, onClose }: { text: string; onClose: () => void })
     <div className="cce-legacy-notice" role="status">
       <CheckCircle2 size={16} aria-hidden="true" />
       <span>{text}</span>
-      <button type="button" className="cce-legacy-icon-btn" onClick={onClose} aria-label="Cerrar aviso">
+      <button type="button" className="cce-legacy-icon-btn" onClick={onClose} aria-label={txt("Cerrar aviso")}>
         <X size={15} aria-hidden="true" />
       </button>
     </div>
@@ -54,14 +55,14 @@ export function SampleBanner({
     <div className="cce-legacy-sample" role="status">
       <Sparkles size={15} aria-hidden="true" />
       <p>
-        <b>Datos de ejemplo.</b>{" "}
+        <b>{txt("Datos de ejemplo.")}</b>{" "}
         {demoSession
-          ? "Tenant demo · Interfaz."
-          : `Todavía no hay actividad en ${tenantName}.`}{" "}
-        Así se verá el centro de mando cuando los agentes empiecen a trabajar.
+          ? txt("Tenant demo · Interfaz.")
+          : txt("Todavía no hay actividad en {tenantname}.", { tenantname: tenantName })}{" "}
+        {txt("Así se verá el centro de mando cuando los agentes empiecen a trabajar.")}
       </p>
       <button type="button" className="cce-legacy-btn cce-legacy-btn--small" onClick={onToggle}>
-        {showingSample ? "Ver datos reales" : "Ver ejemplo"}
+        {showingSample ? txt("Ver datos reales") : txt("Ver ejemplo")}
       </button>
     </div>
   );
@@ -75,7 +76,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
         {message}
       </p>
       <button type="button" className="cce-legacy-btn cce-legacy-btn--primary" onClick={onRetry}>
-        <RefreshCw size={14} aria-hidden="true" /> Reintentar
+        <RefreshCw size={14} aria-hidden="true" />{" "}{txt("Reintentar")}
       </button>
     </div>
   );
@@ -85,7 +86,7 @@ export function LoadingState() {
   return (
     <div className="cce-legacy-skeleton" aria-busy="true" aria-live="polite">
       <span className="cce-legacy-visually-hidden">
-        <Loader2 size={12} aria-hidden="true" /> Cargando la empresa…
+        <Loader2 size={12} aria-hidden="true" />{" "}{txt("Cargando la empresa…")}
       </span>
       <div className="cce-legacy-skeleton-bar cce-legacy-skeleton-title" />
       <div className="cce-legacy-skeleton-bar cce-legacy-skeleton-line" />
