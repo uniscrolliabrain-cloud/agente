@@ -14,7 +14,8 @@
 .r3-colores { display: flex; flex-wrap: wrap; gap: 8px; } :is(.pz-root, .pz-scrim) .r3-colores > * { position: relative; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .16); } :is(.pz-root, .pz-scrim) .r3-colores [aria-pressed="true"] { outline: 3px solid var(--pz-violet); outline-offset: 2px; }
 .r3-otro::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 22px; font-weight: 700; text-shadow: 0 0 4px #000; pointer-events: none; } .r3-otro input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .r3-barra { display: grid; grid-template-columns: 84px 1fr 68px; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; font-weight: 600; } .r3-barra input { width: 100%; min-width: 0; height: 44px; margin: 0; accent-color: var(--pz-violet); } .r3-barra output { text-align: right; color: var(--pz-muted); font-variant-numeric: tabular-nums; }
-.pz-root .r3-haz { width: 100%; } .r3-mas { padding-top: 6px; }
+.pz-root .r3-haz { width: 100%; } .r3-otras { display: grid; gap: 8px; } .r3-otras > span { font-size: 15px; font-weight: 700; } .r3-otras .pz-second { flex: 1 1 140px; }
+.r3-recorte { display: grid; place-items: center; border-radius: 20px; overflow: hidden; background: repeating-conic-gradient(var(--pz-soft-2) 0 25%, var(--pz-card) 0 50%) 0 0 / 24px 24px; } .r3-recorte canvas { display: block; width: 100%; max-height: 44dvh; object-fit: contain; } .r3-mas { padding-top: 6px; }
 .r3-lado .es-row b { display: flex; align-items: center; gap: 8px; } .pz-root .r3-lado .es-row > button:disabled { opacity: 1; }
 .r3-formas { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
 .r3-permisos { display: grid; gap: 10px; } .r3-permisos h3 { margin: 10px 0 0; font-size: 17px; font-weight: 800; }
@@ -24,3 +25,4 @@
   .r3-mesa { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); align-items: start; } .r3-visor { height: calc(100dvh - 150px); min-height: 200px; border-radius: 0 20px 20px 0; }
 }
 .r3-sin { padding: 0 24px; text-align: center; }
+.pz-scrim .r3-elige { display: grid; place-items: center; cursor: pointer; text-align: center; } .r3-elige:focus-within { outline: 3px solid var(--pz-violet); outline-offset: 2px; } .r3-barra.r3-quita { grid-template-columns: auto 1fr; }

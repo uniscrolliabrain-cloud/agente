@@ -66,10 +66,13 @@ export function aplica(antes: Escena3D, cambios: readonly Cambio3D[]): Escena3D 
 
 /** Cómo va una pieza que se está haciendo en Blender. */
 export type EstadoPieza = "haciendo" | "guardando" | "lista" | "parada" | "fallo";
-export interface Pieza { id: string; n: number; version: number; estado: EstadoPieza; at: string; quien: string; agente?: string; falla?: string; aprobada?: boolean; recibo?: string; triangulos?: number; /** Los archivos en el Drive de quien tiene el proyecto. */ drive?: { glb: string; blend: string; foto: string; recibo: string } }
+/** De dónde sale una pieza que no viene de la escena: de unas palabras o de una foto sin fondo (PNG en base64). La hace un modelo de este servidor. */
+export const esquemaEncargo = z.union([z.strictObject({ pide: z.string().trim().min(3, "Cuéntalo un poco más").max(500) }), z.strictObject({ foto: z.string().min(80).max(4_200_000).regex(/^[A-Za-z0-9+/]+={0,2}$/) })]);
+export type Encargo3D = z.infer<typeof esquemaEncargo>;
+export interface Pieza { /** Sin decir nada, sale de la escena. */ de?: "palabras" | "foto"; pide?: string; id: string; n: number; version: number; estado: EstadoPieza; at: string; quien: string; agente?: string; falla?: string; aprobada?: boolean; recibo?: string; triangulos?: number; /** Los archivos en el Drive de quien tiene el proyecto. */ drive?: { glb: string; blend: string; foto: string; recibo: string } }
 export interface Proyecto3D { id: string; nombre: string; dueno: string; empresa: boolean; version: number; creado: string; cambiado: string; por: string; escena: Escena3D; piezas: Pieza[]; carpeta?: string; /** Las versiones guardadas a las que se puede volver, de vieja a nueva. */ pila: number[] }
 export type Ficha3D = Pick<Proyecto3D, "id" | "nombre" | "cambiado" | "empresa"> & { mio: boolean; objetos: number; foto?: string };
 export interface Vista3D extends Omit<Proyecto3D, "dueno" | "carpeta" | "pila"> { mio: boolean; atras: boolean }
 export interface Destino3D { id: string; nombre: string; conectado: boolean; falta?: string }
 export interface Permisos3D { dirige: boolean; agentes: { id: string; nombre: string; nivel: Nivel }[]; personas: { id: string; nombre: string; entra: boolean; siempre?: boolean }[] }
-export interface Portada3D { proyectos: Ficha3D[]; motor: boolean; dirige: boolean; destinos: Destino3D[] }
+export interface Portada3D { proyectos: Ficha3D[]; motor: boolean; dirige: boolean; destinos: Destino3D[]; /** Qué modelos hay puestos. */ palabras: boolean; foto: boolean }
