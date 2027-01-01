@@ -32,8 +32,8 @@ En esta rama ya están 49 fotos con su nombre, tamaño y carpeta finales. No hay
 - [x] Pruebas del muro en verde y vista en móvil. (Pruebas 18/18; falta verlo en un móvil real.)
 
 ## Fase 3. Francés en el muro
-- [ ] `frances.ts.txt` va como `packages/domain/src/muro/frances.ts`. Da de alta `frances` en `TEMAS` (`packages/domain/src/muro/index.ts`) y en `apps/web/src/juego/fotos-muro.ts` y `Muro.tsx` si hace falta.
-- [ ] Revisa que cada foto cuadra con su texto y que el francés está bien escrito.
+- [x] `frances.ts.txt` va como `packages/domain/src/muro/frances.ts`. Da de alta `frances` en `TEMAS` (`packages/domain/src/muro/index.ts`) y en `apps/web/src/juego/fotos-muro.ts` y `Muro.tsx` si hace falta. (`fotos-muro.ts` y `Muro.tsx` no hacían falta: la carpeta nueva entra sola.)
+- [x] Revisa que cada foto cuadra con su texto y que el francés está bien escrito. (Revisadas las 11 fotos y el francés. `frances-calle` y `frances-escribir` se quedan con `reserva: true` como en el txt; falta verlo en un móvil real.)
 
 ## Fase 4. Repaso en tamaño móvil (360 y 412 de ancho, y tumbado)
 Con cuentas de prueba en una copia local. Arregla solo fallos reales.
