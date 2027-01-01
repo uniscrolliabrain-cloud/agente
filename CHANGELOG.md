@@ -12,6 +12,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - El cuidado de menores entiende también el inglés, y contesta en el idioma de quien escribe con los teléfonos de ayuda de cada país.
 - El dictado escucha en el idioma elegido. En inglés y francés, el diario y los personajes de El Mundo hablan con la voz del aparato.
 
+### La música sale de los clips del Estudio (sin probar en un móvil real)
+
+- Con dos canciones o más en Estudio › Clips de sonido, son las que suenan en el chat y las llamadas de Maya y Gonzo, en el juego y al abrir la mesa de DJ. Las de la casa quedan de reserva.
+- Su estilo se puede elegir desde el principio, sin esperar a que hayan sonado. Si una no se abre, el DJ prueba con otra.
+
 ### Blender en una máquina con GPU, manejado por Agntia Code (sin probar con una GPU de verdad)
 
 - En Render 3D › «Dónde se hacen», el fundador saca una orden, la pega en Kaggle o en una máquina alquilada, y Agntia Code maneja Blender en ella con MCP for Blender.
