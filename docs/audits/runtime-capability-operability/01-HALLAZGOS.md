@@ -242,3 +242,51 @@ Pruebas:
 2. Tenant/published sin adaptador: rechazo tipado antes de cualquier efecto, con motivo visible.
 3. Tenant/published con adaptador futuro: claims/fence, digest del contrato, actor/rol y receipt; replay no duplica el artefacto.
 4. Planner/censo: la capability no aparece como ejecutable en perfiles que la bloquean.
+
+
+## CAP-12 — Los composites de correo, WhatsApp y calendario no están enlazados con sus servicios reales
+
+Clase: discrepancia entre capacidad declarada y ruta de ejecución. Prioridad P1. Confianza alta sobre la composición estática inspeccionada.
+
+Evidencia:
+- `apps/server/src/engine/capabilities/bootstrap.ts` registra `send_email`, `send_whatsapp` y `create_calendar_event` como composites con `requiresApproval: true` y efectos externos.
+- `apps/server/src/engine/execution/tool-executors.ts` construye el mapa genérico. Sus entradas incluyen `prepare_email` y `prepare_event`, pero no los tres IDs `send_*` / `create_calendar_event`.
+- `OperationExecutor.execute()` ejecuta cada paso mediante `CapabilityRunner.runWithResult()`. Por tanto, el hecho de que los composites estén registrados o aparezcan en `POR_OTRA_VIA` no acredita un adapter que los ejecute desde una tarea `operation`.
+- Correo y calendario sí tienen otro circuito: `prepare_email` / `prepare_event` llaman a `ActionService.propose()`; `/api/actions/:id/decide` aplica `requireCompanyAccess(ctx, "actions.approve")`; `ActionService` despacha mediante `WorkspaceService.executeEffect()`. En live, email usa Google o Resend y calendario usa Google Calendar. El servicio devuelve efectos tipados y conserva recibos/proyección de resultado.
+- WhatsApp sí tiene otro circuito especializado: `whatsappRoutes` y `WhatsAppOutbound` preparan, aprueban y despachan con Meta o Evolution. La salida requiere modo live y `WHATSAPP_OUTBOUND_ENABLED=true`, además de conexión tenant/owner habilitada y destinatario permitido. La operación durable conserva revisión, attemptId, providerId y estado; una respuesta ambigua exige conciliación y no reenvío.
+- No se ha localizado binding productivo que traduzca los tres composites a esos servicios ni prueba que recorra cada ID desde AuthorityGate/OperationExecutor hasta el proveedor.
+
+Consecuencia:
+Los servicios subyacentes no están globalmente ausentes: email/calendario y WhatsApp tienen caminos funcionales separados. La brecha es de enlace y semántica: una operación aceptada por la puerta con target `send_email`, `send_whatsapp` o `create_calendar_event` no queda acreditada como ejecutable por el Runtime de operaciones. El catálogo puede anunciar una capacidad cuyo adapter de ese camino no está conectado. No debe contarse `POR_OTRA_VIA` como evidencia suficiente.
+
+Fix propuesto, sin implementar:
+- Para cada composite, declarar explícitamente el propietario de la ruta, superficie, contrato de entrada, modo/perfil, precondiciones y resultado.
+- Reutilizar el circuito de aprobación/dispatch/ledger que ya posee cada servicio. No crear un segundo envío ni duplicar claims, aprobaciones o reconciliación.
+- Si se integra en `OperationExecutor`, diseñar el binding exacto entre decisión Kernel, revisión del servicio, claim, digest y receipt; mantener una sola autoridad de dispatch por operación.
+- Hasta que exista el binding, mostrar estos composites como no disponibles desde `operation`/perfil gobernado, aunque el servicio especializado correspondiente funcione por su propia ruta.
+
+Prueba:
+Una matriz por ID y superficie debe probar: target propuesto → adapter resuelto → aprobación exacta → llamada simulada al proveedor → recibo válido → replay sin segundo efecto; y el rechazo previo al dispatch cuando falta adapter, conexión, permiso o flag. No usar credenciales reales ni proveedores reales.
+
+## CAP-13 — La aprobación de WhatsApp no aplica explícitamente el permiso empresarial de aprobación
+
+Clase: brecha de autorización en superficie especializada. Prioridad P1. Confianza alta sobre la ausencia de comprobación local; impacto exacto pendiente de prueba de integración.
+
+Evidencia:
+- `apps/server/src/whatsapp-routes.ts` construye `OutboundIdentity` con el usuario autenticado como `owner` y `actorId`, y el endpoint `POST /drafts/:id/send` llama directamente a `WhatsAppOutbound.approve()`.
+- El middleware global `authzMiddleware` comprueba que exista un principal válido mediante `pdp.currentContext()`; no evalúa por sí solo el permiso concreto `actions.approve`.
+- Las políticas por defecto inspeccionadas solo incluyen denegación de lectura de datos secretos y lectura propia; no conceden ni aplican `actions.approve` a esta ruta.
+- A diferencia de WhatsApp, `POST /api/actions/:id/decide` llama explícitamente a `requireCompanyAccess(ctx, "actions.approve")`; además, `ActionService.authorizeEffect` vuelve a comprobar membresía, estado del tenant, usuario activo y permiso del aprobador antes del efecto.
+- `WhatsAppOutbound` sí valida scope tenant/actor, propiedad de la conexión, generación, habilitación, destinatario permitido, revisión exacta y ledger anti-replay. Esos controles no equivalen a comprobar que el actor tenga permiso empresarial para aprobar.
+- La prueba HTTP de `tests/whatsapp-outbound.test.ts` cubre revisión, identidad/tenant y conexión, pero el caso leído no prueba un miembro sin `actions.approve` intentando aprobar su propio borrador. No se ejecutó.
+
+Consecuencia:
+La ruta parece permitir que un usuario autenticado con contexto de tenant apruebe su propio borrador sin una comprobación explícita de que su rol tenga `actions.approve`. La evidencia no demuestra aprobación cruzada de borradores ajenos: los registros se particionan por owner y la identidad se liga al actor. El riesgo concreto a verificar es la autoaprobación por un miembro que puede preparar pero no aprobar.
+
+Fix propuesto, sin implementar:
+- Aplicar en la ruta la misma decisión fresca de `tenantAccess(... permission: "actions.approve")` o un PDP equivalente, antes de llamar a `WhatsAppOutbound.approve()`.
+- Mantener la autorización de identidad/scope y los controles especializados de conexión/revisión; no sustituirlos por el permiso genérico.
+- Definir si la aprobación exige owner o cualquier rol con `actions.approve`; codificar esa regla explícitamente y de forma coherente con `/api/actions/:id/decide`.
+
+Prueba:
+Con dos usuarios del mismo tenant, uno con permiso de preparación pero sin `actions.approve` y otro con permiso de aprobación: el primero puede preparar pero recibe 403 al aprobar; el segundo solo puede aprobar la revisión exacta dentro del scope. Probar revocación entre preparación y aprobación. Verificar que la denegación produce cero llamadas al proveedor.
