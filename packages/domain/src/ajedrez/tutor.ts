@@ -23,9 +23,9 @@ export function pistaDe(p: Posicion, mejor: Jugada): Pista {
 /** Peones hay ocho: decir «el peón» confunde. */
 const CON = (k: number) => k === 1 ? "un peón" : LA[k]!;
 const IDEA: Record<Tema, string> = {
-  mate: "Hay jaque mate. No te digo más, que me emociono.", doble: "Se puede dar jaque con dos piezas a la vez.", descubierta: "Una pieza tuya está tapando a otra. ¿Y si se quita?", corona: "Tienes un peón que quiere ser reina.", paso: "Un peón rival acaba de pasar corriendo a tu lado. Eso tiene truco.",
-  horquilla: "Se puede atacar a dos cosas a la vez con una sola pieza.", clavada: "Puedes dejar una pieza rival clavada: que no se pueda mover.", enfilada: "Dos piezas rivales están en la misma línea. Eso les va a doler.", gratis: "Hay algo sin defender. Está pidiendo que se lo coman.", cambio: "Aquí te conviene cambiar piezas.", captura: "Hay algo que se puede comer y sale a cuenta.",
-  enroque: "Tu rey está pasando frío ahí en medio.", fianchetto: "Hay una diagonal larguísima esperando a alguien.", desarrollo: "Tienes piezas en casa, en pijama. Sácalas.", centro: "Piensa en el centro del tablero.", jaque: "Prueba a mirar los jaques.", tranquila: "No hay nada que comerse gratis. Busca una casilla mejor para esa pieza.",
+  mate: "Hay jaque mate. Búscalo.", doble: "Se puede dar jaque con dos piezas a la vez.", descubierta: "Una pieza tuya está tapando a otra. ¿Y si se quita?", corona: "Tienes un peón a punto de coronar.", paso: "Un peón rival acaba de pasar de largo junto al tuyo. Hay una regla para eso.",
+  horquilla: "Se puede atacar a dos cosas a la vez con una sola pieza.", clavada: "Puedes dejar una pieza rival clavada: que no se pueda mover.", enfilada: "Dos piezas rivales están en la misma línea. Aprovéchalo.", gratis: "Hay algo sin defender. Gratis.", cambio: "Aquí te conviene cambiar piezas.", captura: "Hay algo que se puede comer y sale a cuenta.",
+  enroque: "Tu rey en medio del tablero es un blanco fácil.", fianchetto: "La diagonal larga está libre.", desarrollo: "Tienes piezas sin estrenar. Sácalas.", centro: "Piensa en el centro del tablero.", jaque: "Prueba a mirar los jaques.", tranquila: "No hay nada que comerse gratis. Busca una casilla mejor para esa pieza.",
 };
 /** Tres pistas, de menos a más. A la cuarta se repite la última. */
 export function pista(x: Pista, n: number): string {
@@ -33,11 +33,11 @@ export function pista(x: Pista, n: number): string {
   if (n === 1) return x.salva ? "Tienes algo en peligro. Mira qué te puede comer el rival y sálvalo." : IDEA[x.tema];
   return `Es con ${CON(x.pieza)}, y acaba en el lado ${x.lado === "rey" ? "del rey: la mitad derecha si juegas con blancas, la izquierda si juegas con negras" : "de la reina: la mitad izquierda si juegas con blancas, la derecha si juegas con negras"}. Ya casi te lo he dicho todo.`;
 }
-const DUDA = ["¿Seguro? Tienes más opciones.", "Espera, espera. ¿Lo has mirado bien?", "Mmm… ¿Y si lo piensas diez segundos más?"];
+const DUDA = ["¿Seguro? Tienes más opciones.", "Espera. ¿Lo has mirado bien?", "Mmm… Dale diez segundos más."];
 /** Antes de mover. `castigo` es la mejor respuesta del rival a esa jugada. */
 export function aviso(p: Posicion, m: Jugada, v: Valor, castigo: Jugada | null, rival: string, vez: number): string {
   const q = tras(p, m), x = pistaDe(p, v.mejor), duele = castigo !== null && (motivos(q, castigo)[0]?.tema === "mate" ? "rey" : neto(q, castigo) >= 100 ? "come" : "");
-  const cola = v.mate ? "Hay algo muchísimo mejor." : duele === "rey" ? `Si haces eso, mira bien a tu rey. ${rival} se está frotando las manos.` : duele === "come" ? `Si haces eso, ¿qué se puede comer ${rival}?` : "";
+  const cola = v.mate ? "Hay algo muchísimo mejor." : duele === "rey" ? `Si haces eso, mira bien a tu rey. ${rival} lo está viendo.` : duele === "come" ? `Si haces eso, ¿qué se puede comer ${rival}?` : "";
   return [DUDA[vez % DUDA.length], cola, x.pieza === Math.abs(p.t[de(m)]!) ? `${(x.pieza === 1 ? "otro peón" : LA[x.pieza]!).replace(/^./, (c) => c.toUpperCase())} puede hacer algo mejor.` : pista(x, 0)].filter(Boolean).join(" ");
 }
 const TACTICA: readonly Tema[] = ["mate", "horquilla", "clavada", "enfilada", "gratis", "doble", "descubierta"];
@@ -50,7 +50,7 @@ export function comenta(p: Posicion, m: Jugada, grado: Grado, apertura?: string,
   if (apertura) return `Esto ya tiene nombre: ${apertura}.`;
   if (!x || (SUELTOS.includes(x.tema) && !bien) || x.tema === "tranquila") return bien || grado === "floja" ? null : "Vale, movida queda.";
   if (x.tema === "mate") return `¡${x.nombre.replace(/^./, (c) => c.toUpperCase())}! ${x.explica.replace(/^./, (c) => c.toUpperCase())}.`;
-  const t = seLlama(x, ya); return t ? `${grado === "mejor" && (TACTICA.includes(x.tema) || x.tema === "corona") ? "¡Toma ya! " : ""}${t}` : null;
+  const t = seLlama(x, ya); return t ? `${grado === "mejor" && (TACTICA.includes(x.tema) || x.tema === "corona") ? "Jugadón. " : ""}${t}` : null;
 }
 /** La jugada del rival, contada. Si amenaza algo, avisa de que mire, no de qué. */
 export function cuentaRival(p: Posicion, m: Jugada, rival: string, apertura?: string, ya?: Set<Tema>): string {
@@ -65,7 +65,7 @@ export function explicaFallo(p: Posicion, m: Jugada, mejor: Jugada, castigo: Jug
   return `${que} ${buena && (TACTICA.includes(buena.tema) || buena.tema === "enroque") ? `Lo bueno estaba en ${CON(Math.abs(p.t[de(mejor)]!))}: ${buena.tema === "gratis" ? "había algo sin defender" : buena.nombre}.` : `Lo bueno estaba en ${CON(Math.abs(p.t[de(mejor)]!))}.`} ¿Volvemos atrás y lo buscas?`;
 }
 /** Si se pregunta por una jugada sin hacerla. */
-export const opina = (v: Valor) => v.mate ? "Se puede, pero hay algo muchísimo mejor." : ({ mejor: "Me gusta. Hazla.", bien: "Está bien.", floja: "No es mala, pero hay cosas mejores.", fallo: "Yo no lo haría. Mira qué te pueden hacer después.", gordo: "Uy, no. Mira qué pasa justo después." } as const)[v.grado];
+export const opina = (v: Valor) => v.mate ? "Se puede, pero hay algo muchísimo mejor." : ({ mejor: "Me gusta. Hazla.", bien: "Está bien.", floja: "No es mala, pero hay cosas mejores.", fallo: "Yo no lo haría. Mira qué te pueden hacer después.", gordo: "Ni de broma. Mira qué pasa justo después." } as const)[v.grado];
 /** ¿El texto dice la jugada buena? Por si a la IA se le escapa por su cuenta. */
 export function chiva(texto: string, p: Posicion, mejor: Jugada): boolean {
   const t = texto.toLowerCase(), h = casilla(a(mejor)), k = Math.abs(p.t[de(mejor)]!); if (especial(mejor) === 2) return /\benr[oó](ca|que)/.test(t);

@@ -184,7 +184,7 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hab
   const mundo = (i: number) => { const m = mundos[i]; return m && <Suspense fallback={null}><TarjetaMundo m={m} sigue={m.id === ahora && m.hechos > 0} abrir={() => ir("academia", m.id)} /></Suspense>; };
   const consejos = (i: number) => { const c = CARRUSELES[i]; return c && <Suspense fallback={null}><Consejos c={c} abrir={() => c.va === "gonzo" ? hablar("gonzo", c.pregunta) : ir(c.va)} /></Suspense>; };
   // MURO_TEMAS_V1 - las piezas de cada materia: las primeras arriba, repartidas; las demás, de una en una por el muro.
-  const pieza = (i: number) => { const p = PIEZAS[i]; return p && <Suspense key={p.id} fallback={null}><PiezaMuro p={p} abrir={() => p.va === "maya" || p.va === "gonzo" ? hablar(p.va, p.pregunta) : ir(p.va)} /></Suspense>; };
+  const pieza = (i: number) => { const p = PIEZAS[i]; return p && <Suspense key={p.id} fallback={null}><PiezaMuro p={p} abrir={() => p.va === "maya" || p.va === "gonzo" ? hablar(p.va, p.pregunta) : p.va === "ajedrez" ? juegaAjedrez() : ir(p.va)} /></Suspense>; };
   // Al final del muro: cada dos cursos sale un mundo, y cada seis, unos consejos.
   const RESTO = 3, ARRIBA = 6, TROZOS = Math.max(Math.ceil(Math.max(0, muro.length - RESTO) / 2), mundos.length - 2, PIEZAS.length - ARRIBA);
   const mezcla = Array.from({ length: Math.max(0, TROZOS) }, (_, i) => <Fragment key={i}>{tarjetas(RESTO + i * 2, RESTO + i * 2 + 2)}{pieza(ARRIBA + i)}{mundo(i + 2)}{i % 3 === 1 && consejos(3 + (i - 1) / 3)}</Fragment>);
