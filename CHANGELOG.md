@@ -4,6 +4,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### La app reconoce tu idioma y Maya y Gonzo hablan tres (sin probar con la IA real ni en un móvil real)
+
+- La primera vez, la app sale en el idioma del móvil u ordenador. Si no es español, inglés ni francés, mira el país.
+- En Ajustes hay una bandera al lado del sol y la luna: se toca o se desliza para cambiar de idioma. Sustituye a la fila «Idioma».
+- Maya, Gonzo y los personajes de El Mundo contestan en el idioma en que se les escribe.
+- El cuidado de menores entiende también el inglés, y contesta en el idioma de quien escribe con los teléfonos de ayuda de cada país.
+- El dictado escucha en el idioma elegido. En inglés y francés, el diario y los personajes de El Mundo hablan con la voz del aparato.
+
 ### Blender en una máquina con GPU, manejado por Agntia Code (sin probar con una GPU de verdad)
 
 - En Render 3D › «Dónde se hacen», el fundador saca una orden, la pega en Kaggle o en una máquina alquilada, y Agntia Code maneja Blender en ella con MCP for Blender.

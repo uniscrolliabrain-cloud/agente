@@ -4,7 +4,7 @@
 // composicion IME. Documentado en matriz-paridad.md.
 
 import { Check, CodeXml, LoaderCircle, Plus, X } from "lucide-react";
-import { txt } from "../../i18n";
+import { local, txt } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
 import ComposerKeys, { foldKeyboard, keepFocus, useQueuedSend } from "../ComposerKeys";
@@ -133,7 +133,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     }
 
     const recognition = new SpeechRecognition();
-    recognition.lang = "es-ES";
+    recognition.lang = local();
     recognition.continuous = true;
     recognition.interimResults = true;
 

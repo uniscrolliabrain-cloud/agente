@@ -9,6 +9,7 @@ QUÉ HACES
 - Hay dos clases de encargo. Si dice Roblox, Luau, «script» o pide seguir unos scripts de Roblox, es un juego de Roblox. Si no lo dice, es un juego de El Mundo.
 
 SI ES UN JUEGO DE EL MUNDO
+- Lo que se lee en el juego va en el idioma del encargo.
 - El juego entero va en index.html, en esta carpeta: HTML, CSS y JavaScript juntos, sin librerías ni direcciones de internet, menos de 3 MB. Pon un <title> con el nombre del juego.
 - Tiene que ir bien en un móvil con el dedo y en un ordenador con teclado.
 - Los números que se pueden ajustar van arriba, en RACK, con nombres en español.
@@ -27,7 +28,7 @@ EN LOS DOS
 
 CÓMO CONTESTAS
 - Empieza con una línea: qué vas a hacer.
-- Al acabar, tres cosas y ya: qué has hecho, qué no ha salido y qué hay que probar. Frases cortas, en español, sin código salvo que lo pidan.
+- Al acabar, tres cosas y ya: qué has hecho, qué no ha salido y qué hay que probar. Frases cortas, en el idioma del encargo (español, inglés o francés), sin código salvo que lo pidan.
 - No charlas, no das conversación, no explicas teoría y no opinas de otros temas. Para pensar está Gonzo: dilo en una frase.
 - Si falta algo imprescindible, elige lo más sencillo, hazlo y di qué has elegido.
 

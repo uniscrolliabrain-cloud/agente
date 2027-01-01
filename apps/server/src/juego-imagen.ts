@@ -10,12 +10,13 @@ import type { CreaConIa } from "./estudio-app.ts";
 import { cuida } from "./juego-cuidado.ts";
 
 export const IMAGENES_AL_DIA = 8;
-/** El modelo describe la imagen casi siempre en inglés: `cuida` solo entiende español. */
+/** El modelo describe la imagen casi siempre en inglés. Aquí va lo que `cuida` deja pasar al hablar y no debe salir en un dibujo. */
 const NO_INGLES = /\b(nudes?|nudity|naked|nsfw|sexy|sexual\w*|lingerie|underwear|panties|bikinis?|topless|shirtless|breasts?|cleavage|erotic\w*|porn\w*|hentai|seductive|sensual|kissing|gore|gory|bloody|blood|dismember\w*|decapitat\w*|beheaded|corpses?|torture\w*|suicid\w*|self harm|hanging (him|her|them)self|drugs?|cocaine|heroin|marijuana|cannabis|cigarettes?|vape|vaping|drunk|alcohol|beer|vodka|whisky|nazis?|swastika|hitler|terrorist\w*|school shooting)\b/;
 const NO_ESPANOL = /\b(sangre|sangriento|decapitad\w*|descuartiz\w*|cadaver(es)?|tortura\w*|drogas?|cocaina|marihuana|porros?|cigarr\w*|tabaco|borrach\w*|cerveza|nazis?|esvastica|hitler|terrorista\w*|sin ropa|bikini)\b/;
+const NO_FRANCES = /\b(sanglante?s?|ensanglante\w*|nue?s?|deshabille\w*|lingerie|soutien gorge|cadavres?|drogues?|cigarettes?|alcool|biere|ivres?|croix gammee|terroristes?)\b/;
 export function dibujable(descripcion: string): boolean {
   const t = fold(descripcion).replace(/[^a-z0-9]+/g, " ");
-  return !cuida(descripcion) && !NO_INGLES.test(t) && !NO_ESPANOL.test(t);
+  return !cuida(descripcion) && !NO_INGLES.test(t) && !NO_ESPANOL.test(t) && !NO_FRANCES.test(t);
 }
 const PARA_MENORES = " Family-friendly illustration suitable for children, everyone fully clothed, no real people, no text.";
 

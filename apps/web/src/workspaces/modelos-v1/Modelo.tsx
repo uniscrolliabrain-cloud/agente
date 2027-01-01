@@ -1,6 +1,6 @@
 // MODELOS_CHAT_V1 - la aplicación de un modelo: se habla con él directamente, con sus chats, sus proyectos y sus ajustes.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { txt } from "../../i18n";
+import { local, txt } from "../../i18n";
 import { ArrowUp, Copy, ImagePlus, Menu, Mic, Pencil, RefreshCw, Settings2, Square, SquarePen, X } from "lucide-react";
 import { type AjustesModelo, APP_MODELO, type ChatModelo, type MensajeChat, type ModeloAppId, NIVELES, type VistaModelo } from "@agente/domain/modelos-chat";
 import { decir, type Envio, readChat, readModelo, setAjustes } from "../../api/modelos";
@@ -81,7 +81,7 @@ export default function Modelo({ app: id }: { app: ModeloAppId }) {
   useEffect(() => () => oido.current?.abort?.(), []);
   const dicta = () => {
     if (oye) { oido.current?.stop(); return; } if (!Ear) return;
-    const r = new Ear(), before = texto.trim(); r.lang = "es-ES"; r.continuous = false; r.interimResults = true;
+    const r = new Ear(), before = texto.trim(); r.lang = local(); r.continuous = false; r.interimResults = true;
     r.onresult = (e) => setTexto([before, collectSpeech(e)].filter(Boolean).join(" ")); r.onend = r.onerror = () => { setOye(false); oido.current = null; };
     oido.current = r; try { r.start(); setOye(true); } catch { setOye(false); }
   };

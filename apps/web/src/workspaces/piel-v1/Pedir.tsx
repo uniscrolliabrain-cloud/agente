@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { createPortal } from "react-dom";
 import { useHueco, useSePide } from "../../lib/pulgar-sitio";
 import { ArrowUp, Mic, Sparkles, Square } from "lucide-react";
-import { txt } from "../../i18n";
+import { local, txt } from "../../i18n";
 import { collectSpeech, speechRecognitionConstructor, type SpeechRecognitionLike } from "../../ux/speech-recognition";
 
 export const said = (e: unknown) => e instanceof Error && e.name !== "AbortError" ? e.message : e instanceof Error ? "" : txt("No se ha podido hacer.");
@@ -16,7 +16,7 @@ export function Pedir({ hint, busy, onAsk, onStop, chips = [], propia = false, c
   const listen = () => {
     if (hearing) { ear.current?.stop(); return; }
     if (!Ear) return;
-    const r = new Ear(), before = text.trim(); r.lang = "es-ES"; r.continuous = false; r.interimResults = true;
+    const r = new Ear(), before = text.trim(); r.lang = local(); r.continuous = false; r.interimResults = true;
     r.onresult = (e) => setText([before, collectSpeech(e)].filter(Boolean).join(" ")); r.onend = r.onerror = () => { setHearing(false); ear.current = null; };
     ear.current = r; try { r.start(); setHearing(true); } catch { setHearing(false); }
   };

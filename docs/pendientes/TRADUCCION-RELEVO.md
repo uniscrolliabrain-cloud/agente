@@ -149,7 +149,10 @@ Ramas `traduccion/arreglos` y `traduccion/frances`, unidas con `main` en `traduc
 - Lo que lee un cliente (recordatorio de pago, posventa, candidatura, reenvío de correo) y lo que dice la voz salen siempre en español. No dependen del idioma de quien usa la app.
 - Unas 250 frases que se habían quedado sin traducir, casi todas de una sola palabra, y las fechas y cifras.
 - Los errores del servidor también se traducen al entrar, en las llamadas, el correo, los archivos y los modelos.
-- El botón de idioma pasa por todos los que haya en `IDIOMAS`.
+- La bandera de Ajustes (`components/BotonIdioma.tsx`) pasa por todos los que haya en `IDIOMAS`, tocando o deslizando. Otro idioma necesita allí su bandera.
+- La primera vez manda el idioma del aparato; si no lo tenemos, el país por su zona horaria (`idiomaDeLlegada`). Las páginas legales y el portal del cliente se quedan en español.
+- Maya, Gonzo y los personajes de El Mundo contestan en el idioma de quien escribe (`juego-gonzo.ts`, `worlds.ts`). El cuidado de menores (`juego-cuidado.ts`) entiende español, inglés y francés: otro idioma no se abre sin eso.
+- La voz del servidor solo habla español. En inglés y francés, el diario y los personajes de El Mundo usan la voz del aparato; las llamadas siguen con la del servidor.
 - La comprobación avisa si a un idioma le falta un `dato|…` que otro tiene.
 - **La app del hijo** (`juego/`) ya se puede traducir. Sus frases llevan la nota `juego`, así que tienen su propia traducción y su propia voz: `txt("Jugar", undefined, "juego")`.
 - **Francés** entero, con su [léxico](TRADUCCION-FRANCES.md): voz de empresa en la app y voz de niños en la del hijo.

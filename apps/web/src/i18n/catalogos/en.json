@@ -5615,7 +5615,6 @@
   "dato|Índice del buscador con formato desconocido": "Search index with unknown format",
   "dato|RLS_REQUIRED_IN_SHARED_V1: MULTI_TENANT_SHARED=true requiere DATABASE_URL (Postgres con RLS). PGlite no soporta Row Level Security.": "RLS_REQUIRED_IN_SHARED_V1: MULTI_TENANT_SHARED=true requires DATABASE_URL (Postgres with RLS). PGlite does not support Row Level Security.",
   "dato|TenantService no disponible": "TenantService not available",
-  "Idioma": "Language",
   "Ahora mismo no se guardan versiones. Las de antes siguen aquí si lo vuelves a encender.": "Versions are not being saved right now. Earlier ones stay here if you turn it back on.",
   "se guardará sola en cuanto se pueda.": "it will be saved on its own as soon as possible.",
   "Subiendo la versión nueva": "Uploading the new version",
@@ -7180,5 +7179,6 @@
   "Abre Agntia Code y pídele lo que quieras hacer en Blender.": "Open Agntia Code and ask for whatever you want to do in Blender.",
   "Esta máquina no tiene GPU: funcionará, pero despacio.": "This machine has no GPU: it will work, but slowly.",
   "Guardar y desconectar": "Save and disconnect",
-  "Desconectar no apaga la máquina. Si es alquilada, apágala también en su web.": "Disconnecting doesn't turn the machine off. If it's rented, turn it off on its website too."
+  "Desconectar no apaga la máquina. Si es alquilada, apágala también en su web.": "Disconnecting doesn't turn the machine off. If it's rented, turn it off on its website too.",
+  "Idioma: {nombre}. Toca o desliza para cambiarlo": "Language: {nombre}. Tap or swipe to change it"
 }

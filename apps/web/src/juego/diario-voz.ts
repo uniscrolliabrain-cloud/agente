@@ -3,6 +3,7 @@ import { hear, speech } from "../api/calls";
 import type { Quien } from "../api/juego";
 import { loudspeaker, openMic, wav, type Mic } from "../lib/call-audio";
 import { muestras } from "../lib/pcm";
+import { diConNavegador, vozDelAparato } from "../lib/voz-navegador";
 
 export class VozDiario {
   private readonly fuera = new AbortController(); private mic: Mic | null = null; private abierta: Float32Array[] | null = null; private hz = 16000;
@@ -22,7 +23,7 @@ export class VozDiario {
   async para(): Promise<void> { this.mic?.close(); this.mic = null; if (this.abierta?.length) this.escribe(wav(this.abierta, this.hz)); this.abierta = null; await this.cola; }
   /** Si no hay voz, no pasa nada: la respuesta está escrita. */
   async di(quien: Quien, texto: string): Promise<void> {
-    this.calla(); if (this.fuera.signal.aborted) return; const { signal } = this.habla = new AbortController(), c = this.context ??= new AudioContext(), sale = loudspeaker(c, 24000);
+    this.calla(); if (this.fuera.signal.aborted) return; const { signal } = this.habla = new AbortController(); if (vozDelAparato()) return diConNavegador(texto.slice(0, 900), quien === "maya", signal); const c = this.context ??= new AudioContext(), sale = loudspeaker(c, 24000);
     signal.addEventListener("abort", () => sale.stop());
     try { await c.resume(); const lee = (await speech(quien, texto.slice(0, 900), 24000, signal)).getReader(), junta = muestras(); for (;;) { const { done, value } = await lee.read(); if (done) break; const pcm = junta(value); if (pcm) sale.push(pcm); } } catch { /* se queda escrito */ }
   }
