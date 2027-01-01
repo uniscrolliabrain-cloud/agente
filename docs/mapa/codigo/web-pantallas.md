@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 366 archivos, 38.959 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 366 archivos, 38.960 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -473,7 +473,7 @@ Gaming: crear mundos y personajes.
 El mundo en 3D en marcha.
 
 - [Cajon.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/Cajon.tsx) · 70 líneas · lo usa GranMundo.tsx — La charla del juego, a la izquierda: los globos que van saliendo mientras se habla y la conversación entera dentro de la cortina. Dentro: `LETRA_MS`, `Rostro`, `Globos`, `Charla`, `Dicho`.
-- [Cortinas.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/Cortinas.tsx) · 164 líneas · lo usa GranMundo.tsx — Las dos cortinas de cristal del juego: se abren con el dedo hasta donde quieras, su borde curvo lleva una rueda de botones y dentro va una aplicación. Dentro: `Cortinas`, `MandoCortinas`.
+- [Cortinas.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/Cortinas.tsx) · 165 líneas · lo usa GranMundo.tsx — Las dos cortinas de cristal del juego: se abren con el dedo hasta donde quieras, su borde curvo lleva una rueda de botones y dentro va una aplicación. Dentro: `Cortinas`, `MandoCortinas`.
 - [FichaPersonaje.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/FichaPersonaje.tsx) · 113 líneas · lo usa GranMundo.tsx — La ficha de un personaje a pantalla completa: su voz con mandos, su historia, sus pistas, sus etapas y probarlo antes de jugar. Dentro: `FichaPersonaje`, `Pagina`, `Persona`.
 - [GranMundo.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx) · 1359 líneas · lo usa WorldStudio.tsx — La pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla. Dentro: `GranMundo`.
 - [GranVista.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranVista.tsx) · 79 líneas · lo usa GranMundo.tsx — La ventana del estudio al gran mundo: no pinta nada, pasa los dedos al motor que ya está debajo. Dentro: `ObraContext`, `spotOf`, `cameraAt`, `GranVista`, `Obra`.
