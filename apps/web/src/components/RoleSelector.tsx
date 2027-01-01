@@ -1,6 +1,7 @@
 // ROLE_SELECTOR_V1 - dropdown de rol activo del chat.
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { txt } from "../i18n";
 import { apiFetch, captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 
 interface AgentRole {
@@ -40,14 +41,14 @@ export default function RoleSelector({ value, onChange }: Props) {
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-      <span style={{ fontSize: 11, color: "var(--v2-text-3)" }}>Rol:</span>
+      <span style={{ fontSize: 11, color: "var(--v2-text-3)" }}>{txt("Rol:")}</span>
       <select
         className="v2-pill"
         value={value ?? ""}
         onChange={(e) => onChange?.(e.target.value || undefined)}
         style={{ padding: "4px 10px", fontSize: 12 }}
       >
-        <option value="">Sin rol</option>
+        <option value="">{txt("Sin rol")}</option>
         {roles.map((r) => (
           <option key={r.id} value={r.id}>{r.name} ({r.id})</option>
         ))}

@@ -1,4 +1,5 @@
 import {apiFetch} from "./client";
+import { txt } from "../i18n";
 
 // OBSERVATION_CENSUS_V1 - censo cognitivo de la empresa activa (solo administradores).
 type Counts=Record<string,number>;
@@ -37,7 +38,7 @@ export type CognitiveCensus={kind:"cognitive-census";schemaVersion:1;tenantId:st
 export function validateCensus(raw:unknown):CognitiveCensus{
   const c=raw as CognitiveCensus;
   if(!c||c.kind!=="cognitive-census"||c.schemaVersion!==1||typeof c.tenantId!=="string"||!c.circuit||!c.cards||!c.memory||!c.graph||!c.attention)
-    throw Error("Censo no verificable");
+    throw Error(txt("Censo no verificable"));
   return c;
 }
 export async function readCensus(days:number,signal?:AbortSignal):Promise<CognitiveCensus>{
@@ -52,12 +53,12 @@ export type ReportRunMeta={id:string;reportId:string;tenantId:string;title:strin
 export type ReportRun=ReportRunMeta&{markdown:string};
 export async function listReports(signal?:AbortSignal){return (await apiFetch<{reports:ObservationReport[]}>("/api/observation/reports",{signal})).reports;}
 export async function runReport(id:string,signal?:AbortSignal){
-  if(!/^[a-z0-9-]{1,60}$/.test(id))throw Error("Informe inválido");
+  if(!/^[a-z0-9-]{1,60}$/.test(id))throw Error(txt("Informe inválido"));
   return apiFetch<ReportRun>(`/api/observation/reports/${id}/runs`,{method:"POST",signal});
 }
 export async function listRuns(signal?:AbortSignal){return (await apiFetch<{runs:ReportRunMeta[]}>("/api/observation/reports/runs",{signal})).runs;}
 export async function readRun(id:string,signal?:AbortSignal){
-  if(!/^[a-f0-9-]{36}$/.test(id))throw Error("Informe inválido");
+  if(!/^[a-f0-9-]{36}$/.test(id))throw Error(txt("Informe inválido"));
   return apiFetch<ReportRun>(`/api/observation/reports/runs/${id}`,{signal});
 }
 
@@ -87,9 +88,9 @@ export type TurnTrace={kind:"turn-trace";tenantId:string;inputEventId:string;
   timeline:{sequence:number;at:string;offsetMs:number;stage:string;type:string;source:string;detail:string}[];durationMs:number};
 export async function listTurns(signal?:AbortSignal){return (await apiFetch<{turns:TurnSummary[]}>("/api/observation/turns",{signal})).turns;}
 export async function readTurn(id:string,signal?:AbortSignal){
-  if(!/^[A-Za-z0-9:_.-]{1,200}$/.test(id))throw Error("Turno inválido");
+  if(!/^[A-Za-z0-9:_.-]{1,200}$/.test(id))throw Error(txt("Turno inválido"));
   const t=await apiFetch<TurnTrace>(`/api/observation/turns/${encodeURIComponent(id)}`,{signal});
-  if(t?.kind!=="turn-trace"||!Array.isArray(t.timeline))throw Error("Traza no verificable");
+  if(t?.kind!=="turn-trace"||!Array.isArray(t.timeline))throw Error(txt("Traza no verificable"));
   return t;
 }
 
@@ -104,7 +105,7 @@ export type SopInspection={id:string;name:string;category:string;description:str
 export async function listSops(signal?:AbortSignal){return (await apiFetch<{sops:SopInspection[]}>("/api/observation/sops",{signal})).sops;}
 
 // OBSERVATION_DETERMINISTIC_CIRCUIT_V1 - bus, cadena causal, Slow por trabajo, JEV, thoughts y grafo.
-const enc=(v:string)=>{if(!/^[A-Za-z0-9:_.\-]{1,200}$/.test(v))throw Error("Identificador inválido");return encodeURIComponent(v);};
+const enc=(v:string)=>{if(!/^[A-Za-z0-9:_.\-]{1,200}$/.test(v))throw Error(txt("Identificador inválido"));return encodeURIComponent(v);};
 export const readBus=(signal?:AbortSignal)=>apiFetch<any>("/api/observation/bus",{signal});
 export const readJev=(signal?:AbortSignal)=>apiFetch<any>("/api/observation/jev",{signal});
 export const readThoughts=(signal?:AbortSignal)=>apiFetch<any>("/api/observation/thoughts?limit=40",{signal});

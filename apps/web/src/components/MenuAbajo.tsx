@@ -1,6 +1,7 @@
 // El menú del móvil: sube desde abajo hasta el 60% y deja el chat encima, para hablar y ordenar a la vez.
 //
 // MENU_ABAJO_V1 - cada fila son dos bloques: el nombre y qué es. A la derecha saca lo que lleva dentro; a la izquierda, importa menos y baja.
+import { txt } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, ChevronRight, X } from "lucide-react";
 import { useTira } from "../lib/tira";
@@ -23,10 +24,10 @@ function Renglon({ f, nivel, abiertas, abre, cierra, manda }: { f: Fila; nivel: 
         <span className="ma-nombre">{f.foto ? <Foto agent={f.foto} name={f.label} size={30} /> : Icono && <Icono size={20} strokeWidth={1.9} aria-hidden="true" />}<b>{f.label}</b></span>
         <small>{f.que}</small>
       </button>
-      {hijos.length > 0 ? <button type="button" className="ma-mas" aria-label={abierta ? `Recoger ${f.label}` : `Qué hay en ${f.label}`} aria-expanded={abierta} onClick={() => { if (!fueTiron()) abre(f.id); }}><ChevronRight size={19} /></button> : <span className="ma-mas" />}
+      {hijos.length > 0 ? <button type="button" className="ma-mas" aria-label={abierta ? txt("Recoger {nombre}", { nombre: f.label }) : txt("Qué hay en {nombre}", { nombre: f.label })} aria-expanded={abierta} onClick={() => { if (!fueTiron()) abre(f.id); }}><ChevronRight size={19} /></button> : <span className="ma-mas" />}
     </div>
     {abierta && <><ul>{hijos.map((h) => <Renglon key={h.id} f={h} nivel={nivel + 1} abiertas={abiertas} abre={abre} cierra={cierra} />)}</ul>
-      {manda && <button type="button" className="ma-sube" onClick={() => manda(f.id, "arriba")}><ArrowUp size={16} aria-hidden="true" />Poner {f.label} arriba del todo</button>}</>}
+      {manda && <button type="button" className="ma-sube" onClick={() => manda(f.id, "arriba")}><ArrowUp size={16} aria-hidden="true" />{txt("Poner {nombre} arriba del todo", { nombre: f.label })}</button>}</>}
   </li>;
 }
 
@@ -37,11 +38,11 @@ export default function MenuAbajo({ puertas, abierto, onClose }: { puertas: Puer
   const abre = (id: string) => { navigator.vibrate?.(6); setAbiertas((a) => { const n = new Set(a); if (!n.delete(id)) n.add(id); return n; }); };
   const manda = (id: string, a: "arriba" | "abajo") => { navigator.vibrate?.(10); const limpio = { arriba: orden.arriba.filter((x) => x !== id), abajo: orden.abajo.filter((x) => x !== id) }, n: Orden = a === "arriba" ? { ...limpio, arriba: [id, ...limpio.arriba] } : { ...limpio, abajo: [...limpio.abajo, id] }; setOrden(n); try { localStorage.setItem(SITIO, JSON.stringify(n)); } catch { /* dura la visita */ } if (a === "arriba") lista.current?.scrollTo({ top: 0, behavior: "smooth" }); };
   const tocado = orden.arriba.length + orden.abajo.length > 0;
-  return <div className="ma-menu" data-alto={alto || undefined} ref={panel} role="dialog" aria-label="Menú" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
-    <header><div className="ma-asa" {...asa} aria-hidden="true"><i /></div><h2>Menú</h2><button type="button" className="ma-cierra" onClick={onClose} aria-label="Cerrar el menú"><X size={19} /></button></header>
+  return <div className="ma-menu" data-alto={alto || undefined} ref={panel} role="dialog" aria-label={txt("Menú")} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
+    <header><div className="ma-asa" {...asa} aria-hidden="true"><i /></div><h2>{txt("Menú")}</h2><button type="button" className="ma-cierra" onClick={onClose} aria-label={txt("Cerrar el menú")}><X size={19} /></button></header>
     <ul className="ma-lista" ref={lista}>
       {coloca(filas(puertas), orden).map((f) => <Renglon key={f.id} f={f} nivel={0} abiertas={abiertas} abre={abre} cierra={onClose} manda={manda} />)}
-      {tocado && <li><button type="button" className="ma-sube" onClick={() => { setOrden({ arriba: [], abajo: [] }); try { localStorage.removeItem(SITIO); } catch { /* nada que borrar */ } }}>Volver al orden de siempre</button></li>}
+      {tocado && <li><button type="button" className="ma-sube" onClick={() => { setOrden({ arriba: [], abajo: [] }); try { localStorage.removeItem(SITIO); } catch { /* nada que borrar */ } }}>{txt("Volver al orden de siempre")}</button></li>}
     </ul>
   </div>;
 }

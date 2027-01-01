@@ -1,4 +1,5 @@
 // VIEW_RENDERER_V3 - los 7 kinds tienen componente.
+import { txt } from "../i18n";
 import { parseRuntimeViewSpec, type RuntimeViewSpec } from "@agente/domain/views";
 import DashboardTemplate from "../templates/dashboard/DashboardTemplate";
 import QueueTemplate from "../templates/queue/QueueTemplate";
@@ -26,7 +27,7 @@ export default function ViewRenderer({ spec: raw, onAction, bare, limit }: Props
   if (!spec) {
     return (
       <div className="card" role="alert">
-        No he podido mostrar esta vista.
+        {txt("No he podido mostrar esta vista.")}
       </div>
     );
   }

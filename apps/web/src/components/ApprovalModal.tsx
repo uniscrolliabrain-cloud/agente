@@ -2,6 +2,7 @@
 // WIRE_APPROVAL_INBOX_V1 - ApprovalModal delega a ApprovalInbox cuando aplica.
 // C3_APPROVAL_MODAL_V2 - reemplazado por ApprovalInbox para el flujo principal.
 import { useEffect, useState } from "react";
+import { local, txt } from "../i18n";
 import { captureSession, subscribeToSessionChanges } from "../api/client";
 import { X } from "lucide-react";
 import { decideAction, reconcileAction, getWorkspace } from "../api/actions";
@@ -46,14 +47,14 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
           return;
         }
         if (uncertain.length > 1) {
-          setError("Hay efectos inciertos en esta tarea. Verifica el resultado con el proveedor antes de aprobar otra operación.");
+          setError(txt("Hay efectos inciertos en esta tarea. Verifica el resultado con el proveedor antes de aprobar otra operación."));
           setAction(null);
           return;
         }
-        if (pending.length !== 1) setError(pending.length ? "Hay varias revisiones; selecciona una acción concreta en la bandeja." : "No hay acción pendiente para esta tarea");
+        if (pending.length !== 1) setError(pending.length ? txt("Hay varias revisiones; selecciona una acción concreta en la bandeja.") : txt("No hay acción pendiente para esta tarea"));
         else setAction(pending[0]!);
       } catch (err) {
-        if (!cancelled && session.isCurrent()) setError(err instanceof Error ? err.message : "Error cargando acción");
+        if (!cancelled && session.isCurrent()) setError(err instanceof Error ? err.message : txt("Error cargando acción"));
       }
     })();
     return () => { cancelled = true; };
@@ -62,7 +63,7 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
   const decide = async (decision: "approve" | "deny") => {
     if (!session.isCurrent() || !action || busy || action.taskId !== taskId || action.status !== "awaiting_review") return;
     if (action.expiresAt && Date.parse(action.expiresAt) <= Date.now()) {
-      setError("Revisión caducada. Solicita una propuesta nueva.");
+      setError(txt("Revisión caducada. Solicita una propuesta nueva."));
       return;
     }
     setBusy(true);
@@ -70,7 +71,7 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
       await decideAction(action.id, action.hash, decision);
       if (session.isCurrent()) { onChanged(); onClose(); }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al decidir");
+      setError(err instanceof Error ? err.message : txt("Error al decidir"));
     } finally {
       setBusy(false);
     }
@@ -84,7 +85,7 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
       await reconcileAction(action.id, outcome, reconcileNote || undefined);
       if (session.isCurrent()) { onChanged(); onClose(); }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al reconciliar");
+      setError(err instanceof Error ? err.message : txt("Error al reconciliar"));
     } finally {
       setBusy(false);
     }
@@ -97,11 +98,11 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
       <div className="modal small" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div>
-            <div className="modal-title">Revisión requerida</div>
-            {action && <div className="modal-sub">Action {action.id.slice(0, 10)}</div>}
+            <div className="modal-title">{txt("Revisión requerida")}</div>
+            {action && <div className="modal-sub">{txt("Action")}{" "}{action.id.slice(0, 10)}</div>}
             {action && action.expiresAt && (
               <div className="modal-sub" style={{ color: "var(--v2-text-3)" }}>
-                Expira: {new Date(action.expiresAt).toLocaleTimeString("es-ES")}
+                {txt("Expira:")}{" "}{new Date(action.expiresAt).toLocaleTimeString(local())}
               </div>
             )}
             {action && (
@@ -112,29 +113,28 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
             {/* APPROVAL_PROVIDER_V1 (campana 14) - proveedor y recibo visibles. */}
             {action?.provider && (
               <div className="modal-sub" style={{ color: "var(--v2-text-3)" }}>
-                Proveedor: {action.provider}
+                {txt("Proveedor:")}{" "}{action.provider}
                 {action.providerResult
                   ? ` · ${action.providerResult}`
                   : ""}
               </div>
             )}
             {action?.provider === "resend" && action.account && (
-              <div className="modal-sub">Remitente: {action.account}</div>
+              <div className="modal-sub">{txt("Remitente:")}{" "}{action.account}</div>
             )}
             {action && action.status === "expired" && (
               <div className="modal-sub" style={{ color: "var(--v2-warn-text)" }}>
-                Revisión caducada: no se puede aprobar. Crea una propuesta nueva.
-              </div>
+                {txt("Revisión caducada: no se puede aprobar. Crea una propuesta nueva.")}</div>
             )}
             {action && action.status === "failed" && (
               <div className="modal-sub" style={{ color: "var(--v2-warn-text)" }}>
-                Falló: {action.error ?? "sin detalle"}
+                {txt("Falló:")}{" "}{action.error ?? txt("sin detalle")}
               </div>
             )}
             {/* DUAL_SIGN_VISIBLE_V1 — firmas requeridas si es doble firma. */}
             {action && action.needed && action.needed > 1 && (
               <div className="modal-sub" style={{ color: "var(--v2-warn-text)" }}>
-                Doble firma: {action.signers?.length ?? 0}/{action.needed}
+                {txt("Doble firma:")}{" "}{action.signers?.length ?? 0}/{action.needed}
               </div>
             )}
           </div>
@@ -142,17 +142,17 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
         </div>
         <div className="modal-body">
           {error && <div className="chat-error">{error}</div>}
-          {!action && !error && <div className="muted">Cargando⬦</div>}
+          {!action && !error && <div className="muted">{txt("Cargando⬦")}</div>}
 {action && action.status === "scheduled" && action.executeAt && (
             <>
               {/* UNDO_COUNTDOWN_V1 — cuenta atrás de la ventana de undo. */}
               <div className="v2-suggestion-card" style={{ cursor: "default", marginBottom: 12 }}>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>Acción programada</div>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>{txt("Acción programada")}</div>
                 <div style={{ fontSize: 12, color: "var(--v2-text-2)", marginTop: 6 }}>
-                  Se ejecutará en{" "}
-                  <b>{Math.max(0, Math.ceil((Date.parse(action.executeAt) - Date.now()) / 1000))}s</b>
+                  {txt("Se ejecutará en")}{" "}
+                  <b>{Math.max(0, Math.ceil((Date.parse(action.executeAt) - Date.now()) / 1000))}{txt("s")}</b>
                   {action.needed && action.needed > 1
-                    ? ` · firmas ${action.signers?.length ?? 0}/${action.needed}`
+                    ? txt(" · firmas {n}", { n: `${action.signers?.length ?? 0}/${action.needed}` })
                     : ""}
                 </div>
               </div>
@@ -170,14 +170,13 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
                       onChanged();
                       onClose();
                     } catch (err) {
-                      setError(err instanceof Error ? err.message : "Error al cancelar");
+                      setError(err instanceof Error ? err.message : txt("Error al cancelar"));
                     } finally {
                       setBusy(false);
                     }
                   }}
                 >
-                  Deshacer
-                </button>
+                  {txt("Deshacer")}</button>
               </div>
             </>
           )}
@@ -185,28 +184,22 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
             <>
               {/* RECONCILE_UI_V1 — UI de reconciliación. */}
               <div className="chat-error" style={{ marginBottom: 12 }}>
-                <b>Outcome incierto.</b> La operación pudo haber salido al proveedor.
-                Comprueba en Google (o el proveedor correspondiente) si se ejecutó e
-                indica el resultado:
-                {/* APPROVAL_NO_AUTO_RESEND_V1 - no hay reenvio automatico. */}
+                <b>{txt("Outcome incierto.")}</b> {" "}{txt("La operación pudo haber salido al proveedor. Comprueba en Google (o el proveedor correspondiente) si se ejecutó e indica el resultado:")}{/* APPROVAL_NO_AUTO_RESEND_V1 - no hay reenvio automatico. */}
                 <div style={{ fontSize: 11, marginTop: 6 }}>
-                  No se reintenta automáticamente: primero se concilia.
-                </div>
+                  {txt("No se reintenta automáticamente: primero se concilia.")}</div>
               </div>
               <textarea
                 className="v2-pill"
                 style={{ width: "100%", padding: "8px 12px", minHeight: 60, marginBottom: 12 }}
-                placeholder="Nota opcional para el registro"
+                placeholder={txt("Nota opcional para el registro")}
                 value={reconcileNote}
                 onChange={(e) => setReconcileNote(e.target.value)}
               />
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
                 <button className="v2-pill" disabled={busy} onClick={() => reconcile("not_executed")}>
-                  No se ejecutó
-                </button>
+                  {txt("No se ejecutó")}</button>
                 <button className="v2-need-action-btn" disabled={busy} onClick={() => reconcile("executed")}>
-                  Sí se ejecutó
-                </button>
+                  {txt("Sí se ejecutó")}</button>
               </div>
             </>
           )}
@@ -214,8 +207,7 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
           {action && (action.status === "expired" || action.status === "failed") && (
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
               <button className="v2-pill" disabled={busy} onClick={onClose}>
-                Cerrar
-              </button>
+                {txt("Cerrar")}</button>
             </div>
           )}
           {action && action.taskId === taskId && action.status === "awaiting_review" && (
@@ -245,8 +237,8 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
                 {JSON.stringify(action.data, null, 2)}
               </pre>
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
-                <button className="v2-pill" disabled={busy} onClick={() => decide("deny")}>Denegar</button>
-                <button className="v2-need-action-btn" disabled={busy} onClick={() => decide("approve")}>Aprobar</button>
+                <button className="v2-pill" disabled={busy} onClick={() => decide("deny")}>{txt("Denegar")}</button>
+                <button className="v2-need-action-btn" disabled={busy} onClick={() => decide("approve")}>{txt("Aprobar")}</button>
               </div>
             </>
           )}

@@ -1,4 +1,5 @@
 import ResponseHistory from "./chat/ResponseHistory";
+import { txt } from "../i18n";
 import type { ResponseRevisionSeries } from "../api/threads";
 import type { ResponseEdit } from "./chat/InlineResponseEditor";
 import InlineResponseEditor from "./chat/InlineResponseEditor";
@@ -51,7 +52,7 @@ function MessageBubble({ revision, onEdit, message, onQuickAction }: Props) {
 
   return (
     <div className="v2-assistant-row">
-      <div className="v2-assistant-avatar">{message.author ? message.author.trim().slice(0, 1).toUpperCase() : "IA"}</div>
+      <div className="v2-assistant-avatar">{message.author ? message.author.trim().slice(0, 1).toUpperCase() : txt("IA")}</div>
       <div className="v2-assistant-body">
         {message.author && <div style={{ fontSize: 12, fontWeight: 600, color: "var(--v2-text-3)" }}>{message.author}</div>}
         {toolList.length > 0 && <ToolCallsGroup tools={toolList} />}
@@ -62,8 +63,8 @@ function MessageBubble({ revision, onEdit, message, onQuickAction }: Props) {
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
             <button
               onClick={copy}
-              title={copied ? "Copiado" : "Copiar"}
-              aria-label="Copiar mensaje"
+              title={copied ? txt("Copiado") : txt("Copiar")}
+              aria-label={txt("Copiar mensaje")}
               style={{
                 width: 26, height: 26,
                 border: "1px solid var(--v2-border)",
@@ -80,9 +81,9 @@ function MessageBubble({ revision, onEdit, message, onQuickAction }: Props) {
             <ResponseActions text={displayed} />
             {onQuickAction && (
               <>
-                <button className="v2-tag" onClick={() => onQuickAction("responder", displayed)}>Responder</button>
-                <button className="v2-tag" onClick={() => onQuickAction("resumir", displayed)}>Resumir</button>
-                <button className="v2-tag" onClick={() => onQuickAction("traducir", displayed)}>Traducir</button>
+                <button className="v2-tag" onClick={() => onQuickAction("responder", displayed)}>{txt("Responder")}</button>
+                <button className="v2-tag" onClick={() => onQuickAction("resumir", displayed)}>{txt("Resumir")}</button>
+                <button className="v2-tag" onClick={() => onQuickAction("traducir", displayed)}>{txt("Traducir")}</button>
               </>
             )}
           </div>

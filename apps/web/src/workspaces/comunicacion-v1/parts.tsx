@@ -1,5 +1,6 @@
 // COMUNICACION_V1 - piezas pequeñas: caras, hojas y avisos. Las caras del equipo son las de la Agenda.
 import { useRef, type ReactNode } from "react";
+import { txt } from "../../i18n";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { MailBox, MailHome } from "../../api/correo";
@@ -29,10 +30,10 @@ export function Sheet({ title, children, onClose }: { title: string; children: R
   return createPortal(
     <div className="ag-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={panel} className="ag-sheet co-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
-        <header><h2>{title}</h2><button type="button" className="ag-x" aria-label="Cerrar" onClick={onClose}><X size={19} /></button></header>
+        <header><h2>{title}</h2><button type="button" className="ag-x" aria-label={txt("Cerrar")} onClick={onClose}><X size={19} /></button></header>
         {children}
       </div>
     </div>, document.body);
 }
 export function Empty({ title, children }: { title: string; children?: ReactNode }) { return <div className="co-empty"><h2>{title}</h2>{children}</div>; }
-export const message = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se ha podido completar.");
+export const message = (e: unknown) => (e instanceof Error && e.message ? e.message : txt("No se ha podido completar."));

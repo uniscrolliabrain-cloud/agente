@@ -24,6 +24,7 @@ import { useCodeWork } from "../code-work/useCodeWork";
 import { InterlocutorLine, type ChatInterlocutor } from "../../transversal/InterlocutorLine";
 import TransversalInbox from "../../transversal/TransversalInbox";
 
+import { txt } from "../../i18n";
 export interface ChatUXState {
   responseRevisions?: ResponseRevisionSeries[];
   editResponse?: (edit: ResponseEdit) => Promise<void>;
@@ -59,7 +60,7 @@ interface Props {
 
 function greetingFor(name?: string): string {
   const hour = new Date().getHours();
-  const salutation = hour < 6 || hour >= 21 ? "Buenas noches" : hour < 13 ? "Buenos días" : "Buenas tardes";
+  const salutation = hour < 6 || hour >= 21 ? txt("Buenas noches") : hour < 13 ? txt("Buenos días") : txt("Buenas tardes");
   const firstName = (name ?? "").trim().split(" ")[0];
   return firstName ? `${salutation}, ${firstName}` : salutation;
 }

@@ -2,7 +2,7 @@
 // Entre dos, la voz va cifrada de un navegador a otro (WebRTC); con más, la pasa el servidor sin guardarla.
 import { microConEfectos } from "../../../voz-fx/cadena";
 import type { VozFxGuardado } from "../../../../../../packages/domain/src/voz-fx";
-import { apiFetch, isDemoSession } from "../../../api/client";
+import { ApiError, apiFetch, isDemoSession } from "../../../api/client";
 import type { CharacterDraft } from "../contracts";
 import { enGrupo } from "../../../lib/en-grupo";
 import { VozSala } from "./voz-sala";
@@ -92,7 +92,7 @@ export class CoopRoom {
       else if (!this.relay && Date.now() - this.metAt > RELEVO_MS) { const relay = this.relay = new VozSala(this.code, this.me, this.voz); this.handlers.onStatus("Conectados: te oyes con tu compañero.", "connected"); void relay.start(this.muted || this.callada).catch(() => this.handlers.onStatus("Oyes a tu compañero, pero él a ti no: falta permiso del micrófono.", "error")); }
       this.flush();
     } catch (error) {
-      if (!this.stopped) this.handlers.onStatus(error instanceof Error && /sesi[oó]n/i.test(error.message) ? "La sala necesita una sesión real." : "No hay conexión con la sala. Reintentando…", "error");
+      if (!this.stopped) this.handlers.onStatus(error instanceof ApiError && (error.status === 401 || error.status === 403) ? "La sala necesita una sesión real." : "No hay conexión con la sala. Reintentando…", "error");
     } finally { this.polling = false; }
   }
   private flush(): void { if (this.pendingState && Date.now() - this.lastSent > 280) { const s = this.pendingState; this.pendingState = null; this.lastSent = Date.now(); void this.post("estado", s); } }

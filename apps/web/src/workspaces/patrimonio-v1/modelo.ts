@@ -1,9 +1,10 @@
 // PATRIMONIO_V1 - junta lo de Drive y lo de la mediateca en una sola lista, y la filtra, ordena y agrupa. Sin pantalla.
 import type { DriveItem } from "../../api/espacio";
 import type { MediaItem } from "../../api/mediateca";
+import { txt, local, txtN } from "../../i18n";
 
 export type Tipo = "imagenes" | "videos" | "audio" | "documentos" | "otros";
-export const TIPOS: readonly [Tipo, string][] = [["imagenes", "Imágenes"], ["videos", "Vídeos"], ["audio", "Audio"], ["documentos", "Documentos"], ["otros", "Otros"]];
+export const TIPOS: readonly [Tipo, string][] = [["imagenes", txt("Imágenes")], ["videos", txt("Vídeos")], ["audio", txt("Audio")], ["documentos", txt("Documentos")], ["otros", txt("Otros")]];
 export const nombreTipo = (t: Tipo) => TIPOS.find(([id]) => id === t)![1];
 export interface Pieza {
   clave: string; id: string; origen: "drive" | "empresa"; nombre: string; mime: string; tipo: Tipo; es3d: boolean; bytes: number | null; at: string; creada: string;
@@ -12,7 +13,7 @@ export interface Pieza {
 }
 export interface Filtro { tipo?: Tipo; coleccion?: string; etiqueta?: string; compartidas?: true }
 export type Orden = "fecha" | "nombre" | "tamano";
-export const ORDENES: readonly [Orden, string][] = [["fecha", "Fecha de modificación"], ["nombre", "Nombre"], ["tamano", "Tamaño"]];
+export const ORDENES: readonly [Orden, string][] = [["fecha", txt("Fecha de modificación")], ["nombre", txt("Nombre")], ["tamano", txt("Tamaño")]];
 
 export const extension = (nombre: string) => /\.([a-z0-9]{1,5})$/i.exec(nombre)?.[1]?.toLowerCase() ?? "";
 const TRES_D = /^(?:glb|gltf|obj|stl|fbx|usdz|3mf|step|stp)$/, ESCRITO = /^(?:pdf|docx?|odt|rtf|txt|md|xlsx?|ods|csv|pptx?|odp)$/;
@@ -36,8 +37,8 @@ export function ordena(piezas: readonly Pieza[], por: Orden, baja: boolean): Pie
   const signo = baja ? -1 : 1;
   return [...piezas].sort((a, b) => signo * (por === "nombre" ? a.nombre.localeCompare(b.nombre, "es", { numeric: true, sensitivity: "base" }) : por === "tamano" ? (a.bytes ?? 0) - (b.bytes ?? 0) : a.at.localeCompare(b.at)) || a.clave.localeCompare(b.clave));
 }
-export const cuantos = (n: number) => `${n.toLocaleString("es-ES")} ${n === 1 ? "elemento" : "elementos"}`;
-export const diaLargo = (iso: string, ahora = new Date()) => { const d = new Date(iso); return d.toLocaleDateString("es-ES", { day: "numeric", month: "long", ...(d.getFullYear() === ahora.getFullYear() ? {} : { year: "numeric" }) }); };
+export const cuantos = (n: number) => txtN(n, "{n} elemento", "{n} elementos");
+export const diaLargo = (iso: string, ahora = new Date()) => { const d = new Date(iso); return d.toLocaleDateString(local(), { day: "numeric", month: "long", ...(d.getFullYear() === ahora.getFullYear() ? {} : { year: "numeric" }) }); };
 
 export interface Nudo { id: string; nombre: string; cuantos: number; dibujo: Tipo | "etiqueta" | "compartido"; filtro: Filtro }
 /** Los nudos salen solo de lo que hay: tipos, la etiqueta más usada y lo compartido. Seis como mucho. */
@@ -45,7 +46,7 @@ export function nudos(piezas: readonly Pieza[]): Nudo[] {
   const cuenta = (filtro: Filtro) => piezas.filter((p) => cumple(p, filtro)).length, usos = new Map<string, number>();
   for (const p of piezas) for (const e of new Set(p.etiquetas)) usos.set(e, (usos.get(e) ?? 0) + 1);
   const etiqueta = [...usos].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))[0]?.[0];
-  const extra: Nudo[] = [...(etiqueta ? [{ id: "etiqueta", nombre: `#${etiqueta}`, cuantos: 0, dibujo: "etiqueta" as const, filtro: { etiqueta } }] : []), { id: "compartido", nombre: "Compartido", cuantos: 0, dibujo: "compartido" as const, filtro: { compartidas: true as const } }].map((n) => ({ ...n, cuantos: cuenta(n.filtro) })).filter((n) => n.cuantos);
+  const extra: Nudo[] = [...(etiqueta ? [{ id: "etiqueta", nombre: `#${etiqueta}`, cuantos: 0, dibujo: "etiqueta" as const, filtro: { etiqueta } }] : []), { id: "compartido", nombre: txt("Compartido"), cuantos: 0, dibujo: "compartido" as const, filtro: { compartidas: true as const } }].map((n) => ({ ...n, cuantos: cuenta(n.filtro) })).filter((n) => n.cuantos);
   const tipos: Nudo[] = TIPOS.map(([id, nombre]) => ({ id, nombre, cuantos: cuenta({ tipo: id }), dibujo: id, filtro: { tipo: id } })).filter((n) => n.cuantos).sort((a, b) => b.cuantos - a.cuantos);
   return [...tipos.slice(0, 6 - extra.length), ...extra];
 }

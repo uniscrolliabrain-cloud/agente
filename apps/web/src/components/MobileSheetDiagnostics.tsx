@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { txt } from "../i18n";
 const gestureEvents = [
   "touchstart",
   "touchmove",
@@ -78,11 +79,10 @@ export default function MobileSheetDiagnostics() {
 
   return (
     <details style={{ position: "fixed", top: 0, right: 0, zIndex: 101 }}>
-      <summary>Diagnóstico de la hoja</summary>
-      <textarea aria-label="Métricas de la hoja" value={snapshot} readOnly rows={8} />
+      <summary>{txt("Diagnóstico de la hoja")}</summary>
+      <textarea aria-label={txt("Métricas de la hoja")} value={snapshot} readOnly rows={8} />
       <button type="button" onClick={() => void navigator.clipboard?.writeText(snapshot)}>
-        Copiar métricas
-      </button>
+        {txt("Copiar métricas")}</button>
     </details>
   );
 }

@@ -1,5 +1,6 @@
 // EQUIPO_V2 - los profesionales digitales con su cara y lo que llevan hoy, y las personas de la empresa.
 import { useEffect, useState } from "react";
+import { txt } from "../../i18n";
 import { MessageCircle, Search } from "lucide-react";
 import { apiFetch, captureSession } from "../../api/client";
 import { getCompanyOverview } from "../../api/company";
@@ -30,25 +31,25 @@ export function TeamDirectory() {
   }, [session, again]);
   if (!session.isCurrent()) return null;
   const humans = searchDirectory(people ?? [], query, "person"), crew = (identities ?? []).filter((i) => norm(`${i.name} ${i.role}`).includes(norm(query)));
-  const retry = <button type="button" className="pz-second" onClick={() => setAgain((n) => n + 1)}>Probar otra vez</button>;
+  const retry = <button type="button" className="pz-second" onClick={() => setAgain((n) => n + 1)}>{txt("Probar otra vez")}</button>;
   /** Solo lo que hay apuntado hoy en la agenda; nunca que esté conectado o trabajando. */
-  const today = (p: Person | undefined) => { const t = team?.find((x) => x.person === p?.id); return !t?.planned ? "" : t.done >= t.planned ? "Hoy, todo hecho" : `Hoy, ${t.done} de ${t.planned}`; };
+  const today = (p: Person | undefined) => { const t = team?.find((x) => x.person === p?.id); return !t?.planned ? "" : t.done >= t.planned ? txt("Hoy, todo hecho") : txt("Hoy, {hechos} de {total}", { hechos: t.done, total: t.planned }); };
   return (
     <Pantalla className="es-root cu-wide">
-      <Cabecera title="Equipo" star onBack={() => bridge?.go("apps")} action={null} />
+      <Cabecera title={txt("Equipo")} star onBack={() => bridge?.go("apps")} action={null} />
       <div className="es-body">
-        <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nombre o por lo que hace" aria-label="Buscar en el equipo" /></label>
-        {loading ? <p className="pz-quiet" role="status">Abriendo…</p> : <>
-          <h2 className="cu-title">Tus profesionales {crew.length > 0 && <small>{crew.length}</small>}</h2>
-          {identities === null ? <><p className="pz-error" role="alert">Ahora mismo no puedo leer tus profesionales.</p>{retry}</>
-            : !crew.length ? <p className="pz-quiet">{query.trim() ? "Nadie coincide con eso." : "Tu empresa todavía no tiene profesionales."}</p>
+        <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={txt("Buscar por nombre o por lo que hace")} aria-label={txt("Buscar en el equipo")} /></label>
+        {loading ? <p className="pz-quiet" role="status">{txt("Abriendo…")}</p> : <>
+          <h2 className="cu-title">{txt("Tus profesionales")}{" "}{crew.length > 0 && <small>{crew.length}</small>}</h2>
+          {identities === null ? <><p className="pz-error" role="alert">{txt("Ahora mismo no puedo leer tus profesionales.")}</p>{retry}</>
+            : !crew.length ? <p className="pz-quiet">{query.trim() ? txt("Nadie coincide con eso.") : txt("Tu empresa todavía no tiene profesionales.")}</p>
             : <div className="cu-cards">{crew.map((i) => { const person = professionalOf(i.id), said = today(person); return (
               <button key={i.id} type="button" className="cu-card" disabled={!person} onClick={() => { if (person) (bridge?.agente ?? (() => setSheet(person)))(person.id); }}><Foto agent={person?.id} name={i.name} size={72} /><b>{i.name}</b><small>{i.role}</small>{said && <span className="cu-tag">{said}</span>}</button>); })}</div>}
-          <h2 className="cu-title">Personas {humans.length > 0 && <small>{humans.length}</small>}</h2>
-          {people === null ? <><p className="pz-error" role="alert">Ahora mismo no puedo leer las personas de tu empresa.</p>{retry}</>
-            : !humans.length ? <p className="pz-quiet">Nadie coincide con eso.</p>
-            : humans.map((p) => <div className="es-row cu-still" key={refKey(p.ref)}><Foto name={p.name} size={44} /><span><b>{p.name}</b><small>{p.description}{p.enabled ? "" : " · cuenta apagada"}</small></span></div>)}
-          {bridge && <div className="cu-more"><button type="button" className="pz-second" onClick={() => bridge.go("chat")}><MessageCircle size={16} /> Hablar con tu equipo</button></div>}
+          <h2 className="cu-title">{txt("Personas")}{" "}{humans.length > 0 && <small>{humans.length}</small>}</h2>
+          {people === null ? <><p className="pz-error" role="alert">{txt("Ahora mismo no puedo leer las personas de tu empresa.")}</p>{retry}</>
+            : !humans.length ? <p className="pz-quiet">{txt("Nadie coincide con eso.")}</p>
+            : humans.map((p) => <div className="es-row cu-still" key={refKey(p.ref)}><Foto name={p.name} size={44} /><span><b>{p.name}</b><small>{p.description}{p.enabled ? "" : " " + txt("· cuenta apagada")}</small></span></div>)}
+          {bridge && <div className="cu-more"><button type="button" className="pz-second" onClick={() => bridge.go("chat")}><MessageCircle size={16} /> {" "}{txt("Hablar con tu equipo")}</button></div>}
         </>}
       </div>
       {sheet && <ProfessionalSheet person={sheet} onClose={() => setSheet(null)} />}

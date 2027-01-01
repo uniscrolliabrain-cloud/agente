@@ -1,5 +1,6 @@
 // EMPRESA_VIVA_V1 - lo último que se ha guardado en proyectos, documentos y oportunidades.
 import { useEffect, useState, type ReactNode } from "react";
+import { local, txt } from "../../i18n";
 import { Clock } from "lucide-react";
 import { apiFetch, captureSession, isRealSession } from "../../api/client";
 import { listLeads } from "../../api/leads";
@@ -10,7 +11,7 @@ import { validateDocumentPage } from "../../workspaces/documents-explorer/live-d
 import { SectionHeader } from "../../workspaces/command-center-editorial/components/EditorialStates";
 import { latestChanges, type Change } from "./company-changes";
 
-const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString(local(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** `pinta`: otra forma de enseñar lo mismo, como los bloques del móvil. */
 export default function CompanyChanges({ pinta }: { pinta?: (cambios: Change[], ir: (c: Change) => void) => ReactNode }) {
@@ -35,7 +36,7 @@ export default function CompanyChanges({ pinta }: { pinta?: (cambios: Change[], 
   if (pinta) return <>{pinta(changes, (c) => bridge.go(c.view, c.target))}</>;
   return (
     <section className="cce-section" aria-labelledby="cce-changes-title">
-      <SectionHeader id="cce-changes-title" icon={<Clock size={17} aria-hidden="true" />} title="Novedades de la empresa" sub="Proyectos, documentos y oportunidades" />
+      <SectionHeader id="cce-changes-title" icon={<Clock size={17} aria-hidden="true" />} title={txt("Novedades de la empresa")} sub={txt("Proyectos, documentos y oportunidades")} />
       <ul className="cce-list">{changes.map((c) => (
         <li key={`${c.view}:${c.id}`}><button type="button" className="cce-row" onClick={() => bridge.go(c.view, c.target)}>
           <span className="cce-row-time">{when(c.at)}</span>

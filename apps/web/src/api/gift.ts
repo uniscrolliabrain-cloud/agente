@@ -1,5 +1,6 @@
 // REGALO_V1 - el enlace con el que el hijo del fundador entra en la aplicación.
-import { apiFetch } from "./client";
+import { ApiError, apiFetch } from "./client";
+import { txt, txtDato } from "../i18n";
 
 export interface GiftGuest { name: string; email: string; joined: boolean }
 /** El enlace va tras la almohadilla: no llega a los registros del servidor. */
@@ -8,7 +9,7 @@ async function post<T>(path: string, body: object): Promise<T> {
   const response = await fetch(`/api/auth/regalo/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   if (response?.ok) return await response.json() as T;
   const data = await response?.json().catch(() => null) as { error?: string } | null;
-  throw new Error(data?.error ?? "No hay conexión. Prueba otra vez.");
+  throw new ApiError(response?.status ?? 0, data?.error ? txtDato(data.error) : txt("No hay conexión. Prueba otra vez."));
 }
 export const openGift = (token: string) => post<{ ok: boolean }>("abrir", { token });
 /** Guarda la contraseña de quien recibe el regalo y dice con qué correo entrar. Para otra cuenta no cambia nada. */

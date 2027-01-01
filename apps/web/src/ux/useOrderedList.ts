@@ -5,6 +5,7 @@
 // triple clic para subir una fila arriba.
 // No pinta nada: devuelve estado y manejadores para que cada consumidor ponga su
 // aspecto. Solo guarda preferencias de interfaz, nunca datos de negocio.
+import { txt } from "../i18n";
 import {
   useCallback,
   useEffect,
@@ -230,7 +231,7 @@ export function useOrderedList({
         if (at >= 0) next.splice(at, 0, moving);
         else next.push(moving);
         save(next);
-        setAnnounce(`${label}, posición ${next.indexOf(moving) + 1} de ${next.length}`);
+        setAnnounce(txt("{nombre}, posición {puesto} de {total}", { nombre: label, puesto: next.indexOf(moving) + 1, total: next.length }));
       }
       suppress.current = performance.now() + 400;
       before.current = null;
@@ -300,21 +301,21 @@ export function useOrderedList({
     const to = from + direction;
     if (from < 0) return;
     if (to < 0 || to >= orderedIds.length) {
-      setAnnounce("Extremo de la lista");
+      setAnnounce(txt("Extremo de la lista"));
       return;
     }
     const next = [...orderedIds];
     next.splice(from, 1);
     next.splice(to, 0, id);
     save(next);
-    setAnnounce(`${labels.current.get(id) ?? id}, posición ${to + 1} de ${next.length}`);
+    setAnnounce(txt("{nombre}, posición {puesto} de {total}", { nombre: labels.current.get(id) ?? id, puesto: to + 1, total: next.length }));
   };
 
   const moveToTop = useCallback(
     (id: string) => {
       const next = [id, ...orderedIds.filter((entry) => entry !== id)];
       save(next);
-      setAnnounce(`${labels.current.get(id) ?? id}, primera posición de ${next.length}`);
+      setAnnounce(txt("{nombre}, primera posición de {total}", { nombre: labels.current.get(id) ?? id, total: next.length }));
     },
     [orderedIds, save],
   );

@@ -51,6 +51,6 @@ test("«Nuevo chat» se ve en el móvil y todos los botones abren uno limpio", (
 });
 
 test("el buscador y las hojas tienen la salida siempre a la vista", () => {
-  assert.match(lee("components/CommandPalette.tsx"), /aria-label="Cerrar"/);
+  assert.match(lee("components/CommandPalette.tsx"), /aria-label=\{txt\("Cerrar"\)\}/);
   assert.match(lee("workspaces/piel-v1/piel.css"), /\.pz-sheet > header \{ position: sticky/);
 });

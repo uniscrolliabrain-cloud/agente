@@ -1,5 +1,6 @@
 // VISTAS_CHAT_V1 - lo que enseña un profesional, dentro de la conversación y en grande.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { txt, local } from "../../i18n";
 import { createPortal } from "react-dom";
 import { ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { giveOpinion, readTurnSources, type Opinion, type TurnSource, type TurnSources } from "../../api/turn-sources";
@@ -14,7 +15,7 @@ import { glance, viewsAfter } from "./chat-views-model";
 import "../../templates/templates.css";
 
 const noteOf = (v: ChatView) => ("note" in v.envelope.spec && v.envelope.spec.note) || "";
-const at = (v: ChatView) => new Date(v.envelope.generatedAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+const at = (v: ChatView) => new Date(v.envelope.generatedAt).toLocaleTimeString(local(), { hour: "2-digit", minute: "2-digit" });
 
 export function ViewSheet({ view, onClose }: { view: ChatView; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null), person = personOf(view.person), { spec } = view.envelope;
@@ -22,8 +23,8 @@ export function ViewSheet({ view, onClose }: { view: ChatView; onClose: () => vo
   return createPortal(
     <div className="ag-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={panel} className="ag-sheet ag-file vw-sheet" data-kind={spec.kind} role="dialog" aria-modal="true" aria-labelledby="vw-sheet-title" tabIndex={-1}>
-        <header><div className="ag-file-who"><Face person={person} size={56} /><div><h2 id="vw-sheet-title">{spec.title}</h2><p>{[noteOf(view), `Datos de las ${at(view)}`].filter(Boolean).join(" · ")}</p></div></div>
-          <button type="button" className="ag-x" aria-label="Cerrar" onClick={onClose}><X size={19} /></button></header>
+        <header><div className="ag-file-who"><Face person={person} size={56} /><div><h2 id="vw-sheet-title">{spec.title}</h2><p>{[noteOf(view), txt("Datos de las {vista}", { vista: at(view) })].filter(Boolean).join(" · ")}</p></div></div>
+          <button type="button" className="ag-x" aria-label={txt("Cerrar")} onClick={onClose}><X size={19} /></button></header>
         <ServedView view={view.envelope} bare />
       </div>
     </div>, document.body);
@@ -33,10 +34,10 @@ export function ViewCard({ view, enter }: { view: ChatView; enter?: boolean }) {
   const [open, setOpen] = useState(false);
   const person = personOf(view.person), { spec } = view.envelope, { limit, total, more } = glance(spec);
   return (
-    <ChatCard className="vw-card" enter={enter} person={person} title={spec.title} note={noteOf(view) || `Lo enseña ${person.name}`} label={`${spec.title}, lo enseña ${person.name}`}>
+    <ChatCard className="vw-card" enter={enter} person={person} title={spec.title} note={noteOf(view) || txt("Lo enseña {nombre}", { nombre: person.name })} label={txt("{titulo}, lo enseña {nombre}", { titulo: spec.title, nombre: person.name })}>
       {view.empty ? <p>{view.empty}</p> : <ServedView view={view.envelope} bare limit={limit} />}
-      {!view.empty && <footer><p className="vw-more">Datos de las {at(view)}</p>
-        {more && <button type="button" className="ag-soft" onClick={() => setOpen(true)}>{total > limit && spec.kind !== "detail" ? `Ver todo (${total})` : "Ver en grande"}</button>}</footer>}
+      {!view.empty && <footer><p className="vw-more">{txt("Datos de las")}{" "}{at(view)}</p>
+        {more && <button type="button" className="ag-soft" onClick={() => setOpen(true)}>{total > limit && spec.kind !== "detail" ? txt("Ver todo ({total})", { total }) : txt("Ver en grande")}</button>}</footer>}
       {open && <ViewSheet view={view} onClose={() => setOpen(false)} />}
     </ChatCard>
   );
@@ -44,13 +45,13 @@ export function ViewCard({ view, enter }: { view: ChatView; enter?: boolean }) {
 
 /** CREAR_EN_EL_CHAT_V1 - la imagen o el vídeo que se ha pedido: haciéndose, hecho o por qué no ha salido. */
 function MadeCard({ made, enter }: { made: Creacion; enter?: boolean }) {
-  const person = personOf(made.person), what = made.tipo === "video" ? "Vídeo" : "Imagen";
+  const person = personOf(made.person), what = made.tipo === "video" ? txt("Vídeo") : "Imagen";
   return (
-    <ChatCard className="vw-card vw-made" enter={enter} person={person} title={what} note={made.estado === "marcha" ? "Haciéndose…" : made.estado === "hecho" ? "Guardado en la mediateca" : "No ha salido"} label={`${what} de ${person.name}`}>
+    <ChatCard className="vw-card vw-made" enter={enter} person={person} title={what} note={made.estado === "marcha" ? txt("Haciéndose…") : made.estado === "hecho" ? txt("Guardado en la mediateca") : txt("No ha salido")} label={txt("{que} de {nombre}", { que: what, nombre: person.name })}>
       {made.estado === "hecho" && made.url ? <>
         {made.tipo === "video" ? <video src={made.url} controls playsInline preload="metadata" /> : <img src={made.url} alt={made.que} />}
-        <footer><a className="ag-soft" href={made.url} download={made.nombre}>Descargar</a></footer>
-      </> : <p role="status">{made.estado === "marcha" ? made.tipo === "video" ? "Suele tardar uno o dos minutos. Puedes seguir hablando." : "Tarda unos segundos." : made.error}</p>}
+        <footer><a className="ag-soft" href={made.url} download={made.nombre}>{txt("Descargar")}</a></footer>
+      </> : <p role="status">{made.estado === "marcha" ? made.tipo === "video" ? txt("Suele tardar uno o dos minutos. Puedes seguir hablando.") : txt("Tarda unos segundos.") : made.error}</p>}
     </ChatCard>
   );
 }
@@ -67,9 +68,9 @@ function Sources({ items }: { items: readonly TurnSource[] }) {
   const bridge = useAppBridge();
   return (
     <details className="vw-sources">
-      <summary>{items.length === 1 ? "De dónde sale" : `De dónde sale (${items.length})`}</summary>
+      <summary>{items.length === 1 ? txt("De dónde sale") : txt("De dónde sale ({total})", { total: items.length })}</summary>
       <ul>{items.map((s, i) => <li key={i}>{s.drive && bridge ? <button type="button" onClick={() => bridge.go("drive", s.drive)}>{s.title}</button> : <span>{s.title}</span>}
-        <small>{s.kind === "nota" ? "Nota" : "Documento"} del {new Date(s.at).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</small></li>)}</ul>
+        <small>{s.kind === "nota" ? txt("Nota") : txt("Documento")} {" "}{txt("del")}{" "}{new Date(s.at).toLocaleDateString(local(), { day: "numeric", month: "long" })}</small></li>)}</ul>
     </details>
   );
 }
@@ -78,15 +79,15 @@ function Thumbs({ messageId, given }: { messageId: string; given?: Opinion }) {
   const [own, setOwn] = useState<Opinion | undefined>(given), [asking, setAsking] = useState(false), [text, setText] = useState(given?.comment ?? ""), [says, setSays] = useState("");
   const send = async (opinion: Opinion) => {
     const before = own; setOwn(opinion); setSays("");
-    try { await giveOpinion(messageId, opinion); setAsking(false); setSays(opinion.comment ? "Apuntado. Lo tendremos en cuenta." : ""); }
-    catch { setOwn(before); setSays("No se ha podido guardar. Prueba otra vez."); }
+    try { await giveOpinion(messageId, opinion); setAsking(false); setSays(opinion.comment ? txt("Apuntado. Lo tendremos en cuenta.") : ""); }
+    catch { setOwn(before); setSays(txt("No se ha podido guardar. Prueba otra vez.")); }
   };
   return (
     <div className="vw-thumbs">
-      <button type="button" aria-label="Me sirve" aria-pressed={own?.good === true} onClick={() => { setAsking(false); void send({ good: true }); }}><ThumbsUp size={16} aria-hidden="true" /></button>
-      <button type="button" aria-label="No me sirve" aria-pressed={own?.good === false} onClick={() => { setAsking(true); if (own?.good !== false) void giveOpinion(messageId, { good: false }).then(() => setOwn({ good: false }), () => setSays("No se ha podido guardar. Prueba otra vez.")); }}><ThumbsDown size={16} aria-hidden="true" /></button>
+      <button type="button" aria-label={txt("Me sirve")} aria-pressed={own?.good === true} onClick={() => { setAsking(false); void send({ good: true }); }}><ThumbsUp size={16} aria-hidden="true" /></button>
+      <button type="button" aria-label={txt("No me sirve")} aria-pressed={own?.good === false} onClick={() => { setAsking(true); if (own?.good !== false) void giveOpinion(messageId, { good: false }).then(() => setOwn({ good: false }), () => setSays(txt("No se ha podido guardar. Prueba otra vez."))); }}><ThumbsDown size={16} aria-hidden="true" /></button>
       {asking && <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ good: false, comment: text.trim() }); }}>
-        <input value={text} maxLength={600} onChange={(e) => setText(e.target.value)} aria-label="Qué ha fallado" placeholder="¿Qué ha fallado?" /><button type="submit" disabled={!text.trim()}>Enviar</button></form>}
+        <input value={text} maxLength={600} onChange={(e) => setText(e.target.value)} aria-label={txt("Qué ha fallado")} placeholder={txt("¿Qué ha fallado?")} /><button type="submit" disabled={!text.trim()}>{txt("Enviar")}</button></form>}
       <span role="status">{says}</span>
     </div>
   );

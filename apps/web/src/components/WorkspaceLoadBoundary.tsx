@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
 
+import { txt } from "../i18n";
 /** A stale lazy-chunk URL during a rolling deploy must not blank the shell. */
 export default class WorkspaceLoadBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -10,8 +11,8 @@ export default class WorkspaceLoadBoundary extends Component<{ children: ReactNo
     if (!this.state.failed) return this.props.children;
     return (
       <section role="alert" style={{ padding: 28 }}>
-        <h2>No se ha podido abrir el estudio</h2>
-        <p>Recarga la aplicación para volver a intentarlo. El resto del menú sigue disponible.</p>
+        <h2>{txt("No se ha podido abrir el estudio")}</h2>
+        <p>{txt("Recarga la aplicación para volver a intentarlo. El resto del menú sigue disponible.")}</p>
         <button
           type="button"
           onClick={() => window.location.reload()}
@@ -25,8 +26,7 @@ export default class WorkspaceLoadBoundary extends Component<{ children: ReactNo
             cursor: "pointer",
           }}
         >
-          Recargar aplicación
-        </button>
+          {txt("Recargar aplicación")}</button>
       </section>
     );
   }

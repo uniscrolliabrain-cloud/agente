@@ -1,6 +1,7 @@
 // CODE_WORK_UI_V1 - trabajos de codigo encargados desde el chat: estado,
 // ultimos eventos y, si el coder pide permiso, la pregunta con Si / No.
 // Todo sale de registros del runtime; la tarjeta no inventa progreso.
+import { txt } from "../../i18n";
 import { Check, CodeXml, LoaderCircle, X } from "lucide-react";
 import type { CodeWorkItem } from "../../api/codeWork";
 import { isActive, needsDecision, ordered, statusLabel, tone } from "./model";
@@ -16,7 +17,7 @@ interface Props {
 export default function CodeWorkDock({ items, busy, error, onDecide }: Props) {
   if (!items.length && !error) return null;
   return (
-    <section className="code-work-dock" aria-label="Trabajos de código">
+    <section className="code-work-dock" aria-label={txt("Trabajos de código")}>
       {ordered(items).slice(0, 3).map((item) => (
         <article key={item.taskId} className="code-work-card" data-tone={tone(item)}>
           <header>
@@ -32,14 +33,14 @@ export default function CodeWorkDock({ items, busy, error, onDecide }: Props) {
           {item.recent.length > 0 && <p className="code-work-last">{item.recent[item.recent.length - 1]}</p>}
           {item.outcome && <p className="code-work-last">{item.outcome}</p>}
           {needsDecision(item) && (
-            <div className="code-work-decision" role="group" aria-label="Decisión para el agente de código">
+            <div className="code-work-decision" role="group" aria-label={txt("Decisión para el agente de código")}>
               <p>{item.question}</p>
               <div>
                 <button type="button" disabled={busy === item.taskId} onClick={() => onDecide(item, true)}>
-                  <Check size={14} aria-hidden="true" /> Sí
+                  <Check size={14} aria-hidden="true" />{" "}{txt("Sí")}
                 </button>
                 <button type="button" disabled={busy === item.taskId} onClick={() => onDecide(item, false)}>
-                  <X size={14} aria-hidden="true" /> No
+                  <X size={14} aria-hidden="true" />{" "}{txt("No")}
                 </button>
               </div>
             </div>

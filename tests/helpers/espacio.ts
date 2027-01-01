@@ -21,7 +21,7 @@ export async function setup(t: TestContext) {
   for (const u of [eva, tom]) { await tenants.addMembership(u.id, CANONICAL_TENANT_ID, "member"); await tenants.setMembership(u.id, CANONICAL_TENANT_ID); }
   await tenants.addMembership(out.id, "otra-empresa", "owner"); await tenants.setMembership(out.id, "otra-empresa");
   const ai: { asked: { system: string; user: string }[]; answer: string } = { asked: [], answer: "" };
-  const server = await createApp(db, config, { mailComplete: async (i: { system: string; user: string }) => { ai.asked.push(i); return ai.answer; } } as Parameters<typeof createApp>[2]);
+  const server = await createApp(db, config, { mailComplete: async (i: { system: string; user: string }) => { ai.asked.push(i); return ai.answer; }, driveKeepFree: 0 } as Parameters<typeof createApp>[2]);
   t.after(async () => { if (before === undefined) delete process.env.MAIL_DOMAIN; else process.env.MAIL_DOMAIN = before; await server.agent.stop(); await db.close(); await rm(dataDir, { recursive: true, force: true }); });
   const auth = await createAuth(db, config), tokens = new Map<string, string>();
   for (const u of [boss, eva, tom, out]) tokens.set(u.id, (await auth.session(config.accessKey, u.id)).token);

@@ -1,6 +1,7 @@
 // CALLS_V1 - llamadas con los profesionales. Las llaves viven en el servidor.
 import { serverTimes, type ServerTimes } from "../lib/call-timing";
 import { apiFetch, ApiError, captureSession, handleUnauthorized } from "./client";
+import { txt, txtDato } from "../i18n";
 
 export interface CallPick { id: string; name: string }
 /** De quién es la voz: de este servidor (VOZ_PROPIA_V1) o de un modelo de pago (VOZ_MODELOS_V1). */
@@ -48,20 +49,20 @@ export const briefAnswer = async (text: string, signal: AbortSignal): Promise<st
 /** El audio va y vuelve en crudo: no cabe en el JSON de apiFetch. */
 async function send(path: string, body: BodyInit, type: string, signal: AbortSignal): Promise<Response> {
   const { session, assertCurrent } = captureSession();
-  if (!session?.tenantId) throw new ApiError(403, "Empresa de sesión no resuelta");
+  if (!session?.tenantId) throw new ApiError(403, txt("Empresa de sesión no resuelta"));
   const response = await fetch(path, {
     method: "POST", body, signal, cache: "no-store", redirect: "error",
     headers: { "Content-Type": type, Authorization: `Bearer ${session.token}`, "X-Tenant-Id": session.tenantId },
   });
   assertCurrent();
-  if (response.status === 401) { handleUnauthorized(); throw new ApiError(401, "Sesión expirada"); }
-  if (response.ok && response.headers.get("X-Tenant-Id") !== session.tenantId) { await response.body?.cancel(); throw new ApiError(409, "Respuesta de empresa no verificada"); }
-  if (!response.ok) throw new ApiError(response.status, ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "No se pudo completar.");
+  if (response.status === 401) { handleUnauthorized(); throw new ApiError(401, txt("Sesión expirada")); }
+  if (response.ok && response.headers.get("X-Tenant-Id") !== session.tenantId) { await response.body?.cancel(); throw new ApiError(409, txt("Respuesta de empresa no verificada")); }
+  if (!response.ok) throw new ApiError(response.status, txtDato(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "") || txt("No se pudo completar."));
   return response;
 }
 export async function speech(agent: string, text: string, rate: 16000 | 24000, signal: AbortSignal, onTimes?: (times: ServerTimes) => void): Promise<ReadableStream<Uint8Array>> {
   const { body, headers } = await send("/api/calls/speech", JSON.stringify({ agent, text, rate }), "application/json", signal);
-  if (!body) throw new Error("La voz llegó vacía.");
+  if (!body) throw new Error(txt("La voz llegó vacía."));
   onTimes?.(serverTimes(headers.get("Server-Timing")));
   return body;
 }
