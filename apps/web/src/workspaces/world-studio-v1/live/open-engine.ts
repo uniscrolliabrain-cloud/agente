@@ -1,5 +1,6 @@
 // GRAN_MUNDO_V2 - el motor del mundo abierto: dibuja los trozos cercanos, olvida los lejanos y mueve al jugador,
 // al barco y a la cámara. Usa PlayCanvas y el muñeco de siempre: es el mismo juego, con un mundo mucho más grande.
+import { txt } from "../../../i18n";
 import * as pc from "playcanvas";
 import type { BigPiece } from "../../../../../../packages/domain/src/world-doc";
 import type { CameraView, CharacterDraft, SceneSettings } from "../contracts";
@@ -301,7 +302,7 @@ const MOTOS: Record<string, number> = { "agntia/moto": 1, "agntia/moto-peque": 0
 /** VOLADOR_V1 - el coche que vuela: se eleva solo al coger velocidad y se posa al parar. */
 const VOLADOR = "agntia/coche-volador", VUELO = 7;
 const WALK = 8.4, RUN = 13, SWIM = 4.6, GRAVITY = 23, EYES = 1.66;
-const CUTTABLE: Record<string, string> = { arbol: "Cortar árbol", pino: "Cortar árbol", seta: "Coger seta", flor: "Coger flor", concha: "Coger concha" };
+const CUTTABLE: Record<string, string> = { arbol: txt("Cortar árbol"), pino: txt("Cortar árbol"), seta: txt("Coger seta"), flor: txt("Coger flor"), concha: txt("Coger concha") };
 
 export class BigEngine {
   readonly app: pc.Application;
@@ -602,7 +603,7 @@ export class BigEngine {
       return;
     }
     if (this.arboleda) { this.arboleda.entity.enabled = true; return; }
-    const g = new Geo(), { copa, suelo, detalle, nombre } = ESTACIONES_BOSQUE[this.estacion];
+    const g = new Geo(), { copa, suelo, detalle } = ESTACIONES_BOSQUE[this.estacion];
     for (let i = 0; i < 6; i++) {
       const a = i * Math.PI / 3, tx = ARBOLEDA.x + Math.cos(a) * 11, tz = ARBOLEDA.z + Math.sin(a) * 9;
       const ty = this.alto(tx, tz), h = 3.9 + (i % 3) * 0.5;
@@ -618,7 +619,7 @@ export class BigEngine {
         blob(g, fx + 0.62, fy + 0.21, fz, 0.32, 0.19, 0.34, detalle);
       }
     }
-    const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity(`Arboleda de ${nombre}`, this.app);
+    const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity("Arboleda", this.app);
     const instancia = new pc.MeshInstance(mesh, this.mat);
     instancia.castShadows = false;
     entity.addComponent("render", { meshInstances: [instancia] });
@@ -1062,13 +1063,13 @@ export class BigEngine {
   private updatePrompt() {
     let text: string;
     const pl = this.player, boat = this.boat;
-    if (this.ride || this.climb) text = "Soltarse";
-    else if (this.car) text = this.car.moto ? "Bajar de la moto" : "Bajar del coche";
-    else if (boat.aboard) text = this.alto(this.boat.x, this.boat.z) > -1.0 ? "Bajar del barco" : "Tirarse al agua";
-    else if (this.campus?.criaturas.montada) text = `Bajarse de ${this.campus.criaturas.montada.d.nombre}`; else if (this.sentado) text = "Levantarse"; else if (pl.grounded && this.campus?.accion(pl.x, pl.y, pl.z)) text = this.campus.accion(pl.x, pl.y, pl.z)!.texto;
-    else if (this.campus?.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)) text = `Montar en ${this.campus.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)!.d.nombre}`; else if (pl.grounded && this.puestas.coche(pl.x, pl.y, pl.z)) text = this.puestas.coche(pl.x, pl.y, pl.z)!.asset in MOTOS ? "Subir a la moto" : "Subir al coche"; else if (this.nearZip()) text = "Lanzarse por la tirolina";
-    else if (Math.hypot(boat.x - pl.x, boat.z - pl.z) < 3.6) text = "Subir al barco";
-    else { const tree = this.nearTree(), near = tree ? null : this.nearProp(); text = tree ? (tree.fromTop ? "Bajar del árbol" : "Trepar") : near ? CUTTABLE[near.p.kind]! : "Saltar"; }
+    if (this.ride || this.climb) text = txt("Soltarse");
+    else if (this.car) text = this.car.moto ? txt("Bajar de la moto") : txt("Bajar del coche");
+    else if (boat.aboard) text = this.alto(this.boat.x, this.boat.z) > -1.0 ? txt("Bajar del barco") : txt("Tirarse al agua");
+    else if (this.campus?.criaturas.montada) text = txt("Bajarse de {nombre}", { nombre: this.campus.criaturas.montada.d.nombre }); else if (this.sentado) text = txt("Levantarse"); else if (pl.grounded && this.campus?.accion(pl.x, pl.y, pl.z)) text = this.campus.accion(pl.x, pl.y, pl.z)!.texto;
+    else if (this.campus?.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)) text = txt("Montar en {nombre}", { nombre: this.campus.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)!.d.nombre }); else if (pl.grounded && this.puestas.coche(pl.x, pl.y, pl.z)) text = this.puestas.coche(pl.x, pl.y, pl.z)!.asset in MOTOS ? txt("Subir a la moto") : txt("Subir al coche"); else if (this.nearZip()) text = txt("Lanzarse por la tirolina");
+    else if (Math.hypot(boat.x - pl.x, boat.z - pl.z) < 3.6) text = txt("Subir al barco");
+    else { const tree = this.nearTree(), near = tree ? null : this.nearProp(); text = tree ? (tree.fromTop ? txt("Bajar del árbol") : "Trepar") : near ? CUTTABLE[near.p.kind]! : txt("Saltar"); }
     if (text !== this.prompt) { this.prompt = text; this.hooks.onPrompt(text); }
   }
   /** Altura donde se pisa: el suelo, la tarima del muelle, la torre de la tirolina o la copa de un árbol gigante. */
@@ -1131,8 +1132,8 @@ export class BigEngine {
   photo(): Promise<Blob | null> { return new Promise((resolve) => { if (this.dead) { resolve(null); return; } this.app.once("frameend", () => this.canvas.toBlob((b) => resolve(b), "image/jpeg", 0.94)); }); }
   /** Quién hay en escena. Los nombres de los jugadores no salen: van a parar a textos para otras IA. */
   private actors(): ActorNow[] {
-    const pl = this.player, me = this.who, out: ActorNow[] = [{ id: "yo", name: "Protagonista", look: lookOf(me), who: me, x: pl.x, y: pl.y + (this.boat.aboard ? 0.62 : 0), z: pl.z, ry: pl.ry, walk: pl.walk, air: !pl.grounded && !pl.swim && !this.climb && !this.boat.aboard }];
-    for (const [id, { p }] of this.peers) out.push({ id, name: p.who.name || "Compañero", look: lookOf(p.who), who: p.who, x: p.x, y: p.y + (p.aboard ? 0.62 : 0), z: p.z, ry: p.ry, walk: p.walking ? 1 : 0, air: false });
+    const pl = this.player, me = this.who, out: ActorNow[] = [{ id: "yo", name: txt("Protagonista"), look: lookOf(me), who: me, x: pl.x, y: pl.y + (this.boat.aboard ? 0.62 : 0), z: pl.z, ry: pl.ry, walk: pl.walk, air: !pl.grounded && !pl.swim && !this.climb && !this.boat.aboard }];
+    for (const [id, { p }] of this.peers) out.push({ id, name: p.who.name || txt("Compañero"), look: lookOf(p.who), who: p.who, x: p.x, y: p.y + (p.aboard ? 0.62 : 0), z: p.z, ry: p.ry, walk: p.walking ? 1 : 0, air: false });
     for (const [id, { c, doll }] of this.characters) { const at3 = doll.root.getPosition(); if (Math.hypot(at3.x - pl.x, at3.z - pl.z) < 90) out.push({ id, name: c.name, look: lookOf(c.who), who: c.who, x: at3.x, y: at3.y, z: at3.z, ry: doll.root.getEulerAngles().y, walk: 0, air: false }); }
     // Los vecinos del campus y las criaturas que haya cerca también salen en la toma: primero los más próximos.
     const cp = this.campus; if (cp) { const lx = pl.x - ORIGEN.x, lz = pl.z - ORIGEN.z, near: { d: number; a: ActorNow }[] = [];
@@ -1661,7 +1662,7 @@ export class BigEngine {
         const stats = this.app.stats as unknown as { drawCalls?: { total?: number }; frame?: { triangles?: number } }, perf = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
         this.ambienteDeRaices(pesoRaices(pl.x, pl.z) > 0.18);
         const spot = whereAt(pl.x, pl.z, boat.aboard, seed);
-        this.hooks.onStats({ fps: Math.round(this.fps), chunks: this.chunks.size, drawCalls: stats.drawCalls?.total ?? 0, triangles: stats.frame?.triangles ?? 0, memoryMB: perf ? Math.round(perf.usedJSHeapSize / 1048576) : 0, quality: this.qualityKey, heading: this.conCampus && dentroCampus(pl.x, pl.z) ? "Campus AgntiaPro" : this.conCiudad && enCiudad(pl.x, pl.z) ? "Ciudad" : this.campus?.orilla?.donde(pl.x, pl.z) ? "La orilla del lago" : spot.heading, at: this.campus && dentroCampus(pl.x, pl.z) ? this.campus.donde(pl.x, pl.z) : this.campus?.orilla?.donde(pl.x, pl.z) ?? spot.at });
+        this.hooks.onStats({ fps: Math.round(this.fps), chunks: this.chunks.size, drawCalls: stats.drawCalls?.total ?? 0, triangles: stats.frame?.triangles ?? 0, memoryMB: perf ? Math.round(perf.usedJSHeapSize / 1048576) : 0, quality: this.qualityKey, heading: this.conCampus && dentroCampus(pl.x, pl.z) ? txt("Campus AgntiaPro") : this.conCiudad && enCiudad(pl.x, pl.z) ? txt("Ciudad") : this.campus?.orilla?.donde(pl.x, pl.z) ? txt("La orilla del lago") : spot.heading, at: this.campus && dentroCampus(pl.x, pl.z) ? this.campus.donde(pl.x, pl.z) : this.campus?.orilla?.donde(pl.x, pl.z) ?? spot.at });
       }
     }
   }
@@ -1670,10 +1671,10 @@ export class BigEngine {
 /** Dónde estás, dicho en palabras: prado, lago, isla… y cuánto queda para el muelle o la isla. */
 function whereAt(x: number, z: number, aboard: boolean, seed: number): { heading: string; at: string } {
   const claro = claroCercano(x, z, 23);
-  if (!aboard && claro) return { heading: claro.capa === "raices" ? "Bosque bajo tierra" : "Bosque de las Dos Orillas", at: claro.nombre };
+  if (!aboard && claro) return { heading: claro.capa === "raices" ? txt("Bosque bajo tierra") : txt("Bosque de las Dos Orillas"), at: claro.nombre };
   const y = heightAt(seed, x, z), dist = (px: number, pz: number) => Math.round(Math.hypot(x - px, z - pz));
-  const heading = y < WATER_Y - 0.2 ? (aboard ? "Navegando por el lago" : "Nadando en el lago") : surfaceAt(seed, x, z) === "bosque" ? "Bosque mágico" : y > 40 ? "Montaña" : "Prado";
+  const heading = y < WATER_Y - 0.2 ? (aboard ? txt("Navegando por el lago") : txt("Nadando en el lago")) : surfaceAt(seed, x, z) === "bosque" ? txt("Bosque mágico") : y > 40 ? txt("Montaña") : txt("Prado");
   const dock = dockOf(seed), toDock = dist(dock.x, dock.z), toIsland = Math.max(0, Math.round(Math.hypot(x - ISLAND.x, z - ISLAND.z) - ISLAND.r)), toSpawn = dist(SPAWN.x, SPAWN.z);
-  const at = toDock < 25 ? "En el muelle" : toIsland < 25 ? "En la isla" : surfaceAt(seed, x, z) === "prado" && toDock < 900 ? `A ${toDock} m del muelle` : toSpawn < 30 ? "Punto de partida" : surfaceAt(seed, x, z) === "bosque" ? "Isla del lago" : `A ${toIsland} m de la isla`;
+  const at = toDock < 25 ? txt("En el muelle") : toIsland < 25 ? txt("En la isla") : surfaceAt(seed, x, z) === "prado" && toDock < 900 ? txt("A {todock} m del muelle", { todock: toDock }) : toSpawn < 30 ? txt("Punto de partida") : surfaceAt(seed, x, z) === "bosque" ? txt("Isla del lago") : txt("A {toisland} m de la isla", { toisland: toIsland });
   return { heading, at };
 }

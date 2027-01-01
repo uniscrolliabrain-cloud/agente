@@ -9,6 +9,7 @@ import { readChatEventStream, type AgUiEvent } from "./chat-stream";
 export { readChatEventStream, type AgUiEvent } from "./chat-stream";
 
 import { snapshotChatNavigation, type ChatNavigationContext } from "./chat-navigation";
+import { txt } from "../i18n";
 export { snapshotChatNavigation, type ChatNavigationContext } from "./chat-navigation";
 
 export type WorkspaceReferenceHint = {workspaceId: string; viewId: string; entityId?: string};
@@ -46,7 +47,7 @@ export async function streamChat(
   // Consultar o cambiar algo lleva varios pasos: se corta por silencio, no por duración.
   const silence = new AbortController();
   let clock: ReturnType<typeof setTimeout> | undefined;
-  const heard = () => { clearTimeout(clock); clock = setTimeout(() => silence.abort(new DOMException("Sin respuesta", "TimeoutError")), 45_000); };
+  const heard = () => { clearTimeout(clock); clock = setTimeout(() => silence.abort(new DOMException(txt("Sin respuesta"), "TimeoutError")), 45_000); };
   heard();
   const unsubscribe = subscribeToSessionChanges(() => {
     if (!isCurrent()) sessionAbort.abort();
@@ -57,7 +58,7 @@ export async function streamChat(
     if (!(error instanceof ApiError && error.status === 401)) assertCurrent();
     if (silence.signal.aborted && !signal.aborted && !sessionAbort.signal.aborted
       && (error instanceof DOMException) && (error.name === "TimeoutError" || error.name === "AbortError")) {
-      throw new Error("El chat tardó demasiado en responder. Comprueba el hilo antes de reintentar.");
+      throw new Error(txt("El chat tardó demasiado en responder. Comprueba el hilo antes de reintentar."));
     }
     throw error;
   } finally {
@@ -80,7 +81,7 @@ async function streamForSession(
     return;
   }
 
-  if (!session?.tenantId) throw new ApiError(403,"Empresa de sesión no resuelta");
+  if (!session?.tenantId) throw new ApiError(403,txt("Empresa de sesión no resuelta"));
   signal.throwIfAborted();
 
   const res = await fetch("/api/copilotkit/run", {
@@ -118,16 +119,16 @@ async function streamForSession(
   assertCurrent();
   if (res.status === 401) {
     handleUnauthorized();
-    throw new ApiError(401, "Sesión expirada");
+    throw new ApiError(401, txt("Sesión expirada"));
   }
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     assertCurrent();
     throw new Error(text || `Error ${res.status}`);
   }
-  if(res.headers.get("X-Tenant-Id")!==session.tenantId){await res.body?.cancel();throw new ApiError(409,"Respuesta de empresa no verificada");}
+  if(res.headers.get("X-Tenant-Id")!==session.tenantId){await res.body?.cancel();throw new ApiError(409,txt("Respuesta de empresa no verificada"));}
   signal.throwIfAborted();
-  if (!res.body) throw new Error("Respuesta sin cuerpo");
+  if (!res.body) throw new Error(txt("Respuesta sin cuerpo"));
 
   await readChatEventStream(res.body, input, onEvent, assertCurrent);
 }

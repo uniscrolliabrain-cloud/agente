@@ -1,4 +1,5 @@
 import type {WhatsAppInboxMessage,WhatsAppDraft} from "../../api/whatsapp";
+import { txt } from "../../i18n";
 export type ConversationGroup={key:string;items:WhatsAppInboxMessage[];identity:"account-bound"|"sender-provider-only"};
 // Missing account identity is legacy: isolate each message rather than merging unknown channels.
 export function groupKey(m:WhatsAppInboxMessage){return JSON.stringify(typeof m.accountId==="string"&&m.accountId.trim()?[m.provider,m.accountId,m.from]:[m.provider,null,m.id]);}
@@ -24,7 +25,7 @@ export function partitionDrafts(drafts:readonly WhatsAppDraft[],group:Conversati
  for(const draft of drafts)(draft.inboxId&&ids.has(draft.inboxId)?linked:other).push(draft);
  return {linked,other};
 }
-export function providerLabel(provider:string){return provider==="meta"||provider==="evolution"?"WhatsApp":"Canal no identificado";}
+export function providerLabel(provider:string){return provider==="meta"||provider==="evolution"?"WhatsApp":txt("Canal no identificado");}
 export function inboundLabel(status:string){
- switch(status){case "received":return "Recibido";case "queued":return "Pendiente de atención";case "processed":return "Procesado";case "failed":return "Con incidencias";default:return "Recibido · seguimiento no confirmado";}
+ switch(status){case "received":return txt("Recibido");case "queued":return txt("Pendiente de atención");case "processed":return txt("Procesado");case "failed":return txt("Con incidencias");default:return txt("Recibido · seguimiento no confirmado");}
 }

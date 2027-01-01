@@ -155,7 +155,7 @@ test("Gonzo recibe la clase abierta y los límites siguen al final", async () =>
   assert.match(con, /LUAU ACADEMY/); assert.match(con, /Mundo 0/); assert.match(con, /¿Qué es programar\?/); assert.match(con, /¿Qué es un programa\?/);
   assert.ok(con.lastIndexOf("LÍMITES") > con.indexOf("LUAU ACADEMY"));
   assert.doesNotMatch(con, /CÓMO TRABAJÁIS/);
-  assert.match(await academiaAbierta(db, "hijo") ?? "", /Ahora está en el ejercicio 1 de 3/);
+  assert.match((await academiaAbierta(db, "hijo"))?.tarjeta ?? "", /Ahora está en el ejercicio 1 de 3/);
   assert.equal(await academiaAbierta(db, "madre"), undefined, "a otra persona no le llega");
   assert.equal(await agenteDelChat(db, "madre").then((x) => x.prompt).then((p) => /LUAU ACADEMY/.test(p)), false);
   // Abrir un curso de Gonzo cierra la clase abierta.

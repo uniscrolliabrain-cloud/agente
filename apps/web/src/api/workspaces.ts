@@ -1,6 +1,7 @@
 // WS_API_V2 - catalogo, detalle y ejecucion de vistas de workspace.
 import { parseViewEnvelope,type ViewEnvelope } from "@agente/domain/view-envelope";
 import { apiFetch,captureSession,type AuthSession } from "./client.ts";
+import { txt } from "../i18n";
 
 export interface WorkspaceListEntry {
   id: string;
@@ -44,7 +45,7 @@ export async function listWorkspaces(signal?:AbortSignal): Promise<WorkspaceList
   if(!Array.isArray(result)||result.some(row=>!row||
     [row.id,row.slug,row.family,row.title,row.reference].some(value=>typeof value!=="string"||!value.trim()))||
     new Set(result.map(row=>row.id)).size!==result.length)
-    throw Error("Catálogo de workspaces inválido");
+    throw Error(txt("Catálogo de workspaces inválido"));
   return result;
 }
 
@@ -56,7 +57,7 @@ export async function getWorkspaceDetail(id:string,signal?:AbortSignal):Promise<
     result.viewDefinitions.some(v=>!v||typeof v.id!=="string"||!v.id||typeof v.query!=="string"||!v.query.trim()||!Array.isArray(v.actions)||
       v.actions.some(a=>typeof a!=="string"||!a.trim())||new Set(v.actions).size!==v.actions.length)||
     new Set(result.viewDefinitions.map(v=>v.id)).size!==result.viewDefinitions.length)
-    throw Error("Definición de workspace inválida");
+    throw Error(txt("Definición de workspace inválida"));
   return result;
 }
 
@@ -70,13 +71,13 @@ export function requireSessionView(raw:unknown,session:AuthSession|null,expected
   if(!session?.tenantId||!envelope||!envelope.permissions.canView||envelope.tenantId!==session.tenantId||
     (expected.workspaceId&&envelope.workspaceId!==expected.workspaceId)||
     (expected.entityId&&envelope.source.entityId!==expected.entityId))
-    throw Error("Vista inválida o no autorizada");
+    throw Error(txt("Vista inválida o no autorizada"));
   const demo=session.token==="demo:interfaz";
   if(demo?envelope.source.provider!=="interfaz":envelope.source.provider!=="workspace")
-    throw Error("Procedencia de vista incompatible con la sesión");
+    throw Error(txt("Procedencia de vista incompatible con la sesión"));
   if(expected.viewId){
     const expectedId=demo?`view-${expected.workspaceId}-${expected.viewId}`:`${expected.workspaceId}:${expected.viewId}`;
-    if(envelope.id!==expectedId)throw Error("Identidad de vista incompatible");
+    if(envelope.id!==expectedId)throw Error(txt("Identidad de vista incompatible"));
   }
   return envelope;
 }

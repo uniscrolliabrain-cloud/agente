@@ -124,7 +124,10 @@ export async function generar(version = ""): Promise<Libro> {
   for (const c of PRIMEROS) pon({ id: `empieza/${c.id}`, parte: "empieza", grupo: "Primeros pasos", titulo: c.titulo, resumen: c.resumen, cuerpo: c.cuerpo, mira: [...c.mira] });
 
   // ───────── Aplicaciones ─────────
-  const catalogo = fuente.get("apps/web/src/workspaces/escritorio-v1/catalogo.ts")!, apps = [...catalogo.matchAll(/\b(va|capa)\("([a-z-]+)", "([^"]+)", \w+(?:, "[^"]*")?(?:, "([^"]*)")?/g)].map((m) => ({ id: m[2]!, nombre: m[3]!, busca: m[4] ?? "" }));
+  const catalogo = fuente.get("apps/web/src/workspaces/escritorio-v1/catalogo.ts")!, fuenteCatalogo = ts.createSourceFile("catalogo.ts", catalogo, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS), apps: { id: string; nombre: string; busca: string }[] = [];
+  const textoArg = (n: ts.Expression | undefined): string | undefined => { if (!n) return undefined; if (ts.isStringLiteralLike(n)) return n.text; if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === "txt") return textoArg(n.arguments[0]); return undefined; };
+  const miraApps = (n: ts.Node): void => { if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && (n.expression.text === "va" || n.expression.text === "capa")) { const a = n.arguments, id = textoArg(a[0]), nombre = textoArg(a[1]); if (id && nombre) apps.push({ id, nombre, busca: textoArg(n.expression.text === "va" ? a[4] : a[3]) ?? "" }); } ts.forEachChild(n, miraApps); };
+  miraApps(fuenteCatalogo);
   const TIPOS: Record<Campo["tipo"], string> = { texto: "Texto", largo: "Texto largo", euros: "Dinero", numero: "Número", fecha: "Fecha", correo: "Correo", telefono: "Teléfono", web: "Web", lista: "A elegir", cliente: "Un cliente" };
   const VE = { empresa: "Lo ve toda la empresa.", lo_suyo: "Cada persona ve lo suyo; quien dirige lo ve todo.", direccion: "Solo lo ve quien dirige." };
   const enPantalla = (dirs: readonly string[]) => { const fs = codigo.filter((f) => dirs.some((d) => f.startsWith(`apps/web/src/workspaces/${d}/`)) && !esPrueba(f)); return { fs, textos: [...new Set(fs.flatMap((f) => fichas.get(f)!.textos))] }; };

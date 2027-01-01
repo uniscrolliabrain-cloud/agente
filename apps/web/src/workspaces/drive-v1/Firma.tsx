@@ -1,5 +1,6 @@
 // PDF_V1 - la firma se hace con el dedo. Vive solo en la memoria de esta pestaña: ni se guarda aparte ni la usa la IA.
 import { useRef, useState, type PointerEvent } from "react";
+import { txt } from "../../i18n";
 import { Hoja } from "../piel-v1/Piel";
 
 export interface Trazo { lines: { x: number; y: number }[][]; width: number; height: number; preview: string }
@@ -21,10 +22,10 @@ export function Firma({ last, onClose, onDone }: { last: Trazo | null; onClose: 
   const up = (e: PointerEvent) => { if (drawing.current !== e.pointerId) return; drawing.current = null; if (lines.current.at(-1)!.length < 2) lines.current.pop(); setAny(lines.current.length > 0); redraw(); };
   const done = () => { const t = trim(lines.current), c = document.createElement("canvas"); c.width = Math.ceil(t.width); c.height = Math.ceil(t.height); paint(c.getContext("2d")!, t.lines); onDone({ ...t, preview: c.toDataURL("image/png") }); };
   return (
-    <Hoja title="Firma aquí" onClose={onClose}>
-      <canvas ref={canvas} width={W} height={H} className="es-pad" role="img" aria-label="Espacio para firmar con el dedo" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
-      <div className="pz-wrap"><button type="button" className="pz-main" disabled={!any} onClick={done}>Usar esta firma</button><button type="button" className="pz-second" disabled={!any} onClick={() => { lines.current = []; setAny(false); redraw(); }}>Borrar</button>{last && !any && <button type="button" className="pz-second" onClick={() => onDone(last)}>Usar la de antes</button>}</div>
-      <p className="pz-quiet">Después toca en el PDF donde quieres ponerla.</p>
+    <Hoja title={txt("Firma aquí")} onClose={onClose}>
+      <canvas ref={canvas} width={W} height={H} className="es-pad" role="img" aria-label={txt("Espacio para firmar con el dedo")} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
+      <div className="pz-wrap"><button type="button" className="pz-main" disabled={!any} onClick={done}>{txt("Usar esta firma")}</button><button type="button" className="pz-second" disabled={!any} onClick={() => { lines.current = []; setAny(false); redraw(); }}>{txt("Borrar")}</button>{last && !any && <button type="button" className="pz-second" onClick={() => onDone(last)}>{txt("Usar la de antes")}</button>}</div>
+      <p className="pz-quiet">{txt("Después toca en el PDF donde quieres ponerla.")}</p>
     </Hoja>
   );
 }

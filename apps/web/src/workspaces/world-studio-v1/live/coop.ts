@@ -1,8 +1,9 @@
 // COOP_V1 - varios jugadores en el mismo gran mundo: se ven, se oyen por voz y los personajes con IA oyen a todos.
 // Entre dos, la voz va cifrada de un navegador a otro (WebRTC); con más, la pasa el servidor sin guardarla.
+import { txt } from "../../../i18n";
 import { microConEfectos } from "../../../voz-fx/cadena";
 import type { VozFxGuardado } from "../../../../../../packages/domain/src/voz-fx";
-import { apiFetch, isDemoSession } from "../../../api/client";
+import { ApiError, apiFetch, isDemoSession } from "../../../api/client";
 import type { CharacterDraft } from "../contracts";
 import { enGrupo } from "../../../lib/en-grupo";
 import { VozSala } from "./voz-sala";
@@ -58,10 +59,10 @@ export class CoopRoom {
 
   async join(raw: string): Promise<void> {
     const code = normalizeRoomCode(raw);
-    if (code.length < 4) throw new Error("El código de sala tiene entre 4 y 8 letras o números.");
-    if (isDemoSession()) throw new Error("Jugar juntos necesita una sesión real.");
+    if (code.length < 4) throw new Error(txt("El código de sala tiene entre 4 y 8 letras o números."));
+    if (isDemoSession()) throw new Error(txt("Jugar juntos necesita una sesión real."));
     this.leave(); this.stopped = false; this.code = code; this.desde = 0;
-    this.handlers.onStatus("Buscando a tu compañero…", "waiting");
+    this.handlers.onStatus(txt("Buscando a tu compañero…"), "waiting");
     await this.ensureMic().catch(() => undefined); // sin micrófono se ve al otro, pero no se oye
     this.pollTimer = window.setInterval(() => void this.poll(), 420);
     await this.poll();
@@ -89,10 +90,10 @@ export class CoopRoom {
       } else if (this.peerId && !this.connected && this.me < this.peerId && Date.now() - this.offerAt > (this.relay ? 60_000 : 5500)) void this.call(this.peerId);
       if (this.connected || !this.peerId) { this.dropRelay(); if (!this.peerId) this.metAt = 0; }
       else if (!this.metAt) this.metAt = Date.now();
-      else if (!this.relay && Date.now() - this.metAt > RELEVO_MS) { const relay = this.relay = new VozSala(this.code, this.me, this.voz); this.handlers.onStatus("Conectados: te oyes con tu compañero.", "connected"); void relay.start(this.muted || this.callada).catch(() => this.handlers.onStatus("Oyes a tu compañero, pero él a ti no: falta permiso del micrófono.", "error")); }
+      else if (!this.relay && Date.now() - this.metAt > RELEVO_MS) { const relay = this.relay = new VozSala(this.code, this.me, this.voz); this.handlers.onStatus(txt("Conectados: te oyes con tu compañero."), "connected"); void relay.start(this.muted || this.callada).catch(() => this.handlers.onStatus(txt("Oyes a tu compañero, pero él a ti no: falta permiso del micrófono."), "error")); }
       this.flush();
     } catch (error) {
-      if (!this.stopped) this.handlers.onStatus(error instanceof Error && /sesi[oó]n/i.test(error.message) ? "La sala necesita una sesión real." : "No hay conexión con la sala. Reintentando…", "error");
+      if (!this.stopped) this.handlers.onStatus(error instanceof ApiError && (error.status === 401 || error.status === 403) ? txt("La sala necesita una sesión real.") : txt("No hay conexión con la sala. Reintentando…"), "error");
     } finally { this.polling = false; }
   }
   private flush(): void { if (this.pendingState && Date.now() - this.lastSent > 280) { const s = this.pendingState; this.pendingState = null; this.lastSent = Date.now(); void this.post("estado", s); } }
@@ -100,16 +101,16 @@ export class CoopRoom {
   private seFue(id: string): void {
     this.vistos.delete(id);
     if (this.peerId === id) this.dropPeer("waiting");
-    else { this.handlers.onPeer(id, null); if (!this.vistos.size && !this.peerId && !this.stopped) this.handlers.onStatus("Buscando a tu compañero…", "waiting"); }
+    else { this.handlers.onPeer(id, null); if (!this.vistos.size && !this.peerId && !this.stopped) this.handlers.onStatus(txt("Buscando a tu compañero…"), "waiting"); }
   }
   /** Con dos o más compañeros se corta la voz directa y se abre la del servidor; al quedar uno, se vuelve a la directa. */
   private enGrupo(): boolean {
     const n = this.vistos.size;
     if (n < 2) { if (this.grupo) { this.grupo = 0; this.dropRelay(); this.metAt = 0; } return false; }
     if (!this.grupo) { this.cuelga(); this.dropRelay(); this.metAt = 0; }
-    if (this.grupo !== n) this.handlers.onStatus(`Conectados: os oís los ${n + 1}.`, "connected");
+    if (this.grupo !== n) this.handlers.onStatus(txt("Conectados: os oís los {valor}.", { valor: n + 1 }), "connected");
     this.grupo = n;
-    if (!this.relay) { const relay = this.relay = new VozSala(this.code, this.me, this.voz); void relay.start(this.muted || this.callada).catch(() => { if (this.relay === relay) this.handlers.onStatus("Oyes a los demás, pero ellos a ti no: falta permiso del micrófono.", "error"); }); }
+    if (!this.relay) { const relay = this.relay = new VozSala(this.code, this.me, this.voz); void relay.start(this.muted || this.callada).catch(() => { if (this.relay === relay) this.handlers.onStatus(txt("Oyes a los demás, pero ellos a ti no: falta permiso del micrófono."), "error"); }); }
     return true;
   }
   /** Corta la voz directa sin quitar a nadie de la vista. */
@@ -143,7 +144,7 @@ export class CoopRoom {
   }
   private async ensureMic(): Promise<void> {
     if (this.local) return;
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Este aparato no tiene micrófono.");
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error(txt("Este aparato no tiene micrófono."));
     this.local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false });
     for (const track of this.local.getAudioTracks()) track.enabled = !(this.muted || this.callada);
     this.salida = await microConEfectos(this.local, this.voz);
@@ -168,9 +169,9 @@ export class CoopRoom {
     };
     pc.onconnectionstatechange = () => {
       if (pc !== this.pc) return;
-      if (pc.connectionState === "connected") { this.connected = true; this.handlers.onStatus("Conectados: te oyes con tu compañero.", "connected"); }
+      if (pc.connectionState === "connected") { this.connected = true; this.handlers.onStatus(txt("Conectados: te oyes con tu compañero."), "connected"); }
       else if (pc.connectionState === "failed" || pc.connectionState === "disconnected" || pc.connectionState === "closed") {
-        if (this.connected) this.handlers.onStatus("Se ha cortado la voz. Reintentando…", "waiting");
+        if (this.connected) this.handlers.onStatus(txt("Se ha cortado la voz. Reintentando…"), "waiting");
         this.connected = false;
       }
     };
@@ -182,9 +183,9 @@ export class CoopRoom {
     try {
       const pc = await this.makePc(peer), offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      if (!this.relay) this.handlers.onStatus("Llamando a tu compañero…", "joining");
+      if (!this.relay) this.handlers.onStatus(txt("Llamando a tu compañero…"), "joining");
       await this.post("offer", { type: pc.localDescription?.type, sdp: pc.localDescription?.sdp });
-    } catch { this.handlers.onStatus("No se pudo abrir la voz. Se sigue jugando.", "error"); }
+    } catch { this.handlers.onStatus(txt("No se pudo abrir la voz. Se sigue jugando."), "error"); }
   }
   private async answer(peer: string, offer: RTCSessionDescriptionInit): Promise<void> {
     if (this.stopped) return;
@@ -194,13 +195,13 @@ export class CoopRoom {
       for (const c of this.pendingIce.splice(0)) await pc.addIceCandidate(c).catch(() => undefined);
       const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
       await this.post("answer", { type: pc.localDescription?.type, sdp: pc.localDescription?.sdp });
-      if (!this.relay) this.handlers.onStatus("Conectando la voz…", "joining");
-    } catch { this.handlers.onStatus("No se pudo abrir la voz. Se sigue jugando.", "error"); }
+      if (!this.relay) this.handlers.onStatus(txt("Conectando la voz…"), "joining");
+    } catch { this.handlers.onStatus(txt("No se pudo abrir la voz. Se sigue jugando."), "error"); }
   }
   private dropPeer(status: RoomStatus): void {
     const old = this.peerId; this.cuelga(); this.dropRelay(); this.metAt = 0;
     if (old) this.handlers.onPeer(old, null);
-    if (!this.stopped) this.handlers.onStatus("Buscando a tu compañero…", status);
+    if (!this.stopped) this.handlers.onStatus(txt("Buscando a tu compañero…"), status);
   }
   /** Se llama a menudo con dónde estás: se manda como mucho tres veces por segundo. */
   state(state: PeerState): void { this.pendingState = state; }
@@ -222,6 +223,6 @@ export class CoopRoom {
     this.remote.clear();
     for (const id of was) this.handlers.onPeer(id, null);
     this.peerId = null; this.pendingState = null; this.polling = false;
-    this.handlers.onStatus("Fuera de la sala.", "off");
+    this.handlers.onStatus(txt("Fuera de la sala."), "off");
   }
 }

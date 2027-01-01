@@ -1,5 +1,6 @@
 // VISTAS_V1 - las cuentas que hay detrás de cada pantalla. Solo salen de lo apuntado; nada se inventa ni se estima en silencio.
 import { hecho, impuestos, proxima, type Ficha, type ModuloId } from "@agente/domain/fichas";
+import { local, txt } from "../../i18n";
 
 export const HOY = () => new Date().toISOString().slice(0, 10);
 const cents = (n: number) => Math.round(n * 100) / 100;
@@ -10,9 +11,9 @@ export const faltan = (day: string, today = HOY()) => Math.round((Date.parse(day
 export const mas = (day: string, n: number) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
 export function cuando(day: string, today = HOY()): string {
   const n = faltan(day, today);
-  return n === 0 ? "hoy" : n === 1 ? "mañana" : n === -1 ? "ayer" : n < 0 ? `hace ${-n} días` : n < 60 ? `en ${n} días` : `en ${Math.round(n / 30)} meses`;
+  return n === 0 ? txt("hoy") : n === 1 ? txt("mañana") : n === -1 ? txt("ayer") : n < 0 ? txt("hace {n} días", { n: -n }) : n < 60 ? txt("en {n} días", { n }) : txt("en {n} meses", { n: Math.round(n / 30) });
 }
-export const corto = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+export const corto = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(local(), { day: "numeric", month: "short" });
 export const porFecha = (id: string) => (a: Ficha, b: Ficha) => (fecha(a, id) ?? "9999").localeCompare(fecha(b, id) ?? "9999");
 
 /** IVA de un trimestre, por la fecha de la factura. Los borradores y las anuladas no cuentan. */
@@ -25,7 +26,7 @@ export function iva(items: readonly Ficha[], id: string): Trimestre {
   return { id, cobrado, pagado, resultado: cents(cobrado - pagado), retenido: sum("Emitida", "irpf"), facturas: mine.length, sinFecha: valen.filter((f) => !fecha(f, "fecha")).length };
 }
 /** Cuánto te deben según lo que lleva vencido. */
-export const TRAMOS = ["Aún en plazo", "Hasta 30 días", "De 31 a 60", "Más de 60"] as const;
+export const TRAMOS = [txt("Aún en plazo"), txt("Hasta 30 días"), txt("De 31 a 60"), txt("Más de 60")] as const;
 export const tramo = (f: Ficha, today = HOY()): number => { const v = fecha(f, "vence"), n = v ? -faltan(v, today) : 0; return n <= 0 ? 0 : n <= 30 ? 1 : n <= 60 ? 2 : 3; };
 export const antiguedad = (items: readonly Ficha[], today = HOY()) => TRAMOS.map((nombre, i) => { const own = items.filter((f) => tramo(f, today) === i); return { nombre, cuantos: own.length, euros: cents(own.reduce((n, f) => n + num(f.datos.importe), 0)) }; });
 /** El dinero día a día: lo que hay hoy y lo previsto. Lo previsto que ya pasó cuenta hoy; lo que no tiene fecha se dice aparte. */
@@ -33,7 +34,7 @@ export interface Punto { dia: string; saldo: number; que: string[] }
 export function caja(items: readonly Ficha[], today = HOY()): { puntos: Punto[]; peor: Punto; sinFecha: number } {
   const signo = (f: Ficha) => f.datos.tipo === "Entra" ? num(f.datos.importe) : f.datos.tipo === "Sale" ? -num(f.datos.importe) : 0, live = items.filter((f) => !f.archivada);
   let saldo = cents(live.filter((f) => f.estado === "Hecho").reduce((n, f) => n + signo(f), 0));
-  const puntos: Punto[] = [{ dia: today, saldo, que: ["Lo que hay hoy"] }], next = live.filter((f) => f.estado === "Previsto"), dated = next.filter((f) => fecha(f, "fecha")).sort(porFecha("fecha"));
+  const puntos: Punto[] = [{ dia: today, saldo, que: [txt("Lo que hay hoy")] }], next = live.filter((f) => f.estado === "Previsto"), dated = next.filter((f) => fecha(f, "fecha")).sort(porFecha("fecha"));
   for (const f of dated) {
     const d = fecha(f, "fecha")!, dia = d < today ? today : d, last = puntos.at(-1)!; saldo = cents(saldo + signo(f));
     if (last.dia === dia && puntos.length > 1) { last.saldo = saldo; last.que.push(f.nombre); } else puntos.push({ dia, saldo, que: [f.nombre] });
@@ -51,8 +52,8 @@ export function gastos(items: readonly Ficha[], mes: string) {
 export function ritmo(va: number, meta: number, fin: string | null, today = HOY()): string | null {
   const left = meta - va; if (!(meta > 0) || left <= 0 || !fin) return null;
   const days = faltan(fin, today); if (days <= 0) return null;
-  const per = left / days, say = (n: number) => (n < 10 ? Math.ceil(n * 10 - 1e-9) / 10 : Math.ceil(n - 1e-9)).toLocaleString("es-ES");
-  return per >= 1 || days < 14 ? `${say(per)} al día para llegar` : `${say(per * 7)} por semana para llegar`;
+  const per = left / days, say = (n: number) => (n < 10 ? Math.ceil(n * 10 - 1e-9) / 10 : Math.ceil(n - 1e-9)).toLocaleString(local());
+  return per >= 1 || days < 14 ? txt("{cantidad} al día para llegar", { cantidad: say(per) }) : txt("{cantidad} por semana para llegar", { cantidad: say(per * 7) });
 }
 /** Qué toca en cada mes, contando las veces que se repite. */
 export function calendario(modulo: ModuloId, items: readonly Ficha[], meses = 12, today = HOY()): { mes: string; toca: { ficha: Ficha; dia: string }[] }[] {

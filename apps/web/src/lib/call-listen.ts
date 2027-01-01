@@ -3,6 +3,8 @@
 //
 // El micrófono sigue decidiendo cuándo empieza y termina una frase. Si esta vía falla o tarda,
 // `finish` devuelve null y la llamada envía el audio entero, como siempre: no se pierde lo dicho.
+import { idioma } from "../i18n/index.ts";
+
 const RATES = [8000, 16000, 22050, 24000, 44100, 48000];
 /** Lo que se espera el texto final después de callarse. */
 const LATE_MS = 1500;
@@ -47,7 +49,7 @@ export class LiveEar {
       this.opening = false;
       if (this.closed) return;
       this.mine = provider === "own";
-      const query = new URLSearchParams({ model_id: "scribe_v2_realtime", token, audio_format: `pcm_${rate}`, commit_strategy: "manual", language_code: "es" });
+      const query = new URLSearchParams({ model_id: "scribe_v2_realtime", token, audio_format: `pcm_${rate}`, commit_strategy: "manual", language_code: idioma() });
       const url = this.mine ? `${location.origin.replace(/^http/, "ws")}/api/calls/ear/live?token=${encodeURIComponent(token)}` : `wss://api.elevenlabs.io/v1/speech-to-text/realtime?${query}`;
       const socket = this.socket = this.ports.connect?.(url) ?? new WebSocket(url) as Socket;
       socket.onmessage = ({ data }) => { if (socket === this.socket) this.receive(String(data)); };

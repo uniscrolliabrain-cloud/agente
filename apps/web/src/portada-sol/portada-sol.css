@@ -1,0 +1,44 @@
+/* PORTADA_SOL_V1 - la portada de elmundodesol.agntiapro.com. Todo cuelga de .sol. El disco de la foto es el sol de la página. */
+.sol { --noche: #08070f; --tinta: #12101c; --papel: #fff4e0; --sol: #ffa928; --neon: #3fe6d6; --suave: #b9b3cc; --titular: "Dela Gothic One", "Arial Black", sans-serif;
+  position: fixed; inset: 0; overflow: hidden auto; scroll-behavior: smooth; background: var(--noche); color: var(--papel); color-scheme: dark; font: 500 17px/1.5 Manrope, system-ui, sans-serif; }
+.sol :is(h1, h2, p, figure) { margin: 0; } .sol h1, .sol h2 { color: inherit; font-family: var(--titular); font-weight: 400; letter-spacing: -.01em; text-wrap: balance; }
+.sol :focus-visible { outline: 3px solid var(--neon); outline-offset: 3px; } .sol a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+.sol-alto { position: relative; min-height: min(100dvh, 900px); display: grid; grid-template-columns: minmax(400px, 5fr) 8fr; align-items: center; }
+.sol-foto { position: absolute; inset: 0 0 0 34%; overflow: hidden; clip-path: polygon(13% 0, 100% 0, 100% 100%, 0 100%); } .sol-foto img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; animation: sol-llega 1.4s cubic-bezier(.16, 1, .3, 1) both; }
+.sol-foto i { position: absolute; inset: 0; background: linear-gradient(0deg, var(--noche), transparent 24%), radial-gradient(38% 46% at 74% 40%, rgba(255, 169, 40, .3), transparent 70%); animation: sol-late 4.8s ease-in-out infinite; }
+.sol-dice { position: relative; display: grid; gap: 18px; padding: 48px 0 48px clamp(24px, 6vw, 96px); } .sol-dice > p { margin-top: 8px; max-width: 25em; color: var(--suave); font-size: 18px; }
+.sol h1 { font-size: clamp(120px, 15.5vw, 232px); line-height: .84; color: var(--sol); text-shadow: 0 0 46px rgba(255, 150, 20, .45); transform: skewX(-7deg); transform-origin: 0 100%; margin-left: -.04em; } .sol h1 small { display: block; margin: 0 0 .3em .22em; font-size: .21em; line-height: 1; color: var(--papel); text-shadow: none; }
+
+.sol-entrada { display: grid; gap: 7px; width: min(100%, 370px); scroll-margin-top: 40px; } .sol-entrada label { font-size: 15px; font-weight: 700; } .sol-entrada label + * { margin-bottom: 8px; }
+.sol-entrada input { width: 100%; height: 52px; padding: 0 15px; border: 2px solid #4b4662; border-radius: 4px; background: var(--tinta); color: #fff; font: inherit; } .sol-entrada input::placeholder { color: #8f89a5; } .sol-entrada input:focus { border-color: var(--neon); outline: none; }
+.sol-clave { position: relative; } .sol-clave input { padding-right: 56px; } .sol-clave button { position: absolute; inset: 2px 2px 2px auto; width: 48px; display: grid; place-items: center; border: 0; background: none; color: var(--suave); cursor: pointer; }
+.sol-boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 28px; border: 0; border-radius: 4px; background: var(--sol); font: 400 20px/1 var(--titular); cursor: pointer; transform: skewX(-7deg); transition: background .16s, box-shadow .16s; } .sol .sol-boton { color: #1b0f00; text-decoration: none; } .sol-boton:hover { background: #ffc15c; box-shadow: 0 0 34px rgba(255, 169, 40, .55); } .sol-boton:disabled { opacity: .6; cursor: default; }
+.sol-fallo { padding: 10px 13px; border-left: 4px solid #ff4d6d; background: #2c0f1b; color: #ffd6de; font-size: 15px; } .sol-nota { margin-top: 6px !important; font-size: 14px; color: var(--suave); }
+
+/* La página de manga: viñetas con el marco de papel y los cortes en diagonal. */
+.sol-pagina { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; max-width: 1320px; margin: 0 auto; padding: 56px clamp(16px, 4vw, 48px) 0; }
+.sol-pagina article { --c: 34px; position: relative; grid-column: span 4; height: 380px; background: var(--papel); } .sol-pagina article, .sol-pagina img { clip-path: var(--corte); }
+.sol-pagina [data-v="juega"] { grid-column: span 7; --corte: polygon(0 0, 100% 0, calc(100% - var(--c)) 100%, 0 100%); } .sol-pagina [data-v="dibuja"] { grid-column: span 5; margin-left: calc(-1 * var(--c)); --corte: polygon(var(--c) 0, 100% 0, 100% 100%, 0 100%); }
+.sol-pagina [data-v="pincha"] { --corte: polygon(0 0, calc(100% - var(--c)) 0, 100% 100%, 0 100%); } .sol-pagina [data-v="crea"] { margin-left: calc(-1 * var(--c)); --corte: polygon(0 0, 100% 0, calc(100% - var(--c)) 100%, var(--c) 100%); } .sol-pagina [data-v="piensa"] { margin-left: calc(-1 * var(--c)); --corte: polygon(var(--c) 0, 100% 0, 100% 100%, 0 100%); }
+.sol-pagina img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: cover; transition: filter .25s; } .sol-pagina article:hover img { filter: brightness(1.14) saturate(1.1); } .sol-pagina [data-v="piensa"] img { object-position: 50% 22%; } .sol-pagina [data-v="juega"] img { object-position: 60% 35%; }
+.sol-pagina article > div { position: absolute; left: 22px; bottom: 20px; right: 56px; display: grid; justify-items: start; } .sol-pagina [data-v="crea"] > div { left: 50px; }
+.sol-pagina h2 { padding: 3px 14px 5px; background: var(--noche); color: var(--sol); font-size: 30px; line-height: 1.15; transform: skewX(-7deg); } .sol-pagina p { max-width: 21em; padding: 9px 13px 10px; background: var(--papel); color: #17121f; font-size: 15.5px; line-height: 1.38; font-weight: 700; }
+
+.sol-dos { display: grid; grid-template-columns: 1fr 1fr; max-width: 1320px; margin: 0 auto; padding: 64px clamp(16px, 4vw, 48px) 0; } .sol-dos figure { display: flex; align-items: center; gap: 22px; } .sol-dos img { width: min(46%, 270px); height: auto; mix-blend-mode: lighten; } .sol-dos figcaption { max-width: 17em; color: var(--suave); }
+.sol-dos b { display: block; margin-bottom: 6px; font: 400 34px/1.1 var(--titular); } .sol-dos [data-q="maya"] b { color: #b983ff; } .sol-dos [data-q="gonzo"] b { color: #ff8a3c; }
+.sol-pie { display: grid; justify-items: center; gap: 22px; padding: 64px 20px calc(40px + env(safe-area-inset-bottom)); text-align: center; } .sol-pie p { font-size: 14px; color: var(--suave); } .sol-pie p a { display: inline-block; padding: 12px 6px; }
+
+@media (max-width: 1000px) {
+  .sol-pagina article, .sol-pagina [data-v="juega"], .sol-pagina [data-v="dibuja"] { grid-column: 1 / -1; height: 330px; } .sol-pagina { gap: 0; } .sol-pagina article + article { margin: calc(8px - var(--c)) 0 0 !important; }
+  .sol-pagina [data-v="juega"] { --corte: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), 0 100%) !important; } .sol-pagina [data-v="dibuja"], .sol-pagina [data-v="crea"] { --corte: polygon(0 var(--c), 100% 0, 100% 100%, 0 calc(100% - var(--c))) !important; }
+  .sol-pagina [data-v="pincha"] { --corte: polygon(0 0, 100% var(--c), 100% calc(100% - var(--c)), 0 100%) !important; } .sol-pagina [data-v="piensa"] { --corte: polygon(0 var(--c), 100% 0, 100% 100%, 0 100%) !important; }
+  .sol-pagina article > div, .sol-pagina [data-v="crea"] > div { left: 18px; right: 18px; bottom: 46px; } .sol-dos { grid-template-columns: 1fr; gap: 12px; }
+}
+@media (max-width: 760px) {
+  .sol-alto { display: block; min-height: 0; } .sol-foto { position: relative; inset: auto; height: min(50dvh, 400px); clip-path: none; } .sol-foto i { background: linear-gradient(0deg, var(--noche) 4%, transparent 52%), radial-gradient(50% 50% at 74% 40%, rgba(255, 169, 40, .28), transparent 70%); }
+  .sol-dice { margin-top: -104px; padding: 0 20px; gap: 14px; } .sol h1 { font-size: clamp(104px, 35vw, 160px); } .sol h1 small { font-size: .25em; } .sol-dice > p { font-size: 17px; } .sol-entrada { width: 100%; }
+  .sol-dos figure { gap: 14px; } .sol-dos b { font-size: 28px; } .sol-dos figcaption { font-size: 16px; }
+}
+@keyframes sol-llega { from { scale: 1.07; opacity: 0; } } @keyframes sol-late { 50% { opacity: .62; } }
+@media (prefers-reduced-motion: reduce) { .sol { scroll-behavior: auto; } .sol-foto img, .sol-foto i { animation: none; } }

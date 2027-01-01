@@ -1,12 +1,17 @@
 // Cualquier bloque de la app se aparta con el dedo y sale otro en su sitio. Reconoce los bloques por su forma, así que vale también para las pantallas nuevas.
 //
 // OTRO_V1 - no toca datos ni borra: solo cambia el orden en pantalla. Los mazos (`Mazo`) y lo que ya tiene su propio gesto se quedan como están.
+import { txt } from "../i18n";
 import { captureSession } from "../api/client";
 import { aparta, type Menos } from "./mazo";
 
 const LEJOS = 64, ROCE = 10;
 /** Sitios con dedo propio, conversaciones, y El Mundo y el juego. */
-const AJENO = "input, textarea, select, canvas, iframe, video, audio, model-viewer, [contenteditable='true'], [role='slider'], [draggable='true'], .bl-mazo, .bl-cortina, .pu-dock, .pu-borde, .ma-menu, .chat-ux-v2, .minimal-side-chat, .side-chat, .v2-composer, .co-bubbles, .co-messages, .agcode-thread, .agterm:not(.agest), .shell__left, .ws-root, .jj-ventana, .jg-dentro, [data-juego]";
+const AJENO = "input, textarea, select, canvas, iframe, video, audio, model-viewer, [contenteditable='true'], [role='slider'], [draggable='true'], .bl-mazo, .bl-cortina, .pu-dock, .pu-borde, .ma-menu, .chat-ux-v2, .minimal-side-chat, .side-chat, .v2-composer, .co-bubbles, .co-messages, .agcode-thread, .agterm:not(.agest), .shell__left, .ws-root, .jj-ventana, .jg-dentro, [data-juego], .settings-menu";
+/** Lo que se toca para elegir: un modelo, un filtro, una opción. Ahí el dedo elige y nada se aparta. */
+const ELIGE = "[role='radiogroup'], [role='listbox'], [role='menu'], [role='tablist'], [role='radio'], [role='option'], [role='tab'], [role='switch'], [role^='menuitem'], [aria-pressed], [aria-checked], [aria-selected], input[type='radio'], input[type='checkbox']";
+/** Una tarjeta con su «me gusta» o su casilla sigue siendo un bloque; con varias opciones dentro, es una lista para elegir. */
+const esParaElegir = (el: Element) => el.querySelectorAll(ELIGE).length > 1 || el.matches("label") || el.querySelector("select, input[type='radio'], [role='radiogroup'], [role='listbox'], [role='tablist']") !== null;
 
 /** El siguiente orden: la que se aparta va al final de su grupo; lo que no es bloque no se mueve. */
 export function alFinal<T>(todo: readonly T[], grupo: readonly T[], una: T): T[] {
@@ -23,14 +28,14 @@ const bloque = (el: Element): el is HTMLElement => el instanceof HTMLElement && 
 const cara = (el: Element): Element | null => bloque(el) ? el : el.childElementCount === 1 && el.firstElementChild && bloque(el.firstElementChild) ? el.firstElementChild : null;
 
 function busca(desde: Element): HTMLElement | null {
-  if (desde.closest(AJENO)) return null;
+  if (desde.closest(AJENO) || desde.closest(ELIGE)) return null;
   let hay: HTMLElement | null = null;
   for (let el: Element | null = desde; el && el !== document.body; el = el.parentElement) {
     if (!(el instanceof HTMLElement)) continue;
-    const s = getComputedStyle(el); if (/none|pan-/.test(s.touchAction) || (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(s.overflowX))) return hay;
-    if (!hay && el.matches("[role='dialog'], .shell__main")) return null;
-    if (!hay && bloque(el)) { if (el.querySelector("textarea, input:not([type='checkbox']):not([type='radio']), [contenteditable='true']")) return null; hay = el; }
-    if (hay && el.matches("[role='dialog'], .shell__main")) return hay;
+    if (el.matches("[role='dialog'], .shell__main")) return hay?.matches("button") && el.matches("[role='dialog']") ? null : hay; // en una ventana, los botones son opciones
+    // Dentro de una tira que se pasa con el dedo (los agentes de Ajustes > Modelos), el gesto es de la tira.
+    const s = getComputedStyle(el); if (/none|pan-/.test(s.touchAction) || (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(s.overflowX))) return null;
+    if (!hay && bloque(el)) { if (el.querySelector("textarea, input:not([type='checkbox']):not([type='radio']), [contenteditable='true']") || esParaElegir(el)) return null; hay = el; }
   }
   return hay;
 }
@@ -72,7 +77,7 @@ export function enciendeOtro(): () => void {
   const dice = (el: HTMLElement | null, dx = 0) => {
     if (!el || Math.abs(dx) < ROCE) { rotulo?.remove(); rotulo = null; return; }
     if (!rotulo) { rotulo = document.createElement("div"); rotulo.className = "bl-otro"; rotulo.setAttribute("aria-hidden", "true"); document.body.append(rotulo); }
-    const r = el.getBoundingClientRect(), der = dx > 0; rotulo.textContent = der ? "Otro" : "Me importa menos";
+    const r = el.getBoundingClientRect(), der = dx > 0; rotulo.textContent = der ? txt("Otro") : txt("Me importa menos");
     rotulo.style.cssText = `top:${Math.min(innerHeight - 120, Math.max(70, r.top + Math.min(r.height, 260) / 2))}px;${der ? "left:18px" : "right:18px"};opacity:${Math.min(1, Math.abs(dx) / LEJOS)}`;
   };
   const pon = (el: HTMLElement, dx: number) => { el.style.translate = dx ? `${dx}px` : ""; el.style.rotate = dx ? `${dx / 30}deg` : ""; };

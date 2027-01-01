@@ -10,9 +10,9 @@ export function codexArguments(model:string):string[]{
  return ["--model",model];
 }
 /** Terminales y video del fundador: servidores MCP del puente, con el token de esta ejecucion en el entorno. */
-export function codexFounderArguments(source:NodeJS.ProcessEnv,instructions:{terminal:string;video:string;estudio?:string}):string[]{
- const terminal=source.CODE_TERMINAL_TOOLS==="1",video=source.CODE_VIDEO_TOOLS==="1",estudio=source.CODE_ESTUDIO_TOOLS==="1";
- if(!terminal&&!video&&!estudio)return [];
+export function codexFounderArguments(source:NodeJS.ProcessEnv,instructions:{terminal:string;video:string;estudio?:string;gpu?:string}):string[]{
+ const terminal=source.CODE_TERMINAL_TOOLS==="1",video=source.CODE_VIDEO_TOOLS==="1",estudio=source.CODE_ESTUDIO_TOOLS==="1",gpu=source.CODE_GPU_TOOLS==="1";
+ if(!terminal&&!video&&!estudio&&!gpu)return [];
  const base=source.CODE_TOOL_URL??"";
  if(!/^http:\/\/(?:127\.0\.0\.1|fly-local-6pn):\d{2,5}$/.test(base))throw Error("CODE_TOOL_URL_INVALID");
  return [
@@ -31,7 +31,12 @@ export function codexFounderArguments(source:NodeJS.ProcessEnv,instructions:{ter
    "-c",'mcp_servers.estudio.bearer_token_env_var="CODE_TOOL_TOKEN"',
    "-c","mcp_servers.estudio.tool_timeout_sec=100",
   ]:[]),
-  "-c","developer_instructions="+JSON.stringify([...(terminal?[instructions.terminal]:[]),...(video?[instructions.video]:[]),...(estudio&&instructions.estudio?[instructions.estudio]:[])].join("\n\n")),
+  ...(gpu?[
+   "-c",`mcp_servers.blender.url="${base}/engine-tools/gpu-mcp"`,
+   "-c",'mcp_servers.blender.bearer_token_env_var="CODE_TOOL_TOKEN"',
+   "-c","mcp_servers.blender.tool_timeout_sec=1560",
+  ]:[]),
+  "-c","developer_instructions="+JSON.stringify([...(terminal?[instructions.terminal]:[]),...(video?[instructions.video]:[]),...(estudio&&instructions.estudio?[instructions.estudio]:[]),...(gpu&&instructions.gpu?[instructions.gpu]:[])].join("\n\n")),
  ];
 }
 /** Ethical Hacker solo tiene a su experto: ni terminales, ni servidor, ni video, ni Estudio. */

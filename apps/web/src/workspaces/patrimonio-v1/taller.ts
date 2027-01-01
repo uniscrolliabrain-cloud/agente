@@ -1,11 +1,12 @@
 // TALLER_V1 - las cuentas del taller: quién pasa, los pétalos, qué palabras cambian y el montaje. Sin pantalla.
+import { local } from "../../i18n/index.ts";
 import type { Tanda, VersionAgente } from "../../api/tandas";
 import { PEOPLE } from "../agenda-v1/model";
 
 export const AGENTES = ["laia", "marcos", "carla", "ana-publicista", "pedro", "antonio", "juan"] as const;
 export const quien = (id: string) => { const p = PEOPLE.find((x) => x.id === id); return { nombre: p ? (id === "laia" ? "Laia" : p.name) : id, color: p?.tone ?? "#8b54c9", foto: p?.photo ?? null }; };
 export const pasa = (v: Pick<VersionAgente, "nota" | "estado">, minima: number) => v.estado === "lista" && v.nota !== null && v.nota >= minima;
-export const enNota = (n: number | null) => n === null ? "—" : n.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const enNota = (n: number | null) => n === null ? "—" : n.toLocaleString(local(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 /** Las notas van de 5 a 10 en el dibujo: por debajo de 5 el pétalo se queda en el mínimo. */
 export const radio = (nota: number) => 34 + (Math.min(10, Math.max(5, nota)) - 5) / 5 * 72;
 export const petalo = (r: number) => `M0 -16C${-r * .3} ${-r * .5} ${-r * .24} ${-r * .92} 0 ${-r}C${r * .24} ${-r * .92} ${r * .3} ${-r * .5} 0 -16Z`;

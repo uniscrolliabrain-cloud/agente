@@ -1,4 +1,5 @@
 // CAMPUS_V1 - las criaturas que se montan: quién es cada una, dónde vive y cómo se mueve. Solo datos.
+import { txt } from "../../../../i18n";
 export type Medio = "tierra" | "aire" | "agua";
 export type Forma = "dragon" | "aguila" | "guacamayo" | "pteranodon" | "tiranosaurio" | "triceratops" | "braquiosaurio" | "elefante" | "leon" | "corcel" | "ballena" | "tiburon" | "koi" | "manta";
 /** Cómo se mueve cada forma, en metros y segundos. `vado`: hasta dónde le cubre el agua. */
@@ -23,22 +24,22 @@ export const PORTES: Record<Forma, Porte> = {
 export interface Dato { id: string; nombre: string; forma: Forma; clase: string; color: string; color2: string; talla?: number; casa: readonly [number, number, number, number]; ronda?: { r: number; alto: number; x: number; z: number } }
 const D: Dato["casa"] = [-272, -188, 44, 26], S: Dato["casa"] = [-294, 240, 26, 44], N: Dato["casa"] = [250, -206, 24, 16], A: Dato["casa"] = [236, 244, 30, 40], L: Dato["casa"] = [0, 0, 60, 60];
 export const CRIATURAS: readonly Dato[] = [
-  { id: "brasa", nombre: "Brasa", forma: "dragon", clase: "Dragón", color: "#8a3fd8", color2: "#f0b83c", casa: N, ronda: { r: 175, alto: 62, x: -40, z: 0 } },
-  { id: "jade", nombre: "Jade", forma: "dragon", clase: "Dragón", color: "#1f9d78", color2: "#e8dc7a", casa: N },
-  { id: "ceniza", nombre: "Ceniza", forma: "dragon", clase: "Dragón", color: "#c8402f", color2: "#f3a24a", talla: 0.8, casa: N },
-  { id: "cierzo", nombre: "Cierzo", forma: "aguila", clase: "Águila gigante", color: "#6b4428", color2: "#fbf3e4", casa: A },
-  { id: "carnaval", nombre: "Carnaval", forma: "guacamayo", clase: "Guacamayo gigante", color: "#e23b32", color2: "#ffd23f", casa: A },
-  { id: "brisa", nombre: "Brisa", forma: "pteranodon", clase: "Pteranodon", color: "#d9793a", color2: "#f7dcae", casa: A, ronda: { r: 120, alto: 40, x: 130, z: 60 } },
-  { id: "trueno", nombre: "Trueno", forma: "tiranosaurio", clase: "Tiranosaurio", color: "#5d8a3a", color2: "#e6d79a", casa: D },
-  { id: "tambor", nombre: "Tambor", forma: "triceratops", clase: "Triceratops", color: "#c07a3e", color2: "#f0d9b0", casa: D },
-  { id: "campanario", nombre: "Campanario", forma: "braquiosaurio", clase: "Braquiosaurio", color: "#4f86a8", color2: "#cfe3e6", casa: D },
-  { id: "nube", nombre: "Nube", forma: "elefante", clase: "Elefante", color: "#9a96a6", color2: "#e3b7b4", casa: S },
-  { id: "melena", nombre: "Melena", forma: "leon", clase: "León gigante", color: "#dda04a", color2: "#8a4a1e", casa: S },
-  { id: "centella", nombre: "Centella", forma: "corcel", clase: "Caballo", color: "#efe8de", color2: "#c9a13a", casa: [-118, 180, 26, 3] },
-  { id: "tizon", nombre: "Tizón", forma: "corcel", clase: "Caballo", color: "#4a2c22", color2: "#17110f", casa: [-190, 180, 26, 3] },
-  { id: "marea", nombre: "Marea", forma: "ballena", clase: "Ballena", color: "#2f6fa8", color2: "#dfeef5", casa: L },
-  { id: "filo", nombre: "Filo", forma: "tiburon", clase: "Tiburón", color: "#6f8796", color2: "#f3f6f7", casa: L },
-  { id: "farolillo", nombre: "Farolillo", forma: "koi", clase: "Koi gigante", color: "#fb7a2a", color2: "#fff4e6", casa: L },
-  { id: "luna-de-agua", nombre: "Luna de Agua", forma: "koi", clase: "Koi gigante", color: "#f7f1ea", color2: "#8a5be0", talla: 0.85, casa: L },
-  { id: "sombra", nombre: "Sombra", forma: "manta", clase: "Manta raya", color: "#33407a", color2: "#f0f4fb", casa: L },
+  { id: "brasa", nombre: "Brasa", forma: "dragon", clase: txt("Dragón"), color: "#8a3fd8", color2: "#f0b83c", casa: N, ronda: { r: 175, alto: 62, x: -40, z: 0 } },
+  { id: "jade", nombre: "Jade", forma: "dragon", clase: txt("Dragón"), color: "#1f9d78", color2: "#e8dc7a", casa: N },
+  { id: "ceniza", nombre: "Ceniza", forma: "dragon", clase: txt("Dragón"), color: "#c8402f", color2: "#f3a24a", talla: 0.8, casa: N },
+  { id: "cierzo", nombre: "Cierzo", forma: "aguila", clase: txt("Águila gigante"), color: "#6b4428", color2: "#fbf3e4", casa: A },
+  { id: "carnaval", nombre: "Carnaval", forma: "guacamayo", clase: txt("Guacamayo gigante"), color: "#e23b32", color2: "#ffd23f", casa: A },
+  { id: "brisa", nombre: "Brisa", forma: "pteranodon", clase: txt("Pteranodon"), color: "#d9793a", color2: "#f7dcae", casa: A, ronda: { r: 120, alto: 40, x: 130, z: 60 } },
+  { id: "trueno", nombre: "Trueno", forma: "tiranosaurio", clase: txt("Tiranosaurio"), color: "#5d8a3a", color2: "#e6d79a", casa: D },
+  { id: "tambor", nombre: "Tambor", forma: "triceratops", clase: txt("Triceratops"), color: "#c07a3e", color2: "#f0d9b0", casa: D },
+  { id: "campanario", nombre: "Campanario", forma: "braquiosaurio", clase: txt("Braquiosaurio"), color: "#4f86a8", color2: "#cfe3e6", casa: D },
+  { id: "nube", nombre: "Nube", forma: "elefante", clase: txt("Elefante"), color: "#9a96a6", color2: "#e3b7b4", casa: S },
+  { id: "melena", nombre: "Melena", forma: "leon", clase: txt("León gigante"), color: "#dda04a", color2: "#8a4a1e", casa: S },
+  { id: "centella", nombre: "Centella", forma: "corcel", clase: txt("Caballo"), color: "#efe8de", color2: "#c9a13a", casa: [-118, 180, 26, 3] },
+  { id: "tizon", nombre: "Tizón", forma: "corcel", clase: txt("Caballo"), color: "#4a2c22", color2: "#17110f", casa: [-190, 180, 26, 3] },
+  { id: "marea", nombre: "Marea", forma: "ballena", clase: txt("Ballena"), color: "#2f6fa8", color2: "#dfeef5", casa: L },
+  { id: "filo", nombre: "Filo", forma: "tiburon", clase: txt("Tiburón"), color: "#6f8796", color2: "#f3f6f7", casa: L },
+  { id: "farolillo", nombre: "Farolillo", forma: "koi", clase: txt("Koi gigante"), color: "#fb7a2a", color2: "#fff4e6", casa: L },
+  { id: "luna-de-agua", nombre: "Luna de Agua", forma: "koi", clase: txt("Koi gigante"), color: "#f7f1ea", color2: "#8a5be0", talla: 0.85, casa: L },
+  { id: "sombra", nombre: "Sombra", forma: "manta", clase: txt("Manta raya"), color: "#33407a", color2: "#f0f4fb", casa: L },
 ];

@@ -1,4 +1,5 @@
 // PANTALLAS_V1 - piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior.
+import { txt } from "../../i18n";
 import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Feather, X } from "lucide-react";
@@ -9,7 +10,7 @@ import { PEOPLE } from "../agenda-v1/model";
 import "./piel.css";
 
 export type Saving = "guardado" | "guardando" | "sin_guardar";
-const SAID: Record<Saving, string> = { guardado: "Guardado", guardando: "Guardando", sin_guardar: "Sin guardar" };
+const SAID: Record<Saving, string> = { guardado: txt("Guardado"), guardando: txt("Guardando"), sin_guardar: txt("Sin guardar") };
 
 export function Pantalla({ className, children }: { className: string; children: ReactNode }) {
   return (
@@ -28,12 +29,12 @@ export function Cabecera({ title, eyebrow, star, saving, onBack, action }: { tit
   const dot = saving && <span className="pz-dot" data-state={saving} role="status" aria-label={SAID[saving]} title={SAID[saving]} />;
   return (
     <header className="pz-head" data-pulgar={abajo ? "" : undefined} data-long={eyebrow || (star && typeof title === "string" && title.length > 9) ? true : undefined} data-tight={star && typeof title === "string" && title.split(" ").some((w) => w.length > 12) || undefined}>
-      <button type="button" className="pz-round pz-back" onClick={onBack} aria-label="Volver"><ArrowLeft size={21} /></button>
+      <button type="button" className="pz-round pz-back" onClick={onBack} aria-label={txt("Volver")}><ArrowLeft size={21} /></button>
       <div>
         <h1>{title}{star && <span className="pz-star" aria-hidden="true">✳</span>}{!eyebrow && dot}</h1>
         {eyebrow && <p>{eyebrow}{dot}</p>}
       </div>
-      {star && bridge && !abajo && <button type="button" className="pz-round" onClick={() => bridge.go("elia")} aria-label="Preguntar a Elia" title="Preguntar a Elia"><Feather size={19} /></button>}
+      {star && bridge && !abajo && <button type="button" className="pz-round" onClick={() => bridge.go("elia")} aria-label={txt("Preguntar a Elia")} title={txt("Preguntar a Elia")}><Feather size={19} /></button>}
       {abajo ? action && createPortal(action, abajo) : action}
     </header>
   );
@@ -50,7 +51,7 @@ export function Hoja({ title, onClose, children }: { title: string; onClose: () 
   return createPortal(
     <div className="pz-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="pz-sheet" ref={panel} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
-        <header><h2>{title}</h2><button type="button" className="pz-round" onClick={onClose} aria-label="Cerrar"><X size={20} /></button></header>
+        <header><h2>{title}</h2><button type="button" className="pz-round" onClick={onClose} aria-label={txt("Cerrar")}><X size={20} /></button></header>
         {children}
       </div>
     </div>, document.body);

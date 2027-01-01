@@ -1,5 +1,6 @@
 // VOCES_V1 - los personajes con IA y los MCP hablan con las voces propias del servidor (Pocket TTS).
 // Si el servidor no tiene motor de voz o falla, habla la voz del navegador. También el micrófono para hablarles.
+import { diConNavegador, vozDelAparato } from "../../../lib/voz-navegador";
 import { captureSession, isDemoSession, apiFetch } from "../../../api/client";
 import { hear, openEar } from "../../../api/calls";
 import { loudspeaker, openMic, type Mic } from "../../../lib/call-audio";
@@ -62,7 +63,7 @@ export class GameVoice {
     await this.audio.unlock();
     const ctrl = new AbortController(); this.abort = ctrl; this.speaking = true; this.last = said;
     try {
-      const stream = await requestSpeech(voz, said, ctrl.signal);
+      const stream = vozDelAparato() ? null : await requestSpeech(voz, said, ctrl.signal);
       if (stream && this.audio.ctx) { await this.playPcm(stream, ctrl.signal, hooks.onSound, fx); return; }
       if (stream) await stream.cancel().catch(() => undefined);
       if (!ctrl.signal.aborted) hooks.onSound?.();
@@ -89,24 +90,7 @@ export class GameVoice {
       while (!signal.aborted && speaker.remaining() > 20) await new Promise((r) => setTimeout(r, 60));
     } finally { speaker.stop(); box.quita(); signal.removeEventListener("abort", stop); if (this.speaker === speaker) this.speaker = null; }
   }
-  private browserSpeak(text: string, voz: string, signal: AbortSignal): Promise<void> {
-    return new Promise((resolve) => {
-      const synth = globalThis.speechSynthesis; if (!synth || typeof SpeechSynthesisUtterance === "undefined") { resolve(); return; }
-      try { synth.cancel(); } catch { /* nada */ }
-      const u = new SpeechSynthesisUtterance(text);
-      let h = 0; for (const ch of voz) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-      const list = synth.getVoices(), wantsWoman = /^(lola|vera|alba|estelle|eve|anna|jane|mary|fantine|eponine|caro_davy|azelma)$/.test(voz);
-      const spanish = list.filter((v) => /^es/i.test(v.lang));
-      const pick = spanish.find((v) => wantsWoman ? /female|mujer|monica|helena|paulina|laura|sabina/i.test(v.name) : /male|hombre|jorge|diego|juan|carlos|pablo/i.test(v.name)) ?? spanish[0];
-      if (pick) u.voice = pick;
-      u.lang = "es-ES"; u.rate = 1.02; u.pitch = wantsWoman ? 1.12 : 0.92;
-      let done = false; const finish = () => { if (done) return; done = true; signal.removeEventListener("abort", cancel); resolve(); };
-      const cancel = () => { try { synth.cancel(); } catch { /* nada */ } finish(); };
-      signal.addEventListener("abort", cancel, { once: true });
-      u.onend = finish; u.onerror = finish;
-      try { synth.speak(u); } catch { finish(); }
-    });
-  }
+  private browserSpeak(text: string, voz: string, signal: AbortSignal): Promise<void> { return diConNavegador(text, /^(lola|vera|alba|estelle|eve|anna|jane|mary|fantine|eponine|caro_davy|azelma)$/.test(voz), signal); }
 }
 
 /** Traduce la petición del mastermind al cerebro del servidor, que devuelve decir + acción. */

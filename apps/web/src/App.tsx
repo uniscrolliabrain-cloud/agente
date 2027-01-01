@@ -1,4 +1,5 @@
 import InstallAppNotice from "./components/InstallAppNotice";
+import { txt, txtDato } from "./i18n";
 import { CompanyBrandContext, useCompanyBrand } from "./lib/company-brand";
 import { MODULO_IDS } from "@agente/domain/fichas";
 import { MODELO_APP_IDS } from "@agente/domain/modelos-chat";
@@ -35,6 +36,7 @@ import LoginV3 from "./components/login-v3/LoginV3";
 import Landing from "./landing/Landing.jsx";
 
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
+import { esPuertaSol } from "./portada-sol/puerta";
 import {isRealSession, demoEnabled, getSession, isDemoSession, isSyntheticWorkspace } from "./api/client";
 import { DEMO_TENANT_NAME } from "./demo/tenant";
 import { useStudioChat } from "./workspaces/world-studio-v1/useStudioChat";
@@ -86,6 +88,7 @@ const LiveCall = lazy(() => import("./components/LiveCall"));
 import { CARAS as CARAS_JUEGO } from "./juego/Piezas";
 const CasaJuego = lazy(() => import("./juego/Casa"));
 const Voces = lazy(() => import("./voces/Voces"));
+const PortadaSol = lazy(() => import("./portada-sol/PortadaSol"));
 const GiftEntry = lazy(() => import("./gift/GiftEntry"));
 const GiftCurtain = lazy(() => import("./gift/GiftCurtain"));
 const BusinessCommandStudio = lazy(() => import("./workspaces/business-command-studio/BusinessCommandStudio"));
@@ -343,7 +346,7 @@ function Application() {
   const abreChat = (who: ChatAgent, fresh = false) => {
     const was = threads.activeId;
     return chats.open(who, fresh).then((thread) => {
-      if (!thread) setAviso({ texto: fresh ? "No he podido empezar el chat nuevo." : "No he podido abrir el chat.", otra: () => { void abreChat(who, fresh); } });
+      if (!thread) setAviso({ texto: fresh ? txt("No he podido empezar el chat nuevo.") : txt("No he podido abrir el chat."), otra: () => { void abreChat(who, fresh); } });
       else { setAviso(null); if (fresh && thread.id === was) activeChat.restart(); }
       return thread;
     });
@@ -429,15 +432,18 @@ function Application() {
     if (entered) setGiftStage("playing");
     setGift(null);
   }} /></Suspense>;
-  if (auth.booting) return <div className="boot-screen" role="status" aria-label="Preparando tu espacio" />;
+  if (auth.booting) return <div className="boot-screen" role="status" aria-label={txt("Preparando tu espacio")} />;
 
   // CUENTA_V1 - quien llega con su enlace elige antes su contraseña, aunque aquí hubiera otra sesión.
   const invited = Boolean(inviteToken());
+  // PORTADA_SOL_V1 - elmundodesol.agntiapro.com es otra puerta a esta misma aplicación.
+  const puerta = invited ? null : esPuertaSol(window.location);
+  if (puerta === "muestra" || (puerta && !auth.isAuthenticated)) return <Suspense fallback={<div className="boot-screen" />}><PortadaSol /></Suspense>;
   if (!auth.isAuthenticated || invited) {
     if (auth.personal) return (
       <div className="boot-screen">
         <div className="boot-card" role="status">
-          {auth.error ?? "Abre el chat desde Termux para iniciar la sesión personal."}
+          {auth.error ?? txt("Abre el chat desde Termux para iniciar la sesión personal.")}
         </div>
       </div>
     );
@@ -459,10 +465,10 @@ function Application() {
       ? "ok"
       : "offline";
   const statusLabel = chat.streaming
-    ? "Trabajando..."
+    ? txt("Trabajando...")
     : tasks.workerRunning
-      ? "Agente activo"
-      : "Desconectado";
+      ? txt("Agente activo")
+      : txt("Desconectado");
   // SESSION_TENANT_NOTICE_V1 (E18) - la etiqueta del espacio sale del tenant
   // que devuelve /api/auth/me, no del token demo. El sandbox conserva su
   // etiqueta propia porque su tenant sintetico no existe en el backend.
@@ -593,7 +599,7 @@ function Application() {
     // CONNECTED_SPACES_V1 - en una empresa real, un espacio sin capa de datos
     // real no pinta sus datos de ejemplo: dice que aun no esta conectado.
     if (!auth.personal && !demoSession && !isSpaceConnected(current) && !isPilotSpace(current, auth.mode === "live" && Boolean(sessionTenant), import.meta.env.VITE_CONNECTION_PILOT === "true", import.meta.env.VITE_KNOWLEDGE_PILOT === "true")) {
-      return <SpaceNotConnected name={SPACE_LABELS[current] ?? "Este espacio"} tenantLabel={companyName} />;
+      return <SpaceNotConnected name={SPACE_LABELS[current] ? txtDato(SPACE_LABELS[current]!) : txt("Este espacio")} tenantLabel={companyName} />;
     }
     if (current === "today") {
       return (
@@ -613,7 +619,7 @@ function Application() {
     if (current === "command-studio") {
       return (
         <WorkspaceLoadBoundary>
-          <Suspense fallback={<p style={{ padding: 24 }}>Preparando el estudio…</p>}>
+          <Suspense fallback={<p style={{ padding: 24 }}>{txt("Preparando el estudio…")}</p>}>
             {demoSession ? <BusinessCommandStudio /> : <Estudio />}
           </Suspense>
         </WorkspaceLoadBoundary>
@@ -692,8 +698,8 @@ function Application() {
   };
   if (enJuego) return (
     <CompanyBrandContext.Provider value={brand}>
-      <Suspense fallback={<div className="boot-screen" role="status" aria-label="Preparando tu espacio" />}>
-        <CasaJuego nombre={companyName ?? "Juegos"} charla={activeChat} hilo={threads.activeId} chatDe={activeChat.agent} abrirChat={abreChat} llamar={(quien, modo) => { setEnLlamada(quien); startCall(modo); }}
+      <Suspense fallback={<div className="boot-screen" role="status" aria-label={txt("Preparando tu espacio")} />}>
+        <CasaJuego nombre={companyName ?? txt("Juegos")} charla={activeChat} hilo={threads.activeId} chatDe={activeChat.agent} abrirChat={abreChat} llamar={(quien, modo) => { setEnLlamada(quien); startCall(modo); }}
           pantalla={(vista) => { const entrada = demoViews[vista as keyof typeof demoViews]; return typeof entrada === "function" ? entrada(selectView) : entrada; }}
           code={(cerrar) => codeArea({ onClose: cerrar, live: true, juego: true, recoveryScope: { tenantId: auth.user!.tenantId!, actorId: auth.user!.id } })}
           ajustes={() => setSettingsOpen(true)} salir={() => { void auth.logout(); }} />
@@ -742,14 +748,14 @@ function Application() {
         <div className="v2-content" data-split={split ? "true" : undefined} ref={splitArea} style={splitStyle}>
           {split ? (
             <>
-              <section className="v2-pane" data-pane="main" aria-label="Vista actual">
+              <section className="v2-pane" data-pane="main" aria-label={txt("Vista actual")}>
                 {renderViewContent(view)}
               </section>
               <div
                 className="v2-split-handle"
                 role="separator"
                 aria-orientation={isMobile ? "horizontal" : "vertical"}
-                aria-label="Ajustar el reparto de la pantalla"
+                aria-label={txt("Ajustar el reparto de la pantalla")}
                 aria-valuemin={Math.round(SPLIT_MIN * 100)}
                 aria-valuemax={Math.round((1 - SPLIT_MIN) * 100)}
                 aria-valuenow={Math.round(splitRatio * 100)}
@@ -759,15 +765,15 @@ function Application() {
               >
                 <span aria-hidden="true" />
               </div>
-              <section className="v2-pane" data-pane="split" aria-label="Vista dividida">
+              <section className="v2-pane" data-pane="split" aria-label={txt("Vista dividida")}>
                 {renderViewContent(split)}
               </section>
               <button
                 type="button"
                 className="v2-split-close"
                 onClick={() => setSplit(null)}
-                aria-label="Cerrar vista dividida"
-                title="Cerrar vista dividida"
+                aria-label={txt("Cerrar vista dividida")}
+                title={txt("Cerrar vista dividida")}
               >
                 <X size={14} />
               </button>
@@ -781,14 +787,14 @@ function Application() {
         {isMobile && (
           <Pulgar
             vista={view}
-            nombre={ficha ? AGENT_NAMES[ficha] : view === "gaming" ? "El Mundo" : SPACE_LABELS[view] ?? "Pantalla"}
+            nombre={ficha ? AGENT_NAMES[ficha] : view === "gaming" ? "El Mundo" : txtDato(SPACE_LABELS[view] ?? "Pantalla")}
             ficha={ficha}
             agente={chats.agent ?? "laia"}
             agentes={chats.rows}
             hoja={hoja}
             setHoja={setHoja}
             fijada={view === principal && ficha === fijo}
-            onFijar={() => { setPrincipal({ vista: view, ficha }); nuevoAqui(); setAviso({ texto: "Pantalla fijada. Tienes un chat nuevo y el de antes está guardado." }); }}
+            onFijar={() => { setPrincipal({ vista: view, ficha }); nuevoAqui(); setAviso({ texto: txt("Pantalla fijada. Tienes un chat nuevo y el de antes está guardado.") }); }}
             onCerrar={quitaPantalla}
             chat={chat}
             tenantLabel={contextLabel}
@@ -819,13 +825,13 @@ function Application() {
           ref={chatFabRef}
           className={`chat-fab ${chatOpen ? "open" : ""}`}
           onClick={toggleChat}
-          aria-label={chatOpen ? "Cerrar chat" : `Hablar con ${studio.button ?? "tu agente"}`}
+          aria-label={chatOpen ? txt("Cerrar chat") : txt("Hablar con {agente}", { agente: studio.button ?? "tu agente" })}
           aria-expanded={chatOpen}
         >
           <span className="chat-fab-mark" aria-hidden="true">
             {chatOpen ? <X size={16} /> : <MessageSquare size={16} />}
           </span>
-          <span className="chat-fab-label">{chatOpen ? "Cerrar chat" : studio.button ?? "Chat"}</span>
+          <span className="chat-fab-label">{chatOpen ? txt("Cerrar chat") : studio.button ?? "Chat"}</span>
         </button>
       )}
 
@@ -862,7 +868,7 @@ function Application() {
 
       {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={hangUp} /></Suspense>}
 
-      {aviso && <div className="app-aviso" role={aviso.otra && !aviso.boton ? "alert" : "status"}><span>{aviso.texto}</span>{aviso.otra && <button type="button" onClick={() => { const otra = aviso.otra!; setAviso(null); otra(); }}>{aviso.boton ?? "Probar otra vez"}</button>}<button type="button" aria-label="Quitar el aviso" onClick={() => setAviso(null)}><X size={17} /></button></div>}
+      {aviso && <div className="app-aviso" role={aviso.otra && !aviso.boton ? "alert" : "status"}><span>{aviso.texto}</span>{aviso.otra && <button type="button" onClick={() => { const otra = aviso.otra!; setAviso(null); otra(); }}>{aviso.boton ?? txt("Probar otra vez")}</button>}<button type="button" aria-label={txt("Quitar el aviso")} onClick={() => setAviso(null)}><X size={17} /></button></div>}
 
       <SettingsMenu
         open={settingsOpen}

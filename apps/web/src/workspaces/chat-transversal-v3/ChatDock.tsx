@@ -1,9 +1,10 @@
 // CHAT_TRANSVERSAL_V3 — dock izquierdo de escritorio. Puerta del algoritmo
 // original de DesktopChatDock: mismas anchuras nominales (312/390/510/660),
 // mismas correcciones de viewport y mismo snap al soltar el tirador.
+import { txt } from "../../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-const POSITIONS = ["Estrecho", "Normal", "Amplio", "Máximo"] as const;
+const POSITIONS = [txt("Estrecho"), txt("Normal"), txt("Amplio"), txt("Máximo")] as const;
 const DEFAULT_POSITION = 1;
 const NOMINAL = [312, 390, 510, 660];
 const DRAG_SLOP_PX = 5;
@@ -80,12 +81,12 @@ export default function ChatDock({ children, expanded, onWidthChange }: Props) {
         type="button"
         className="ctv-grip"
         role="slider"
-        aria-label="Ancho del chat lateral"
+        aria-label={txt("Ancho del chat lateral")}
         aria-valuemin={1}
         aria-valuemax={POSITIONS.length}
         aria-valuenow={position + 1}
         aria-valuetext={POSITIONS[position]}
-        title="Haz clic para cambiar el ancho o arrastra"
+        title={txt("Haz clic para cambiar el ancho o arrastra")}
         onPointerDown={(event) => {
           if (!event.isPrimary || event.button !== 0) return;
           dragged.current = false;

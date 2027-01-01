@@ -17,6 +17,7 @@ import { replayCodeOutput } from "./output.ts";
 import { NOTICE_PREFIX, TerminalControl, type TerminalRun } from "./terminal-control.ts";
 import { socketTerminalRequest, splitTerminalRequest, type TerminalRequest } from "./terminal-client.ts";
 import { TERMINAL_ID } from "./terminals.ts";
+import { Gpu, GPU_RUN_MS, rutasGpu, type CorridaGpu } from "./gpu.ts";
 import { VIDEO_ID, VIDEO_PIECE, VideoControl, type VideoAsset, type VideoRun } from "./video-control.ts";
 import { codeBridgeHost, codeBridgePort, codeReposRoot, codeStateRoot } from "./state.ts";
 import { checkoutLeasePath, inspectLease } from "./lease.ts";
@@ -63,7 +64,7 @@ function boundedMs(value: string | undefined, fallback: number, min: number, max
 type RunTiming = { acceptedAt: string; spawnMs: number; firstOutputMs: number | null; totalMs: number | null; stoppedBy: "max_duration" | "idle" | null };
 const digest = (s: string) => createHash("sha256").update(s).digest();
 export function createCodeBridge(token: string, models: { codex: string }, allowedModels: string[] = [],
-  options: { terminalRequest?: TerminalRequest; terminalTimings?: Partial<ConstructorParameters<typeof TerminalControl>[0]>; video?: VideoControl; estudio?: Estudio; expert?: Expert; abiertos?: ModelosAbiertos } = {}) {
+  options: { terminalRequest?: TerminalRequest; terminalTimings?: Partial<ConstructorParameters<typeof TerminalControl>[0]>; video?: VideoControl; estudio?: Estudio; expert?: Expert; abiertos?: ModelosAbiertos; gpu?: Gpu } = {}) {
   const normalize = (model: string) => model.replace(/^openrouter\//, "");
   const defaults = { codex: normalize(models.codex) };
   const allowed = [...new Set([defaults.codex, ...allowedModels.map(normalize)])];
@@ -72,7 +73,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   const state = codeStateRoot();
   const journal = new CodeJournal(state);
   const tools = new ToolGateway(state);
-  type ActiveRun = { sessionId: string; runId: string; child: ChildProcess; toolToken: string; checkout?: string; terminal?: TerminalRun; video?: VideoRun; estudio?: CorridaEstudio; ethical?: EthicalRun };
+  type ActiveRun = { sessionId: string; runId: string; child: ChildProcess; toolToken: string; checkout?: string; terminal?: TerminalRun; video?: VideoRun; estudio?: CorridaEstudio; ethical?: EthicalRun; gpu?: CorridaGpu };
   let active: ActiveRun | undefined;
   const activeCodex = new Map<string, ActiveRun & { checkout: string }>();
   const hasActiveWork = () => Boolean(active) || activeCodex.size > 0;
@@ -107,6 +108,8 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   const video=options.video??(process.env.CODE_VIDEO_URL&&process.env.CODE_VIDEO_TOKEN?new VideoControl({base:process.env.CODE_VIDEO_URL,token:process.env.CODE_VIDEO_TOKEN}):undefined);
   // ESTUDIO_V1 - se enciende con ESTUDIO_ENABLED=1. El navegador es otro contenedor y solo el puente tiene su llave.
   const estudio=options.estudio??(process.env.ESTUDIO_ENABLED==="1"?new Estudio({raiz:join(state,"estudio"),...(video?{video}:{}),...(process.env.ESTUDIO_NAVEGADOR_URL&&process.env.ESTUDIO_NAVEGADOR_TOKEN?{navegador:{url:process.env.ESTUDIO_NAVEGADOR_URL,llave:process.env.ESTUDIO_NAVEGADOR_TOKEN}}:{})}):undefined);
+  // GPU_BLENDER_V1 - Blender en otra máquina. Las herramientas solo salen mientras esté conectada.
+  const gpu=juego?undefined:options.gpu??new Gpu({archivo:join(state,"gpu.json")});
   // ETHICAL_HACKER_V1 - solo el puente tiene la llave del experto.
   // CODE_MODELS_OPEN_V1 - ademas de los fijos, cualquiera de OpenRouter que maneje herramientas.
   const abiertos=options.abiertos??(process.env.CODE_MODELS_OPEN==="1"?new ModelosAbiertos():undefined);
@@ -180,6 +183,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     return c.json(value);
   });
   app.route("/estudio",rutasEstudio(estudio));
+  if(gpu)app.route("/gpu",rutasGpu(gpu));
   app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
   app.get("/health", async c => {
     const firstCodex = activeCodex.values().next().value as (ActiveRun & { checkout: string }) | undefined;
@@ -214,6 +218,13 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     const reply=await estudio.mcp(run.estudio,await c.req.json());
     return reply===undefined?c.body(null,202):c.json(reply as object);
   });
+  app.post("/engine-tools/gpu-mcp",async c=>{
+    const run=engineRun(c.req.header("authorization")??"");
+    if(!run?.gpu||!gpu)return c.json({error:"not_active"},409);
+    const reply=await gpu.mcp(run.gpu,await c.req.json());
+    return reply===undefined?c.body(null,202):c.json(reply as object);
+  });
+  app.get("/engine-tools/gpu-mcp",c=>c.json({error:"method_not_allowed"},405));
   app.post("/engine-tools/experto-mcp",async c=>{
     const run=engineRun(c.req.header("authorization")??"");
     if(!run?.ethical||!expert)return c.json({error:"not_active"},409);
@@ -316,11 +327,12 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
         } catch {return {error:"code_attachment_invalid",status:409 as const};}
       }
       const sees=modelSees(engineModel(model))||Boolean((await abiertos?.busca(model))?.ve);
-      const withTerminals=!ethical&&!juego&&await terminalsEnabled(),withVideo=!ethical&&Boolean(video),withEstudio=!ethical&&Boolean(estudio);
+      const withTerminals=!ethical&&!juego&&await terminalsEnabled(),withVideo=!ethical&&Boolean(video),withEstudio=!ethical&&Boolean(estudio),withGpu=!ethical&&Boolean(gpu?.lista);
       // Informacion para este turno; en el historial queda solo lo que escribio el fundador.
       const context=withTerminals?await terminalControl!.context(x.terminalId).catch(()=>"[Terminales] Ahora mismo no se pueden leer."):"";
       const videoContext=withVideo?await video!.context(x.videoId).catch(()=>"[Video] Ahora mismo no se puede leer el montaje."):"";
       const estudioContext=withEstudio?await estudio!.context(x.estudioId).catch(()=>"[Estudio] Ahora mismo no se puede leer el proyecto."):"";
+      const gpuContext=withGpu?gpu!.contexto():"";
       lastExit = undefined;
       const launch=(prompt:string,runId:string)=>{
         const acceptedAt=runId===requestId?requestAcceptedAt:Date.now();
@@ -329,13 +341,14 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: {...baseEnv,CODE_CHAT_RUN_ID:runId,CODE_MODEL_SEES:sees?"1":"0",...(attachments&&runId===requestId?{CODE_ATTACHMENT_REFS:JSON.stringify(attachments),CODE_MULTIPLE_ATTACHMENTS_ENABLED:process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED??"0"}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TERMINAL_TOOLS:withTerminals?"1":"0",CODE_VIDEO_TOOLS:withVideo?"1":"0",CODE_ESTUDIO_TOOLS:withEstudio?"1":"0",...(ethical?{CODE_ETHICAL:"1",...(process.env.GITHUB_ETHICAL_HACKER?{GH_TOKEN:process.env.GITHUB_ETHICAL_HACKER}:{})}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
+          env: {...baseEnv,CODE_CHAT_RUN_ID:runId,CODE_MODEL_SEES:sees?"1":"0",...(attachments&&runId===requestId?{CODE_ATTACHMENT_REFS:JSON.stringify(attachments),CODE_MULTIPLE_ATTACHMENTS_ENABLED:process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED??"0"}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TERMINAL_TOOLS:withTerminals?"1":"0",CODE_VIDEO_TOOLS:withVideo?"1":"0",CODE_ESTUDIO_TOOLS:withEstudio?"1":"0",CODE_GPU_TOOLS:withGpu?"1":"0",...(ethical?{CODE_ETHICAL:"1",...(process.env.GITHUB_ETHICAL_HACKER?{GH_TOKEN:process.env.GITHUB_ETHICAL_HACKER}:{})}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
         const activeRun: ActiveRun = { sessionId: x.sessionId, runId, child, toolToken, checkout: cwd,
           ...(withTerminals?{terminal:{sessionId:x.sessionId,runId,startedAt:requestAcceptedAt,origin:turn.origin,revoked:false,sentSeq:new Map()}}:{}),
           ...(ethical?{ethical:{asks:0,revoked:false,signal:new AbortController()}}:{}),
           ...(withVideo?{video:{runId,revoked:false,...(x.videoId?{projectId:x.videoId}:{})}}:{}),
-          ...(withEstudio?{estudio:{revoked:false,...(x.estudioId?{proyecto:x.estudioId}:{})}}:{}) };
+          ...(withEstudio?{estudio:{revoked:false,...(x.estudioId?{proyecto:x.estudioId}:{})}}:{}),
+          ...(withGpu?{gpu:{ve:sees,corta:new AbortController()}}:{}) };
         activeCodex.set(x.sessionId, activeRun as ActiveRun & { checkout: string });
         // CODE_RUN_WATCHDOG_V1 + CODE_RUN_TIMING_V1 - el bridge observa el log de
         // salida del runner (crece con cada evento del engine) para medir el
@@ -350,14 +363,15 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
           if(size>lastSize){lastSize=size;lastGrowth=now;if(timing.firstOutputMs===null)timing.firstOutputMs=now-spawnedAt;}
           if(timing.stoppedBy)return;
           const waitingHuman=await tools.view().then(view=>view.requests.some(r=>r.sessionId===x.sessionId&&r.status==="pending")).catch(()=>false);
-          if(waitingHuman)lastGrowth=now;
-          const over=now-spawnedAt>=runMaxMs?"max_duration":now-lastGrowth>=runIdleMs?"idle":null;
+          // GPU_BLENDER_V1 - un render largo no escribe nada mientras dura.
+          if(waitingHuman||(withGpu&&gpu!.trabaja(activeRun.gpu!)))lastGrowth=now;
+          const over=now-spawnedAt>=(withGpu?Math.max(runMaxMs,GPU_RUN_MS):runMaxMs)?"max_duration":now-lastGrowth>=runIdleMs?"idle":null;
           if(over){timing.stoppedBy=over;child.kill("SIGTERM");}
         })();},Math.max(250,Math.min(1_000,Math.floor(runIdleMs/4))));
         watchdog.unref();
         let settled=false;
         const complete=async(code:number|null,signal:string|null)=>{
-          if(settled)return;settled=true;
+          if(settled)return;settled=true;activeRun.gpu?.corta.abort();
           clearInterval(watchdog);
           timing.totalMs=Date.now()-spawnedAt;
           lastExit={sessionId:x.sessionId,runId,code,signal,timing};
@@ -382,7 +396,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
       try{
         const initial=x.prompt;
         firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model,...(attachments?{attachments:attachments.map(({id,metadata})=>({id,...(metadata?{metadata}:{})}))}:{})},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
-        launch(initial+(context?"\n\n"+context:"")+(videoContext?"\n\n"+videoContext:"")+(estudioContext?"\n\n"+estudioContext:"")+(juego?"":"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox."),firstTurn.id);}catch(e){throw e;}
+        launch(initial+(context?"\n\n"+context:"")+(videoContext?"\n\n"+videoContext:"")+(estudioContext?"\n\n"+estudioContext:"")+(gpuContext?"\n\n"+gpuContext:"")+(juego?"":"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox."),firstTurn.id);}catch(e){throw e;}
       return {runId:firstTurn.id};
   };
   app.post("/runs", async c => {
@@ -535,6 +549,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     if(run.terminal)run.terminal.revoked=true;
     if(run.video){run.video.revoked=true;if(run.video.projectId&&video)void video.engine(`/projects/${run.video.projectId}/cancel`,{method:"POST"}).catch(()=>undefined);}
     if(run.estudio)run.estudio.revoked=true;
+    run.gpu?.corta.abort();
     if(run.ethical){run.ethical.revoked=true;run.ethical.signal.abort();}
     const child=run.child;
     if(run===active&&loop?.status==="running"&&loop.sessionId===run.sessionId){loop.stop=true;await saveLoop();}

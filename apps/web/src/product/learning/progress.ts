@@ -1,5 +1,6 @@
 import type {Ref} from "../base/contracts";
 import {sameRevision} from "../base/contracts";
+import { txt } from "../../i18n";
 export type PublishedLesson={ref:Ref;durationSeconds:number;media:"video"|"audio"|"text"};
 export type PlaybackRecord={ref:Ref;positionSeconds:number;durationSeconds:number;finished:boolean};
 export function recordPlayback(lesson:PublishedLesson,positionSeconds:number,ended:boolean):PlaybackRecord|null{
@@ -11,5 +12,5 @@ export function resumePosition(lesson:PublishedLesson,record:PlaybackRecord):num
  return record.positionSeconds;
 }
 export function playbackLabel(record:PlaybackRecord|null):string{
- return !record?"Sin reproducción registrada":record.finished?"Reproducción finalizada":"Reproducción iniciada";
+ return !record?txt("Sin reproducción registrada"):record.finished?txt("Reproducción finalizada"):txt("Reproducción iniciada");
 }

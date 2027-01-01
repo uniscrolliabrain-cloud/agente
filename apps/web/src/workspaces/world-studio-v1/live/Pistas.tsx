@@ -1,6 +1,7 @@
 // Los botones del juego se explican: al pulsar y subir un poco el dedo se levantan y dicen su nombre; si te quedas arriba, sale qué hacen y cómo.
 //
 // PISTAS_V1 - escucha en la raíz del juego, así vale para todos los botones. Mirar un botón no lo usa.
+import { txt } from "../../../i18n";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { explica, nombreDe } from "./pistas";
 
@@ -11,12 +12,12 @@ interface Vista { nombre: string; dice: string; x: number; y: number; lado: "arr
 
 /** Las piezas y las personas son muchas y todas funcionan igual: se explican por su sitio. */
 const POR_SITIO: readonly (readonly [string, string])[] = [
-  [".gm-charla-gente", "Toca para hablar con este personaje. Lo que digas le llega."], [".ws-carousel, .ws-library", "Toca la pieza para ponerla en tu mundo. Luego la mueves con Mover."], [".gm-globo", "Toca el globo para leer la conversación entera."],
+  [".gm-charla-gente", txt("Toca para hablar con este personaje. Lo que digas le llega.")], [".ws-carousel, .ws-library", txt("Toca la pieza para ponerla en tu mundo. Luego la mueves con Mover.")], [".gm-globo", txt("Toca el globo para leer la conversación entera.")],
 ];
 /** Dentro de algo que se puede mover arriba y abajo. */
 const enLista = (b: HTMLElement, fin: HTMLElement) => { for (let e = b.parentElement; e && e !== fin; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return true; return false; };
 function lee(b: HTMLButtonElement): { nombre: string; dice: string } {
-  if (b.matches(".gm-globo")) return { nombre: "Charla", dice: POR_SITIO[2]![1] };
+  if (b.matches(".gm-globo")) return { nombre: txt("Charla"), dice: POR_SITIO[2]![1] };
   const sitio = POR_SITIO.find(([s]) => b.closest(s)), nombre = nombreDe(b.getAttribute("aria-label") ?? (sitio || b.closest(".gm-apps, .gm-barra") ? b.querySelector("b, span:last-child")?.textContent : null) ?? b.textContent ?? "");
   return { nombre, dice: sitio ? sitio[1] : explica(nombre) };
 }

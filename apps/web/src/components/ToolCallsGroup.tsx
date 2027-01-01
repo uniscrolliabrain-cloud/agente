@@ -1,5 +1,6 @@
 // B2_TOOLCALLSGROUP_V1 - tool calls agrupadas en un details.
 import { useNow, fmtDur } from "../hooks/useNow";
+import { txt } from "../i18n";
 import { toolName } from "../lib/tool-names";
 import type { ToolCall } from "../lib/toolsReducer";
 
@@ -22,7 +23,7 @@ export default function ToolCallsGroup({ tools }: Props) {
     <details className="steps" open={running}>
       <summary>
         <span aria-hidden>{icon}</span>{" "}
-        {tools.length} {tools.length === 1 ? "paso" : "pasos"} · {fmtDur((t1 - t0) / 1000)}
+        {tools.length} {tools.length === 1 ? txt("paso") : txt("pasos")} · {fmtDur((t1 - t0) / 1000)}
       </summary>
       <ul>
         {tools.map((t) => (
@@ -31,7 +32,7 @@ export default function ToolCallsGroup({ tools }: Props) {
             <span>
               {t.status === "running"
                 ? "…"
-                : t.status === "error" ? "No se pudo"
+                : t.status === "error" ? txt("No se pudo")
                 : fmtDur(((t.endedAt ?? now) - t.startedAt) / 1000)}
             </span>
           </li>

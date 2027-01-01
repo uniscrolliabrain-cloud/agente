@@ -5,6 +5,7 @@
 // actividad todavia (o en el tenant demo) y siempre bajo el aviso "Datos de
 // ejemplo". Las tarjetas no disparan acciones de backend que no existan.
 import { useState, type ReactNode } from "react";
+import { txt } from "../../i18n";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -43,34 +44,34 @@ interface SampleBlock {
 }
 
 const BRIEFING =
-  "Buenos días. Durante la noche se han atendido 12 conversaciones, se han preparado 3 propuestas y hay 2 decisiones que necesitan tu autorización. Tenemos una factura vencida y una oportunidad comercial importante. Te he organizado las prioridades.";
+  txt(  "Buenos días. Durante la noche se han atendido 12 conversaciones, se han preparado 3 propuestas y hay 2 decisiones que necesitan tu autorización. Tenemos una factura vencida y una oportunidad comercial importante. Te he organizado las prioridades.");
 
 const ATTENTION: SampleItem[] = [
   {
     id: "cliente",
-    tag: "Prioridad alta · Aprobación",
+    tag: txt("Prioridad alta · Aprobación"),
     tone: "warn",
-    title: "Un cliente espera respuesta",
-    body: "Consultoría Norte solicita confirmar una propuesta comercial. LAIA ha preparado un borrador con los cambios comentados.",
-    meta: "Propuesta · 5.400 € · hace 8 min",
+    title: txt("Un cliente espera respuesta"),
+    body: txt("Consultoría Norte solicita confirmar una propuesta comercial. LAIA ha preparado un borrador con los cambios comentados."),
+    meta: txt("Propuesta · 5.400 € · hace 8 min"),
     sections: ["urgentes", "aprobaciones"],
   },
   {
     id: "agenda",
-    tag: "Agenda",
+    tag: txt("Agenda"),
     tone: "warn",
-    title: "Conflicto de agenda",
-    body: "Dos reuniones se solapan mañana a las 11:00. Hay una propuesta de cambio de horario lista para revisar.",
-    meta: "Mañana · 11:00 → 12:30",
+    title: txt("Conflicto de agenda"),
+    body: txt("Dos reuniones se solapan mañana a las 11:00. Hay una propuesta de cambio de horario lista para revisar."),
+    meta: txt("Mañana · 11:00 → 12:30"),
     sections: ["urgentes"],
   },
   {
     id: "factura",
-    tag: "Factura vencida",
+    tag: txt("Factura vencida"),
     tone: "danger",
-    title: "Factura vencida",
-    body: "Laura Méndez · 4.800 € · vencida hace 2 días.",
-    meta: "Cobros",
+    title: txt("Factura vencida"),
+    body: txt("Laura Méndez · 4.800 € · vencida hace 2 días."),
+    meta: txt("Cobros"),
     sections: ["urgentes", "aprobaciones"],
   },
 ];
@@ -78,20 +79,20 @@ const ATTENTION: SampleItem[] = [
 const LOST: SampleItem[] = [
   {
     id: "teams",
-    tag: "Proyecto comercial",
+    tag: txt("Proyecto comercial"),
     tone: "ok",
-    title: "Actualización del proyecto comercial",
-    body: "Una decisión relevante en una conversación de Microsoft Teams. Revisa el contexto y los próximos pasos.",
-    meta: "Hace 3 h",
+    title: txt("Actualización del proyecto comercial"),
+    body: txt("Una decisión relevante en una conversación de Microsoft Teams. Revisa el contexto y los próximos pasos."),
+    meta: txt("Hace 3 h"),
     sections: ["todo"],
   },
   {
     id: "propuestas",
-    tag: "LAIA",
+    tag: txt("LAIA"),
     tone: "ok",
-    title: "Propuesta preparada",
-    body: "LAIA preparó 3 propuestas durante la noche. 2 están listas para enviar.",
-    meta: "Hace 1 h",
+    title: txt("Propuesta preparada"),
+    body: txt("LAIA preparó 3 propuestas durante la noche. 2 están listas para enviar."),
+    meta: txt("Hace 1 h"),
     sections: ["todo"],
   },
 ];
@@ -99,29 +100,29 @@ const LOST: SampleItem[] = [
 const LATER: SampleItem[] = [
   {
     id: "informe",
-    tag: "Informativo",
+    tag: txt("Informativo"),
     tone: "",
-    title: "Informe mensual disponible",
-    body: "El resumen de actividad del mes ya está generado.",
-    meta: "Google Workspace",
+    title: txt("Informe mensual disponible"),
+    body: txt("El resumen de actividad del mes ya está generado."),
+    meta: txt("Google Workspace"),
     sections: ["todo"],
   },
   {
     id: "plantilla",
-    tag: "Informativo",
+    tag: txt("Informativo"),
     tone: "",
-    title: "Plantilla actualizada",
-    body: "Nueva plantilla disponible para propuestas comerciales.",
-    meta: "Hace 2 h",
+    title: txt("Plantilla actualizada"),
+    body: txt("Nueva plantilla disponible para propuestas comerciales."),
+    meta: txt("Hace 2 h"),
     sections: ["todo"],
   },
   {
     id: "recordatorio",
-    tag: "Informativo",
+    tag: txt("Informativo"),
     tone: "",
-    title: "Recordatorio suave",
-    body: "Revisa tus preferencias de notificaciones cuando puedas.",
-    meta: "Hace 5 h",
+    title: txt("Recordatorio suave"),
+    body: txt("Revisa tus preferencias de notificaciones cuando puedas."),
+    meta: txt("Hace 5 h"),
     sections: ["todo"],
   },
 ];
@@ -130,86 +131,86 @@ const BLOCKS: SampleBlock[] = [
   {
     id: "empresa",
     icon: <Building2 size={16} />,
-    title: "Empresa",
-    desc: "Ingresos, cobros, facturas y gastos",
-    num: "48.200 € ingresos",
+    title: txt("Empresa"),
+    desc: txt("Ingresos, cobros, facturas y gastos"),
+    num: txt("48.200 € ingresos"),
     detail:
-      "Ingresos este mes 48.250 € · Gastos 31.480 € · Beneficio 16.770 € · 1 factura vencida por 4.800 €.",
+      txt("Ingresos este mes 48.250 € · Gastos 31.480 € · Beneficio 16.770 € · 1 factura vencida por 4.800 €."),
   },
   {
     id: "clientes",
     icon: <Users size={16} />,
-    title: "Clientes",
-    desc: "Leads, oportunidades y seguimientos",
-    num: "14 oportunidades",
+    title: txt("Clientes"),
+    desc: txt("Leads, oportunidades y seguimientos"),
+    num: txt("14 oportunidades"),
     detail:
-      "Consultoría Norte esperando respuesta · Laura Méndez, reunión mañana · 1 lead nuevo de ayer.",
+      txt("Consultoría Norte esperando respuesta · Laura Méndez, reunión mañana · 1 lead nuevo de ayer."),
   },
   {
     id: "agentes",
     icon: <Bot size={16} />,
-    title: "Agentes",
-    desc: "Trabajos completados, activos y bloqueados",
-    num: "4 agentes activos",
+    title: txt("Agentes"),
+    desc: txt("Trabajos completados, activos y bloqueados"),
+    num: txt("4 agentes activos"),
     detail:
-      "LAIA atendió 12 conversaciones · Antonio dejó el informe de caja listo · Ana preparó 2 fichajes · Manolo renderizó 1 clip.",
+      txt("LAIA atendió 12 conversaciones · Antonio dejó el informe de caja listo · Ana preparó 2 fichajes · Manolo renderizó 1 clip."),
   },
   {
     id: "aprobaciones",
     icon: <CheckCircle2 size={16} />,
-    title: "Aprobaciones",
-    desc: "Decisiones pendientes del propietario",
-    num: "3 pendientes",
-    detail: "Propuesta comercial, cambio de horario y gasto de material. Todas esperan tu decisión.",
+    title: txt("Aprobaciones"),
+    desc: txt("Decisiones pendientes del propietario"),
+    num: txt("3 pendientes"),
+    detail: txt("Propuesta comercial, cambio de horario y gasto de material. Todas esperan tu decisión."),
   },
   {
     id: "comunicaciones",
     icon: <MessageSquare size={16} />,
-    title: "Comunicaciones",
-    desc: "WhatsApp, correo, llamadas y reuniones",
-    num: "27 mensajes gestionados",
-    detail: "12 conversaciones atendidas · 12 correos recibidos · 3 pendientes · 4 reuniones hoy.",
+    title: txt("Comunicaciones"),
+    desc: txt("WhatsApp, correo, llamadas y reuniones"),
+    num: txt("27 mensajes gestionados"),
+    detail: txt("12 conversaciones atendidas · 12 correos recibidos · 3 pendientes · 4 reuniones hoy."),
   },
   {
     id: "salud",
     icon: <ShieldCheck size={16} />,
-    title: "Salud operativa",
-    desc: "Incidencias, riesgos y alertas",
-    num: "1 alerta activa",
-    detail: "1 factura vencida. Sin incidencias de ciberseguridad. Todo lo demás operativo.",
+    title: txt("Salud operativa"),
+    desc: txt("Incidencias, riesgos y alertas"),
+    num: txt("1 alerta activa"),
+    detail: txt("1 factura vencida. Sin incidencias de ciberseguridad. Todo lo demás operativo."),
   },
 ];
 
 const OS_TIMELINE = [
-  { who: "L", name: "LAIA", text: "Atendió 12 conversaciones y clasificó 9 correos." },
-  { who: "A", name: "Antonio", text: "Preparó el informe de caja con cobros y gastos." },
-  { who: "A", name: "Ana", text: "Dejó 2 fichajes listos para tu revisión." },
-  { who: "M", name: "Manolo", text: "Renderizó 1 clip de 32 segundos." },
+  { who: "L", name: "LAIA", text: txt("Atendió 12 conversaciones y clasificó 9 correos.") },
+  { who: "A", name: "Antonio", text: txt("Preparó el informe de caja con cobros y gastos.") },
+  { who: "A", name: "Ana", text: txt("Dejó 2 fichajes listos para tu revisión.") },
+  { who: "M", name: "Manolo", text: txt("Renderizó 1 clip de 32 segundos.") },
 ];
 
 const APPROVALS = [
   {
     id: "ap1",
-    title: "Propuesta comercial · Consultoría Norte",
-    detail: "Importe propuesto 5.400 € · LAIA preparó el borrador · Hace 38 min",
+    title: txt("Propuesta comercial · Consultoría Norte"),
+    detail: txt("Importe propuesto 5.400 € · LAIA preparó el borrador · Hace 38 min"),
   },
   {
     id: "ap2",
-    title: "Cambio de horario · Reunión comercial",
-    detail: "Mover la reunión de las 11:00 a las 12:30 para evitar el solape · Hace 1 h",
+    title: txt("Cambio de horario · Reunión comercial"),
+    detail: txt("Mover la reunión de las 11:00 a las 12:30 para evitar el solape · Hace 1 h"),
   },
   {
     id: "ap3",
-    title: "Gasto · Material para proyecto",
-    detail: "320 € · Proveedor habitual · Justificante adjunto · Hace 2 h",
+    title: txt("Gasto · Material para proyecto"),
+    detail: txt("320 € · Proveedor habitual · Justificante adjunto · Hace 2 h"),
   },
 ];
 
 const FILTERS: { id: SampleFilter; label: string }[] = [
-  { id: "todo", label: "Todo" },
-  { id: "urgentes", label: "Solo urgentes" },
-  { id: "aprobaciones", label: "Solo aprobaciones" },
-  { id: "agentes", label: "Solo agentes" },
+  { id: "todo", label: txt("Todo") },
+  { id: "urgentes", label: txt("Solo urgentes") },
+  { id: "aprobaciones", label: txt("Solo aprobaciones") },
+  { id: "agentes", label: txt("Solo agentes") },
 ];
 
 function visible(items: SampleItem[], filter: SampleFilter): boolean {
@@ -243,64 +244,61 @@ export default function SampleDashboardLegacy({ onOpenChat }: { onOpenChat?: () 
 
   return (
     <>
-      <section className="cc-briefing" aria-label="Briefing de LAIA (ejemplo)">
+      <section className="cc-briefing" aria-label={txt("Briefing de LAIA (ejemplo)")}>
         <div className="cc-briefing-head">
           <Sparkles size={14} />
-          Briefing de LAIA
-        </div>
+          {txt("Briefing de LAIA")}</div>
         <p className="cc-briefing-text">{BRIEFING}</p>
         <div className="cc-briefing-actions">
           {onOpenChat && (
             <button type="button" className="cc-btn primary" onClick={onOpenChat}>
-              <MessageSquare size={14} /> Preguntar a LAIA
-            </button>
+              <MessageSquare size={14} /> {" "}{txt("Preguntar a LAIA")}</button>
           )}
           <button type="button" className="cc-btn" onClick={seeWork}>
-            Ver qué hizo
-          </button>
+            {txt("Ver qué hizo")}</button>
         </div>
       </section>
 
-      <section className="cc-kpis" aria-label="Resumen de ejemplo">
+      <section className="cc-kpis" aria-label={txt("Resumen de ejemplo")}>
         <button
           type="button"
           className={`cc-kpi ${filter === "urgentes" ? "active" : ""}`}
           onClick={() => setFilter(filter === "urgentes" ? "todo" : "urgentes")}
         >
-          <span className="cc-kpi-label">Prioridades</span>
+          <span className="cc-kpi-label">{txt("Prioridades")}</span>
           <span className="cc-kpi-value">3</span>
-          <span className="cc-kpi-meta">Requieren tu decisión</span>
+          <span className="cc-kpi-meta">{txt("Requieren tu decisión")}</span>
         </button>
         <button
           type="button"
           className={`cc-kpi ${filter === "aprobaciones" ? "active" : ""}`}
           onClick={() => setFilter(filter === "aprobaciones" ? "todo" : "aprobaciones")}
         >
-          <span className="cc-kpi-label">Borradores</span>
+          <span className="cc-kpi-label">{txt("Borradores")}</span>
           <span className="cc-kpi-value">2</span>
-          <span className="cc-kpi-meta">Listos para revisar</span>
+          <span className="cc-kpi-meta">{txt("Listos para revisar")}</span>
         </button>
         <button
           type="button"
           className="cc-kpi"
           onClick={() => setFilter("todo")}
         >
-          <span className="cc-kpi-label">Reuniones</span>
+          <span className="cc-kpi-label">{txt("Reuniones")}</span>
           <span className="cc-kpi-value">4</span>
-          <span className="cc-kpi-meta">Hoy en tu agenda</span>
+          <span className="cc-kpi-meta">{txt("Hoy en tu agenda")}</span>
         </button>
         <button
           type="button"
           className={`cc-kpi ${filter === "agentes" ? "active" : ""}`}
           onClick={() => setFilter(filter === "agentes" ? "todo" : "agentes")}
         >
-          <span className="cc-kpi-label">Conversaciones</span>
+          <span className="cc-kpi-label">{txt("Conversaciones")}</span>
           <span className="cc-kpi-value">12</span>
-          <span className="cc-kpi-meta">Atendidas por LAIA</span>
+          <span className="cc-kpi-meta">{txt("Atendidas por LAIA")}</span>
         </button>
       </section>
 
-      <div className="cc-filters" role="group" aria-label="Filtrar el ejemplo">
+      <div className="cc-filters" role="group" aria-label={txt("Filtrar el ejemplo")}>
         {FILTERS.map((item) => (
           <button
             key={item.id}
@@ -317,9 +315,8 @@ export default function SampleDashboardLegacy({ onOpenChat }: { onOpenChat?: () 
         <section className="cc-section">
           <div className="cc-section-head">
             <h2 className="cc-section-title">
-              <AlertTriangle size={16} /> Requiere tu atención
-            </h2>
-            <span className="cc-section-sub">Prioridad alta · LAIA ya dejó el trabajo preparado</span>
+              <AlertTriangle size={16} /> {" "}{txt("Requiere tu atención")}</h2>
+            <span className="cc-section-sub">{txt("Prioridad alta · LAIA ya dejó el trabajo preparado")}</span>
           </div>
           <div className="cc-grid">
             {ATTENTION.filter((item) => filter === "todo" || item.sections.includes(filter)).map(
@@ -335,9 +332,8 @@ export default function SampleDashboardLegacy({ onOpenChat }: { onOpenChat?: () 
         <section className="cc-section">
           <div className="cc-section-head">
             <h2 className="cc-section-title">
-              <Clock size={16} /> Lo que te has perdido
-            </h2>
-            <span className="cc-section-sub">Qué ocurrió mientras no estabas</span>
+              <Clock size={16} /> {" "}{txt("Lo que te has perdido")}</h2>
+            <span className="cc-section-sub">{txt("Qué ocurrió mientras no estabas")}</span>
           </div>
           <div className="cc-grid">
             {LOST.map((item) => (
@@ -350,8 +346,8 @@ export default function SampleDashboardLegacy({ onOpenChat }: { onOpenChat?: () 
       {showLater && (
         <section className="cc-section">
           <div className="cc-section-head">
-            <h2 className="cc-section-title">Puedes dejarlo para después</h2>
-            <span className="cc-section-sub">Actualizaciones informativas sin acciones urgentes</span>
+            <h2 className="cc-section-title">{txt("Puedes dejarlo para después")}</h2>
+            <span className="cc-section-sub">{txt("Actualizaciones informativas sin acciones urgentes")}</span>
           </div>
           <div className="cc-grid">
             {LATER.map((item) => (
@@ -364,10 +360,9 @@ export default function SampleDashboardLegacy({ onOpenChat }: { onOpenChat?: () 
       {showBlocks && (
         <section className="cc-section">
           <div className="cc-section-head">
-            <h2 className="cc-section-title">Estado operativo de la empresa</h2>
+            <h2 className="cc-section-title">{txt("Estado operativo de la empresa")}</h2>
             <span className="cc-section-sub">
-              Toda la empresa, no solo correo y calendario
-            </span>
+              {txt("Toda la empresa, no solo correo y calendario")}</span>
           </div>
           <div className="cc-blocks">
             {BLOCKS.map((item) => (
@@ -402,9 +397,8 @@ export default function SampleDashboardLegacy({ onOpenChat }: { onOpenChat?: () 
         <section className="cc-section" id="cc-timeline">
           <div className="cc-section-head">
             <h2 className="cc-section-title">
-              <CheckCircle2 size={16} /> Qué hizo tu OS agéntico
-            </h2>
-            <span className="cc-section-sub">Trazabilidad: quién hizo qué y con qué prueba</span>
+              <CheckCircle2 size={16} /> {" "}{txt("Qué hizo tu OS agéntico")}</h2>
+            <span className="cc-section-sub">{txt("Trazabilidad: quién hizo qué y con qué prueba")}</span>
           </div>
           <div className="cc-timeline">
             {OS_TIMELINE.map((item) => (
@@ -415,7 +409,7 @@ export default function SampleDashboardLegacy({ onOpenChat }: { onOpenChat?: () 
                     <b>{item.name}</b> · {item.text}
                   </span>
                 </span>
-                <span className="cc-tag ok">Completado</span>
+                <span className="cc-tag ok">{txt("Completado")}</span>
               </div>
             ))}
           </div>
@@ -426,11 +420,9 @@ export default function SampleDashboardLegacy({ onOpenChat }: { onOpenChat?: () 
         <section className="cc-section">
           <div className="cc-section-head">
             <h2 className="cc-section-title">
-              <Inbox size={16} /> Aprobaciones
-            </h2>
+              <Inbox size={16} /> {" "}{txt("Aprobaciones")}</h2>
             <span className="cc-section-sub">
-              {APPROVALS.length} pendientes · vista de ejemplo
-            </span>
+              {APPROVALS.length} {" "}{txt("pendientes · vista de ejemplo")}</span>
           </div>
           <div className="cc-timeline">
             {APPROVALS.map((item) => (
@@ -442,7 +434,7 @@ export default function SampleDashboardLegacy({ onOpenChat }: { onOpenChat?: () 
                   <span className="cc-timeline-title">{item.title}</span>
                   <span className="cc-timeline-meta">{item.detail}</span>
                 </span>
-                <span className="cc-tag warn">Pendiente</span>
+                <span className="cc-tag warn">{txt("Pendiente")}</span>
               </div>
             ))}
           </div>
@@ -450,8 +442,7 @@ export default function SampleDashboardLegacy({ onOpenChat }: { onOpenChat?: () 
       )}
 
       <p className="cc-section-sub" style={{ marginTop: 18, display: "flex", alignItems: "center", gap: 6 }}>
-        <ArrowUpRight size={13} /> Los importes, clientes y conversaciones de esta vista son inventados.
-      </p>
+        <ArrowUpRight size={13} /> {" "}{txt("Los importes, clientes y conversaciones de esta vista son inventados.")}</p>
     </>
   );
 }

@@ -2,6 +2,7 @@
 // Conserva el contrato que el founder valora: durante el gesto solo se escribe
 // style.height (sin setState), el mínimo se mide del tirador y del compositor
 // reales, y visualViewport decide el encaje con el teclado virtual.
+import { txt } from "../../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Maximize2, Settings, X } from "lucide-react";
 
@@ -196,10 +197,10 @@ export default function ChatSheet({ children, onClose, onExpand, onOpenSettings,
       className="ctv-sheet"
       data-sheet="CHAT_TRANSVERSAL_V3"
       role="dialog"
-      aria-label="Chat con tu agente"
+      aria-label={txt("Chat con tu agente")}
     >
       <div className="ctv-sheet-bar">
-        <button type="button" className="ctv-icon-button" onClick={onOpenSettings} aria-label="Ajustes">
+        <button type="button" className="ctv-icon-button" onClick={onOpenSettings} aria-label={txt("Ajustes")}>
           <Settings size={16} aria-hidden="true" />
         </button>
         <div
@@ -207,18 +208,18 @@ export default function ChatSheet({ children, onClose, onExpand, onOpenSettings,
           className="ctv-sheet-grip"
           role="slider"
           tabIndex={0}
-          aria-label="Altura del chat"
+          aria-label={txt("Altura del chat")}
           aria-valuemin={SNAP_PERCENTS[0]}
           aria-valuemax={100}
           aria-valuenow={percent}
-          aria-valuetext={`${percent}% del área visible`}
+          aria-valuetext={txt("{percent}% del área visible", { percent })}
           onKeyDown={onKeyDown}
         />
         <div className="ctv-sheet-actions">
-          <button type="button" className="ctv-icon-button" onClick={onExpand} aria-label="Abrir chat completo">
+          <button type="button" className="ctv-icon-button" onClick={onExpand} aria-label={txt("Abrir chat completo")}>
             <Maximize2 size={16} aria-hidden="true" />
           </button>
-          <button type="button" className="ctv-icon-button" onClick={onClose} aria-label="Cerrar chat">
+          <button type="button" className="ctv-icon-button" onClick={onClose} aria-label={txt("Cerrar chat")}>
             <X size={16} aria-hidden="true" />
           </button>
         </div>

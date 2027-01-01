@@ -1,4 +1,5 @@
 // Traza el laberinto y sus cruces a partir de la semilla del mundo y la dirección del ramal.
+import { txt } from "../../../i18n";
 import { RAICES } from "./bosque";
 
 const N = 7, PASO = 9;
@@ -10,10 +11,10 @@ export type MarcaRamal = PuntoRamal & { id: "vuelta" | "memoria" | "lamparas" | 
 export type MuroRamal = PuntoRamal & { ancho: number; fondo: number };
 export type PasoRamal = { a: number; b: number };
 const AMBIENTES = [
-  { nombre: "Musgo de reposo", corteza: "#536e65", sombra: "#435d5e", hoja: "#8abc91", luz: "#b1e6c6", pausa: "En este rellano el musgo amortigua los pasos. Desde el centro se ven las dos luces sin oír el eco." },
-  { nombre: "Raíces quebradas", corteza: "#68576d", sombra: "#454962", hoja: "#829eb0", luz: "#b9dbe5", pausa: "Un hilo de agua atraviesa el suelo. Míralo el tiempo suficiente y podrás oír el ruido de un camino distinto." },
-  { nombre: "Tierra de ocres", corteza: "#85614f", sombra: "#65545d", hoja: "#b5a978", luz: "#ffd6a8", pausa: "La madera está tibia en el rellano. Alguien lo barrió antes de irse y dejó apoyada una escoba diminuta." },
-  { nombre: "Corteza de cristal", corteza: "#5c6081", sombra: "#454769", hoja: "#a6afd5", luz: "#ded7ff", pausa: "Al otro lado de la pasarela, las vetas se encuentran. El cristal refleja una abertura que solo existe desde abajo." },
+  { nombre: txt("Musgo de reposo"), corteza: "#536e65", sombra: "#435d5e", hoja: "#8abc91", luz: "#b1e6c6", pausa: txt("En este rellano el musgo amortigua los pasos. Desde el centro se ven las dos luces sin oír el eco.") },
+  { nombre: txt("Raíces quebradas"), corteza: "#68576d", sombra: "#454962", hoja: "#829eb0", luz: "#b9dbe5", pausa: txt("Un hilo de agua atraviesa el suelo. Míralo el tiempo suficiente y podrás oír el ruido de un camino distinto.") },
+  { nombre: txt("Tierra de ocres"), corteza: "#85614f", sombra: "#65545d", hoja: "#b5a978", luz: "#ffd6a8", pausa: txt("La madera está tibia en el rellano. Alguien lo barrió antes de irse y dejó apoyada una escoba diminuta.") },
+  { nombre: txt("Corteza de cristal"), corteza: "#5c6081", sombra: "#454769", hoja: "#a6afd5", luz: "#ded7ff", pausa: txt("Al otro lado de la pasarela, las vetas se encuentran. El cristal refleja una abertura que solo existe desde abajo.") },
 ] as const;
 
 export type LaberintoRamal = {
@@ -90,10 +91,10 @@ export function trazarRamal(seed: number, direccion: bigint): LaberintoRamal {
   const profundidad = direccion.toString(2).length - 1;
   return {
     marcas: [
-      { ...punto(ENTRADA), id: "vuelta", nombre: "La raíz de vuelta" },
-      { ...punto(MEMORIA), id: "memoria", nombre: "El cruce de la memoria" },
-      { ...punto(LAMPARAS), id: "lamparas", nombre: "El cruce de las lámparas" },
-      { ...pasarela, id: "respiro", nombre: "El rellano de las raíces" },
+      { ...punto(ENTRADA), id: "vuelta", nombre: txt("La raíz de vuelta") },
+      { ...punto(MEMORIA), id: "memoria", nombre: txt("El cruce de la memoria") },
+      { ...punto(LAMPARAS), id: "lamparas", nombre: txt("El cruce de las lámparas") },
+      { ...pasarela, id: "respiro", nombre: txt("El rellano de las raíces") },
     ],
     muros, pasos, atajos,
     pasarela,

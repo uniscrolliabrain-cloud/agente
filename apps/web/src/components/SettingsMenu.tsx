@@ -2,6 +2,8 @@
 // Reúne el menú del engranaje y el antiguo modal «Mi perfil»: mismas operaciones
 // y mismos contratos, con una portada corta y una página por tarea.
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { txt, txtDato } from "../i18n";
+import { BotonIdioma } from "./BotonIdioma";
 import { AtSign, AudioLines, Download, Gamepad2, Gift, GitBranch, KeyRound, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
@@ -49,7 +51,7 @@ interface Props {
 }
 
 type Page = "home" | "account" | "google" | "github" | "assistant" | "models" | "calls" | "gift" | "juego" | "claves" | "welabs" | "brand" | "recipes" | "install";
-const TITLES: Record<Page, string> = { home: "Ajustes", install: "Instalar la app", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", models: "Modelos", calls: "Voces y caras", gift: "Regalo para mi hijo", juego: "Espacio de juegos", claves: "Claves de entrada", welabs: "WeLabs", brand: "Marca de empresa", recipes: "Recetas propuestas" };
+const TITLES: Record<Page, string> = { home: txt("Ajustes"), install: txt("Instalar la app"), account: txt("Mi cuenta"), google: "Google", github: "GitHub", assistant: txt("Asistente"), models: txt("Modelos"), calls: txt("Voces y caras"), gift: txt("Regalo para mi hijo"), juego: txt("Espacio de juegos"), claves: "Claves de entrada", welabs: "WeLabs", brand: txt("Marca de empresa"), recipes: txt("Recetas propuestas") };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
@@ -124,9 +126,9 @@ function SettingsDialog({
   }, [onClose, page]);
 
   const leave = (action: () => void) => () => { onClose(); action(); };
-  const googleHint = googleFailed ? "No se pudo comprobar" : !google ? "Comprobando…" : google.connected ? google.account ?? "Conectado" : "Sin conectar";
+  const googleHint = googleFailed ? txt("No se pudo comprobar") : !google ? txt("Comprobando…") : google.connected ? google.account ?? txt("Conectado") : txt("Sin conectar");
 
-  const githubHint = githubFailed ? "No se pudo comprobar" : !github ? "Comprobando…" : github.connected ? github.account ?? "Conectado" : github.pending ? "Sin terminar" : "Sin conectar";
+  const githubHint = githubFailed ? txt("No se pudo comprobar") : !github ? txt("Comprobando…") : github.connected ? github.account ?? txt("Conectado") : github.pending ? txt("Sin terminar") : txt("Sin conectar");
 
   const row = (icon: ReactNode, label: string, action: () => void, hint?: string) => (
     <button type="button" className="aj-row" onClick={action}>
@@ -139,48 +141,49 @@ function SettingsDialog({
 
   return (
     <>
-      <button type="button" className="settings-backdrop aj-backdrop" aria-label="Cerrar ajustes" tabIndex={-1} onClick={onClose} />
-      <div className="settings-menu aj" role="dialog" aria-modal="true" aria-label="Ajustes y cuenta" tabIndex={-1} ref={panel}>
+      <button type="button" className="settings-backdrop aj-backdrop" aria-label={txt("Cerrar ajustes")} tabIndex={-1} onClick={onClose} />
+      <div className="settings-menu aj" role="dialog" aria-modal="true" aria-label={txt("Ajustes y cuenta")} tabIndex={-1} ref={panel}>
         <header className="aj-head">
           {page !== "home" && (
-            <button type="button" className="aj-icon" aria-label="Volver a ajustes" onClick={() => setPage("home")}><ArrowLeft size={20} aria-hidden="true" /></button>
+            <button type="button" className="aj-icon" aria-label={txt("Volver a ajustes")} onClick={() => setPage("home")}><ArrowLeft size={20} aria-hidden="true" /></button>
           )}
           <h2>{TITLES[page]}</h2>
+          {page === "home" && <BotonIdioma />}
           {page === "home" && onToggleTheme && (
-            <button type="button" className="aj-icon aj-theme" aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"} aria-pressed={dark} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onToggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); }}>
+            <button type="button" className="aj-icon aj-theme" aria-label={dark ? txt("Cambiar a modo claro") : txt("Cambiar a modo oscuro")} aria-pressed={dark} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onToggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); }}>
               {dark ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
             </button>
           )}
-          <button type="button" className="aj-icon" aria-label="Cerrar" onClick={onClose}><X size={20} aria-hidden="true" /></button>
+          <button type="button" className="aj-icon" aria-label={txt("Cerrar")} onClick={onClose}><X size={20} aria-hidden="true" /></button>
         </header>
 
         {page === "home" && (
           <div className="aj-body">
             <div className="aj-group">
-              {row(<UserRound size={20} aria-hidden="true" />, "Mi cuenta", () => setPage("account"), user.name)}
-              {onOpenAccount && row(<AtSign size={20} aria-hidden="true" />, "Tu correo AgntiaPro", leave(onOpenAccount), "Para entrar")}
+              {row(<UserRound size={20} aria-hidden="true" />, txt("Mi cuenta"), () => setPage("account"), user.name)}
+              {onOpenAccount && row(<AtSign size={20} aria-hidden="true" />, txt("Tu correo AgntiaPro"), leave(onOpenAccount), txt("Para entrar"))}
               {row(<Mail size={20} aria-hidden="true" />, "Google", () => setPage("google"), googleHint)}
               {row(<GitBranch size={20} aria-hidden="true" />, "GitHub", () => setPage("github"), githubHint)}
-              {row(<AudioLines size={20} aria-hidden="true" />, "Asistente", () => setPage("assistant"), listens ? "Encendido" : "Apagado")}
-              {directs && row(<Cpu size={20} aria-hidden="true" />, "Modelos", () => setPage("models"), "Agentes y Slow")}
-              {!demo && row(<Phone size={20} aria-hidden="true" />, "Voces y caras", () => setPage("calls"))}
-              {founder && row(<AudioLines size={20} aria-hidden="true" />, "Probar voces en directo", () => { showVoces(true); onClose(); })}
+              {row(<AudioLines size={20} aria-hidden="true" />, txt("Asistente"), () => setPage("assistant"), listens ? txt("Encendido") : txt("Apagado"))}
+              {directs && row(<Cpu size={20} aria-hidden="true" />, txt("Modelos"), () => setPage("models"), txt("Agentes y Slow"))}
+              {!demo && row(<Phone size={20} aria-hidden="true" />, txt("Voces y caras"), () => setPage("calls"))}
+              {founder && row(<AudioLines size={20} aria-hidden="true" />, txt("Probar voces en directo"), () => { showVoces(true); onClose(); })}
               {founder && <AntesalaSwitch />}
-              {founder && row(<Gift size={20} aria-hidden="true" />, "Regalo para mi hijo", () => setPage("gift"))}
-              {founder && row(<Gamepad2 size={20} aria-hidden="true" />, "Espacio de juegos", () => setPage("juego"))}
+              {founder && row(<Gift size={20} aria-hidden="true" />, txt("Regalo para mi hijo"), () => setPage("gift"))}
+              {founder && row(<Gamepad2 size={20} aria-hidden="true" />, txt("Espacio de juegos"), () => setPage("juego"))}
               {founder && row(<KeyRound size={20} aria-hidden="true" />, "Claves de entrada", () => setPage("claves"), "Claude y Codex")}
               <div className="aj-row aj-row--static">
                 <span className="aj-swatch" aria-hidden="true" />
-                <span>Color</span>
-                <div className="aj-colors" role="radiogroup" aria-label="Color de la aplicación">
+                <span>{txt("Color")}</span>
+                <div className="aj-colors" role="radiogroup" aria-label={txt("Color de la aplicación")}>
                   {ACCENTS.map((option) => (
                     <button
                       key={option.id}
                       type="button"
                       role="radio"
                       aria-checked={accent === option.id}
-                      aria-label={option.label}
-                      title={option.label}
+                      aria-label={txtDato(option.label)}
+                      title={txtDato(option.label)}
                       onClick={() => { setAccent(option.id); applyAccent(option.id); }}
                     >
                       <i style={{ background: option.swatch[0] }} />
@@ -191,18 +194,18 @@ function SettingsDialog({
             </div>
             <div className="aj-group">
               {labBuild && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs", () => setPage("welabs"))}
-              {!isInstalled() && row(<Download size={20} aria-hidden="true" />, "Instalar la app", () => { if (!askInstall()) setPage("install"); })}
+              {!isInstalled() && row(<Download size={20} aria-hidden="true" />, txt("Instalar la app"), () => { if (!askInstall()) setPage("install"); })}
               {!demo && <BrowserPushSetting key={user.tenantId} />}
-              {canEditBrand && import.meta.env.VITE_AGNTIA_LEARNING_REVIEW === "true" && row(<Sparkles size={20} aria-hidden="true" />, "Recetas propuestas", () => setPage("recipes"))}
-              {canEditBrand && row(<Building2 size={20} aria-hidden="true" />, "Marca de empresa", () => setPage("brand"))}
-              {onOpenCompany && row(<Compass size={20} aria-hidden="true" />, "Mi Empresa", leave(onOpenCompany), demo ? "Demo" : undefined)}
+              {canEditBrand && import.meta.env.VITE_AGNTIA_LEARNING_REVIEW === "true" && row(<Sparkles size={20} aria-hidden="true" />, txt("Recetas propuestas"), () => setPage("recipes"))}
+              {canEditBrand && row(<Building2 size={20} aria-hidden="true" />, txt("Marca de empresa"), () => setPage("brand"))}
+              {onOpenCompany && row(<Compass size={20} aria-hidden="true" />, txt("Mi Empresa"), leave(onOpenCompany), demo ? "Demo" : undefined)}
               {onOpenCode && row(<Code2 size={20} aria-hidden="true" />, "Agntia Code", leave(onOpenCode))}
-              {onOpenObservability && row(<ShieldCheck size={20} aria-hidden="true" />, "Observabilidad y Ciberseguridad", leave(onOpenObservability))}
+              {onOpenObservability && row(<ShieldCheck size={20} aria-hidden="true" />, txt("Observabilidad y Ciberseguridad"), leave(onOpenObservability))}
             </div>
             <div className="aj-group">
-              {demo && row(<Sparkles size={20} aria-hidden="true" />, "Salir de la demo", leave(onExitDemo))}
+              {demo && row(<Sparkles size={20} aria-hidden="true" />, txt("Salir de la demo"), leave(onExitDemo))}
               <button type="button" className="aj-row aj-row--out" onClick={leave(onLogout)}>
-                <LogOut size={20} aria-hidden="true" /><span>Cerrar sesión</span>
+                <LogOut size={20} aria-hidden="true" /><span>{txt("Cerrar sesión")}</span>
               </button>
             </div>
             <p className="aj-foot"><Building2 size={15} aria-hidden="true" /> <span>{tenantLabel}</span> · <span>{user.email}</span></p>
@@ -211,11 +214,11 @@ function SettingsDialog({
 
         {page === "install" && (
           <div className="aj-body aj-install">
-            <p>Tu navegador no ha dado el botón de instalar. Hazlo tú en tres toques:</p>
+            <p>{txt("Tu navegador no ha dado el botón de instalar. Hazlo tú en tres toques:")}</p>
             <ol>
               {/iPhone|iPad/i.test(navigator.userAgent)
-                ? <><li>Abre esta página en <b>Safari</b>.</li><li>Pulsa <b>Compartir</b>, el cuadrado con la flecha.</li><li>Elige <b>Añadir a pantalla de inicio</b>.</li></>
-                : <><li>Abre esta página en <b>Chrome</b>.</li><li>Pulsa los <b>tres puntos ⋮</b> de arriba a la derecha.</li><li>Elige <b>Añadir a pantalla de inicio</b> y luego <b>Instalar</b>.</li></>}
+                ? <><li>{txt("Abre esta página en")}{" "}<b>{txt("Safari")}</b>.</li><li>{txt("Pulsa")}{" "}<b>{txt("Compartir")}</b>{txt(", el cuadrado con la flecha.")}</li><li>{txt("Elige")}{" "}<b>{txt("Añadir a pantalla de inicio")}</b>.</li></>
+                : <><li>{txt("Abre esta página en")}{" "}<b>{txt("Chrome")}</b>.</li><li>{txt("Pulsa los")}{" "}<b>{txt("tres puntos ⋮")}</b> {" "}{txt("de arriba a la derecha.")}</li><li>{txt("Elige")}{" "}<b>{txt("Añadir a pantalla de inicio")}</b> {" "}{txt("y luego")}{" "}<b>{txt("Instalar")}</b>.</li></>}
             </ol>
           </div>
         )}
@@ -223,17 +226,17 @@ function SettingsDialog({
         {page === "welabs" && (
           <div className="aj-body aj-welabs">
             <button type="button" className="aj-welabs-entry" onClick={() => openLab("Claude")}>
-              <span>Diseños de Claude</span><small>Explora las nuevas interfaces deslizando el dedo.</small>
+              <span>{txt("Diseños de Claude")}</span><small>{txt("Explora las nuevas interfaces deslizando el dedo.")}</small>
             </button>
             {[
-              ["Interfaces", "Workspaces e interfaces"],
-              ["Componentes", "Componentes visuales"],
-              ["Branding", "Identidad visual"],
-              ["IAMotion", "Movimiento y transiciones"],
-              ["Generative UI", "Interfaces generativas"],
-              ["Experimentos", "Laboratorio creativo"],
-              ["Versiones", "Versiones anteriores"],
-              ["Proyectos", "Otros proyectos"],
+              ["Interfaces", txt("Workspaces e interfaces")],
+              ["Componentes", txt("Componentes visuales")],
+              ["Branding", txt("Identidad visual")],
+              ["IAMotion", txt("Movimiento y transiciones")],
+              ["Generative UI", txt("Interfaces generativas")],
+              ["Experimentos", txt("Laboratorio creativo")],
+              ["Versiones", txt("Versiones anteriores")],
+              ["Proyectos", txt("Otros proyectos")],
             ].map(([section, label]) => (
               <button type="button" className="aj-welabs-entry" key={section} onClick={() => openLab(section!)}><span>{label}</span></button>
             ))}
@@ -243,12 +246,12 @@ function SettingsDialog({
         {page === "brand" && canEditBrand && <CompanyBrandSettings initialName={tenantLabel} />}
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
         {page === "github" && <GitHubPage status={github} failed={githubFailed} onRefresh={refreshGithub} />}
-        {page === "models" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><ModelsPage /></Suspense>}
-        {page === "assistant" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><AsistentePage user={user.id} demo={demo} /></Suspense>}
+        {page === "models" && <Suspense fallback={<p className="aj-text" role="status">{txt("Un momento…")}</p>}><ModelsPage /></Suspense>}
+        {page === "assistant" && <Suspense fallback={<p className="aj-text" role="status">{txt("Un momento…")}</p>}><AsistentePage user={user.id} demo={demo} /></Suspense>}
         {page === "calls" && <CallFacesPage />}
-        {page === "gift" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><GiftSettings {...(onOpenAgenda ? { onAgenda: leave(onOpenAgenda) } : {})} /></Suspense>}
-        {page === "juego" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><JuegoSettings /></Suspense>}
-        {page === "claves" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><ClavesSettings /></Suspense>}
+        {page === "gift" && <Suspense fallback={<p className="aj-text" role="status">{txt("Un momento…")}</p>}><GiftSettings {...(onOpenAgenda ? { onAgenda: leave(onOpenAgenda) } : {})} /></Suspense>}
+        {page === "juego" && <Suspense fallback={<p className="aj-text" role="status">{txt("Un momento…")}</p>}><JuegoSettings /></Suspense>}
+        {page === "claves" && <Suspense fallback={<p className="aj-text" role="status">{txt("Un momento…")}</p>}><ClavesSettings /></Suspense>}
         {page === "google" && <GooglePage status={google} failed={googleFailed} onRefresh={refreshGoogle} />}
       </div>
     </>
@@ -285,11 +288,11 @@ function AccountPage({ user, readOnly, onSaved }: { user: AuthUser; readOnly: bo
     event.preventDefault();
     if (readOnly || busy || !dirty) return;
     const found: Record<string, string> = {};
-    if (!name.trim()) found.name = "Escribe tu nombre.";
+    if (!name.trim()) found.name = txt("Escribe tu nombre.");
     if (current || next || confirm) {
-      if (!current) found.currentPassword = "Escribe tu contraseña actual.";
-      if (next.length < 8) found.newPassword = "Usa al menos 8 caracteres.";
-      if (next !== confirm) found.confirmPassword = "Las contraseñas no coinciden.";
+      if (!current) found.currentPassword = txt("Escribe tu contraseña actual.");
+      if (next.length < 8) found.newPassword = txt("Usa al menos 8 caracteres.");
+      if (next !== confirm) found.confirmPassword = txt("Las contraseñas no coinciden.");
     }
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -301,13 +304,13 @@ function AccountPage({ user, readOnly, onSaved }: { user: AuthUser; readOnly: bo
         ...(next ? { currentPassword: current, newPassword: next } : {}),
       });
       setCurrent(""); setNext(""); setConfirm(""); setChanging(false);
-      setMessage({ text: "Cambios guardados.", ok: true });
+      setMessage({ text: txt("Cambios guardados."), ok: true });
       onSaved(updated);
     } catch (error) {
       if (error instanceof ApiError && error.fields) {
         setErrors(error.fields);
         if (error.fields.currentPassword || error.fields.newPassword) setChanging(true);
-      } else setMessage({ text: error instanceof Error ? error.message : "No se pudo guardar.", ok: false });
+      } else setMessage({ text: error instanceof Error ? error.message : txt("No se pudo guardar."), ok: false });
     } finally {
       setBusy(false);
     }
@@ -315,20 +318,20 @@ function AccountPage({ user, readOnly, onSaved }: { user: AuthUser; readOnly: bo
 
   return (
     <form className="aj-body" onSubmit={(event) => void submit(event)} noValidate>
-      {readOnly && <p className="aj-text">Aquí no se puede editar esta cuenta.</p>}
-      <Field label="Nombre" value={name} readOnly={readOnly} autoComplete="name" onChange={edit("name", setName)} error={errors.name} />
-      <div className="aj-field"><span>Correo</span><p>{user.email}</p></div>
+      {readOnly && <p className="aj-text">{txt("Aquí no se puede editar esta cuenta.")}</p>}
+      <Field label={txt("Nombre")} value={name} readOnly={readOnly} autoComplete="name" onChange={edit("name", setName)} error={errors.name} />
+      <div className="aj-field"><span>{txt("Correo")}</span><p>{user.email}</p></div>
       {!readOnly && (changing ? (
         <>
-          <Field label="Contraseña actual" type="password" autoComplete="current-password" value={current} onChange={edit("currentPassword", setCurrent)} error={errors.currentPassword} />
-          <Field label="Contraseña nueva" type="password" autoComplete="new-password" value={next} onChange={edit("newPassword", setNext)} error={errors.newPassword} />
-          <Field label="Repite la contraseña nueva" type="password" autoComplete="new-password" value={confirm} onChange={edit("confirmPassword", setConfirm)} error={errors.confirmPassword} />
+          <Field label={txt("Contraseña actual")} type="password" autoComplete="current-password" value={current} onChange={edit("currentPassword", setCurrent)} error={errors.currentPassword} />
+          <Field label={txt("Contraseña nueva")} type="password" autoComplete="new-password" value={next} onChange={edit("newPassword", setNext)} error={errors.newPassword} />
+          <Field label={txt("Repite la contraseña nueva")} type="password" autoComplete="new-password" value={confirm} onChange={edit("confirmPassword", setConfirm)} error={errors.confirmPassword} />
         </>
       ) : (
-        <button type="button" className="aj-link" onClick={() => setChanging(true)}>Cambiar contraseña</button>
+        <button type="button" className="aj-link" onClick={() => setChanging(true)}>{txt("Cambiar contraseña")}</button>
       ))}
       {message && <p className="aj-message" data-ok={message.ok} role="status">{message.text}</p>}
-      {!readOnly && <button type="submit" className="aj-primary" disabled={!dirty || busy}>{busy ? "Guardando…" : "Guardar"}</button>}
+      {!readOnly && <button type="submit" className="aj-primary" disabled={!dirty || busy}>{busy ? txt("Guardando…") : txt("Guardar")}</button>}
     </form>
   );
 }
@@ -342,7 +345,7 @@ function GitHubPage({ status, failed, onRefresh }: { status: GitHubStatus | null
     try {
       await work();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo completar.");
+      setError(cause instanceof Error ? cause.message : txt("No se pudo completar."));
     } finally {
       setBusy(null);
     }
@@ -358,27 +361,27 @@ function GitHubPage({ status, failed, onRefresh }: { status: GitHubStatus | null
     <div className="aj-body">
       <p className="aj-text">
         {status?.connected
-          ? `Conectado como ${status.account ?? "cuenta desconocida"}. Todo tu equipo puede leer tus repositorios, crear ramas, guardar cambios en ellas y proponerte que los aceptes.`
+          ? txt("Conectado como {cuenta}. Todo tu equipo puede leer tus repositorios, crear ramas, guardar cambios en ellas y proponerte que los aceptes.", { cuenta: status.account ?? txt("cuenta desconocida") })
           : status?.pending
-            ? "Falta terminar la autorización en GitHub."
-            : "Conecta GitHub para que tu equipo pueda leer tus repositorios y trabajar en ramas desde el chat."}
+            ? txt("Falta terminar la autorización en GitHub.")
+            : txt("Conecta GitHub para que tu equipo pueda leer tus repositorios y trabajar en ramas desde el chat.")}
       </p>
-      {status && !status.configured && <p className="aj-message" data-ok="false" role="status">Falta la llave de Composio en el servidor.</p>}
-      {failed && !status && <p className="aj-message" data-ok="false" role="status">No se pudo comprobar la conexión. <button type="button" className="aj-link" disabled={busy !== null} onClick={() => void check()}>Reintentar</button></p>}
+      {status && !status.configured && <p className="aj-message" data-ok="false" role="status">{txt("Falta la llave de Composio en el servidor.")}</p>}
+      {failed && !status && <p className="aj-message" data-ok="false" role="status">{txt("No se pudo comprobar la conexión.")}{" "}<button type="button" className="aj-link" disabled={busy !== null} onClick={() => void check()}>{txt("Reintentar")}</button></p>}
       {error && <p className="aj-message" data-ok="false" role="alert">{error}</p>}
       {status?.configured && !status.connected && (
         <button type="button" className="aj-primary" disabled={busy !== null} onClick={() => void connect()}>
-          {busy === "connect" ? "Abriendo GitHub…" : "Conectar GitHub"}
+          {busy === "connect" ? txt("Abriendo GitHub…") : txt("Conectar GitHub")}
         </button>
       )}
       {status?.pending && (
         <button type="button" className="aj-secondary" disabled={busy !== null} onClick={() => void check()}>
-          {busy === "check" ? "Comprobando…" : "Ya lo he autorizado"}
+          {busy === "check" ? txt("Comprobando…") : txt("Ya lo he autorizado")}
         </button>
       )}
       {status?.configured && (status.connected || status.pending) && (
         <button type="button" className="aj-link aj-link--out" disabled={busy !== null} onClick={() => void disconnect()}>
-          {busy === "disconnect" ? "Desconectando…" : status.connected ? "Desconectar GitHub" : "Cancelar"}
+          {busy === "disconnect" ? txt("Desconectando…") : status.connected ? txt("Desconectar GitHub") : txt("Cancelar")}
         </button>
       )}
     </div>
@@ -394,7 +397,7 @@ function GooglePage({ status, failed, onRefresh }: { status: GoogleStatus | null
     try {
       await work();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo completar.");
+      setError(cause instanceof Error ? cause.message : txt("No se pudo completar."));
     } finally {
       setBusy(null);
     }
@@ -410,32 +413,32 @@ function GooglePage({ status, failed, onRefresh }: { status: GoogleStatus | null
     <div className="aj-body">
       <p className="aj-text">
         {status?.connected
-          ? `Conectado como ${status.account ?? "cuenta desconocida"}. ${status.write ? "LAIA puede leer y preparar correos y eventos." : "LAIA solo puede leer."}`
+          ? txt("Conectado como {cuenta}. {permiso}", { cuenta: status.account ?? txt("cuenta desconocida"), permiso: status.write ? txt("LAIA puede leer y preparar correos y eventos.") : txt("LAIA solo puede leer.") })
           : status?.sample
-            ? "Sin conectar. En este modo, el correo y el calendario son de ejemplo."
-            : "Conecta Gmail, Calendar y Drive para que LAIA pueda leer tu correo y preparar respuestas y eventos."}
+            ? txt("Sin conectar. En este modo, el correo y el calendario son de ejemplo.")
+            : txt("Conecta Gmail, Calendar y Drive para que LAIA pueda leer tu correo y preparar respuestas y eventos.")}
       </p>
-      {missing && <p className="aj-message" data-ok="false" role="status">Google todavía no está configurado en el servidor: faltan GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET o TOKEN_ENCRYPTION_KEY.</p>}
-      {failed && !status && <p className="aj-message" data-ok="false" role="status">No se pudo comprobar la conexión. <button type="button" className="aj-link" disabled={busy !== null} onClick={() => void run("retry", onRefresh)()}>Reintentar</button></p>}
+      {missing && <p className="aj-message" data-ok="false" role="status">{txt("Google todavía no está configurado en el servidor: faltan GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET o TOKEN_ENCRYPTION_KEY.")}</p>}
+      {failed && !status && <p className="aj-message" data-ok="false" role="status">{txt("No se pudo comprobar la conexión.")}{" "}<button type="button" className="aj-link" disabled={busy !== null} onClick={() => void run("retry", onRefresh)()}>{txt("Reintentar")}</button></p>}
       {error && <p className="aj-message" data-ok="false" role="alert">{error}</p>}
       {!(status?.connected && status.write) && (
         <button type="button" className="aj-primary" disabled={busy !== null} onClick={() => void connect("write")()}>
-          {busy === "write" ? "Abriendo Google…" : status?.connected ? "Permitir preparar correos y eventos" : "Conectar para leer y preparar"}
+          {busy === "write" ? txt("Abriendo Google…") : status?.connected ? txt("Permitir preparar correos y eventos") : txt("Conectar para leer y preparar")}
         </button>
       )}
       {!status?.connected && (
         <button type="button" className="aj-secondary" disabled={busy !== null} onClick={() => void connect("read")()}>
-          {busy === "read" ? "Abriendo Google…" : "Conectar solo para leer"}
+          {busy === "read" ? txt("Abriendo Google…") : txt("Conectar solo para leer")}
         </button>
       )}
       {status?.connected && status.write && (
         <button type="button" className="aj-secondary" disabled={busy !== null} onClick={() => void connect("read")()}>
-          {busy === "read" ? "Abriendo Google…" : "Volver a conectar solo para leer"}
+          {busy === "read" ? txt("Abriendo Google…") : txt("Volver a conectar solo para leer")}
         </button>
       )}
       {status?.connected && (
         <button type="button" className="aj-link aj-link--out" disabled={busy !== null} onClick={() => void run("disconnect", async () => { await disconnectGoogle(); await onRefresh(); })()}>
-          {busy === "disconnect" ? "Desconectando…" : "Desconectar Google"}
+          {busy === "disconnect" ? txt("Desconectando…") : txt("Desconectar Google")}
         </button>
       )}
     </div>

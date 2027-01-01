@@ -1,4 +1,5 @@
 // BANDA_SONORA_V1 - la música del juego: mira dónde estás y qué pasa, decide qué pega y se lo pide al DJ, que lo mezcla. Decidir es pura cuenta, sin IA ni red.
+import { candidatas } from "./estilos";
 import type { SesionDJ } from "./sesion";
 
 /** Lo que el juego sabe de este momento. */
@@ -8,15 +9,15 @@ export interface Gusto { /** Cambia cuando cambia el momento. */ clave: string; 
 export const SE_OYE = 85;
 const llano = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 /** El ánimo de lo que se habla, por palabras sueltas. Solo inclina la balanza. */
-export function animo(texto: string): "aventura" | "calma" | null { const t = llano(texto); return /\b(peligro|corre|corred|rapido|huye|monstruo|batalla|escapa|cuidado|socorro)\b/.test(t) ? "aventura" : /\b(triste|tranquil[oa]|descans|calma|dormir|llor|despacio|silencio)/.test(t) ? "calma" : null; }
+export function animo(texto: string): "aventura" | "calma" | null { const t = llano(texto); return /\b(peligro|corre|corred|rapido|huye|monstruo|batalla|escapa|cuidado|socorro|danger|run|hurry|monster|battle|escape|help|watch out|cours|vite|fuis|monstre|bataille|attention|au secours)\b/.test(t) ? "aventura" : /\b(triste|tranquil[oa]|descans|calma|dormir|llor|despacio|silencio|sad\b|calm|sleep|cry|slowly|quiet|tranquill|pleur|doucement|silence)/.test(t) ? "calma" : null; }
 const g = (clave: string, sitios: string[], energia: number, porque: string): Gusto => ({ clave, sitios, energia, porque });
 export function gustoDe(m: Momento): Gusto {
   const h = ((m.hora % 24) + 24) % 24, noche = h >= 21 || h < 7, s = llano(`${m.sitio} ${m.detalle}`), a = animo(m.charla);
   if (m.fiesta < SE_OYE) return noche ? g("fiesta-noche", ["Fiesta"], 9, "la fiesta está en lo mejor") : g("fiesta-dia", ["Fiesta", "Chill out"], 7, "estás en la fiesta");
   if (m.vuela) return g("vuelo", ["Aventura"], 8, "vas volando"); if (a === "aventura") return g("peligro", ["Aventura"], 8, "se habla de peligro"); if (m.mision) return g("mision", ["Aventura"], 7, `estás en la misión «${m.mision}»`);
   if (a === "calma") return g("calma", ["Chill out", noche ? "Noche" : "Lago"], 2, "se habla con calma"); if (noche) return g("noche", ["Noche"], 2, "es de noche");
-  if (/navegando|nadando|orilla del lago|en el muelle/.test(s)) return g("lago", ["Lago"], 3, "estás en el lago"); if (/campus/.test(s)) return g("campus", ["Campus"], 5, "estás en el campus"); if (/isla/.test(s) && !/ m de la isla/.test(s)) return g("isla", ["Isla", "Bosque"], 4, "estás en la isla");
-  if (/bosque/.test(s)) return g("bosque", ["Bosque"], 3, "estás en el bosque"); return g("prado", ["Prado"], 3, "estás en el prado");
+  if (/navegando|nadando|orilla del lago|en el muelle|sailing|swimming|lakeshore|at the pier|navigue|nage dans|bord du lac|au ponton/.test(s)) return g("lago", ["Lago"], 3, "estás en el lago"); if (/campus/.test(s)) return g("campus", ["Campus"], 5, "estás en el campus"); if (/\bisla|\bisland|\bile\b/.test(s) && !/ m (de la isla|from the island|de l.ile)/.test(s)) return g("isla", ["Isla", "Bosque"], 4, "estás en la isla");
+  if (/bosque|forest|foret/.test(s)) return g("bosque", ["Bosque"], 3, "estás en el bosque"); return g("prado", ["Prado"], 3, "estás en el prado");
 }
 /** MUSICA_MOVIDA_V1 - lo mismo, con más marcha. La fiesta ya la lleva, y si se habla con calma se respeta. */
 export function conMarcha(x: Gusto): Gusto { return x.clave === "calma" || x.clave.startsWith("fiesta") ? x : { ...x, clave: `${x.clave}-movida`, sitios: ["Fiesta", "Aventura", "Campus"], energia: Math.max(7, x.energia) }; }
@@ -54,6 +55,6 @@ export class Banda {
     if (!this.encendida || !this.s.dj.activo) return; if (this.pendiente) { this.sigue(); return; } if (!this.s.gusto) this.s.gusto = x;
     if (x.clave === this.s.gusto.clave) { this.nuevo = null; return; } const n = this.ahora(); if (this.nuevo?.clave !== x.clave) { this.nuevo = { clave: x.clave, at: n }; return; }
     if (n - this.nuevo.at < ESPERA || (this.cambio && n - this.cambio < DESCANSO) || this.s.dj.mezclando) return;
-    const antes = this.s.gusto; this.s.gusto = x; const suena = this.s.temas.find((q) => q.id === this.s.sonando?.id), mejor = Math.max(...this.s.temas.map((q) => cuantoPega(q, x))); if (!suena || cuantoPega(suena, x) < mejor - 20) { if (!this.s.dj.cambia()) { this.s.gusto = antes; return; } this.cambio = n; } this.nuevo = null;
+    const antes = this.s.gusto; this.s.gusto = x; const suena = this.s.temas.find((q) => q.id === this.s.sonando?.id), mejor = Math.max(...candidatas(this.s.temas, this.s.estilo).map((q) => cuantoPega(q, x))); if (!suena || cuantoPega(suena, x) < mejor - 20) { if (!this.s.dj.cambia()) { this.s.gusto = antes; return; } this.cambio = n; } this.nuevo = null;
   }
 }

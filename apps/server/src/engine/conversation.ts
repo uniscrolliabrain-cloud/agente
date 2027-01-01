@@ -42,12 +42,19 @@ import { currentTenantScope } from "../tenant-scope.ts";
 import { renderDossier } from "./agents/personas/professional-brief.ts";
 import { viewToolset } from "./views/chat-views.ts";
 import { mailToolset } from "../mail/agent.ts";
+import { conRecibo } from "../recibos.ts";
+import type { ChatTool } from "./chat-tool.ts";
 import { lastHumanText } from "./agents/personas/professional-days.ts";
 import { modelosDeAgente } from "../modelos.ts";
 
 
 export { buildDailyBriefing, type BriefingRecord } from "./daily-briefing.ts";
 
+/** SABER_MAYA_V1 - lo último que ha escrito la persona y lo de justo antes, sin fotos ni respuestas. */
+function dichoAhora(messages: RunAgentInput["messages"]): { ahora: string; antes: string } {
+  const suyos = messages.filter((m) => m.role === "user").slice(-3).map((m) => typeof m.content === "string" ? m.content : Array.isArray(m.content) ? m.content.map((part) => (part as { text?: string }).text ?? "").join(" ") : "");
+  return { ahora: suyos.at(-1) ?? "", antes: suyos.slice(0, -1).join("\n") };
+}
 /** Marca del intento que contesta sin la foto. */
 const NO_PHOTO = "#sin-foto";
 /** Una respuesta fija con la misma forma que la de un modelo. */
@@ -670,7 +677,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         }
         // JUEGO_V1 - una empresa con agente propio no hereda ni el papel ni las herramientas de LAIA.
         const ownTenant = currentTenantScope()?.tenantId ?? (await this.service.tenantService?.tenantIdFor(this.owner));
-        const ownAgent = ownTenant ? await this.service.ownAgent?.(ownTenant, this.owner, input.threadId) ?? null : null;
+        const ownAgent = ownTenant ? await this.service.ownAgent?.(ownTenant, this.owner, input.threadId, dichoAhora(input.messages)) ?? null : null;
         const finalPrompt = ownAgent ? ownAgent.prompt : roleContext
           ? `${rolePrompt(roleContext, contextBlock)}\n\n${prompt}`
           : prompt;
@@ -845,7 +852,11 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         if (crear) company.push(crear);
         const suyas = latest?.id ? await ownAgent?.suyas?.(latest.id, browserAbort.signal) : null;
         if (suyas) company.push(suyas);
-        const chatTools = [...tools.filter((tool) => !ownAgent || ownAgent.tools.includes(tool.name)).filter((tool) => !recall || tool.name !== "remember_fact"), ...[...(recall?.tools ?? []), ...(github?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? []), ...company.flatMap((set) => set.tools)].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
+        const sueltas = [...tools.filter((tool) => !ownAgent || ownAgent.tools.includes(tool.name)).filter((tool) => !recall || tool.name !== "remember_fact"), ...[...(recall?.tools ?? []), ...(github?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? []), ...company.flatMap((set) => set.tools)].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
+        // RECIBOS_DEL_CHAT_V1 - lo que haga deja su recibo. Las charlas del juego no se guardan, tampoco así.
+        const recibos = toolTenant && !ownAgent && latest?.id
+          ? await conRecibo(this.service.db, { tenantId: toolTenant, owner: this.owner, threadId: input.threadId, messageId: latest.id, personaId: speaking }, sueltas as unknown as ChatTool[]) : null;
+        const chatTools = recibos ? recibos.tools as unknown as typeof sueltas : sueltas;
         // CHAT_FOTOS_V1 - si ningún modelo admite la foto, el primero contesta sin ella y lo dice.
         const sight = toolTenant
           ? await this.service.chatImages?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, input.messages, isCall(input.state)) ?? null
@@ -873,7 +884,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
                 (Number(process.env.AGENT_MAX_STEPS ?? "6") || 6)),
               maxRetries: 0,
               tools: chatTools,
-              prompt: finalPromptWithCognition + (recall?.instructions ?? "") + (github?.instructions ?? "") + (mail?.instructions ?? "") + (views?.instructions ?? "") + company.map((set) => set.instructions).join(""),
+              prompt: finalPromptWithCognition + (recall?.instructions ?? "") + (github?.instructions ?? "") + (mail?.instructions ?? "") + (views?.instructions ?? "") + company.map((set) => set.instructions).join("") + (recibos?.instructions ?? ""),
             });
             return { run: (asked) => answering.run({ ...asked, messages: seenMessages(asked.messages, seen) as typeof asked.messages }), abortRun: () => answering.abortRun() };
           },

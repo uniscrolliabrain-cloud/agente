@@ -1,4 +1,5 @@
 import { speechRecognitionConstructor,collectSpeech,type SpeechRecognitionLike } from "../ux/speech-recognition";
+import { local, txt } from "../i18n";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUp, Check, CodeXml, LoaderCircle, MessageCircle, Mic, Paperclip, Plus, Square, Video, X } from "lucide-react";
 import { uploadForChat } from "../lib/chat-photo";
@@ -32,7 +33,7 @@ interface Props {
   onDelegateCode?: (text: string) => Promise<void>;
 }
 
-export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, historyBlocked = false, threadId = null, seed, onSeedConsumed, multimodal, onDelegateCode, placeholder = "Escribe un mensaje…" }: Props) {
+export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, historyBlocked = false, threadId = null, seed, onSeedConsumed, multimodal, onDelegateCode, placeholder = txt("Escribe un mensaje…") }: Props) {
   const [delegating, setDelegating] = useState(false);
   const [videoSelection, setVideoSelection] = useState<File | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -115,7 +116,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
     const prefix = value.slice(0, selectionStart);
     const suffix = value.slice(selectionEnd);
     const recognition = new SpeechRecognition();
-    recognition.lang = "es-ES";
+    recognition.lang = local();
     recognition.continuous = true;
     recognition.interimResults = true;
 
@@ -227,7 +228,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
           <button
             type="button"
             onClick={clear}
-            title="Quitar archivo"
+            title={txt("Quitar archivo")}
             style={{ border: 0, background: "transparent", cursor: "pointer", color: "var(--v2-text-3)", display: "grid", placeItems: "center" }}
           >
             <X size={12} />
@@ -237,8 +238,8 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
 
       {multimodal && videoSelection && (
         <div className="mobile-video-selection">
-          <span>{videoSelection.name} · seleccionado en este dispositivo</span>
-          <button type="button" aria-label="Quitar vídeo" onClick={() => setVideoSelection(null)}><X size={16} /></button>
+          <span>{videoSelection.name} {" "}{txt("· seleccionado en este dispositivo")}</span>
+          <button type="button" aria-label={txt("Quitar vídeo")} onClick={() => setVideoSelection(null)}><X size={16} /></button>
         </div>
       )}
       <div className="v2-composer-bottom">
@@ -262,7 +263,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
                 ref={plusRef}
                 className="v2-composer-tool"
                 type="button"
-                aria-label="Abrir acciones"
+                aria-label={txt("Abrir acciones")}
                 aria-haspopup="dialog"
                 aria-expanded={actionsOpen}
                 disabled={streaming || attach?.kind === "uploading"}
@@ -281,7 +282,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 disabled={streaming || attach?.kind === "uploading"}
-                title="Adjuntar archivo"
+                title={txt("Adjuntar archivo")}
               >
                 <Paperclip size={16} />
               </button>
@@ -289,9 +290,9 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
                 className="v2-composer-tool"
                 type="button"
                 disabled
-                aria-label="Próximamente: conversación de voz"
+                aria-label={txt("Próximamente: conversación de voz")}
                 aria-describedby={availabilityId}
-                title="Próximamente: conversación de voz"
+                title={txt("Próximamente: conversación de voz")}
               >
                 <MessageCircle size={16} aria-hidden="true" />
               </button>
@@ -300,9 +301,9 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
                 type="button"
                 onClick={startVoice}
                 disabled={streaming || !SpeechRecognition}
-                aria-label={listening ? "Detener dictado" : SpeechRecognition ? "Transcribir voz" : "Dictado no disponible"}
+                aria-label={listening ? txt("Detener dictado") : SpeechRecognition ? txt("Transcribir voz") : txt("Dictado no disponible")}
                 aria-pressed={listening}
-                title={listening ? "Detener dictado" : SpeechRecognition ? "Transcribir voz" : "Dictado no disponible"}
+                title={listening ? txt("Detener dictado") : SpeechRecognition ? txt("Transcribir voz") : txt("Dictado no disponible")}
                 style={listening ? { background: "var(--v2-purple-soft)", color: "var(--v2-purple)", borderColor: "var(--v2-purple-border)" } : undefined}
               >
                 <Mic size={16} />
@@ -311,23 +312,22 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
                 className="v2-composer-tool"
                 type="button"
                 disabled
-                aria-label="Próximamente: videollamada con Anam"
+                aria-label={txt("Próximamente: videollamada con Anam")}
                 aria-describedby={availabilityId}
-                title="Próximamente: videollamada con Anam"
+                title={txt("Próximamente: videollamada con Anam")}
               >
                 <Video size={16} aria-hidden="true" />
               </button>
               <button className="v2-composer-chip" type="button">
-                SOPs de Mi empresa
-              </button>
+                {txt("SOPs de Mi empresa")}</button>
               {onDelegateCode && (
                 <button
                   className="v2-composer-tool"
                   type="button"
                   onClick={() => void delegate()}
                   disabled={!canDelegate}
-                  aria-label="Encargar al agente de código"
-                  title="Encargar al agente de código"
+                  aria-label={txt("Encargar al agente de código")}
+                  title={txt("Encargar al agente de código")}
                 >
                   {delegating ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <CodeXml size={16} aria-hidden="true" />}
                 </button>
@@ -345,22 +345,22 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
             onDictate={SpeechRecognition ? startVoice : () => setDictationError(true)}
             onSend={submit}
             onStop={onCancel}
-            notice={waiting.late ? "La conversación aún no está lista. Tu texto sigue aquí." : dictationError ? "El dictado no está disponible. Revisa el permiso del micrófono." : null}
+            notice={waiting.late ? txt("La conversación aún no está lista. Tu texto sigue aquí.") : dictationError ? txt("El dictado no está disponible. Revisa el permiso del micrófono.") : null}
           />
         ) : streaming ? (
-          <button className="v2-send" type="button" onClick={onCancel} aria-label="Detener" title="Detener">
+          <button className="v2-send" type="button" onClick={onCancel} aria-label={txt("Detener")} title={txt("Detener")}>
             <Square size={14} fill="currentColor" />
           </button>
         ) : (
-          <button className="v2-send" type="button" disabled={!canSend || sendDisabled} onClick={submit} aria-label="Enviar" title="Enviar">
+          <button className="v2-send" type="button" disabled={!canSend || sendDisabled} onClick={submit} aria-label={txt("Enviar")} title={txt("Enviar")}>
             <ArrowUp size={17} strokeWidth={2.2} />
           </button>
         )}
       </div>
       {!multimodal && <p id={availabilityId} className="v2-composer-availability">
-        Próximamente: voz bidireccional y vídeo.{!SpeechRecognition && " Dictado no disponible."}
+        {txt("Próximamente: voz bidireccional y vídeo.")}{!SpeechRecognition && " " + txt("Dictado no disponible.")}
       </p>}
-      {!multimodal && dictationError && <p className="v2-composer-availability" role="status">No se pudo iniciar el dictado.</p>}
+      {!multimodal && dictationError && <p className="v2-composer-availability" role="status">{txt("No se pudo iniciar el dictado.")}</p>}
     </div>
   );
 }

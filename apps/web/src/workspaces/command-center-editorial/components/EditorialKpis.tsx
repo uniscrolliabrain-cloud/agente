@@ -1,6 +1,7 @@
 // Cifras abiertas con separadores. Cada KPI escribe el mismo estado de filtro
 // que la vista original: no hay dos verdades sobre qué se está mirando.
 import { ChangeMark } from "../PresentationChanges";
+import { txt } from "../../../i18n";
 import type { CommandFilter } from "../../../components/command-center/labels";
 
 interface Props {
@@ -36,18 +37,18 @@ export function EditorialKpis({
   }[] = [
     {
       id: "aprobaciones",
-      label: "Prioridades",
+      label: txt("Prioridades"),
       value: priorities,
-      meta: `${waiting} pendientes de decisión o dato · ${failed} con error`,
+      meta: txt("{waiting} pendientes de decisión o dato · {failed} con error", { waiting, failed }),
       ...(failed > 0 ? { tone: "failed" as const } : waiting > 0 ? { tone: "waiting" as const } : {}),
     },
-    { id: "en-marcha", label: "En marcha", value: running, meta: `${total} tareas en la empresa` },
-    { id: "agentes", label: "Agentes", value: agentsActive, meta: `${agentsTotal} en la empresa` },
-    { id: "equipo", label: "Equipo", value: members, meta: "personas con acceso" },
+    { id: "en-marcha", label: txt("En marcha"), value: running, meta: txt("{n} tareas en la empresa", { n: total }) },
+    { id: "agentes", label: txt("Agentes"), value: agentsActive, meta: txt("{n} en la empresa", { n: agentsTotal }) },
+    { id: "equipo", label: txt("Equipo"), value: members, meta: txt("personas con acceso") },
   ];
 
   return (
-    <section className="cce-kpis" aria-label="Resumen de la empresa">
+    <section className="cce-kpis" aria-label={txt("Resumen de la empresa")}>
       {items.map((item) => {
         const active = filter === item.id;
         return (
