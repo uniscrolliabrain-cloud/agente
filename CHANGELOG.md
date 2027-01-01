@@ -14,6 +14,9 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - El idioma elegido se guarda en la cuenta y se aplica al entrar desde cualquier aparato. Quien dirige elige el de cada persona en «Mi cuenta»; la persona lo cambia con la bandera de Ajustes.
 - Maya y Gonzo contestan siempre en el idioma de esa cuenta, también si es lo primero que se escribe y en las respuestas fijas. Los avisos del servidor en El Mundo salen en francés y en inglés.
 
+### Aviso de descargar al abrir El Mundo (sin ver en un móvil real)
+
+- Al entrar en El Mundo desde el navegador sale arriba «Descargar la app» («Télécharger l'application» en francés), reutilizando el aviso de instalar y llevando a `/descargar`. Se cierra con una X, ocupa su sitio y no tapa nada, y no sale dentro de la app instalada.
 ### Campaña final de El Mundo: fotos colocadas
 
 - 49 fotos ya preparadas en su carpeta: 28 de Ciencias, 11 de Francés, 7 portadas de la Academia de francés (fr0 a fr6) y 3 del taller de manga (mercado, estadio y faro).
