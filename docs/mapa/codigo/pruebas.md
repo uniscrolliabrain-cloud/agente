@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-859 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+860 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -169,6 +169,7 @@
 - [study-read-model.test.ts](../../../apps/web/tests/study-read-model.test.ts) · 2 — navigate provenance without turning hypothesis into fact
 - [taller.test.ts](../../../apps/web/tests/taller.test.ts) · 5 — sin nota, a medias o por debajo de la mínima no pasa
 - [teletransporte.test.ts](../../../apps/web/tests/teletransporte.test.ts) · 4 — todos los sitios con nombre caen en el mapa y en suelo seco
+- [textos-juego.test.ts](../../../apps/web/tests/textos-juego.test.ts) · 6 — …: todo lo que se ve de los cursos está traducido
 - [traduccion.test.ts](../../../apps/web/tests/traduccion.test.ts) · 6 — sin elegir idioma sale el español del código, con sus variables y plurales
 - [vistas.test.ts](../../../apps/web/tests/vistas.test.ts) · 5 — el IVA cuenta solo facturas con fecha de ese trimestre, y no borradores ni anuladas
 - [viva12-session-boundary.test.ts](../../../apps/web/tests/viva12-session-boundary.test.ts) · 15 — a previous session's 401 cannot close the current session

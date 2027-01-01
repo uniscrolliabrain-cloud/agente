@@ -20,6 +20,7 @@ import { girar, soltarGiro, tumbado } from "../workspaces/world-studio-v1/live/g
 import pinchar from "../dj/img/portada.webp";
 import { dictating } from "../ux/speech-recognition";
 import { piezasDelMuro } from "../../../../packages/domain/src/muro/index";
+import { dicho, puesto, useTextos } from "./textos";
 import { CARRUSELES } from "./consejos-datos";
 import { Cara, CARAS, Globo } from "./Piezas";
 import lago from "./img/lago.webp";
@@ -167,10 +168,11 @@ const DENTRO: { nombre: string; que: string; icon: LucideIcon }[] = [
 
 function Mundo({ nombre, casa, fallo, nuevo, enGrupo, llama, ir, hablar, menu, cursos, camino, bajado, aprendeDj, juegaAjedrez, abreVentana }: { aprendeDj: () => void; juegaAjedrez: () => void; abreVentana: (v: "conocete" | "diario") => void; nombre: string; casa: Datos | null; fallo: string; nuevo: boolean; enGrupo: boolean; llama: () => void; ir: (a: Sitio, abre?: number | string) => void; hablar: (q: Quien, texto?: string) => void; menu: () => void; cursos: Lista | null; camino: Camino | null; bajado: MutableRefObject<number> }) {
   const gente = casa?.personas ?? [], yo = gente.find((p) => p.id === casa?.yo), otros = gente.filter((p) => p.id !== casa?.yo), dentro = otros.filter((p) => casa?.enLlamada.includes(p.id)), [primera, ...resto] = nombre.split(" ");
+  const conTextos = useTextos("casa");
   const agente = (quien: Quien, etiqueta: string, Icon: LucideIcon, accion: string, hacer: () => void, AccionIcon: LucideIcon) => (
     <article className="jg-agente" data-quien={quien}>
       <button type="button" className="jg-retrato" aria-label={txt("Hablar con {nombre}", { nombre: quien === "maya" ? "Maya" : "Gonzo" }, "juego")} onClick={() => hablar(quien)}><img src={CARAS[quien]} alt="" /><i /></button>
-      <div><h3>{quien === "maya" ? "Maya" : "Gonzo"} <em><Icon size={13} aria-hidden="true" />{etiqueta}</em></h3><p>{casa?.agentes[quien] ?? ""}</p></div>
+      <div><h3>{quien === "maya" ? "Maya" : "Gonzo"} <em><Icon size={13} aria-hidden="true" />{etiqueta}</em></h3><p>{conTextos && dicho(casa?.agentes[quien] ?? "")}</p></div>
       <button type="button" className="jg-accion" onClick={hacer}><AccionIcon size={17} aria-hidden="true" />{accion}</button>
     </article>);
   // El curso abierto va primero; los acabados, al final.
@@ -182,7 +184,7 @@ function Mundo({ nombre, casa, fallo, nuevo, enGrupo, llama, ir, hablar, menu, c
   const mundo = (i: number) => { const m = mundos[i]; return m && <Suspense fallback={null}><TarjetaMundo m={m} sigue={m.id === ahora && m.hechos > 0} abrir={() => ir("academia", m.id)} /></Suspense>; };
   const consejos = (i: number) => { const c = CARRUSELES[i]; return c && <Suspense fallback={null}><Consejos c={c} abrir={() => c.va === "gonzo" ? hablar("gonzo", c.pregunta) : ir(c.va)} /></Suspense>; };
   // MURO_TEMAS_V1 - las piezas de cada materia: las primeras arriba, repartidas; las demás, de una en una por el muro.
-  const pieza = (i: number) => { const p = PIEZAS[i]; return p && <Suspense key={p.id} fallback={null}><PiezaMuro p={p} abrir={() => p.va === "maya" || p.va === "gonzo" ? hablar(p.va, p.pregunta) : p.va === "ajedrez" ? juegaAjedrez() : ir(p.va)} /></Suspense>; };
+  const pieza = (i: number) => { const p = conTextos ? PIEZAS[i] && puesto(PIEZAS[i]!) : undefined; return p && <Suspense key={p.id} fallback={null}><PiezaMuro p={p} abrir={() => p.va === "maya" || p.va === "gonzo" ? hablar(p.va, p.pregunta) : p.va === "ajedrez" ? juegaAjedrez() : ir(p.va)} /></Suspense>; };
   // Al final del muro: cada dos cursos sale un mundo, y cada seis, unos consejos.
   const RESTO = 3, ARRIBA = 6, TROZOS = Math.max(Math.ceil(Math.max(0, muro.length - RESTO) / 2), mundos.length - 2, PIEZAS.length - ARRIBA);
   const mezcla = Array.from({ length: Math.max(0, TROZOS) }, (_, i) => <Fragment key={i}>{tarjetas(RESTO + i * 2, RESTO + i * 2 + 2)}{pieza(ARRIBA + i)}{mundo(i + 2)}{i % 3 === 1 && consejos(3 + (i - 1) / 3)}</Fragment>);

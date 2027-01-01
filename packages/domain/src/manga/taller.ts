@@ -215,36 +215,39 @@ export const ELECCIONES: ReadonlyMap<string, Eleccion> = new Map(TALLER.flatMap(
 export const CABE_MIA = 140;
 const opcion = (e: Elegidas, id: string) => ELECCIONES.get(id)?.opciones.find((x) => x.id === e[id]?.op);
 const limpia = (s: string) => s.trim().replace(/\s+/g, " ").replace(/[.\s]+$/, "");
+/** Pone una frase en otro idioma. Sin él, todo sale en español. */
+export type Traduce = (frase: string) => string;
+const igual: Traduce = (s) => s;
 /** Cómo se lee lo elegido. */
-export const dicho = (e: Elegidas, id: string): string => e[id]?.mia ? limpia(e[id]!.mia!) : opcion(e, id)?.texto ?? "";
+export const dicho = (e: Elegidas, id: string, t = igual): string => e[id]?.mia ? limpia(e[id]!.mia!) : t(opcion(e, id)?.texto ?? "");
 /** Va en medio de una frase: «Estornuda» pasa a «estornuda», pero «ABUELA» se queda. */
 const minus = (s: string) => /^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 /** Cómo entra en el prompt. */
-const pide = (e: Elegidas, id: string): string => e[id]?.mia ? minus(limpia(e[id]!.mia!)) : opcion(e, id)?.pide ?? "";
+const pide = (e: Elegidas, id: string, t = igual): string => e[id]?.mia ? minus(limpia(e[id]!.mia!)) : t(opcion(e, id)?.pide ?? "");
 export const elegidasDe = (e: Elegidas, p: PasoManga): boolean => p.elige.every((x) => Boolean(dicho(e, x.id)));
 
 /** Las piezas del prompt, con las que aún faltan en blanco: así se ve crecer. */
-export function piezas(e: Elegidas, golpe: Golpe = "giro"): { pieza: string; texto: string }[] {
-  const junta = (...x: string[]) => x.filter(Boolean).join(", ");
-  const pasa = golpe === "empieza" ? junta(pide(e, "quiere"), pide(e, "pero")) : pide(e, golpe);
+export function piezas(e: Elegidas, golpe: Golpe = "giro", t = igual): { pieza: string; texto: string }[] {
+  const suyo = (id: string) => pide(e, id, t), junta = (...x: string[]) => x.filter(Boolean).join(", ");
+  const pasa = golpe === "empieza" ? junta(suyo("quiere"), suyo("pero")) : suyo(golpe);
   return [
-    { pieza: "Quién", texto: junta(pide(e, "prota"), pide(e, "rareza")) },
-    { pieza: "Dónde", texto: junta(pide(e, "mundo"), pide(e, "momento")) },
-    { pieza: "Qué pasa", texto: pasa },
+    { pieza: t("Quién"), texto: junta(suyo("prota"), suyo("rareza")) },
+    { pieza: t("Dónde"), texto: junta(suyo("mundo"), suyo("momento")) },
+    { pieza: t("Qué pasa"), texto: pasa },
     // Dos personajes en todas las viñetas la lían: el otro sale en el lío y en el giro.
-    ...(golpe === "lio" || golpe === "giro" ? [{ pieza: "Con quién", texto: junta(pide(e, "otro"), pide(e, "papel")) }] : []),
-    { pieza: "Plano", texto: golpe === "giro" ? junta(pide(e, "plano"), pide(e, "sonido")) : golpe === "empieza" ? "plano general, para que se vea el sitio" : golpe === "lio" ? "plano medio, de cintura para arriba" : pide(e, "plano") ? "plano general desde atrás" : "" },
-    { pieza: "Estilo", texto: pide(e, "estilo") },
+    ...(golpe === "lio" || golpe === "giro" ? [{ pieza: t("Con quién"), texto: junta(suyo("otro"), suyo("papel")) }] : []),
+    { pieza: t("Plano"), texto: golpe === "giro" ? junta(suyo("plano"), suyo("sonido")) : golpe === "empieza" ? t("plano general, para que se vea el sitio") : golpe === "lio" ? t("plano medio, de cintura para arriba") : suyo("plano") ? t("plano general desde atrás") : "" },
+    { pieza: t("Estilo"), texto: suyo("estilo") },
   ];
 }
 const mayus = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** El prompt entero de una viñeta, listo para mandárselo a Maya. */
-export function prompt(e: Elegidas, golpe: Golpe = "giro"): string {
-  return `Dibújame una viñeta de manga.\n${piezas(e, golpe).filter((x) => x.texto).map((x) => `${x.pieza}: ${x.texto}.`).join("\n")}\nSin letras: el texto lo pongo yo.`;
+export function prompt(e: Elegidas, golpe: Golpe = "giro", t = igual): string {
+  return `${t("Dibújame una viñeta de manga.")}\n${piezas(e, golpe, t).filter((x) => x.texto).map((x) => `${x.pieza}: ${x.texto}.`).join("\n")}\n${t("Sin letras: el texto lo pongo yo.")}`;
 }
 /** La historia contada de seguido, para releerla y para que Maya sepa de qué va. */
-export function historia(e: Elegidas): string {
-  const f = (antes: string, id: string) => { const t = dicho(e, id); return t ? `${antes}${t}.` : ""; };
+export function historia(e: Elegidas, t = igual): string {
+  const f = (antes: string, id: string) => { const suyo = dicho(e, id, t); return suyo ? `${t(antes)}${suyo}.` : ""; };
   return [f("Dónde: ", "mundo"), f("Ambiente: ", "momento"), f("Protagonista: ", "prota"), f("Lo raro que tiene: ", "rareza"), f("Lo que quiere: ", "quiere"), f("Su problema: ", "pero"), f("Se cruza con: ", "otro"), f("Qué pinta ahí: ", "papel"), f("El lío: ", "lio"), f("El giro: ", "giro"), f("El final: ", "final"), f("Suena: ", "sonido"), f("La frase: ", "frase"), f("Estilo: ", "estilo")].map((x) => mayus(x)).filter(Boolean).join("\n");
 }
 export const NOMBRE_GOLPE: Readonly<Record<Golpe, string>> = { empieza: "Empieza", lio: "El lío", giro: "¡Giro!", final: "Final" };
