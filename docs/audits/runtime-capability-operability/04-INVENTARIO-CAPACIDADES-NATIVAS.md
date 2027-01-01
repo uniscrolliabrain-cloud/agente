@@ -57,7 +57,7 @@ Los números anteriores son conteos de declaraciones/código, no disponibilidad 
 | send_whatsapp | composite | Declarado, pero sin adapter en buildToolExecutors; el envío real usa WhatsAppOutbound y /api/whatsapp/drafts/:id/send (Meta/Evolution) |
 | create_calendar_event | composite | Declarado, pero sin adapter en buildToolExecutors; la creación real usa ActionService desde prepare_event + /api/actions/:id/decide (Google Calendar) |
 
-La lista `POR_OTRA_VIA` incluye estos cinco IDs, pero no especifica el servicio propietario, la superficie de invocación ni readiness. Para los tres efectos externos, el trazado CAP-12 confirma servicios especializados separados y ausencia de adapter hacia OperationExecutor. La clasificación es demasiado plana para ser un censo operativo.
+La lista `POR_OTRA_VIA` incluye estos cinco IDs, pero no especifica el servicio propietario, la superficie de invocación ni readiness. El trazado CAP-12 confirma que ninguno de los cinco tiene adapter en `buildToolExecutors`; los cinco son devueltos por `slowTargets` como targets de capacidad y se convierten en operaciones de un paso. Los servicios especializados/rutas de SOP no constituyen automáticamente esos adapters. La clasificación es demasiado plana para ser un censo operativo.
 
 ## Paquetes verticales: evidencia de composición positiva
 
@@ -94,6 +94,8 @@ Esto es evidencia estática y de tests leídos; no se ejecutó la suite en esta 
 
 ## Ruta externa verificada estáticamente (CAP-12/13)
 
+- `run_sop`: no adapter por ese ID. La reacción `run_sop` crea una tarea `kind: sop`; el target capability del Kernel se encola como operación de un paso y falla al resolver executor.
+- `investigar-leads`: no adapter por ese ID. La ruta `LEAD_INVESTIGATION_SOP` es distinta; solo se ejecuta en legacy y no conecta con el composite del catálogo.
 - `send_email`: no adapter por ese ID; `prepare_email` → `ActionService.propose(email.send)` → aprobación `/api/actions/:id/decide` → Google/Resend → efecto tipado. Requiere conexión y autoridad `actions.approve`.
 - `create_calendar_event`: no adapter por ese ID; `prepare_event` → `ActionService.propose(calendar.create)` → aprobación → Google Calendar. Valida calendario y hueco antes de preparar y vuelve a comprobar el hueco justo antes de crear.
 - `send_whatsapp`: no adapter por ese ID; ruta separada `WhatsAppOutbound` → revisión → ledger durable → Meta/Evolution → `accepted`/`outcome_unknown` y conciliación. Requiere live + `WHATSAPP_OUTBOUND_ENABLED=true` + conexión/allowlist. La ruta no muestra comprobación explícita de `actions.approve`; ver CAP-13.
