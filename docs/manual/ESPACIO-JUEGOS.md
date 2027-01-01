@@ -109,6 +109,7 @@ Pruebas: `tests/juego-frances.test.ts` y `tests/juego-ciencias.test.ts`.
 - Lo elegido es de cada persona: `GET` y `PUT /api/juego/casa/manga` (`apps/server/src/juego-manga.ts`). Lo escrito con sus palabras pasa por el mismo cuidado que el chat antes de guardarse.
 - Maya recibe la historia y el paso en su chat durante las seis horas siguientes a tocar el taller; después vuelve a ser la del cole.
 - «Pedírselo a Maya» abre su chat con el prompt escrito y no lo envía. Los dibujos gastan los ocho al día de siempre. `GET /api/juego/casa/manga/dibujos` trae los ya hechos para ponerlos en la página.
+- A mano, cada prompt trae un reto (`mano`) y casi todos un calentamiento más fácil (`calienta`); cuatro enseñan además la ficha del personaje a color. En «Tu cuaderno» están las quince láminas.
 - El cuaderno y la página se guardan solo en ese aparato, separados por persona (`apps/web/src/juego/manga/guarda.ts`). Para llevárselos: descargar o guardar en Drive.
 - Contenido: `packages/domain/src/manga/taller.ts`. Pantallas: `apps/web/src/juego/manga/`. Fotos: `apps/web/src/juego/img/manga/`; si falta una, el taller funciona igual sin ella.
 
