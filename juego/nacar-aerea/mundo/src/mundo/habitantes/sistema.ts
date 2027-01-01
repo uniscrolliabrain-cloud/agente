@@ -1,102 +1,10 @@
-// Sistema de habitantes: figura procedural diferenciada, rutina local, memoria persistente y diálogo contextual.
+// Sistema de habitantes: un cuerpo propio para cada uno, rutina local, memoria persistente y diálogo contextual.
 import * as pc from 'playcanvas';
-import { Malla, oscurece, aclara, type V3 } from '../../motor/geometria.ts';
-import { montarMalla, type Materiales } from '../../motor/nucleo.ts';
-import { PAL } from '../escenas/comun.ts';
+import type { V3 } from '../../motor/geometria.ts';
+import { cuerpoDe, type Cuerpo, type Pintor } from '../cuerpos.ts';
 import { alturaTerrenoNacar, alturaSueloAerea } from '../datos.ts';
 import { memoria, anotarTema, recordar, tiene, type EstadoMundo } from '../estado.ts';
 import { TODOS_LOS_PERFILES, type Perfil } from './perfiles.ts';
-
-export function crearMallaHabitante(p: Perfil): Malla {
-  const m = new Malla();
-  const [piel, ropa, acento] = p.colores;
-  const h = p.alto;
-  const a = p.ancho;
-  const yCadera = h * 0.46;
-  const yTorso = yCadera + 0.34;
-  const yCabeza = h - 0.27;
-  const piernaColor = oscurece(ropa, 0.28);
-  // Piernas y botas propias.
-  for (const lado of [-1, 1]) {
-    m.caja([lado * 0.15 * a, yCadera * 0.5, 0], [0.2, yCadera, 0.24], piernaColor, {});
-    m.caja([lado * 0.15 * a, 0.08, 0.04], [0.24, 0.18, 0.34], oscurece(acento, 0.15), {});
-  }
-  // Torso y silueta según constitución.
-  m.esfera([0, yTorso, 0], 1, ropa, { det: 7, seg: 12, escala: [0.43 * a, 0.44, 0.3 * a + 0.04] });
-  if (a > 1.08) m.cilindro([0, yCadera - 0.28, 0], 0.46 * a, 0.3 * a, 0.42, ropa, { lados: 12, colorFin: oscurece(ropa, 0.2) });
-  // Cuello y cabeza.
-  m.cilindro([0, yCabeza - 0.24, 0], 0.11, 0.1, 0.14, piel, { lados: 8 });
-  m.esfera([0, yCabeza, 0], 0.27, piel, { det: 8, seg: 12, escala: [1, 1.05, 0.95], colorFin: aclara(piel, 0.15) });
-  // Ojos, cejas y un rasgo facial propio (lunar/mejilla).
-  for (const lado of [-1, 1]) {
-    m.esfera([lado * 0.1, yCabeza + 0.04, 0.245], 0.036, '#16202b', { capa: 'brillo', det: 4, seg: 6 });
-    m.caja([lado * 0.1, yCabeza + 0.13, 0.25], [0.1, 0.022, 0.03], oscurece(piel, 0.45), {});
-  }
-  m.esfera([p.x > 0 ? 0.19 : -0.19, yCabeza - 0.05, 0.16], 0.035, acento, { capa: 'brillo', det: 4, seg: 6 });
-  // Brazos.
-  for (const lado of [-1, 1]) {
-    const codo: V3 = [lado * (0.47 * a + 0.08), yTorso - 0.06, 0.12];
-    const mano: V3 = [lado * (0.5 * a + 0.14), yTorso - 0.5, 0.2];
-    m.tubo([[lado * 0.4 * a, yTorso + 0.24, 0], codo, mano], [0.1, 0.09, 0.075], ropa, { lados: 6, colorFin: piel });
-    m.esfera(mano, 0.085, piel, { det: 5, seg: 7 });
-  }
-  // Prenda u oficio.
-  switch (p.equipo) {
-    case 'mochila':
-      m.caja([0, yTorso + 0.1, -0.32], [0.46 * a, 0.5, 0.22], oscurece(acento, 0.25), {});
-      m.tubo([[-0.2, yTorso + 0.3, 0.14], [0, yTorso + 0.42, 0.22], [0.2, yTorso + 0.3, 0.14]], [0.045, 0.045, 0.045], aclara(acento, 0.2), { lados: 5 });
-      break;
-    case 'delantal':
-      m.caja([0, yTorso - 0.22, 0.3 * a], [0.52 * a, 0.72, 0.06], '#efe4cf', {});
-      m.caja([0, yTorso + 0.12, 0.29 * a], [0.34 * a, 0.2, 0.05], aclara(acento, 0.15), {});
-      break;
-    case 'chaleco':
-      m.caja([0, yTorso + 0.02, 0.02], [0.8 * a, 0.5, 0.56 * a], acento, {});
-      m.caja([0, yTorso + 0.02, 0.3 * a], [0.16, 0.42, 0.04], oscurece(acento, 0.4), {});
-      break;
-    case 'capa':
-      m.cinta(
-        [[-0.38 * a, yTorso + 0.32, -0.08], [-0.46 * a, yCadera, -0.22], [-0.4 * a, 0.12, -0.34], [0, 0.1, -0.38], [0.4 * a, 0.12, -0.34], [0.46 * a, yCadera, -0.22], [0.38 * a, yTorso + 0.32, -0.08]],
-        [0.5, 0.62, 0.66, 0.66, 0.66, 0.62, 0.5], acento, { capa: 'membrana', normalRef: [0, 1, 0], colorFin: oscurece(acento, 0.35), doble: true },
-      );
-      break;
-    case 'herramientas':
-      m.toro([0.28, yCadera + 0.06, -0.1], 0.16, 0.035, aclara(acento, 0.2), { capa: 'brillo', eje: 'x', seg: 12, segMenor: 5 });
-      m.tubo([[-0.26, yCadera + 0.3, -0.2], [-0.3, yCadera - 0.14, -0.24]], [0.035, 0.03], '#cfd8e2', { lados: 5, colorFin: acento });
-      break;
-  }
-  // Gorro o rasgo de cabeza.
-  switch (p.gorro) {
-    case 'gorro':
-      m.esfera([0, yCabeza + 0.1, -0.02], 0.285, acento, { det: 7, seg: 12, escala: [1, 0.78, 1] });
-      m.esfera([0, yCabeza + 0.36, -0.06], 0.075, aclara(acento, 0.35), { capa: 'brillo', det: 5, seg: 7 });
-      break;
-    case 'casco':
-      m.esfera([0, yCabeza + 0.04, 0], 0.3, oscurece(acento, 0.35), { det: 7, seg: 12, escala: [1, 0.72, 1] });
-      m.toro([0, yCabeza + 0.06, 0], 0.3, 0.035, acento, { eje: 'y', seg: 14, segMenor: 5 });
-      m.esfera([0, yCabeza + 0.08, 0.3], 0.085, PAL.aguamarina, { capa: 'brillo', det: 5, seg: 7 });
-      break;
-    case 'lazo':
-      for (const lado of [-1, 1]) {
-        m.cinta([[0, yCabeza + 0.28, 0], [lado * 0.2, yCabeza + 0.4, -0.02], [lado * 0.28, yCabeza + 0.28, 0], [lado * 0.14, yCabeza + 0.2, 0]], 0.18, acento, { capa: 'membrana', normalRef: [0, 0, 1], doble: true });
-      }
-      m.esfera([0, yCabeza + 0.28, 0.02], 0.08, aclara(acento, 0.3), { capa: 'brillo', det: 5, seg: 7 });
-      break;
-    case 'cuernos':
-      for (const lado of [-1, 1]) {
-        m.tubo([[lado * 0.18, yCabeza + 0.18, 0.02], [lado * 0.3, yCabeza + 0.36, 0], [lado * 0.32, yCabeza + 0.52, -0.04]], [0.07, 0.05, 0.02], '#f2e7d0', { lados: 6, colorFin: acento });
-      }
-      break;
-    case 'aureola':
-      m.toro([0, yCabeza + 0.42, -0.02], 0.24, 0.035, acento, { capa: 'brillo', eje: 'y', seg: 18, segMenor: 5 });
-      m.esfera([0, yCabeza + 0.12, 0.06], 0.08, aclara(acento, 0.4), { capa: 'brillo', det: 5, seg: 7 });
-      break;
-  }
-  // Distintivo luminoso propio: collar con esfera de acento (identidad por color).
-  m.toro([0, yTorso + 0.3, 0.06], 0.2 * a, 0.035, acento, { capa: 'brillo', eje: 'y', seg: 14, segMenor: 5 });
-  m.esfera([0, yTorso + 0.16, 0.3 * a + 0.05], 0.075, aclara(acento, 0.35), { capa: 'brillo', det: 5, seg: 7 });
-  return m;
-}
 
 export interface Hablante {
   id: string;
@@ -107,19 +15,24 @@ export interface Hablante {
   perfil: Perfil;
   // Posible anclaje extra para rutinas de dos puntos (Aérea y ciudad).
   entidad: pc.Entity;
+  /** Se levanta la primera vez que se le ve: los veintisiete a la vez tardarían al entrar. */
+  cuerpo: Cuerpo | null;
+  /** Hacia dónde mira, en grados. Se lleva aparte: leído de la figura, pasado un cuarto de vuelta sale al revés. */
+  mira: number;
   fase: number;
 }
 
 export class Habitantes {
   readonly lista: Hablante[] = [];
 
-  constructor(app: pc.Application, mats: Materiales) {
+  constructor(private app: pc.Application, private pintor: Pintor) {
     let i = 0;
     for (const p of TODOS_LOS_PERFILES) {
       const base = this.suelo(p);
-      const { entidad } = montarMalla(app, mats, crearMallaHabitante(p), `npc-${p.id}`);
+      const entidad = new pc.Entity(`npc-${p.id}`, app);
+      app.root.addChild(entidad);
       entidad.setPosition(base[0], base[1], base[2]);
-      this.lista.push({ id: p.id, nombre: p.nombre, oficio: p.oficio, zona: p.zona, base, perfil: p, entidad, fase: i * 1.37 });
+      this.lista.push({ id: p.id, nombre: p.nombre, oficio: p.oficio, zona: p.zona, base, perfil: p, entidad, cuerpo: null, mira: 0, fase: i * 1.37 });
       i++;
     }
   }
@@ -135,6 +48,7 @@ export class Habitantes {
   }
 
   actualizar(t: number, dt: number, jugador: V3, visible: boolean): void {
+    let hecho = false;
     for (const h of this.lista) {
       // Visibilidad por distancia y medio (Nácar solo bajo el agua; Aérea solo en el cielo).
       const dx = jugador[0] - h.base[0];
@@ -145,6 +59,12 @@ export class Habitantes {
       const ver = visible && d < 38 && aereaNpc === aereaJug;
       h.entidad.enabled = ver;
       if (!ver) continue;
+      if (!h.cuerpo) {
+        if (hecho) continue; // uno por imagen, para que no dé tirones
+        hecho = true;
+        h.cuerpo = cuerpoDe(this.app, this.pintor, h.perfil);
+        h.entidad.addChild(h.cuerpo.root);
+      }
       // Rutina local: recorrido corto y lento alrededor de su ancla (no se alejan de su oficio).
       const rx = Math.sin(t * 0.21 + h.fase) * 1.7;
       const rz = Math.cos(t * 0.17 + h.fase * 1.3) * 1.25;
@@ -157,8 +77,8 @@ export class Habitantes {
       } else {
         y = alturaTerrenoNacar(x, z);
       }
-      const bob = Math.sin(t * 1.15 + h.fase) * 0.045;
-      h.entidad.setPosition(x, y + bob, z);
+      h.entidad.setPosition(x, y, z);
+      h.cuerpo.pose(t + h.fase, d < 10 ? 0 : 0.2, d < 5 ? 'Hablar' : d < 10 ? 'Saludar' : 'Quieto');
       // Mira al viajero si está cerca; si no, mira hacia donde camina.
       let yawObj: number;
       if (d < 10) yawObj = Math.atan2(dx, dz);
@@ -167,10 +87,11 @@ export class Habitantes {
         const vz = -Math.sin(t * 0.17 + h.fase * 1.3) * 0.17 * 1.25;
         yawObj = Math.atan2(vx, vz);
       }
-      const actual = h.entidad.getEulerAngles().y;
-      let diff = ((yawObj - actual + 540) % 360) - 180;
+      const actual = h.mira;
+      let diff = ((((yawObj * 180) / Math.PI - actual + 180) % 360) + 360) % 360 - 180;
       diff = Math.max(-110 * dt, Math.min(110 * dt, diff));
-      h.entidad.setEulerAngles(0, actual + diff, 0);
+      h.mira = actual + diff;
+      h.entidad.setEulerAngles(0, h.mira, 0);
     }
   }
 

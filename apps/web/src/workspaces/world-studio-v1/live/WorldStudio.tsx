@@ -11,7 +11,9 @@ import "../world-studio.css";
 import { loadCatalog, starterParts } from "./catalog";
 import { group, type Part } from "./names";
 import { DAD, person, SON } from "./doc";
+import { soltarGiro } from "./girar";
 import { apuntaUltimo, entraEnMundo, ultimoMundo } from "./entrada";
+import Tumba from "./Tumba";
 import { familyOf, worldsFor } from "./worlds";
 
 const GranMundo = lazy(() => import("./GranMundo"));
@@ -54,7 +56,10 @@ export default function WorldStudio() {
     if (rest[0]) await openWorld(rest[0].id); else await createBigWorld();
   };
 
-  if (big) return <Suspense fallback={<div className="ws-state" role="status">{txt("Preparando el gran mundo…")}</div>}><GranMundo key={big.summary.id} summary={big.summary} doc={big.doc} who={explorer} worlds={list} catalog={catalog} onOpen={openWorld} onCreate={createBigWorld} onDelete={removeBig} /></Suspense>;
+  // SOLO_TUMBADO_V1 - jugar y construir, en el móvil, solo tumbado.
+  const salir = useCallback(() => { soltarGiro(); bridge?.go("apps"); }, [bridge]);
+
+  if (big) return <><Suspense fallback={<div className="ws-state" role="status">{txt("Preparando el gran mundo…")}</div>}><GranMundo key={big.summary.id} summary={big.summary} doc={big.doc} who={explorer} worlds={list} catalog={catalog} onOpen={openWorld} onCreate={createBigWorld} onDelete={removeBig} /></Suspense><Tumba salir={salir} /></>;
   if (fallo !== null) return <div className="ws-root"><div className="ws-state ws-state--fallo" role="alert"><p>{txt("No he podido abrir tu mundo.")}<br />{txt("No se ha borrado nada.")}<small>{fallo}</small></p><button type="button" className="ws-main-btn" onClick={() => setIntento((n) => n + 1)}>{txt("Reintentar")}</button>{bridge && <button type="button" className="ws-exit" style={{ position: "static" }} onClick={() => bridge.go("apps")}>{txt("Volver")}</button>}</div></div>;
   return <div className="ws-root"><div className="ws-state" role="status">{txt("Preparando el mundo…")}</div></div>;
 }
