@@ -88,6 +88,10 @@ Todos los casos CAT-01 a CAT-22 son escenarios propuestos, no resultados PASS. N
 | CAT-30 | Composite send_email/send_whatsapp/create_calendar_event | Confirmar cada binding hacia OperationExecutor; no inferirlo por nombre o por pertenecer a POR_OTRA_VIA |
 
 
+### Casos de efectos externos y autorización
+
+| ID | Escenario | Resultado exigido |
+|---|---|---|
 | CAT-31 | AuthorityGate acepta un target composite send_email/send_whatsapp/create_calendar_event | Cada ID resuelve adapter real y alcanza el servicio propietario, o se rechaza antes de encolar; nunca falla tarde por adapter ausente |
 | CAT-32 | Miembro autenticado sin actions.approve llama WhatsApp drafts/:id/send | Preparación permitida según su rol, aprobación denegada antes del proveedor; rol con permiso puede aprobar revisión exacta |
 | CAT-33 | Email Google/Resend y calendario Google por ActionService | Aprobación, conexión/generación, dispatch intent, receipt tipado, estado unknown y reconciliación coherentes; sin confundir accepted con delivered |
