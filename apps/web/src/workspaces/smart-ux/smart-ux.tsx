@@ -3,6 +3,7 @@
 // atajos, fijados y recientes persistentes) en un solo módulo para que Tu
 // Empresa y Agntia Code se sientan parte del mismo producto. Es solo demo:
 // guarda preferencias de interfaz en localStorage, nunca datos de negocio.
+import { txt } from "../../i18n";
 import {
   useCallback,
   useEffect,
@@ -217,16 +218,16 @@ export function SmartCommandPalette({
         );
         return tokens.every((token) => haystack.includes(token));
       });
-      return found.length ? [{ title: "Resultados", items: found }] : [];
+      return found.length ? [{ title: txt("Resultados"), items: found }] : [];
     }
 
     const out: Group[] = [];
     const pinned = pins.map((id) => byId.get(id)).filter((command): command is SmartCommand => Boolean(command));
-    if (pinned.length) out.push({ title: "Fijados", items: pinned });
+    if (pinned.length) out.push({ title: txt("Fijados"), items: pinned });
     const recent = recents
       .map((id) => byId.get(id))
       .filter((command): command is SmartCommand => Boolean(command) && !pins.includes(command!.id));
-    if (recent.length) out.push({ title: "Recientes", items: recent });
+    if (recent.length) out.push({ title: txt("Recientes"), items: recent });
     const seen = new Set<string>();
     for (const command of commands) {
       if (seen.has(command.group)) continue;
@@ -341,7 +342,7 @@ export function SmartCommandPalette({
             spellCheck={false}
           />
           <kbd className="sux-kbd">esc</kbd>
-          <button type="button" className="sux-close" aria-label="Cerrar" onClick={close}>
+          <button type="button" className="sux-close" aria-label={txt("Cerrar")} onClick={close}>
             <X size={15} />
           </button>
         </header>
@@ -349,8 +350,8 @@ export function SmartCommandPalette({
         <div className="sux-body">
           {groups.length === 0 ? (
             <div className="sux-empty">
-              <b>Sin resultados</b>
-              <span>Prueba con otra palabra o abre los atajos con ?.</span>
+              <b>{txt("Sin resultados")}</b>
+              <span>{txt("Prueba con otra palabra o abre los atajos con ?.")}</span>
             </div>
           ) : (
             groups.map((group) => (
@@ -386,9 +387,9 @@ export function SmartCommandPalette({
                         <button
                           type="button"
                           className="sux-pin"
-                          aria-label={pinned ? `Quitar ${command.label} de fijados` : `Fijar ${command.label}`}
+                          aria-label={pinned ? txt("Quitar {nombre} de fijados", { nombre: command.label }) : txt("Fijar {nombre}", { nombre: command.label })}
                           aria-pressed={pinned}
-                          title={pinned ? "Quitar de fijados" : "Fijar"}
+                          title={pinned ? txt("Quitar de fijados") : txt("Fijar")}
                           onClick={(event) => {
                             event.stopPropagation();
                             onTogglePin(command.id);
@@ -408,15 +409,15 @@ export function SmartCommandPalette({
         <footer className="sux-foot">
           <div className="sux-hints">
             <span>
-              <kbd className="sux-kbd">↑↓</kbd> mover
+              <kbd className="sux-kbd">↑↓</kbd>{" "}{txt("mover")}
             </span>
             <span>
-              <kbd className="sux-kbd">↵</kbd> abrir
+              <kbd className="sux-kbd">↵</kbd>{" "}{txt("abrir")}
             </span>
             {subtitle && <span className="sux-count">{subtitle}</span>}
           </div>
           <button type="button" className="sux-shortcuts-link" onClick={onShowShortcuts}>
-            <kbd className="sux-kbd">?</kbd> Atajos
+            <kbd className="sux-kbd">?</kbd>{" "}{txt("Atajos")}
           </button>
         </footer>
       </div>
@@ -478,9 +479,9 @@ export function SmartShortcuts({
         <header className="sux-head sux-head--static">
           <div className="sux-head-copy">
             <b>{title}</b>
-            <span>Profundidad opcional: nada de esto estorba si no lo usas.</span>
+            <span>{txt("Profundidad opcional: nada de esto estorba si no lo usas.")}</span>
           </div>
-          <button type="button" className="sux-close" aria-label="Cerrar" onClick={onClose}>
+          <button type="button" className="sux-close" aria-label={txt("Cerrar")} onClick={onClose}>
             <X size={15} />
           </button>
         </header>
@@ -502,10 +503,10 @@ export function SmartShortcuts({
         <footer className="sux-foot">
           <div className="sux-hints">
             <span>
-              <kbd className="sux-kbd">esc</kbd> cerrar
+              <kbd className="sux-kbd">esc</kbd>{" "}{txt("cerrar")}
             </span>
           </div>
-          <span className="sux-count">Los atajos no se disparan mientras escribes.</span>
+          <span className="sux-count">{txt("Los atajos no se disparan mientras escribes.")}</span>
         </footer>
       </div>
     </div>

@@ -1,4 +1,5 @@
 // Only an exact current session/request may publish a contextual view.
+import { txt } from "../i18n";
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from "react";
 import type {ViewEnvelope} from "@agente/domain/view-envelope";
 import {apiFetch,captureSession,getSessionRevision,subscribeToSessionChanges} from "../api/client";
@@ -35,7 +36,7 @@ export function useViewResolver(){
       if(!active())return null;
       setState({...base,view});return view;
     }catch(error){
-      if(active())setState({...base,error:error instanceof Error?error.message:"No se pudo resolver la vista"});
+      if(active())setState({...base,error:error instanceof Error?error.message:txt("No se pudo resolver la vista")});
       return null;
     }finally{
       if(active())abortRef.current=null;

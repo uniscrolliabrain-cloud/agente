@@ -1,5 +1,5 @@
 // Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español.
-export const IDIOMAS = { es: { nombre: "Español", local: "es-ES" }, en: { nombre: "English", local: "en-GB" } } as const;
+export const IDIOMAS = { es: { nombre: "Español", local: "es-ES" }, en: { nombre: "English", local: "en-GB" }, fr: { nombre: "Français", local: "fr-FR" } } as const;
 export type Idioma = keyof typeof IDIOMAS;
 /** Una frase, o sus formas de plural según `Intl.PluralRules` (one, few, many, other…). */
 export type Catalogo = Readonly<Record<string, string | Readonly<Record<string, string>>>>;
@@ -23,7 +23,14 @@ export async function cargaIdioma(cual: Idioma = idiomaElegido()): Promise<void>
   if (typeof document !== "undefined") document.documentElement.lang = actual;
 }
 /** Cambiar de idioma recarga la página: es lo que evita textos a medias. */
-export function cambiaIdioma(cual: Idioma): void { localStorage.setItem(GUARDADO, cual); location.reload(); }
+export function cambiaIdioma(cual: Idioma): void {
+  localStorage.setItem(GUARDADO, cual);
+  // Si la dirección lleva ?idioma=, mandaría sobre lo que se acaba de elegir.
+  const aqui = new URL(location.href); aqui.searchParams.delete("idioma"); history.replaceState(history.state, "", aqui);
+  location.reload();
+}
+/** El que toca al pulsar el botón: va pasando por todos. */
+export const idiomaSiguiente = (): Idioma => { const todos = Object.keys(IDIOMAS) as Idioma[]; return todos[(todos.indexOf(actual) + 1) % todos.length]!; };
 export const idioma = (): Idioma => actual;
 /** Para fechas y números: `toLocaleDateString(local(), …)`. */
 export const local = (): string => IDIOMAS[actual].local;

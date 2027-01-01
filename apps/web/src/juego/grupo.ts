@@ -1,6 +1,7 @@
 // LLAMADA_GRUPO_V1 - la llamada de la familia: todos se oyen y cada uno mueve su retrato con su voz. Maya y Gonzo entran si se les invita.
 //
 // Reutiliza la sala de voz del juego. Solo se pasa a texto lo que dice este aparato, y solo mientras haya un agente dentro.
+import { txt } from "../i18n";
 import { contestaEnGrupo, type Quien } from "../api/juego";
 import { hear, speech } from "../api/calls";
 import { apiFetch } from "../api/client";
@@ -41,7 +42,7 @@ export class Grupo {
     enGrupo.activo = true; this.avisa();
     // Lo de antes de entrar no cuenta: se empieza por el último recado.
     await this.mira(true); this.reloj = window.setInterval(() => void this.mira(), CADA_MS); void this.mira();
-    try { await this.voz.start(this.callado); } catch { this.fallo = "Oyes a los demás, pero ellos a ti no: falta permiso del micrófono."; this.avisa(); }
+    try { await this.voz.start(this.callado); } catch { this.fallo = txt("Oyes a los demás, pero ellos a ti no: falta permiso del micrófono.", undefined, "juego"); this.avisa(); }
   }
   private manda(tipo: string, datos: unknown): Promise<unknown> { return apiFetch(`/api/mundos/sala/${SALA}`, { method: "POST", body: { de: this.me, tipo, datos } }); }
   private estado(): Estado { return { persona: this.yo.id, callado: this.callado, agentes: this.agentes }; }
@@ -62,8 +63,8 @@ export class Grupo {
         }
       }
       await this.manda("estado", this.estado());
-      if (this.fallo.startsWith("Sin conexión")) this.fallo = "";
-    } catch { this.fallo = "Sin conexión con la llamada. Reintentando…"; }
+      if (this.fallo === txt("Sin conexión con la llamada. Reintentando…", undefined, "juego")) this.fallo = "";
+    } catch { this.fallo = txt("Sin conexión con la llamada. Reintentando…", undefined, "juego"); }
     finally {
       this.mirando = false;
       for (const [de, g] of this.gente) if (Date.now() - g.at > SE_FUE_MS) this.gente.delete(de);
@@ -103,7 +104,7 @@ export class Grupo {
         if (done) break;
       }
       this.ultimo = { quien, at: Date.now() + ms };
-    } catch (e) { if (!this.fuera.signal.aborted) this.fallo = `${AGENTES[quien]} no ha podido contestar.${e instanceof Error && e.message ? ` ${e.message}` : ""}`; }
+    } catch (e) { if (!this.fuera.signal.aborted) this.fallo = `${txt("{nombre} no ha podido contestar.", { nombre: AGENTES[quien] }, "juego")}${e instanceof Error && e.message ? ` ${e.message}` : ""}`; }
     finally { this.pensando = null; this.avisa(); }
   }
   sale(): void {

@@ -2,6 +2,7 @@
 // Se extrajo de la vista para que el formulario del centro de mando sea un
 // componente propio; el contrato con POST /api/company/members no cambia.
 import { useState } from "react";
+import { txt } from "../../i18n";
 import { X } from "lucide-react";
 import { addCompanyMember } from "../../api/company";
 
@@ -33,7 +34,7 @@ export function AddMemberModal({ isOwner, onClose, onCreated }: Props) {
         }),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo añadir a la persona");
+      setError(err instanceof Error ? err.message : txt("No se pudo añadir a la persona"));
       setBusy(false);
     }
   };
@@ -43,10 +44,10 @@ export function AddMemberModal({ isOwner, onClose, onCreated }: Props) {
       <div className="modal small" onClick={(event) => event.stopPropagation()}>
         <div className="modal-head">
           <div>
-            <div className="modal-title">Añadir persona</div>
-            <div className="modal-sub">Alta directa en tu empresa</div>
+            <div className="modal-title">{txt("Añadir persona")}</div>
+            <div className="modal-sub">{txt("Alta directa en tu empresa")}</div>
           </div>
-          <button className="ghost-icon-button" onClick={onClose} aria-label="Cerrar">
+          <button className="ghost-icon-button" onClick={onClose} aria-label={txt("Cerrar")}>
             <X size={17} />
           </button>
         </div>
@@ -54,26 +55,21 @@ export function AddMemberModal({ isOwner, onClose, onCreated }: Props) {
           {error && <div className="chat-error">{error}</div>}
 
           <p className="cc-modal-hint">
-            Si el email ya tiene cuenta, solo se le añade a esta empresa. Si no, se crea la
-            cuenta con estos datos. Después podrá entrar con Google o GitHub usando el mismo
-            email.
-          </p>
+            {txt("Si el email ya tiene cuenta, solo se le añade a esta empresa. Si no, se crea la cuenta con estos datos. Después podrá entrar con Google o GitHub usando el mismo email.")}</p>
 
           <label className="modal-label" htmlFor="member-name">
-            Nombre
-          </label>
+            {txt("Nombre")}</label>
           <input
             id="member-name"
             type="text"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Ej: Marta Ruiz"
+            placeholder={txt("Ej: Marta Ruiz")}
             autoFocus
           />
 
           <label className="modal-label" htmlFor="member-email">
-            Email
-          </label>
+            {txt("Email")}</label>
           <input
             id="member-email"
             type="email"
@@ -83,39 +79,36 @@ export function AddMemberModal({ isOwner, onClose, onCreated }: Props) {
           />
 
           <label className="modal-label" htmlFor="member-password">
-            Contraseña
-          </label>
+            {txt("Contraseña")}</label>
           <input
             id="member-password"
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="Mínimo 8 caracteres"
+            placeholder={txt("Mínimo 8 caracteres")}
           />
 
           <label className="modal-label" htmlFor="member-role">
-            Rol en la empresa
-          </label>
+            {txt("Rol en la empresa")}</label>
           <select
             id="member-role"
             value={role}
             onChange={(event) => setRole(event.target.value as "admin" | "member")}
           >
-            <option value="member">Miembro · trabaja, no aprueba</option>
-            <option value="admin">Admin · trabaja y aprueba</option>
+            <option value="member">{txt("Miembro · trabaja, no aprueba")}</option>
+            <option value="admin">{txt("Admin · trabaja y aprueba")}</option>
           </select>
 
           <div className="control-row" style={{ justifyContent: "flex-end", marginTop: 4 }}>
             <button className="ctrl-btn" onClick={onClose} disabled={busy}>
-              Cancelar
-            </button>
+              {txt("Cancelar")}</button>
             <button
               className="primary-btn"
               onClick={() => void submit()}
               disabled={busy || !email.trim() || !isOwner}
-              title={isOwner ? undefined : "Solo el owner puede dar de alta personas"}
+              title={isOwner ? undefined : txt("Solo el owner puede dar de alta personas")}
             >
-              {busy ? "Añadiendo…" : "Añadir a la empresa"}
+              {busy ? txt("Añadiendo…") : txt("Añadir a la empresa")}
             </button>
           </div>
         </div>

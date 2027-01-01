@@ -10,6 +10,7 @@ import { globalSearch } from "../api/search";
 import { WORKSPACE_ENTRIES } from "../workspaces/registry";
 import { FileText, Gauge, LayoutDashboard, MessageSquare, Plus, Search, Users , X } from "lucide-react";
 import type { AppView } from "./SidebarV2";
+import { txt, txtDato } from "../i18n";
 
 interface Props {
   open: boolean;
@@ -67,49 +68,49 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
   const options: Option[] = [
     {
       id: "new-chat",
-      label: "Nuevo chat",
+      label: txt("Nuevo chat"),
       hint: "Cmd+N",
       icon: <Plus size={14} />,
       run: () => { close(); onNewChat(); },
     },
     {
       id: "today",
-      label: "Ir a Centro de mando",
+      label: txt("Ir a Centro de mando"),
       hint: "",
       icon: <Gauge size={14} />,
       run: () => { close(); onSelectView("today"); },
     },
     {
       id: "chat",
-      label: "Ir a Chat",
+      label: txt("Ir a Chat"),
       hint: "",
       icon: <MessageSquare size={14} />,
       run: () => { close(); onSelectView("chat"); },
     },
     {
       id: "tasks",
-      label: "Ir a Tareas",
+      label: txt("Ir a Tareas"),
       hint: "",
       icon: <LayoutDashboard size={14} />,
       run: () => { close(); onSelectView("tasks"); },
     },
     {
       id: "team",
-      label: "Ir a Equipo",
+      label: txt("Ir a Equipo"),
       hint: "",
       icon: <Users size={14} />,
       run: () => { close(); onSelectView("team"); },
     },
     {
       id: "documents",
-      label: "Ir a Archivos de la empresa",
+      label: txt("Ir a Archivos de la empresa"),
       hint: "",
       icon: <FileText size={14} />,
       run: () => { close(); onSelectView("documents"); },
     },
     ...(["libro", "patrimonio", "drive", "docs", "hojas", "pdf", "correo", "perfil", ...MODULO_IDS, "projects", "whatsapp", "memory", "formation", "apps", "gaming", "elia", ...MODELO_APP_IDS] as const).map((view) => ({
       id: view,
-      label: "Ir a " + SPACE_LABELS[view],
+      label: txt("Ir a {seccion}", { seccion: SPACE_LABELS[view] ? txtDato(SPACE_LABELS[view]) : txt("la sección") }),
       hint: "",
       icon: <LayoutDashboard size={14} />,
       run: () => { close(); onSelectView(view); },
@@ -117,8 +118,8 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
     // COMMAND_PALETTE_WORKSPACES_V1
     ...WORKSPACE_ENTRIES.filter((w) => w.id === "centro-mando").map((w) => ({
       id: "ws:" + w.id,
-      label: w.title,
-      hint: w.family,
+      label: txtDato(w.title),
+      hint: txtDato(w.family),
       icon: <LayoutDashboard size={14} />,
       run: () => { close(); onSelectView("centro-mando" as never); },
     })),
@@ -142,12 +143,12 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
   const filtered = searchEntries(options.filter(o=>o.id==="new-chat"?canNavigate("chat"):canNavigate((o.id==="ws:centro-mando"?"centro-mando":o.id) as AppView)),q);
   // COMMAND_PALETTE_SEARCH_V1 - los hits de busqueda global se ofrecen como
   // opciones navegables. Antes se calculaban y se descartaban (import sin usar).
-  const searchOptions:Option[]=hits.flatMap(h=>{const dest=destinationFor(h.kind);if(!dest||!canNavigate(dest))return [];return [{id:`search:${h.kind}:${h.id}`,label:h.title,hint:"Ir a "+(SPACE_LABELS[dest]??"la sección"),icon:<Search size={14}/>,run:()=>{if(canNavigate(dest)){close();onSelectView(dest);}}}];});
+  const searchOptions:Option[]=hits.flatMap(h=>{const dest=destinationFor(h.kind);if(!dest||!canNavigate(dest))return [];return [{id:`search:${h.kind}:${h.id}`,label:h.title,hint:txt("Ir a {seccion}",{seccion:SPACE_LABELS[dest]?txtDato(SPACE_LABELS[dest]!):txt("la sección")}),icon:<Search size={14}/>,run:()=>{if(canNavigate(dest)){close();onSelectView(dest);}}}];});
   const visible = [...filtered, ...searchOptions];
 
   if(!session.isCurrent())return null;
   return (
-    <dialog className="palette" ref={dialogRef} aria-label="Buscar o abrir una sección" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+    <dialog className="palette" ref={dialogRef} aria-label={txt("Buscar o abrir una sección")} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div className="palette__search">
         <label className="palette__caja"><Search size={20} aria-hidden="true" />
         <input
@@ -161,17 +162,17 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
               visible[0].run();
             }
           }}
-          placeholder="¿Qué buscas?"
-          aria-label="Buscar o abrir una sección"
+          placeholder={txt("¿Qué buscas?")}
+          aria-label={txt("Buscar o abrir una sección")}
           enterKeyHint="search"
         /></label>
-        <button type="button" className="palette__x" aria-label="Cerrar" onClick={close}><X size={22} aria-hidden="true" /></button>
+        <button type="button" className="palette__x" aria-label={txt("Cerrar")} onClick={close}><X size={22} aria-hidden="true" /></button>
       </div>
       <div className="palette__list scroll" role="listbox">
-        {searchState==="loading"&&<p role="status">Buscando…</p>}
-        {searchState==="failed"&&<p role="status">No se pudo completar la búsqueda de información.</p>}
+        {searchState==="loading"&&<p role="status">{txt("Buscando…")}</p>}
+        {searchState==="failed"&&<p role="status">{txt("No se pudo completar la búsqueda de información.")}</p>}
         {visible.length === 0 && searchState!=="loading" ? (
-          <p className="palette__group">Sin resultados</p>
+          <p className="palette__group">{txt("Sin resultados")}</p>
         ) : (
           visible.map((o) => (
             <button

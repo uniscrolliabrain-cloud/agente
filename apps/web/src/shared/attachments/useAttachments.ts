@@ -1,3 +1,4 @@
+import { txt } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
 import type { AttachState } from "./useAttachment";
@@ -36,7 +37,7 @@ export function useAttachments(upload: (file: File) => Promise<ChatAttachment>) 
         const attachment = await upload(item.file);
         next = { key: item.key, kind: "ready", file: item.file, attachment };
       } catch (error) {
-        next = { key: item.key, kind: "error", file: item.file, message: error instanceof Error ? error.message : "Error al subir" };
+        next = { key: item.key, kind: "error", file: item.file, message: error instanceof Error ? error.message : txt("Error al subir") };
       }
       if (mounted.current && current.current.some(x => x.key === item.key)) {
         publish(current.current.map(x => x.key === item.key ? next : x));

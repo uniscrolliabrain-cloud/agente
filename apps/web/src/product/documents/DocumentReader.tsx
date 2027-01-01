@@ -1,4 +1,5 @@
 import {useEffect,useState} from "react";
+import { txt, txtN, local } from "../../i18n";
 import type {Read} from "../base/contracts";
 import {formatName,formatSize,previewable,type DocumentItem,type DocumentContent} from "./model";
 /** Displays only authorized content supplied by the caller. Never fetches or builds URLs. */
@@ -16,7 +17,7 @@ export function DocumentReader({item,content}:{item:DocumentItem;content:Read<Do
   if(kind==="image"){const url=URL.createObjectURL(blob);setView({blob,url});return()=>URL.revokeObjectURL(url);}
   if(kind==="text"){let active=true;void blob.text().then(value=>{if(active)setText({blob,value});}).catch(()=>{if(active)setFailed(blob);});return()=>{active=false;};}
  },[blob,kind]);
- return <><p className="pz-quiet">{[formatName(item.mimeType),formatSize(item.size),item.mimeType==="application/pdf"&&item.pageCount?`${item.pageCount} páginas`:"",Number.isFinite(Date.parse(item.createdAt))?`guardado el ${new Date(item.createdAt).toLocaleDateString("es-ES")}`:""].filter(Boolean).join(" · ")}</p>
- {blob&&failed===blob?<p role="alert">No he podido mostrar el contenido.</p>:blob&&view?.blob===blob?<img src={view.url} alt={item.name} onError={()=>setFailed(blob)} style={{maxWidth:"100%"}}/>:blob&&text?.blob===blob?<pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{text.value}</pre>:<p>{blob?"Abriendo…":content.state==="ready"?"La vista previa de este archivo no está disponible.":content.state==="forbidden"?"No tienes acceso al contenido.":content.state==="failed"?"No he podido abrir el contenido.":"Este archivo todavía no se puede ver desde aquí."}</p>}
+ return <><p className="pz-quiet">{[formatName(item.mimeType),formatSize(item.size),item.mimeType==="application/pdf"&&item.pageCount?txtN(item.pageCount, "{n} página", "{n} páginas"):"",Number.isFinite(Date.parse(item.createdAt))?txt("guardado el {fecha}", { fecha: new Date(item.createdAt).toLocaleDateString(local()) }):""].filter(Boolean).join(" · ")}</p>
+ {blob&&failed===blob?<p role="alert">{txt("No he podido mostrar el contenido.")}</p>:blob&&view?.blob===blob?<img src={view.url} alt={item.name} onError={()=>setFailed(blob)} style={{maxWidth:"100%"}}/>:blob&&text?.blob===blob?<pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{text.value}</pre>:<p>{blob?txt("Abriendo…"):content.state==="ready"?txt("La vista previa de este archivo no está disponible."):content.state==="forbidden"?txt("No tienes acceso al contenido."):content.state==="failed"?txt("No he podido abrir el contenido."):txt("Este archivo todavía no se puede ver desde aquí.")}</p>}
  </>;
 }

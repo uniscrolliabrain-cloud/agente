@@ -1,6 +1,7 @@
 // Un bloque de la pantalla como una notificación: a la derecha sale el siguiente, a la izquierda importa menos y tocar abre su cortina.
 //
 // BLOQUES_V1 - lo apartado no se borra: se va al final del mazo y se recuerda en este móvil, para poder aprender de ello más adelante.
+import { txt } from "../../i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
 import { captureSession } from "../../api/client";
@@ -39,14 +40,14 @@ export function Mazo({ nombre, titulo, cartas, vacio, abierta, onCerrada, ver }:
   if (!c && !vacio) return null;
   const Icono = c?.icono;
   return <section className="bl-mazo" aria-label={titulo ?? nombre}>
-    {titulo && <header><h2>{titulo}</h2><span>{varias && <button type="button" onClick={m.siguiente} aria-label={`${m.at + 1} de ${m.total}. Ver el siguiente`}>{m.at + 1} de {m.total}<ChevronRight size={16} aria-hidden="true" /></button>}{ver && <button type="button" className="bl-boton" onClick={ver.abre} aria-label={ver.texto} title={ver.texto}><ArrowUpRight size={18} aria-hidden="true" /></button>}</span></header>}
+    {titulo && <header><h2>{titulo}</h2><span>{varias && <button type="button" onClick={m.siguiente} aria-label={txt("{n} de {total}. Ver el siguiente", { n: m.at + 1, total: m.total })}>{txt("{n} de {total}", { n: m.at + 1, total: m.total })}<ChevronRight size={16} aria-hidden="true" /></button>}{ver && <button type="button" className="bl-boton" onClick={ver.abre} aria-label={ver.texto} title={ver.texto}><ArrowUpRight size={18} aria-hidden="true" /></button>}</span></header>}
     {!c ? <p className="bl-vacio">{vacio}</p> : <div className="bl-pila" data-detras={Math.min(2, m.total - 1)}>
       <button key={c.id} ref={pieza} type="button" className="bl-carta" {...tira} aria-haspopup="dialog" aria-keyshortcuts="ArrowRight ArrowLeft"
         onClick={() => { if (!fueTiron()) setAbre(true); }} onKeyDown={(e) => { if (varias && e.key === "ArrowRight") { e.preventDefault(); m.siguiente(); } else if (varias && e.key === "ArrowLeft") { e.preventDefault(); m.menos(); } }}>
         {(c.foto || Icono) && <i aria-hidden="true">{c.foto ?? (Icono && <Icono size={21} />)}</i>}
         <span><b>{c.titulo}</b>{c.texto && <span>{c.texto}</span>}{(c.marca || c.cuando) && <small>{c.marca && <em data-tono={c.tono}>{c.marca}</em>}{c.cuando}</small>}</span>
         {!titulo && varias && <u aria-hidden="true">{m.at + 1}/{m.total}</u>}
-        <mark data-lado="derecha" aria-hidden="true">Siguiente</mark><mark data-lado="izquierda" aria-hidden="true">Me importa menos</mark>
+        <mark data-lado="derecha" aria-hidden="true">{txt("Siguiente")}</mark><mark data-lado="izquierda" aria-hidden="true">{txt("Me importa menos")}</mark>
       </button>
     </div>}
     {abre && c && <Cortina titulo={titulo ?? c.titulo} mazo={m} onClose={() => { setAbre(false); onCerrada?.(); }} />}

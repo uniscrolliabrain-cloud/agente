@@ -1,4 +1,5 @@
 // Conecta el botón Atrás del móvil y del navegador con la app, en vez de salirse de ella.
+import { txt } from "../i18n";
 import { useEffect, useRef } from "react";
 import { anda, sal } from "../lib/atras";
 
@@ -19,7 +20,7 @@ export function useAtras<T>({ activo, vista, inicio, ir, avisa }: { activo: bool
       if (!sal()) {
         const antes = camino.current.at(-2);
         // En Inicio y sin nada abierto: se avisa y el siguiente «Atrás» sale de verdad.
-        if (antes === undefined) { vivo.current.avisa("Toca Atrás otra vez para salir"); if (ahora) { ultimo = 0; history.go(-ahora); } return; }
+        if (antes === undefined) { vivo.current.avisa(txt("Toca Atrás otra vez para salir")); if (ahora) { ultimo = 0; history.go(-ahora); } return; }
         vivo.current.ir(antes);
       }
       if (!ahora) pon();

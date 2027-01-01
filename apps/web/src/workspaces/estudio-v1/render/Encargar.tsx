@@ -1,4 +1,5 @@
 // Pedir una pieza 3D sin montarla: con palabras o con una foto. La hacen los modelos de este servidor, sin gastar.
+import { txt } from "../../../i18n";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { Undo2 } from "lucide-react";
 import type { Encargo3D } from "@agente/domain/render";
@@ -13,10 +14,10 @@ function useManda(manda: Manda["manda"]) {
 }
 export function DesdePalabras({ onClose, manda }: Manda) {
   const [t, setT] = useState(""), { va, mal, haz } = useManda(manda);
-  return <Hoja title="Con palabras" onClose={onClose}><form className="r3-form" onSubmit={(e: FormEvent) => { e.preventDefault(); if (t.trim().length > 2 && !va) haz({ pide: t.trim() }); }}>
-    <label>¿Qué quieres?<textarea value={t} onChange={(e) => setT(e.target.value)} maxLength={500} rows={4} autoFocus placeholder="Un cofre de madera con herrajes de metal, un poco abierto" /></label>
-    <p className="pz-quiet">Mejor un solo objeto sencillo. Lo hace un modelo pequeño del servidor: tarda unos 20 minutos, no gasta dinero y no siempre acierta. Puedes salir: te avisa al acabar.</p>
-    {mal && <p className="pz-error" role="alert">{mal}</p>}<button type="submit" className="pz-main" disabled={t.trim().length < 3 || va}>{va ? "Un momento…" : "Hacer la pieza"}</button>
+  return <Hoja title={txt("Con palabras")} onClose={onClose}><form className="r3-form" onSubmit={(e: FormEvent) => { e.preventDefault(); if (t.trim().length > 2 && !va) haz({ pide: t.trim() }); }}>
+    <label>{txt("¿Qué quieres?")}<textarea value={t} onChange={(e) => setT(e.target.value)} maxLength={500} rows={4} autoFocus placeholder={txt("Un cofre de madera con herrajes de metal, un poco abierto")} /></label>
+    <p className="pz-quiet">{txt("Mejor un solo objeto sencillo. Lo hace un modelo pequeño del servidor: tarda unos 20 minutos, no gasta dinero y no siempre acierta. Puedes salir: te avisa al acabar.")}</p>
+    {mal && <p className="pz-error" role="alert">{mal}</p>}<button type="submit" className="pz-main" disabled={t.trim().length < 3 || va}>{va ? txt("Un momento…") : txt("Hacer la pieza")}</button>
   </form></Hoja>;
 }
 
@@ -34,14 +35,14 @@ export function DesdeFoto({ onClose, manda }: Manda) {
   }, [foto, fuerza, toques]);
   const toca = (e: MouseEvent<HTMLCanvasElement>) => { const r = e.currentTarget.getBoundingClientRect(), m = Math.min(r.width, r.height) / LADO, s = sitio.current, a = (v: number, de: number, w: number, o: number) => Math.floor((v - de - (w - LADO * m) / 2) / m / s.k + o); setToques((t) => [...t, { x: a(e.clientX, r.left, r.width, s.x), y: a(e.clientY, r.top, r.height, s.y) }].slice(-40)); };
   const vale = foto && queda > 0.01 && queda < 0.97;
-  return <Hoja title="Con una foto" onClose={onClose}><div className="r3-form">
-    <p className="pz-quiet">Un solo objeto, entero, de frente y sobre un fondo liso.</p>
-    <label className="pz-second r3-elige">{foto ? "Elegir otra foto" : "Elegir la foto"}<input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setMal(""); abre(f).then((x) => { setToques([]); setFoto(x); }, () => setMal("No he podido abrir esa foto.")); }} /></label>
-    {foto && <><div className="r3-recorte"><canvas ref={tela} role="img" aria-label="El objeto sin el fondo" onClick={toca} /></div>
-      <label className="r3-barra r3-quita"><span>Quitar fondo</span><input type="range" min={0} max={1} step={0.05} value={fuerza} onChange={(e) => setFuerza(Number(e.target.value))} /></label>
-      <p className="pz-quiet">{vale ? "Toca el fondo que haya quedado para borrarlo, o mueve la barra. Tarda unos 5 minutos, no gasta dinero y te avisa al acabar." : queda >= 0.97 ? "No distingo el fondo. Tócalo, sube la barra o usa una foto con el fondo liso." : "Se ha borrado todo. Baja la barra."}</p></>}
-    {toques.length > 0 && <button type="button" className="pz-second" onClick={() => setToques((t) => t.slice(0, -1))}><Undo2 size={17} />Deshacer el último toque</button>}
+  return <Hoja title={txt("Con una foto")} onClose={onClose}><div className="r3-form">
+    <p className="pz-quiet">{txt("Un solo objeto, entero, de frente y sobre un fondo liso.")}</p>
+    <label className="pz-second r3-elige">{foto ? txt("Elegir otra foto") : txt("Elegir la foto")}<input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setMal(""); abre(f).then((x) => { setToques([]); setFoto(x); }, () => setMal(txt("No he podido abrir esa foto."))); }} /></label>
+    {foto && <><div className="r3-recorte"><canvas ref={tela} role="img" aria-label={txt("El objeto sin el fondo")} onClick={toca} /></div>
+      <label className="r3-barra r3-quita"><span>{txt("Quitar fondo")}</span><input type="range" min={0} max={1} step={0.05} value={fuerza} onChange={(e) => setFuerza(Number(e.target.value))} /></label>
+      <p className="pz-quiet">{vale ? txt("Toca el fondo que haya quedado para borrarlo, o mueve la barra. Tarda unos 5 minutos, no gasta dinero y te avisa al acabar.") : queda >= 0.97 ? txt("No distingo el fondo. Tócalo, sube la barra o usa una foto con el fondo liso.") : txt("Se ha borrado todo. Baja la barra.")}</p></>}
+    {toques.length > 0 && <button type="button" className="pz-second" onClick={() => setToques((t) => t.slice(0, -1))}><Undo2 size={17} />{txt("Deshacer el último toque")}</button>}
     {mal && <p className="pz-error" role="alert">{mal}</p>}
-    <button type="button" className="pz-main" disabled={!vale || va} onClick={() => haz({ foto: tela.current!.toDataURL("image/png").split(",")[1]! })}>{va ? "Un momento…" : "Hacer la pieza"}</button>
+    <button type="button" className="pz-main" disabled={!vale || va} onClick={() => haz({ foto: tela.current!.toDataURL("image/png").split(",")[1]! })}>{va ? txt("Un momento…") : txt("Hacer la pieza")}</button>
   </div></Hoja>;
 }

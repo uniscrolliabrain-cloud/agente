@@ -2,6 +2,7 @@
 // necesita del móvil le llega por «puertos», y así se puede probar entero.
 import { isTool, labelOf, orderFor, plainAnswer, saidStop, understand, wokenBy, type SpokenWord, type ToolName, type WakeName } from "./nombres.ts";
 
+import { txt } from "../i18n/index.ts";
 export interface Utterance { words: SpokenWord[]; audio: Blob; sound: Float32Array[]; rate: number }
 export type Phase = "waiting" | "called" | "listening" | "thinking" | "answering" | "done";
 export interface View { phase: Phase; name: WakeName | null; asked: string; answer: string; problem: string; /** Contesta sin voz. */ written: boolean; /** Hay que hacer algo con el dedo. */ touch: "open-code" | "start-tool" | null }
@@ -99,7 +100,7 @@ export class Asistente {
     if (order.do === "off") { this.show(QUIET); this.ports.off(); return; }
     if (order.do === "open") { this.ports.open(order.screen); this.show({ asked: text, answer: `Abro ${order.label}.`, phase: "done" }); this.ports.beep("done"); void this.leave(signal); return; }
     if (order.do === "repeat") {
-      if (!this.last) { this.show({ asked: text, answer: "Todavía no te he dicho nada.", phase: "done" }); void this.leave(signal); return; }
+      if (!this.last) { this.show({ asked: text, answer: txt("Todavía no te he dicho nada."), phase: "done" }); void this.leave(signal); return; }
       await this.speak(this.last.name, this.last.text, signal, false);
       return;
     }
@@ -115,7 +116,7 @@ export class Asistente {
       this.show({ phase: "answering", answer });
     }, signal);
     if (signal.aborted) return;
-    if (!answer.trim()) throw new Told(`${labelOf(name)} no ha contestado. Prueba otra vez.`);
+    if (!answer.trim()) throw new Told(txt("{nombre} no ha contestado. Prueba otra vez.", { nombre: labelOf(name) }));
     this.last = { name, text: answer };
     if (!written) await this.ports.voice.end();
     this.after(name, signal);
@@ -135,8 +136,8 @@ export class Asistente {
       while (taken()) { await this.pause(300, mine.signal); if (mine.signal.aborted || this.closed) return; }
       const now = this.fresh();
       this.show({ ...QUIET, phase: "answering", name, asked: text, written });
-      if (reply.kind === "asking") { this.show({ touch: "open-code" }); await this.speak(name, `${label} te pide permiso para seguir. Míralo y acéptalo con el dedo.`, now, written); return; }
-      if (reply.kind === "gone") { this.show({ touch: "open-code" }); await this.speak(name, `${label} se ha cerrado antes de contestar.`, now, written); return; }
+      if (reply.kind === "asking") { this.show({ touch: "open-code" }); await this.speak(name, txt("{nombre} te pide permiso para seguir. Míralo y acéptalo con el dedo.", { nombre: label }), now, written); return; }
+      if (reply.kind === "gone") { this.show({ touch: "open-code" }); await this.speak(name, txt("{nombre} se ha cerrado antes de contestar.", { nombre: label }), now, written); return; }
       const said = await this.ports.brief(reply.text, now).catch(() => plainAnswer(reply.text));
       if (!now.aborted) await this.speak(name, said, now, written);
     } catch (error) {
@@ -163,7 +164,7 @@ export class Asistente {
   private fail(error: unknown, signal: AbortSignal, name?: WakeName) {
     if (signal.aborted || this.closed) return;
     this.ports.voice.stop();
-    this.show({ phase: "done", ...(name ? { name } : {}), problem: error instanceof Told ? error.message : "No ha salido bien. Prueba otra vez.", touch: error instanceof Told ? error.touch : null });
+    this.show({ phase: "done", ...(name ? { name } : {}), problem: error instanceof Told ? error.message : txt("No ha salido bien. Prueba otra vez."), touch: error instanceof Told ? error.touch : null });
     void this.leave(signal);
   }
   get talking(): boolean { return this.ports.voice.talking; }

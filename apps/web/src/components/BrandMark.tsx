@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { txt } from "../i18n";
 import { brandImage, useBrand } from "../lib/company-brand";
 
 // BRAND_MARK_V2 - emblema de cinta en degradado (morado -> dorado), el mismo
@@ -62,7 +63,7 @@ export function BrandLockup({ markSize = 32, compact = false }: { markSize?: num
       {!compact && (
         <span className="cc-brand-copy">
           <span className="cc-brand-name">
-            {name ?? <>Agntia<b>Pro</b></>}
+            {name ?? <>Agntia<b>{txt("Pro")}</b></>}
           </span>
           <span className="cc-brand-sub">LAIA</span>
         </span>

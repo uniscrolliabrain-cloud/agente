@@ -1,6 +1,7 @@
 // CHAT_OPTIONS_V1 - la conversación queda limpia y nada se pierde: profesionales,
 // rol, ideas, procedimientos y análisis siguen aquí, en un menú que se abre al pedirlo.
 import { useState } from "react";
+import { txt } from "../../i18n";
 import { SlidersHorizontal } from "lucide-react";
 import { CognitionTimeline } from "../chat/CognitionTimeline";
 import PersonaSelector from "../PersonaSelector";
@@ -25,12 +26,12 @@ export default function ChatOptions({ chat, onIdea }: { chat: ChatUXState; onIde
         event.currentTarget.querySelector("summary")?.focus();
       }}
     >
-      <summary><SlidersHorizontal size={17} aria-hidden="true" /> Opciones</summary>
+      <summary><SlidersHorizontal size={17} aria-hidden="true" /> {" "}{txt("Opciones")}</summary>
       {open && (
         <div className="cux-options-body">
           <PersonaSelector value={chat.personaId} governed={Boolean(chat.interlocutor)} onChange={chat.streaming ? undefined : chat.setPersonaId} />
           <RoleSelector value={chat.roleId} onChange={chat.streaming ? undefined : chat.setRoleId} />
-          <p className="cux-options-label">Ideas para empezar</p>
+          <p className="cux-options-label">{txt("Ideas para empezar")}</p>
           <SuggestionChips chips={[...SIDE_CHAT_IDEAS, ...chips]} onSelect={(prompt) => { onIdea(prompt); setOpen(false); }} />
           <SopCatalogChip disabled={chat.streaming} />
           <CognitionTimeline refreshKey={`${chat.threadId}:${chat.messages.length}:${chat.streaming}`} />

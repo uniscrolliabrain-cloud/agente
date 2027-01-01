@@ -1,5 +1,6 @@
 // REGALO_V1 - tres segundos: el regalo se abre y pasa el trineo. Después, LAIA llama.
 import { useEffect } from "react";
+import { txt } from "../i18n";
 import noel from "./navidad/papa-noel.webp";
 import tree from "./navidad/arbol.webp";
 import box from "./navidad/regalo.webp";
@@ -26,7 +27,7 @@ export default function GiftCurtain() {
         <span><img src={sled} alt="" /><img src={noel} alt="" /><img src={box} alt="" /></span>
       </div>
       <div className="gift-box" aria-hidden="true"><i /><i /><img src={box} alt="" /></div>
-      <h1>Tu papá tiene un regalo para ti</h1>
+      <h1>{txt("Tu papá tiene un regalo para ti")}</h1>
       <img className="gift-tree" src={tree} alt="" /><img className="gift-noel" src={noel} alt="" />
     </div>
   );
