@@ -85,17 +85,22 @@ Todos los casos CAT-01 a CAT-22 son escenarios propuestos, no resultados PASS. N
 
 | CAT-28 | investigar-leads en legacy/tenant/published | Legacy ejecuta; tenant/published bloquea antes del worker si no hay adaptador; UI explica el motivo |
 | CAT-29 | investigar-leads con adaptador gobernado futuro | Claim/fence, procedencia de fichas, artifact receipt y replay sin duplicado |
-| CAT-30 | Composite send_email/send_whatsapp/create_calendar_event | Confirmar cada binding hacia OperationExecutor; no inferirlo por nombre o por pertenecer a POR_OTRA_VIA |
+| CAT-30 | Composite send_email/send_whatsapp/create_calendar_event | Confirmar cada binding de los cinco composites hacia OperationExecutor; no inferirlo por nombre o por pertenecer a POR_OTRA_VIA |
 
 
 ### Casos de efectos externos y autorización
 
 | ID | Escenario | Resultado exigido |
 |---|---|---|
-| CAT-31 | AuthorityGate acepta un target composite send_email/send_whatsapp/create_calendar_event | Cada ID resuelve adapter real y alcanza el servicio propietario, o se rechaza antes de encolar; nunca falla tarde por adapter ausente |
+| CAT-31 | AuthorityGate acepta cualquiera de los cinco composites run_sop/investigar-leads/send_email/send_whatsapp/create_calendar_event | Cada ID resuelve adapter real y alcanza el servicio propietario, o se rechaza antes de encolar; nunca falla tarde por adapter ausente |
 | CAT-32 | Miembro autenticado sin actions.approve llama WhatsApp drafts/:id/send | Preparación permitida según su rol, aprobación denegada antes del proveedor; rol con permiso puede aprobar revisión exacta |
 | CAT-33 | Email Google/Resend y calendario Google por ActionService | Aprobación, conexión/generación, dispatch intent, receipt tipado, estado unknown y reconciliación coherentes; sin confundir accepted con delivered |
 | CAT-34 | WhatsApp Meta/Evolution por ruta especializada | Flag/conexión/allowlist, revisión, ledger, attemptId, providerId, replay y conciliación verificados con transporte simulado |
 
 
 CAT-01 a CAT-34 son escenarios propuestos, no resultados PASS. No se han ejecutado tests ni llamadas a proveedores.
+
+| CAT-35 | Target capability `run_sop` frente a reacción `run_sop` | Distinguir target compuesto de la ruta que crea una tarea `kind: sop`; sin adapter, denegar antes de encolar |
+| CAT-36 | Target capability `investigar-leads` frente a `LEAD_INVESTIGATION_SOP` | No confundir el composite del catálogo con el worker SOP especializado; probar cada ruta y su perfil por separado |
+
+CAT-01 a CAT-36 son escenarios propuestos, no resultados PASS. No se han ejecutado tests ni llamadas a proveedores.
