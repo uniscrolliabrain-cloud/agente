@@ -1,4 +1,5 @@
 // ESTUDIO_V1 - qué proyecto se ve, qué hace la IA y qué hay en la cola.
+import { txt } from "../../../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { EstadoNano, HerramientaId, Proyecto, VistaEstudio } from "../../../../../../packages/domain/src/estudio/tipos";
 import { ApiError } from "../../../api/client";
@@ -53,13 +54,13 @@ export function useEstudio(enabled: boolean, tapado: boolean) {
   }), [enFila, mira]);
   const abreHerramienta = useCallback((h: HerramientaId, nuevo = false) => {
     const ya = nuevo ? undefined : vista?.proyectos.find((p) => p.herramienta === h); if (ya) { guarda({ proyecto: ya.id }); void mira().catch(falla); return; }
-    const n = (vista?.proyectos.filter((p) => p.herramienta === h).length ?? 0) + 1, base = { navegador: "Navegador", motion: "Motion", escena: "Escena", personaje: "Personaje", imagen: "Imagen", musica: "Canción", web: "Web", guion: "Guion", pizarra: "Pizarra", sonido: "Mezcla", marca: "Mi marca", nodos: "Receta" }[h];
+    const n = (vista?.proyectos.filter((p) => p.herramienta === h).length ?? 0) + 1, base = { navegador: txt("Navegador"), motion: txt("Motion"), escena: txt("Escena"), personaje: txt("Personaje"), imagen: txt("Imagen"), musica: txt("Canción"), web: txt("Web"), guion: txt("Guion"), pizarra: txt("Pizarra"), sonido: txt("Mezcla"), marca: txt("Mi marca"), nodos: txt("Receta") }[h];
     void enFila(async () => { const p = await api.crea(h, `${base} ${n}`); setProyecto(p); guarda({ proyecto: p.id }); });
   }, [vista, enFila, falla, guarda, mira]);
   // El aviso sigue al trabajo: en espera, en marcha, hecho o qué ha fallado. Hecho, se quita solo.
   const trabajo = vista?.trabajos.find((t) => t.id === encargo), acabado = trabajo?.estado === "hecho";
   useEffect(() => { if (!acabado) return; const t = window.setTimeout(() => setEncargo(null), 7000); return () => window.clearTimeout(t); }, [acabado, encargo]);
-  const aviso = trabajo ? trabajo.estado === "fallido" ? `${trabajo.titulo}: ${trabajo.error ?? "ha fallado"}` : `${trabajo.titulo}: ${{ espera: "en espera", marcha: "en marcha", hecho: trabajo.medio ? "hecho. Está en la mediateca" : "hecho" }[trabajo.estado]}` : "";
+  const aviso = trabajo ? trabajo.estado === "fallido" ? `${trabajo.titulo}: ${trabajo.error ?? txt("ha fallado")}` : `${trabajo.titulo}: ${{ espera: txt("en espera"), marcha: txt("en marcha"), hecho: trabajo.medio ? txt("hecho. Está en la mediateca") : txt("hecho") }[trabajo.estado]}` : "";
   return { nano,
     hay: enabled && vista !== null, abierto, vista, proyecto: proyecto?.id === g.proyecto ? proyecto : null, id: g.proyecto, ratio: g.ratio, error, aviso, ocupado: ocupado > 0,
     tapado, mando, abreHerramienta, mira, falla,

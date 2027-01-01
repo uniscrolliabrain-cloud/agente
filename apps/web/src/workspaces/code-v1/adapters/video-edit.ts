@@ -1,4 +1,5 @@
 // CODE_VIDEO_V1 - cuentas del editor sin pantalla: aspecto de un instante, ediciones con el dedo y repeticion de pasos.
+import { txt } from "../../../i18n";
 import { cutsLength, cutStarts, type VideoChange, type VideoCut, type VideoOverlay, type VideoPlan, type VideoState, type VideoStep, type VideoSubtitle } from "./CodeVideo";
 import { cutSegment, segmentLength } from "./video-timing";
 
@@ -146,10 +147,10 @@ export function summaryOf(changes: readonly VideoChange[], time: (value: number)
   const count = (type: string) => kinds.get(type) ?? 0, some = (n: number, one: string, many: string) => n ? [n === 1 ? one : many.replace("#", String(n))] : [];
   const parts = steps.length <= 2 ? steps.map((step) => step.text) : [
     ...some(count("remove"), "1 trozo quitado", "# trozos quitados"), ...some(count("trim"), "1 recorte", "# recortes"), ...some(count("move"), "1 corte movido", "# cortes movidos"),
-    ...some(count("effect"), "1 efecto", "# efectos"), ...some(count("caption_add"), "1 subtítulo", "# subtítulos"), ...some(count("caption_edit"), "1 subtítulo corregido", "# subtítulos corregidos"),
-    ...some(count("overlay_add"), "1 título o imagen", "# títulos o imágenes"),
+    ...some(count("effect"), "1 efecto", "# efectos"), ...some(count("caption_add"), txt("1 subtítulo"), "# subtítulos"), ...some(count("caption_edit"), txt("1 subtítulo corregido"), "# subtítulos corregidos"),
+    ...some(count("overlay_add"), txt("1 título o imagen"), "# títulos o imágenes"),
   ];
   const before = changes.find((change) => change.before)?.before, after = [...changes].reverse().find((change) => change.after)?.after;
   const from = before && cutsLength(before.plan.segments), to = after && cutsLength(after.plan.segments);
-  return (parts.length ? parts.join(" · ") : `${steps.length} cambios`) + (from !== undefined && to !== undefined && from !== null && to !== null && Math.abs(from - to) > 0.05 ? ` · de ${time(from)} a ${time(to)}` : "");
+  return (parts.length ? parts.join(" · ") : `${steps.length} cambios`) + (from !== undefined && to !== undefined && from !== null && to !== null && Math.abs(from - to) > 0.05 ? (" " + txt("· de {time} a {timeb}", { time: time(from), timeb: time(to) })) : "");
 }

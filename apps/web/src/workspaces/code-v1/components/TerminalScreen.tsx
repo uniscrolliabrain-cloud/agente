@@ -1,4 +1,5 @@
 // CODE_TERMINALS_V1 - un terminal: xterm.js pinta; los dedos, el teclado del movil y la seleccion son nuestros.
+import { txt } from "../../../i18n";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
@@ -31,7 +32,7 @@ export default function TerminalScreen({ id, keys, onSwipe, onClosed, onProblem,
     const term = new Terminal({ fontSize: window.innerWidth < 768 ? 12 : 13, fontFamily: "ui-monospace, 'Roboto Mono', Menlo, Consolas, monospace", scrollback: 5000, theme, cursorBlink: false, convertEol: false, allowProposedApi: false });
     term.open(box);
     let disposed = false, range: CellRange | null = null, control = false, applied = "";
-    const type = createTypist(id, () => latest.current.onProblem("Sin conexión: lo último que escribiste puede no haber llegado."));
+    const type = createTypist(id, () => latest.current.onProblem(txt("Sin conexión: lo último que escribiste puede no haber llegado.")));
     // tmux ya contesta a las consultas del programa; una segunda respuesta apareceria escrita.
     const swallow = () => true;
     const parser = term.parser;
@@ -77,7 +78,7 @@ export default function TerminalScreen({ id, keys, onSwipe, onClosed, onProblem,
         document.body.append(area); area.select();
         const done = document.execCommand("copy");
         area.remove();
-        if (!done) { latest.current.onProblem("El navegador no deja copiar."); return; }
+        if (!done) { latest.current.onProblem(txt("El navegador no deja copiar.")); return; }
       }
       setToast("Copiado");
     };
@@ -86,7 +87,7 @@ export default function TerminalScreen({ id, keys, onSwipe, onClosed, onProblem,
       paste: () => {
         clear();
         // Si el navegador niega el portapapeles, se pega a mano en un campo.
-        void (navigator.clipboard?.readText?.() ?? Promise.reject(Error())).then((text) => { if (text) return pasteInTerminal(id, text).catch(() => latest.current.onProblem("No se pudo pegar en el terminal.")); setManual(""); }, () => setManual(""));
+        void (navigator.clipboard?.readText?.() ?? Promise.reject(Error())).then((text) => { if (text) return pasteInTerminal(id, text).catch(() => latest.current.onProblem(txt("No se pudo pegar en el terminal."))); setManual(""); }, () => setManual(""));
       },
       all: () => { let last = buffer().length - 1; while (last > 0 && !buffer().getLine(last)?.translateToString(true)) last -= 1; select({ start: 0, end: (last + 1) * term.cols }); },
       drag: (which, x, y) => { if (range) select(moveHandle(range, which, cellAt(x, y).at)); },
@@ -144,7 +145,7 @@ export default function TerminalScreen({ id, keys, onSwipe, onClosed, onProblem,
     const pasted = (event: ClipboardEvent) => {
       event.preventDefault();
       const text = event.clipboardData?.getData("text/plain");
-      if (text) void pasteInTerminal(id, text).catch(() => latest.current.onProblem("No se pudo pegar en el terminal."));
+      if (text) void pasteInTerminal(id, text).catch(() => latest.current.onProblem(txt("No se pudo pegar en el terminal.")));
     };
     const composeStart = () => { composing = true; }, composeEnd = () => { composing = false; changed(); };
     input.addEventListener("input", changed);
@@ -232,29 +233,29 @@ export default function TerminalScreen({ id, keys, onSwipe, onClosed, onProblem,
   }, [id, keys]);
 
   const handle = (which: "start" | "end", mark: Mark | undefined) => mark && <button type="button" className="agterm-handle" data-which={which} style={{ left: mark.x, top: mark.y }}
-    aria-label={which === "start" ? "Principio de la selección" : "Final de la selección"}
+    aria-label={which === "start" ? txt("Principio de la selección") : txt("Final de la selección")}
     onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); }}
     // El dedo tapa el tirador: la letra que se elige es la de encima.
     onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) api.current?.drag(which, event.clientX, event.clientY - 26); }}/>;
   const keep = (event: { preventDefault: () => void }) => event.preventDefault();
   return <div className="agterm-screen">
     <div ref={host} className="agterm-host" data-online={online}/>
-    <textarea ref={field} className="agterm-field" aria-label="Escribir en el terminal" autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} rows={1}/>
-    {!online && <p className="agterm-status" role="status">Conectando con el terminal…</p>}
+    <textarea ref={field} className="agterm-field" aria-label={txt("Escribir en el terminal")} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} rows={1}/>
+    {!online && <p className="agterm-status" role="status">{txt("Conectando con el terminal…")}</p>}
     {menu?.range && handle("start", menu.start)}{menu?.range && handle("end", menu.end)}
     {menu && <div className="agterm-menu" role="menu" style={{ top: menu.top }} onPointerDown={keep}>
-      {menu.range && <button type="button" role="menuitem" onClick={() => api.current?.copy()}>Copiar</button>}
-      <button type="button" role="menuitem" onClick={() => api.current?.paste()}>Pegar</button>
-      <button type="button" role="menuitem" onClick={() => api.current?.all()}>Seleccionar todo</button>
+      {menu.range && <button type="button" role="menuitem" onClick={() => api.current?.copy()}>{txt("Copiar")}</button>}
+      <button type="button" role="menuitem" onClick={() => api.current?.paste()}>{txt("Pegar")}</button>
+      <button type="button" role="menuitem" onClick={() => api.current?.all()}>{txt("Seleccionar todo")}</button>
     </div>}
     {toast && <p className="agterm-toast" role="status">{toast}</p>}
     {manual !== null && <form className="agterm-manual" onSubmit={(event) => {
       event.preventDefault();
-      if (manual) void pasteInTerminal(id, manual).catch(() => onProblem("No se pudo pegar en el terminal."));
+      if (manual) void pasteInTerminal(id, manual).catch(() => onProblem(txt("No se pudo pegar en el terminal.")));
       setManual(null);
     }}>
-      <label>Pega aquí el texto<textarea autoFocus rows={3} value={manual} onChange={(event) => setManual(event.target.value)}/></label>
-      <div><button type="button" onClick={() => setManual(null)}>Cancelar</button><button type="submit" disabled={!manual}>Poner en el terminal</button></div>
+      <label>{txt("Pega aquí el texto")}<textarea autoFocus rows={3} value={manual} onChange={(event) => setManual(event.target.value)}/></label>
+      <div><button type="button" onClick={() => setManual(null)}>{txt("Cancelar")}</button><button type="submit" disabled={!manual}>{txt("Poner en el terminal")}</button></div>
     </form>}
   </div>;
 }

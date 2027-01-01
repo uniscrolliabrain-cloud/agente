@@ -1,4 +1,5 @@
 // ESTUDIO_V1 - oír en el móvil lo mismo que saldrá en el archivo, y grabar con el micro.
+import { txt } from "../../../../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HZ, type Onda } from "../../../../../../../packages/domain/src/estudio/audio";
 import { baja } from "../api";
@@ -28,7 +29,7 @@ export function useGraba(listo: (b: Blob) => void, falla: (texto: string) => voi
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }), r = new MediaRecorder(s), trozos: Blob[] = []; g.current = r;
       r.ondataavailable = (x) => trozos.push(x.data); r.onstop = () => { s.getTracks().forEach((t) => t.stop()); setDesde(null); const b = new Blob(trozos, { type: (r.mimeType || "audio/webm").split(";")[0]! }); if (b.size) listo(b); }; r.start(); setDesde(Date.now());
-    } catch { falla("No puedo usar el micro. Dale permiso en el navegador."); }
+    } catch { falla(txt("No puedo usar el micro. Dale permiso en el navegador.")); }
   };
   return { graba: desde !== null, desde, empieza: () => void empieza(), para: () => { if (g.current?.state === "recording") g.current.stop(); } };
 }

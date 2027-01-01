@@ -1,4 +1,5 @@
 // CURSO_DJ_V1 - las manos del profe: mueve los mandos de la mesa como una persona, a compás, y señala el que toca. También deja la mesa lista para cada clase.
+import { txt } from "../i18n";
 import { golpeEn, iguala } from "../../../../packages/domain/src/dj/analiza";
 import type { Montaje } from "../../../../packages/domain/src/dj/curso";
 import type { Cosa, Orden } from "../../../../packages/domain/src/dj/ordenes";
@@ -11,7 +12,7 @@ const MANDOS = ["agudos", "medios", "graves", "filtro", "volumen"] as const;
 export const duerme = (ms: number, signal: AbortSignal) => new Promise<void>((ya) => { if (signal.aborted) { ya(); return; } const fin = () => { window.clearTimeout(t); signal.removeEventListener("abort", fin); ya(); }, t = window.setTimeout(fin, ms); signal.addEventListener("abort", fin); });
 /** Dónde está cada mando en la pantalla. */
 function sitio(cosa: Cosa, l: Lado | null): string {
-  const lado = l ? `[data-lado="${l}"]` : "", rueda: Partial<Record<Cosa, string>> = { agudos: "Agudos", medios: "Medios", graves: "Graves", filtro: "Filtro" };
+  const lado = l ? `[data-lado="${l}"]` : "", rueda: Partial<Record<Cosa, string>> = { agudos: txt("Agudos"), medios: txt("Medios"), graves: txt("Graves"), filtro: txt("Filtro") };
   if (cosa === "cruce") return ".dj-cruce .dj-fader"; if (cosa === "ondas") return ".dj-ondas"; if (cosa === "disco") return `.dj-plato${lado} .dj-disco`; if (cosa === "pitch") return `.dj-plato${lado} .dj-pitch .dj-fader`; if (cosa === "puntos") return `.dj-plato${lado} .dj-pads`;
   if (cosa === "play") return `.dj-plato${lado} [data-play]`; if (cosa === "cue") return `.dj-plato${lado} [data-cue]`; if (cosa === "sync") return `.dj-plato${lado} [data-sync]`; if (cosa === "volumen") return `.dj-canal${lado} .dj-fader`; return `.dj-canal${lado} .dj-rueda [aria-label="${rueda[cosa]}"]`;
 }

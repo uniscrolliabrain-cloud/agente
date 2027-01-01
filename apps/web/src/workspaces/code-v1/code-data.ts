@@ -1,4 +1,5 @@
 // Public-safe synthetic repository inventory. No live GitHub data or credentials.
+import { datosDe, txtDato } from "../../i18n";
 export type RepoState =
   | "PLATAFORMA"
   | "DOCS_ONLY"
@@ -34,8 +35,8 @@ export type Repo = {
 };
 
 export const ORG = "interfaz-demo";
-export const READ_DATE = "Escenario sintético";
-export const REPOS: Repo[] = [
+export const READ_DATE = txtDato("Escenario sintético");
+const INVENTARIO: Repo[] = [
   {
     "name": "agente",
     "project": "Plataforma",
@@ -836,9 +837,11 @@ export const REPOS: Repo[] = [
     "deploy": "Sin despliegue real"
   }
 ];
+/** Lo que se ve, en el idioma elegido. Las cuentas se hacen con el original. */
+export const REPOS: Repo[] = datosDe(INVENTARIO);
 export const TOTAL_TESTS = REPOS.reduce((sum, r) => sum + (r.tests ?? 0), 0);
 export const TOTAL_ISSUES = REPOS.reduce((sum, r) => sum + r.issues, 0);
-export const PUBLIC_COUNT = REPOS.filter((r) => r.visibility === "Público").length;
+export const PUBLIC_COUNT = INVENTARIO.filter((r) => r.visibility === "Público").length;
 
 export const STATE_TONE: Record<RepoState, "ok" | "warn" | "off" | "info"> = {
   PLATAFORMA: "info",
@@ -849,6 +852,6 @@ export const STATE_TONE: Record<RepoState, "ok" | "warn" | "off" | "info"> = {
   SIN_CLASIFICAR: "warn",
 };
 
-export const ACTIVITY = [["Inventario de ejemplo","push simulado · main","Hoy"],["Revisión del espacio","docs · ejemplo","Hoy"],["18 workspaces de ejemplo","docs · simulación","Hoy"],["Interfaz móvil revisada","fix · simulación","Hoy"]];
-export const SESSIONS = [["Auditoría de ejemplo","agente","Leída","Hoy"],["Fichas de ejemplo","agente","Con cambios","Hoy"],["18 workspaces de Agntia Code","agente","Con cambios","Hoy"],["Revisión móvil","agente","Con cambios","Hoy"]];
-export const JOURNAL = [["Hoy","Inventario de ejemplo","Entrega","ok"],["Hoy","Revisión simulada","Hallazgo","warn"],["Hoy","Escenario de ejemplo","Decisión","info"],["Hoy","Datos sintéticos","Decisión","ok"]];
+export const ACTIVITY = datosDe([["Inventario de ejemplo","push simulado · main","Hoy"],["Revisión del espacio","docs · ejemplo","Hoy"],["18 workspaces de ejemplo","docs · simulación","Hoy"],["Interfaz móvil revisada","fix · simulación","Hoy"]]);
+export const SESSIONS = datosDe([["Auditoría de ejemplo","agente","Leída","Hoy"],["Fichas de ejemplo","agente","Con cambios","Hoy"],["18 workspaces de Agntia Code","agente","Con cambios","Hoy"],["Revisión móvil","agente","Con cambios","Hoy"]]);
+export const JOURNAL = datosDe([["Hoy","Inventario de ejemplo","Entrega","ok"],["Hoy","Revisión simulada","Hallazgo","warn"],["Hoy","Escenario de ejemplo","Decisión","info"],["Hoy","Datos sintéticos","Decisión","ok"]]);

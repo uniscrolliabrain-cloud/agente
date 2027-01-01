@@ -1,5 +1,6 @@
 // CODE_VIDEO_V1 - el editor de video visto desde el navegador. Misma sesion y mismas comprobaciones que los terminales.
 // El material ligero (copia, onda, tira) va por cookie corta para que <video> y <audio> puedan pedirlo.
+import { txt } from "../../../i18n";
 import { ApiError, apiFetch, captureSession, handleUnauthorized } from "../../../api/client";
 import { cutSegment, planLength, segmentLength, segmentStarts, type TimingSegment } from "./video-timing";
 
@@ -87,15 +88,15 @@ export function mediaUrl(project: string, asset: string, kind: "proxy" | "wave" 
 
 async function raw(path: string, init: RequestInit = {}) {
   const { session, assertCurrent } = captureSession();
-  if (!session?.tenantId || session.mode !== "live") throw new ApiError(403, "Sin sesión");
+  if (!session?.tenantId || session.mode !== "live") throw new ApiError(403, txt("Sin sesión"));
   const response = await fetch(ROOT + path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${session.token}`, "X-Tenant-Id": session.tenantId }, cache: "no-store", redirect: "error" });
   assertCurrent();
-  if (response.status === 401) { handleUnauthorized(); throw new ApiError(401, "Sin sesión"); }
+  if (response.status === 401) { handleUnauthorized(); throw new ApiError(401, txt("Sin sesión")); }
   return response;
 }
 const outputPath = (output: VideoOutput) => {
   const found = /^\/api(\/projects\/[a-f0-9]{32}\/renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.mp4)$/.exec(output.url);
-  if (!found) throw new ApiError(400, "Vídeo no válido");
+  if (!found) throw new ApiError(400, txt("Vídeo no válido"));
   return found[1]!;
 };
 /** Solo al pulsar Guardar: se baja el archivo final una vez. El reproductor no usa esto. */

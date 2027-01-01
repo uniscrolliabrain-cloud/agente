@@ -1,4 +1,5 @@
 // CODE_VIDEO_V1 - que montaje se ve, que esta haciendo el agente, pasos nuevos y subidas del movil.
+import { txt, local } from "../../../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import {
@@ -25,9 +26,9 @@ function readSeen(project: string): string[] {
   } catch { return []; }
 }
 function videoError(error: unknown) {
-  if (!(error instanceof ApiError)) return "No se pudo hablar con el editor de vídeo. Prueba otra vez.";
-  return { video_changed: "El montaje acaba de cambiar. Prueba otra vez.", video_disabled: "El editor de vídeo está apagado.", video_unavailable: "El editor de vídeo no responde.", video_busy: "El editor está trabajando ahora mismo. Espera o pulsa Parar." }[error.message]
-    ?? (error.status === 404 && error.message === "not_found" ? "Ese montaje ya no existe." : error.status === 422 && error.message !== "video_rejected" && error.message !== "upload" ? error.message : "No se pudo hablar con el editor de vídeo. Prueba otra vez.");
+  if (!(error instanceof ApiError)) return txt("No se pudo hablar con el editor de vídeo. Prueba otra vez.");
+  return { video_changed: txt("El montaje acaba de cambiar. Prueba otra vez."), video_disabled: txt("El editor de vídeo está apagado."), video_unavailable: txt("El editor de vídeo no responde."), video_busy: txt("El editor está trabajando ahora mismo. Espera o pulsa Parar.") }[error.message]
+    ?? (error.status === 404 && error.message === "not_found" ? txt("Ese montaje ya no existe.") : error.status === 422 && error.message !== "video_rejected" && error.message !== "upload" ? error.message : txt("No se pudo hablar con el editor de vídeo. Prueba otra vez."));
 }
 
 export function useCodeVideo(enabled: boolean, blocked: boolean) {
@@ -143,7 +144,7 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
     try { await work(); await refresh(); } catch (cause) { setError(videoError(cause)); await refresh(); } finally { working.current = false; }
   }, [refresh]);
   const start = async () => {
-    const made = await createVideo("Vídeo del " + new Date().toLocaleDateString("es-ES", { day: "numeric", month: "long" }));
+    const made = await createVideo((txt("Vídeo del") + " ") + new Date().toLocaleDateString(local(), { day: "numeric", month: "long" }));
     setList((previous) => previous && { ...previous, projects: [{ id: made.id, name: made.name }, ...previous.projects] });
     latest.current.project = made.id;
     save({ project: made.id, open: true });

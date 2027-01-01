@@ -1,3 +1,4 @@
+import { txt } from "../../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, apiFetch, captureSession } from "../../../api/client";
 import { createCodeTransport, type CodeSession, type CodeHealth, type CodeLoop, type CodeTools, type CodeControls, type CodeTurn, type CodeRun } from "../adapters/CodeTransport";
@@ -46,31 +47,31 @@ function readRecovery(key: string): Recovery {
 }
 function runError(error:unknown){
  if(error instanceof ApiError){
-  if(error.status===401)return "Tu sesión ha caducado. Vuelve a iniciar sesión.";
+  if(error.status===401)return txt("Tu sesión ha caducado. Vuelve a iniciar sesión.");
   switch(error.message){
-   case "provider_key_missing":return "El proveedor del modelo no está configurado.";
-   case "model_not_allowed":return "El modelo ya no está disponible para esta conversación.";
+   case "provider_key_missing":return txt("El proveedor del modelo no está configurado.");
+   case "model_not_allowed":return txt("El modelo ya no está disponible para esta conversación.");
    case "code_execution_disabled":
    case "code_isolation_pending":
-   case "operation_disabled":return "El envío está desactivado en Computer.";
-   case "writer_lease_held":return "Computer tiene una ejecución bloqueada. Revisa su estado antes de enviar.";
-   case "native_session_unavailable":return "Computer no puede continuar la sesión original del motor.";
-   case "code_request_conflict":return "El identificador del turno ya pertenece a otra instrucción.";
+   case "operation_disabled":return txt("El envío está desactivado en Computer.");
+   case "writer_lease_held":return txt("Computer tiene una ejecución bloqueada. Revisa su estado antes de enviar.");
+   case "native_session_unavailable":return txt("Computer no puede continuar la sesión original del motor.");
+   case "code_request_conflict":return txt("El identificador del turno ya pertenece a otra instrucción.");
   }
   if(error.status>=400&&error.status<500)return error.message;
  }
- return "No se pudo confirmar el envío. El resultado del turno es desconocido.";
+ return txt("No se pudo confirmar el envío. El resultado del turno es desconocido.");
 }
 /** Cada fallo con su causa: «no se pudo conectar» a secas no dice que arreglar. */
 export function connectionProblem(status:number|undefined,code:string){
- if(status===401)return "Tu sesión ha caducado. Vuelve a iniciar sesión.";
- if(code==="code_route_denied")return "La app pide algo que el servidor aún no permite. Falta publicar la última versión.";
- if(status===403)return "Tu sesión no tiene acceso a Agntia Code en esta empresa.";
- if(code==="code_upstream_auth_failed")return "Agntia Code y su Computer tienen claves distintas. Hay que igualarlas en el servidor.";
- if(code==="code_unavailable")return "El Computer está apagado o no responde.";
- if(status===404)return "La API de producción no tiene disponible la ruta de Agntia Code.";
- if(status!==undefined&&status>=500)return "El Computer respondió con un error ("+status+").";
- return "Sin conexión con el servidor. Revisa internet.";
+ if(status===401)return txt("Tu sesión ha caducado. Vuelve a iniciar sesión.");
+ if(code==="code_route_denied")return txt("La app pide algo que el servidor aún no permite. Falta publicar la última versión.");
+ if(status===403)return txt("Tu sesión no tiene acceso a Agntia Code en esta empresa.");
+ if(code==="code_upstream_auth_failed")return txt("Agntia Code y su Computer tienen claves distintas. Hay que igualarlas en el servidor.");
+ if(code==="code_unavailable")return txt("El Computer está apagado o no responde.");
+ if(status===404)return txt("La API de producción no tiene disponible la ruta de Agntia Code.");
+ if(status!==undefined&&status>=500)return txt("El Computer respondió con un error (")+status+").";
+ return txt("Sin conexión con el servidor. Revisa internet.");
 }
 function isDefiniteRejection(error:unknown){
  return error instanceof ApiError && (
@@ -195,7 +196,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
      const pending=recovery.current.pending;
      if(pending){
       if(pending.from===null&&id===null)setSelection({model:pending.input.model,engine:pending.input.engine});
-      setError("Hay un envío pendiente de confirmar.");
+      setError(txt("Hay un envío pendiente de confirmar."));
      }
     }
     const pending=recovery.current.pending;
@@ -216,8 +217,8 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
     const lastCancelled=lastTurn&&outcomes.has(lastTurn.id+":bridge_cancelled");
     const lastOutcomeUnknown=h.runReceipts&&lastTurn&&h.activeSession!==id&&
      !outcomes.has(lastTurn.id+":exit")&&!outcomes.has(lastTurn.id+":bridge_exit")&&!lastCancelled;
-    const historyError=lastCancelled?"La última ejecución fue cancelada.":lastFailed?"La última ejecución falló en el motor o proveedor."
-     :lastOutcomeUnknown?"Se guardó el último turno, pero su resultado no está confirmado.":"";
+    const historyError=lastCancelled?txt("La última ejecución fue cancelada."):lastFailed?txt("La última ejecución falló en el motor o proveedor.")
+     :lastOutcomeUnknown?txt("Se guardó el último turno, pero su resultado no está confirmado."):"";
 
     const next:CodeMessageData[]=[];
     for(const turn of turns){
@@ -283,19 +284,19 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   : messages;
  async function submit(auto:boolean,attachment?:{id:string}|readonly {id:string}[],terminalId?:string){
   const refs=attachment?(Array.isArray(attachment)?attachment:[attachment as {id:string}]):[];
-  if(refs.length>5||(refs.length>1&&health?.multipleAttachmentsEnabled!==true)){setError("La selección múltiple aún no está habilitada.");return false;}
+  if(refs.length>5||(refs.length>1&&health?.multipleAttachmentsEnabled!==true)){setError(txt("La selección múltiple aún no está habilitada."));return false;}
   if(busy.current||!canSend||(!draft.trim()&&!refs.length))return false;
-  if(auto){setError("Codex no continúa automáticamente: envía cada turno.");return false;}
-  if(refs.length&&(!health?.runReceipts||auto)){setError("Los adjuntos requieren una ejecución individual con recibo.");return false;}
-  const prompt=draft.trim()||(refs.length?"Revisa los archivos adjuntos.":"");
+  if(auto){setError(txt("Codex no continúa automáticamente: envía cada turno."));return false;}
+  if(refs.length&&(!health?.runReceipts||auto)){setError(txt("Los adjuntos requieren una ejecución individual con recibo."));return false;}
+  const prompt=draft.trim()||(refs.length?txt("Revisa los archivos adjuntos."):"");
   const pending=recovery.current.pending;
   if(pending && (pending.from!==active || pending.input.prompt!==prompt || pending.input.engine!==actual.engine || pending.input.model!==actual.model || pending.input.loop!==auto || JSON.stringify(pending.input.attachments??[])!==JSON.stringify(refs.map(ref=>({id:ref.id}))))){
-   setError("Hay un envío sin confirmar. Vuelve a su conversación y reintenta la misma instrucción.");
+   setError(txt("Hay un envío sin confirmar. Vuelve a su conversación y reintenta la misma instrucción."));
    return;
   }
   const model=models.find(m=>m.id===actual.model);
   if(!pending&&(!model?.configured||!model.engines.includes(actual.engine))){
-   setError("El modelo elegido no está disponible.");
+   setError(txt("El modelo elegido no está disponible."));
    return;
   }
   const input:CodeRun=pending?.input??{
@@ -346,7 +347,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   if(!active||busy.current||!connected||stopping)return;busy.current=true;
   setHealth(h=>h?{...h,watches:h.watches?.filter(watch=>watch.sessionId!==active)}:h);
   try{if(continuing){await transport.stopLoop(active);setLoop(l=>l?{...l,stop:true}:l);}else await transport.cancel(active,health?.activeRunId??undefined);}
-  catch(e){setError(e instanceof Error?e.message:"No se pudo detener");}finally{busy.current=false;}
+  catch(e){setError(e instanceof Error?e.message:txt("No se pudo detener"));}finally{busy.current=false;}
  }
  async function changePolicy(operation:string,mode:PermissionMode){await transport.policy(operation,mode);setTools(await transport.tools());}
  async function decide(id:string,approve:boolean){await transport.decide(id,approve);setTools(await transport.tools());}
@@ -354,5 +355,5 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  const pendingAttachmentRetry=recovery.current.pending;
  const recoverableAttachments=pendingAttachmentRetry&&pendingAttachmentRetry.from===active&&pendingAttachmentRetry.input.attachments?.length?pendingAttachmentRetry.input.attachments:undefined;
  const watching=active?health?.watches?.find(watch=>watch.sessionId===active):undefined;
- return {watching,recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,chooseModel,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running};
+ return {watching,recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,chooseModel,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?txt("Computer tiene una ejecución pendiente de recuperación."):"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running};
 }

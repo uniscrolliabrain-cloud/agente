@@ -4,6 +4,17 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Escuela de francés, mesa de DJ y ajedrez en español, inglés y francés (sin probar con la IA real ni en un móvil real)
+
+- La escuela de francés se explica en español, en inglés o en francés. En francés se convierte en un repaso de ortografía y gramática para quien ya lo habla.
+- El curso de DJ, el Coach y los mandos de la mesa salen en el idioma elegido. Fuera del español, Gonzo y Maya dan la clase con la voz del aparato.
+- En el ajedrez, los tutores hablan el idioma elegido y entienden «knight to f3», «Nf3», «cavalier en f3» o «Cf3».
+
+### Agntia Code y su Estudio en español, inglés y francés (sin probar con el motor real ni en un móvil real)
+
+- Chat, terminal, editor de vídeo, permisos y las doce herramientas del Estudio salen en el idioma elegido.
+- Licencias, tipos de plano y lo que se guarda en los proyectos siguen en español por dentro. Los avisos que manda el servidor y el plan de agntia-gaming salen en español.
+
 ### El Mundo abre solo con tu perfil (sin probar en un móvil real)
 
 - Fuera de la portada las caras con corona, el cartel de la llamada y las frases de «todos juntos». Arriba queda el perfil de cada uno.

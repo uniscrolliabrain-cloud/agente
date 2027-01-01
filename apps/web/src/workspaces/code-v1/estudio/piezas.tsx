@@ -1,9 +1,11 @@
 // ESTUDIO_V1 - piezas que comparten las doce mesas: campos, reglas, colores, lienzo y elegir archivo.
+import { txt, txtDato } from "../../../i18n";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Box, FileCode2, Film, Image, LoaderCircle, Music, Upload, X } from "lucide-react";
 import type { Fotos, Lienzo as Pincel } from "../../../../../../packages/domain/src/estudio/pinta";
 import type { Capacidades, Medio, Proyecto, TipoMedio } from "../../../../../../packages/domain/src/estudio/tipos";
-import { centimos, IMAGENES_IA, type ModeloImagen } from "../../../../../../packages/domain/src/estudio/ia";
+import { centimos } from "./nombres";
+import { IMAGENES_IA, type ModeloImagen } from "../../../../../../packages/domain/src/estudio/ia";
 import { baja } from "./api";
 import type { EstudioVivo } from "./useEstudio";
 
@@ -12,12 +14,12 @@ export interface Mesa<H extends Proyecto["herramienta"]> { p: Proyecto<H>; d: Pr
 
 /** Botón de una función que este servidor aún no tiene: se ve y se dice, no finge. `va`: ya está en ello, no se pide dos veces. */
 export function Accion({ si, va, onClick, children, main }: { si: boolean; va?: boolean; onClick: () => void; children: ReactNode; main?: boolean }) {
-  return <button type="button" data-main={main && si || undefined} disabled={!si || va} onClick={onClick}>{children}{!si && <small>En preparación</small>}</button>;
+  return <button type="button" data-main={main && si || undefined} disabled={!si || va} onClick={onClick}>{children}{!si && <small>{txt("En preparación")}</small>}</button>;
 }
 /** Con qué se dibuja. Se queda puesto el último que se eligió. */
 export function useDibujante() { const [m, setM] = useState<ModeloImagen>(() => { try { return IMAGENES_IA.find((x) => x.id === localStorage.getItem("agntia_dibuja"))?.id ?? IMAGENES_IA[0]!.id; } catch { return IMAGENES_IA[0]!.id; } }); return [m, (v: ModeloImagen) => { setM(v); try { localStorage.setItem("agntia_dibuja", v); } catch { /* sin guardar */ } }] as const; }
 export function Dibujante({ valor, elige }: { valor: ModeloImagen; elige: (m: ModeloImagen) => void }) {
-  return <><Opciones que="Dibuja" valor={valor} hay={IMAGENES_IA.map((m) => [m.id, m.nombre] as const)} elige={elige}/><p className="agest-nota">Cuesta unos {centimos(IMAGENES_IA.find((m) => m.id === valor)!.precio)} cada imagen.</p></>;
+  return <><Opciones que={txt("Dibuja")} valor={valor} hay={IMAGENES_IA.map((m) => [m.id, m.nombre] as const)} elige={elige}/><p className="agest-nota">{txt("Cuesta unos")}{" "}{centimos(IMAGENES_IA.find((m) => m.id === valor)!.precio)}{" "}{txt("cada imagen.")}</p></>;
 }
 export function Campo({ que, valor, guarda, largo = 200, area, pista, lista }: { que: string; valor: string; guarda: (v: string) => void; largo?: number; area?: number; pista?: string; lista?: boolean }) {
   const [v, setV] = useState(valor), dentro = useRef(false); useEffect(() => { if (!dentro.current) setV(valor); }, [valor]);
@@ -36,8 +38,8 @@ export function Opciones<T extends string>({ que, valor, hay, elige }: { que: st
 const SUELTOS = ["#ffffff", "#21182c", "#7950c7", "#ffd166", "#e4572e", "#2a9d8f"];
 export function Colores({ que, valor, e, elige }: { que: string; valor: string | null; e: EstudioVivo; elige: (hex: string) => void }) {
   const marca = e.vista?.marca?.colores ?? [], todos = [...marca.map((c) => c.hex), ...SUELTOS.filter((c) => !marca.some((m) => m.hex.toLowerCase() === c))].slice(0, 8), [libre, setLibre] = useState(valor ?? "#7950c7"); useEffect(() => { if (valor) setLibre(valor); }, [valor]);
-  return <div className="agest-colores" role="group" aria-label={que}><span>{que}{marca.length > 0 && <small>los primeros, de tu marca</small>}</span><div>{todos.map((c) => <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={valor?.toLowerCase() === c.toLowerCase()} style={{ background: c }} onClick={() => elige(c)}/>)}
-    <input type="color" aria-label={`Otro color para ${que}`} value={libre} onChange={(x) => setLibre(x.target.value)} onBlur={() => { if (libre !== valor) elige(libre); }}/></div></div>;
+  return <div className="agest-colores" role="group" aria-label={que}><span>{que}{marca.length > 0 && <small>{txt("los primeros, de tu marca")}</small>}</span><div>{todos.map((c) => <button key={c} type="button" aria-label={txt("Color {c}", { c })} aria-pressed={valor?.toLowerCase() === c.toLowerCase()} style={{ background: c }} onClick={() => elige(c)}/>)}
+    <input type="color" aria-label={txt("Otro color para {que}", { que })} value={libre} onChange={(x) => setLibre(x.target.value)} onBlur={() => { if (libre !== valor) elige(libre); }}/></div></div>;
 }
 const ICONO = { imagen: Image, video: Film, sonido: Music, modelo: Box, pagina: FileCode2, otro: FileCode2 };
 export function Mini({ m }: { m: Medio }) {
@@ -54,13 +56,13 @@ export const LICENCIAS = ["Mío", "CC0", "CC BY 4.0", "Con permiso del autor", "
 export function Subir({ tipo, e, listo }: { tipo?: TipoMedio; e: EstudioVivo; listo?: (m: Medio) => void }) {
   const [lic, setLic] = useState(LICENCIAS[0]!), entra = useRef<HTMLInputElement>(null), [va, setVa] = useState(false);
   return <div className="agest-subir"><input ref={entra} type="file" hidden accept={tipo ? ACEPTA[tipo] : Object.values(ACEPTA).filter(Boolean).join(",")} onChange={(x) => { const f = x.target.files?.[0]; x.target.value = ""; if (!f) return; setVa(true); void e.sube(f, f.name, lic).then((m) => { setVa(false); if (m) listo?.(m); }); }}/>
-    <button type="button" data-main disabled={va} onClick={() => entra.current?.click()}>{va ? <LoaderCircle size={16} className="agvid-spin"/> : <Upload size={16}/>}{va ? "Subiendo" : "Subir archivo"}</button>
-    <label><span>¿De quién es?</span><select value={lic} onChange={(x) => setLic(x.target.value)}>{LICENCIAS.map((l) => <option key={l}>{l}</option>)}</select></label></div>;
+    <button type="button" data-main disabled={va} onClick={() => entra.current?.click()}>{va ? <LoaderCircle size={16} className="agvid-spin"/> : <Upload size={16}/>}{va ? txt("Subiendo") : txt("Subir archivo")}</button>
+    <label><span>{txt("¿De quién es?")}</span><select value={lic} onChange={(x) => setLic(x.target.value)}>{LICENCIAS.map((l) => <option key={l} value={l}>{txtDato(l)}</option>)}</select></label></div>;
 }
 export function Elegir({ tipo, e, elige, cierra }: { tipo: TipoMedio; e: EstudioVivo; elige: (m: Medio) => void; cierra: () => void }) {
   const hay = e.vista?.medios.filter((m) => m.tipo === tipo) ?? [];
-  return <div className="agest-hoja" role="dialog" aria-label="Elegir archivo"><header><b>Elige de la mediateca</b><button type="button" aria-label="Cerrar" onClick={cierra}><X size={18}/></button></header><Subir tipo={tipo} e={e} listo={(m) => { if (m.tipo === tipo) elige(m); }}/>
-    {hay.length ? <div className="agest-rejilla">{hay.map((m) => <button key={m.id} type="button" onClick={() => elige(m)}><Mini m={m}/><span>{m.nombre}</span></button>)}</div> : <p className="agest-nota">Todavía no hay ninguno. Sube el primero.</p>}</div>;
+  return <div className="agest-hoja" role="dialog" aria-label={txt("Elegir archivo")}><header><b>{txt("Elige de la mediateca")}</b><button type="button" aria-label={txt("Cerrar")} onClick={cierra}><X size={18}/></button></header><Subir tipo={tipo} e={e} listo={(m) => { if (m.tipo === tipo) elige(m); }}/>
+    {hay.length ? <div className="agest-rejilla">{hay.map((m) => <button key={m.id} type="button" onClick={() => elige(m)}><Mini m={m}/><span>{m.nombre}</span></button>)}</div> : <p className="agest-nota">{txt("Todavía no hay ninguno. Sube el primero.")}</p>}</div>;
 }
 /** Fotos listas para pintar. */
 export function useFotos(ids: (string | null | undefined)[]): Fotos {

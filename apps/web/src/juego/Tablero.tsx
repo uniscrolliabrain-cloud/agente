@@ -1,6 +1,7 @@
 // El tablero de ajedrez y sus piezas, dibujadas aquí. Se toca una pieza, salen sus casillas y se toca dónde va.
 import { txt } from "../i18n";
 import type { ReactNode } from "react";
+import { di } from "../../../../packages/domain/src/ajedrez/habla";
 import { casilla, NOMBRE, type Posicion } from "../../../../packages/domain/src/ajedrez/reglas";
 import "./ajedrez.css";
 
@@ -22,6 +23,6 @@ export default function Tablero({ p, blancas = true, marcas = {}, toca, quieto =
     const x = p.t[c]!, letra = i > 55 ? casilla(c)[0] : null, fila = i % 8 === 0 ? casilla(c)[1] : null;
     const datos = { "data-oscura": ((c >> 4) + (c & 7)) % 2 === 0 || undefined, "data-elegida": elegida === c || undefined, "data-ultima": ultima?.includes(c) || undefined, "data-jaque": jaque === c || undefined, "data-duda": duda?.includes(c) || undefined, "data-va": van?.includes(c) ? (x ? "come" : "anda") : undefined };
     const dentro = <>{x !== 0 && <Pieza x={x} />}{toca && fila && <i data-de="fila">{fila}</i>}{toca && letra && <i data-de="letra">{letra}</i>}</>;
-    return toca ? <button key={c} type="button" {...datos} aria-label={`${casilla(c)}${x ? `, ${NOMBRE[Math.abs(x)]} ${x > 0 ? "blanco" : "negro"}` : ""}${van?.includes(c) ? ", puedes ir" : ""}`} aria-pressed={elegida === c} aria-disabled={quieto || undefined} onClick={() => { if (!quieto) toca(c); }}>{dentro}</button> : <span key={c} {...datos}>{dentro}</span>;
+    return toca ? <button key={c} type="button" {...datos} aria-label={`${casilla(c)}${x ? `, ${x > 0 ? txt("{pieza} blanco", { pieza: di(NOMBRE[Math.abs(x)]!) }, "juego") : txt("{pieza} negro", { pieza: di(NOMBRE[Math.abs(x)]!) }, "juego")}` : ""}${van?.includes(c) ? txt(", puedes ir", undefined, "juego") : ""}`} aria-pressed={elegida === c} aria-disabled={quieto || undefined} onClick={() => { if (!quieto) toca(c); }}>{dentro}</button> : <span key={c} {...datos}>{dentro}</span>;
   })}</div>;
 }
