@@ -18,7 +18,7 @@ aplicación. Las operaciones de prueba se simulan sin usar estas claves.
 | Preparar correo | Petición de la persona en el chat o en el asistente de correo. OpenRouter, perfiles de la persona y reserva DeepSeek; el proveedor recibe la política de no recoger los datos. | 60 s por intento. La redacción es un borrador y el envío pasa por su propio control. No comparte el cupo de Fast. |
 | Grabación de conocimiento | Una grabación admitida por la empresa y una capacidad activada por su propietario. Perfil de generación Gemini propio de la empresa. | Comprueba tamaño, integridad y alcance. 120 s por llamada, sin proveedor de reserva. Sin perfil o activación queda apagada. |
 | Elia | Una persona le escribe. Salamandra en esta máquina de fábrica, o el motor elegido en Ajustes › Modelos ([motores.ts](../../apps/server/src/motores.ts)). | 90 s por llamada y 120 mensajes por hora. Abrir su pantalla solo prepara el modelo local. |
-| Aplicación de cada modelo | Una persona envía un mensaje en su chat. El modelo elegido en esa aplicación, sin reserva ([guía](MODELOS-CHAT.md)). | 90 mensajes por hora y persona, cuatro minutos y tope de salida por respuesta. Sin actividad de fondo. |
+| Aplicación de cada modelo | Una persona envía un mensaje en su chat. El modelo elegido en esa aplicación, sin reserva ([guía](MODELOS-CHAT.md)). | 90 mensajes por hora y persona, cuatro minutos y tope de salida por respuesta. Con GitHub conectado, hasta doce vueltas, diez minutos y unos 0,50 $. Sin actividad de fondo. |
 | Agntia Code, voz y vídeo | Sus superficies y perfiles existentes. | Sus interruptores y proveedores están fuera de la limpieza. Las pruebas de cierre no conectan esos proveedores. |
 
 ## Presencia
