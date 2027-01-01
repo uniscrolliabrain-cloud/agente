@@ -8,7 +8,7 @@ import { lee } from "../../../packages/domain/src/ajedrez/lee.ts";
 import { legales, rehace } from "../../../packages/domain/src/ajedrez/reglas.ts";
 import { motivos } from "../../../packages/domain/src/ajedrez/temas.ts";
 import { FRANCES } from "../../server/src/juego-frances-datos.ts";
-import { alEspanol } from "../src/juego/ajedrez-habla.ts";
+import { alEspanol, apuntada } from "../src/juego/ajedrez-habla.ts";
 import { FRASES } from "../src/juego/ajedrez-textos.ts";
 
 const huecos = (t: string) => [...t.matchAll(/\{\w+\}/g)].map((x) => x[0]).sort().join();
@@ -28,7 +28,7 @@ test("sin elegir idioma los tutores hablan español; con uno puesto, en ese", ()
 test("se entiende una jugada dicha en inglés o en francés", () => {
   const p = rehace(["e2e4", "e7e5"])!.p, bien = lee("caballo a f3", p); assert.equal(bien.que, "jugada");
   for (const [l, t] of [["en", "knight to f3"], ["en", "Nf3"], ["fr", "cavalier en f3"], ["fr", "Cf3"]] as const) assert.deepEqual(lee(alEspanol(t, l), p), bien, t);
-  assert.deepEqual(lee(alEspanol("Fc4", "fr"), p), lee("alfil a c4", p)); assert.equal(lee(alEspanol("how does the knight move?", "en"), p).que, "charla"); assert.equal(alEspanol("Caballo a f3", "es"), "Caballo a f3");
+  assert.deepEqual(lee(alEspanol("Fc4", "fr"), p), lee("alfil a c4", p)); assert.equal(lee(alEspanol("how does the knight move?", "en"), p).que, "charla"); assert.deepEqual([apuntada("Cxf3+", "en"), apuntada("Ac4", "fr"), apuntada("Ac4", "es"), apuntada("O-O", "en")], ["Nxf3+", "Fc4", "Ac4", "O-O"]); assert.equal(alEspanol("Caballo a f3", "es"), "Caballo a f3");
 });
 test("el curso de DJ está entero y traducirlo no toca las órdenes de la mesa", () => {
   for (const l of ["en", "fr"]) { const c = json(`../src/i18n/catalogos/${l}.json`); for (const p of CURSO_DJ) for (const k of p.clases) { for (const t of [p.titulo, p.lema, k.titulo, k.dice, k.mientras, k.haz, k.pista]) assert.ok(c[`dato|${t}`], `${l}: ${t}`); for (const t of [k.id, k.reto, k.ensena, ...k.monta]) assert.equal(c[`dato|${t}`], undefined, t); } }

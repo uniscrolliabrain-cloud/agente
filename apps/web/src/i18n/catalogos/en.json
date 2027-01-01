@@ -10985,5 +10985,6 @@
   "B va {coma} golpes por delante: frénala un poco.": "B is {coma} beats ahead: slow it a little.",
   "B va {coma} golpes por detrás: empújala un poco.": "B is {coma} beats behind: push it a little.",
   "Has entrado {coma} golpes tarde. Para B y espera a la siguiente.": "You came in {coma} beats late. Stop B and wait for the next one.",
-  "Has entrado {coma} golpes pronto. Para B y espera a la siguiente.": "You came in {coma} beats early. Stop B and wait for the next one."
+  "Has entrado {coma} golpes pronto. Para B y espera a la siguiente.": "You came in {coma} beats early. Stop B and wait for the next one.",
+  "música|Tono": "Key"
 }

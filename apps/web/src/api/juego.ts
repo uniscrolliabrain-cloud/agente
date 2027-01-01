@@ -70,15 +70,14 @@ export interface Academia { escuela: EscuelaAcademia & { lema: string }; escuela
 export interface FinAcademia { nodo: string; tipo: string; titulo: string; xpGanado: number; aciertos: number; total: number; errores: number; pistas: number; competencias: { id: string; nombre: string; estado: EstadoAcademia }[]; siguiente: { id: string; titulo: string } | null }
 export interface RespuestaAcademia { correcto: boolean; feedback: string; explicacion: string; xpGanado: number; nuevasInsignias: InsigniaAcademia[]; fin: FinAcademia | null; vista: Academia }
 const deEscuela = (id: string) => id === "luau" ? "" : `?escuela=${encodeURIComponent(id)}`;
-/** Solo la escuela de Luau tiene textos en otros idiomas; las demás enseñan un idioma y se dejan como están. */
-async function enClase<T>(escuela: string, lo: Promise<T>, vista: (x: T) => Academia): Promise<T> {
-  if (escuela !== "luau") return lo;
+/** Se enseña en el idioma elegido; lo que se contesta vuelve a la frase española para que el servidor lo corrija. */
+async function enClase<T>(lo: Promise<T>, vista: (x: T) => Academia): Promise<T> {
   const x = await lo, dicho = await enIdioma(Promise.resolve(x), "cursos"), e = vista(x).sesion?.ejercicio;
   recuerda(e ? [...(e.opciones ?? []), ...(e.piezas ?? []), ...(e.izquierda ?? []), ...(e.derecha ?? [])] : []); return dicho;
 }
-export const leeAcademia = (escuela = "luau") => enClase(escuela, apiFetch<Academia>(`/api/juego/casa/academia${deEscuela(escuela)}`), (x) => x);
-export const abreAcademia = (escuela: string, nodo: string) => enClase(escuela, apiFetch<Academia>(`/api/juego/casa/academia/abrir${deEscuela(escuela)}`, { method: "POST", body: { nodo } }), (x) => x);
-export const respondeAcademia = (escuela: string, ejercicio: string, respuesta: unknown, pista: number) => enClase(escuela, apiFetch<RespuestaAcademia>(`/api/juego/casa/academia/responder${deEscuela(escuela)}`, { method: "POST", body: { ejercicio, respuesta: escuela === "luau" ? enEspanol(respuesta) : respuesta, pista } }), (x) => x.vista);
+export const leeAcademia = (escuela = "luau") => enClase(apiFetch<Academia>(`/api/juego/casa/academia${deEscuela(escuela)}`), (x) => x);
+export const abreAcademia = (escuela: string, nodo: string) => enClase(apiFetch<Academia>(`/api/juego/casa/academia/abrir${deEscuela(escuela)}`, { method: "POST", body: { nodo } }), (x) => x);
+export const respondeAcademia = (escuela: string, ejercicio: string, respuesta: unknown, pista: number) => enClase(apiFetch<RespuestaAcademia>(`/api/juego/casa/academia/responder${deEscuela(escuela)}`, { method: "POST", body: { ejercicio, respuesta: enEspanol(respuesta), pista } }), (x) => x.vista);
 
 /** CURSO_DJ_V1 - por qué clase del curso de DJ va quien mira, y el profe contestando con la mesa delante. */
 export interface CaminoDj { hechas: string[]; profe: Quien; total: number }

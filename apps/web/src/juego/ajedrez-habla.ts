@@ -32,3 +32,6 @@ export function alEspanol(texto: string, de = lengua as string): string {
 const SI = { es: /^(s[ií]|vale|seguro|dale|venga|muevo igual|mu[eé]vela|hazla|s[ií],? seguro)$/, en: /^(yes|yeah|yep|ok|okay|sure|go|go on|do it|play it|move it|move anyway)$/, fr: /^(oui|ouais|ok|daccord|sur|sûr|vas ?y|allez|joue le|joue quand meme|fais le)$/ };
 const NO = { es: /^(no|espera|lo pienso|mejor no|no espera)$/, en: /^(no|nope|wait|no wait|let me think|better not)$/, fr: /^(non|attends|non attends|je reflechis|je réfléchis|plutot pas|plutôt pas)$/ };
 export const esSi = (t: string) => SI.es.test(t) || SI[lengua].test(t), esNo = (t: string) => NO.es.test(t) || NO[lengua].test(t);
+/** «Cf3» con las letras de cada idioma: Nf3 en inglés, Cf3 en francés. Por dentro se apunta siempre en español. */
+const LETRAS: Record<string, Record<string, string>> = { en: { C: "N", A: "B", T: "R", D: "Q", R: "K" }, fr: { A: "F" } };
+export const apuntada = (nota: string, de = lengua as string): string => LETRAS[de] ? nota.replace(/[CATDR]/g, (c) => LETRAS[de]![c] ?? c) : nota;

@@ -5,7 +5,7 @@
 import { txt } from "../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Lightbulb, Play, SendHorizontal, Settings2, Undo2 } from "lucide-react";
-import { alEspanol, esNo, esSi } from "./ajedrez-habla";
+import { alEspanol, apuntada, esNo, esSi } from "./ajedrez-habla";
 import { di } from "../../../../packages/domain/src/ajedrez/habla";
 import { lee } from "../../../../packages/domain/src/ajedrez/lee";
 import type { Analisis } from "../../../../packages/domain/src/ajedrez/motor";
@@ -103,7 +103,7 @@ export default function Ajedrez({ cierra }: { cierra: () => void }) {
           <button type="button" className="jg-icono" aria-label={txt("Partida nueva y ajustes", undefined, "juego")} title={txt("Partida nueva y ajustes", undefined, "juego")} aria-expanded={ajustes} disabled={!x} onClick={() => setAjustes(!ajustes)}><Settings2 size={20} /></button><button type="button" className="jg-accion" onClick={cierra}>{txt("Cerrar", undefined, "juego")}</button></header>
         <div className="aj-mesa">
           <Tablero p={p} blancas={yo === 1} toca={toca} quieto={!mia || Boolean(ocupado)} marcas={{ elegida, van: elegida === null ? [] : legales(p).filter((m) => de(m) === elegida).map(a), ultima: ultima === undefined ? [] : [de(ultima), a(ultima)], jaque: enJaque(p) ? rey(p, p.turno) : null, duda }} />
-          <p className="aj-turno"><b role="status">{turno}</b><span>{notas.slice(-6).map((s, i) => { const k = Math.max(0, notas.length - 6) + i; return `${k % 2 ? "" : `${k / 2 + 1}. `}${s}`; }).join("  ")}</span></p>
+          <p className="aj-turno"><b role="status">{turno}</b><span>{notas.slice(-6).map((s, i) => { const k = Math.max(0, notas.length - 6) + i; return `${k % 2 ? "" : `${k / 2 + 1}. `}${apuntada(s)}`; }).join("  ")}</span></p>
         </div>
         <section className="aj-lado">
           {ajustes && x ? <Ajustes x={x} empieza={empieza} vuelve={() => setAjustes(false)} /> : <>
