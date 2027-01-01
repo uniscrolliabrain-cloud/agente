@@ -136,6 +136,7 @@ export function authRoutes(
         name: user.name,
         role: user.role,
         setup: user.setup,
+        ...(user.idioma ? { idioma: user.idioma } : {}),
         ...(tenantId ? { tenantId } : {}),
       },
     };
@@ -231,6 +232,7 @@ export function authRoutes(
           name: user.name,
           role: user.role,
           setup: user.setup,
+          ...(user.idioma ? { idioma: user.idioma } : {}),
         },
       },
       201,
@@ -322,6 +324,7 @@ export function authRoutes(
       name: user.name,
       role: user.role,
       setup: user.setup,
+      ...(user.idioma ? { idioma: user.idioma } : {}),
       tenantId,
       ...(companies ? { companies } : {}),
     });
@@ -370,6 +373,7 @@ export function authRoutes(
       name: updated.name,
       role: updated.role,
       setup: updated.setup,
+      ...(updated.idioma ? { idioma: updated.idioma } : {}),
     });
   });
   // GET /api/auth/users -> solo admin

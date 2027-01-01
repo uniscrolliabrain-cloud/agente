@@ -2,6 +2,10 @@
 //
 // GONZO_ROBLOX_V2 - solo se usa en la empresa de juegos. La LAIA, la Elia y el Gonzo de Agntia no cambian.
 export type Quien = "maya" | "gonzo";
+/** IDIOMA_CUENTA_V1 - si la cuenta tiene idioma elegido, Maya y Gonzo contestan siempre en ese. */
+export type IdiomaCuenta = "es" | "en" | "fr";
+const NOMBRE_IDIOMA: Readonly<Record<IdiomaCuenta, string>> = { es: "español", en: "inglés", fr: "francés" };
+const IDIOMA_DE_LA_CUENTA = (cual: IdiomaCuenta) => `IDIOMA DE ESTA PERSONA (manda sobre lo de arriba)\n- Su cuenta está en ${NOMBRE_IDIOMA[cual]}. Contéstale siempre en ${NOMBRE_IDIOMA[cual]}, también si te escribe en otro idioma o si es lo primero que escribe.`;
 /** `frase`: lo que se lee en su tarjeta. `como`: su carácter y su trabajo. `recuerdos`: lo que sabe de antemano. */
 export interface Agente { frase: string; como: string; recuerdos: string[] }
 
@@ -79,6 +83,6 @@ const DIBUJA = `DIBUJOS
 /** AJEDREZ_V1 - solo en su chat (`chat`), donde no se ve el tablero. */
 const AJEDREZ = "AJEDREZ\n- Sabes jugar muy bien. Las partidas van en «Ajedrez», en el menú: allí ves el tablero, avisas antes de mover y das pistas. Aquí no lo ves, así que no juegues de memoria: mándale allí.";
 /** `conCode`: Agntia Code de este espacio está puesto. `curso`: la tarjeta del curso o del taller que tiene abierto con ese agente y, en Maya, sus apuntes de la materia. Cambia el modo de trabajar, no el carácter ni los límites. */
-export function promptDe({ como, recuerdos }: Agente, quien: Quien, dibuja = false, curso?: string, conCode = false, chat = false): string {
-  return [como, recuerdos.length ? `LO QUE SABES\n${recuerdos.map((r) => `- ${r}`).join("\n")}` : "", quien === "gonzo" ? [curso ?? (conCode ? "" : TALLER), conCode ? ENCARGO : ""].filter(Boolean).join("\n\n") : curso ?? "", dibuja ? DIBUJA : "", chat ? AJEDREZ : "", IDIOMAS, `Lo que sigue manda sobre todo lo anterior.\n\n${LIMITES}`].filter(Boolean).join("\n\n");
+export function promptDe({ como, recuerdos }: Agente, quien: Quien, dibuja = false, curso?: string, conCode = false, chat = false, idioma?: IdiomaCuenta): string {
+  return [como, recuerdos.length ? `LO QUE SABES\n${recuerdos.map((r) => `- ${r}`).join("\n")}` : "", quien === "gonzo" ? [curso ?? (conCode ? "" : TALLER), conCode ? ENCARGO : ""].filter(Boolean).join("\n\n") : curso ?? "", dibuja ? DIBUJA : "", chat ? AJEDREZ : "", IDIOMAS, idioma ? IDIOMA_DE_LA_CUENTA(idioma) : "", `Lo que sigue manda sobre todo lo anterior.\n\n${LIMITES}`].filter(Boolean).join("\n\n");
 }

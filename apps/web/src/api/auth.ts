@@ -1,7 +1,7 @@
 import { DEMO_TOKEN, DEMO_TENANT_ID } from "../demo/tenant";
 import { demoUser } from "../demo/fixtures";
 import { ApiError, apiFetch, captureSession, clearSession, isDemoSession, isPersonalBrowser, setSession, bindSessionTenant } from "./client";
-import { txt, txtDato } from "../i18n";
+import { aplicaIdiomaDeCuenta, txt, txtDato, type Idioma } from "../i18n";
 
 export interface AuthUser {
   id: string;
@@ -14,6 +14,8 @@ export interface AuthUser {
   companies?: { tenantId: string; role: string; displayName: string }[];
   active?: boolean;
   setup: { sopIds: string[]; allowedTools: string[]; greeting: string };
+  /** IDIOMA_CUENTA_V1 - idioma guardado en la cuenta; si falta, el del aparato. */
+  idioma?: Idioma;
   createdAt?: string;
 }
 
@@ -89,6 +91,7 @@ async function startLogin(path: string, request: RequestInit, personal = false):
   if (personal) personalLogin = undefined;
   setSession({ token: data.token, mode: data.mode ?? "live", ...(data.user.tenantId?{tenantId:data.user.tenantId}:{}), ...(personal ? { personal: true } : {}) });
   localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+  if (aplicaIdiomaDeCuenta(data.user.idioma)) location.reload();
   return data;
 }
 

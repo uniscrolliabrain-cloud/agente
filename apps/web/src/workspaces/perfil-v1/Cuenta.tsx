@@ -1,8 +1,8 @@
 // CUENTA_V1 - tu dirección y contraseña de Agntia y, si diriges la empresa, las de tu equipo.
 import { useCallback, useEffect, useState } from "react";
-import { txt, txtDato } from "../../i18n";
+import { IDIOMAS, txt, txtDato, type Idioma } from "../../i18n";
 import { Copy, Share2, UserPlus } from "lucide-react";
-import { addMember, changePassword, chooseAddress, closeOtherSessions, memberLink, members, myAccount, setMember, type Account, type Member } from "../../api/espacio";
+import { addMember, changePassword, chooseAddress, closeOtherSessions, memberLanguage, memberLink, members, myAccount, setMember, type Account, type Member } from "../../api/espacio";
 import { Hoja } from "../piel-v1/Piel";
 import { said } from "../piel-v1/Pedir";
 
@@ -48,6 +48,7 @@ export default function Cuenta() {
         {me.familia && <><div className="pz-wrap" role="group" aria-label={txt("Quién es")}>{PARIENTES.map((p) => <button key={p.rotulo} type="button" className="pz-second" aria-pressed={pariente?.rotulo === p.rotulo} onClick={() => setPariente(p)}>{txtDato(p.rotulo)}</button>)}</div><p className="pz-quiet">{!pariente ? txt("Elige quién es.") : pariente.dirige ? txt("Estará al cargo contigo: verá los chats y archivos de los hijos, recibirá los avisos y podrá añadir personas. Lo de cada uno sigue siendo privado.") : txt("Quien está al cargo podrá leer sus chats y sus archivos. Díselo.")}</p></>}
         {bad && <p className="pz-error" role="alert">{bad}</p>}<button type="submit" className="pz-main" disabled={busy || !person.nombre.trim() || !person.direccion.trim() || (me.familia && !pariente)}>{txt("Crear")}</button></form></Hoja>}
       {sheet?.do === "persona" && <Hoja title={sheet.who.nombre} onClose={() => setSheet(null)}><p className="pz-quiet">{sheet.who.direccion}</p>{bad && <p className="pz-error" role="alert">{bad}</p>}
+        <div className="pz-field"><span>{txt("Idioma de su cuenta")}</span><div className="pz-wrap" role="radiogroup" aria-label={txt("Idioma de su cuenta")}>{([null, "es", "en", "fr"] as readonly (Idioma | null)[]).map((idioma) => <button key={idioma ?? "auto"} type="button" className="pz-second" aria-pressed={(sheet.who.idioma ?? null) === idioma} disabled={busy} onClick={() => void run(async () => { await memberLanguage(sheet.who.direccion, idioma); setSheet(null); return txt("Idioma guardado. Se aplica la próxima vez que entre."); })}>{idioma ? IDIOMAS[idioma].nombre : txt("El del aparato")}</button>)}</div></div>
         {me.familia && sheet.who.dirige && sheet.who.lista ? <p className="pz-quiet">{txt("Su contraseña y su acceso son solo suyos.")}</p> : <>{sheet.who.activa && <button type="button" className="pz-main" disabled={busy} onClick={() => void run(async () => setSheet({ do: "enlace", ...await memberLink(sheet.who.direccion) }))}>{sheet.who.lista ? txt("Ha olvidado su contraseña") : txt("Crear otro enlace")}</button>}
         {!sheet.who.dirige && <button type="button" className="pz-second" {...(sheet.who.activa ? { "data-danger": true } : {})} disabled={busy} onClick={() => void run(async () => { const to = !sheet.who.activa; await setMember(sheet.who.direccion, to); setSheet(null); return to ? txt("{nombre} puede volver a entrar.", { nombre: sheet.who.nombre }) : txt("{nombre} ya no puede entrar. Sus archivos se guardan.", { nombre: sheet.who.nombre }); })}>{sheet.who.activa ? txt("Quitar el acceso") : txt("Devolver el acceso")}</button>}</>}</Hoja>}
       {sheet?.do === "enlace" && <Hoja title={txt("Enlace para entrar")} onClose={() => setSheet(null)}><p className="pz-quiet">{txt("Envíaselo solo a esa persona. Con él elige su contraseña. Sirve una vez y caduca en 3 días.")}</p><p style={{ overflowWrap: "anywhere", fontSize: 14 }}>{sheet.enlace}</p>

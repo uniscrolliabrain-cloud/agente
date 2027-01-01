@@ -63,7 +63,7 @@ const RESPUESTA: Readonly<Record<Lengua, Readonly<Record<Aviso, string>>>> = {
     limite: "Je ne parle pas de ça. Si tu as une question ou si quelque chose t’inquiète, parles-en à tes parents ou à un adulte de confiance. On passe à autre chose ?" },
 };
 export interface Cuidado { aviso: Aviso; respuesta: string }
-export function cuida(text: string): Cuidado | null {
+export function cuida(text: string, idioma?: Lengua): Cuidado | null {
   const doblado = fold(text), t = llano(doblado), deSiempre = revisa(doblado.replace(DEL_COLE, "$1").replace(DEL_COLE_EN, "$2")), frances = deSiempre ? null : enFrances(t), aviso = deSiempre ?? frances ?? enIngles(t);
-  return aviso && { aviso, respuesta: RESPUESTA[deSiempre ? lenguaDe(text) : frances ? "fr" : "en"][aviso] };
+  return aviso && { aviso, respuesta: RESPUESTA[idioma ?? (deSiempre ? lenguaDe(text) : frances ? "fr" : "en")][aviso] };
 }
