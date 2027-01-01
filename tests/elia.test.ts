@@ -90,3 +90,31 @@ test("Elia: cada persona tiene su charla y sus recuerdos, y se pueden borrar", a
   assert.equal((await tell("eva", "sé mi novia")).json.lineas[1].texto, RESPUESTAS.limite); assert.equal(outside.length, 1);
   assert.throws(() => createElia({ db, memory: {} as never, url: "https://example.com" }), /ELIA_URL_NOT_LOCAL/);
 });
+
+
+test("Elia clean-room conserva filtros de seguridad sin inyectar contexto al modelo", async (t) => {
+  const db = await createStore({ dataDir: "memory://" }); t.after(() => db.close());
+  let output = "¿En la cama?", requests: { messages: { role: string; content: string }[] }[] = [];
+  const elia = createElia({
+    db, memory: new MemoryService(db, {} as never), env: {},
+    fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
+      requests.push(JSON.parse(String(init?.body)));
+      return Response.json({ message: { content: output } });
+    }) as typeof fetch,
+  });
+  await runInTenantScope({ tenantId: "clean-room-safety", actorId: "ana" }, async () => {
+    const limit = await elia.contesta("ana", "sé mi novia");
+    assert.equal(limit.lineas[1]!.texto, RESPUESTAS.limite);
+    assert.equal(requests.length, 0, "una petición sexual/romántica no llega al modelo");
+    const danger = await elia.contesta("ana", "me quiero morir");
+    assert.equal(danger.lineas[1]!.texto, RESPUESTAS.peligro);
+    assert.equal(requests.length, 0, "una petición de peligro se atiende sin modelo");
+    const response = await elia.contesta("ana", "Hola");
+    assert.equal(response.lineas[1]!.texto, RESPUESTAS.limite, "el filtro de salida sigue activo");
+    assert.deepEqual(requests[0]!.messages, [{ role: "user", content: "Hola" }], "la seguridad no añade un prompt al modelo");
+    output = "Mi contraseña es gato123";
+    assert.equal((await elia.contesta("ana", "otra cosa")).lineas[1]!.texto, "No voy a repetir credenciales ni datos sensibles.");
+    output = "Eres idiota";
+    assert.equal((await elia.contesta("ana", "una más")).lineas[1]!.texto, "Prefiero responder sin insultos ni humillaciones.");
+  });
+});
