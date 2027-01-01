@@ -240,3 +240,10 @@ Se anotan aquí las palabras elegidas al vuelo para no dudar dos veces:
 | Deshacer | Anular | Corto y claro en botones |
 | Planificar / programar tareas | Agendar / programar | «Agendar» para la agenda |
 | Bandeja de entrada | Caixa de entrada | Correio |
+| owner | owner | Es el papel ya usado en la app; no se traduce |
+| tenant | tenant | Término técnico fijo en la API y en los datos |
+| SOP | procedimento | Palabra corriente; se entiende en toda la app |
+| Analítica | Estatísticas | Nombre de sección corto y claro |
+| Deshacer (niños) | Desfazer | Voz de niños: es la palabra que usan; en empresa va «Anular» |
+| Papelera | reciclagem | Se unifica todo el catálogo en «reciclagem» |
+| Descargar | transferir | Se unifica todo el catálogo en «transferir» |

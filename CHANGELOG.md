@@ -186,6 +186,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Campaña de idiomas: plantilla para traducir un idioma entero (voz de empresa y voz de niños) y lista ordenada de idiomas de Europa, África y el resto del mundo en [TRADUCCION-IDIOMAS.md](docs/pendientes/TRADUCCION-IDIOMAS.md).
 - Tarea diaria de traducción en GitHub (`.github/workflows/traduccion-diaria.yml`): cada día mira el código nuevo y crea o actualiza un issue con las frases que faltan en cada idioma; lo cierra cuando está todo traducido. Empieza a correr cuando la rama esté en `main`.
 - `pnpm test:web` reconoce sola los idiomas nuevos y ya no falla con un catálogo a medias: solo avisa de errores. Que no falte ninguna frase lo sigue comprobando `comprueba.ts <código>`.
+- Portugués de Portugal (`pt`, `pt-PT`) completo: las 6.096 claves del catálogo, con voz de empresa y voz de niños; se elige con «Idioma» en Definições o con `?idioma=pt`, y en español no cambia nada.
 
 ### El juego abre siempre tu mundo
 
