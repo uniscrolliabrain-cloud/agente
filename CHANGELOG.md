@@ -12,6 +12,19 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - El lápiz deja escrito en el chat de qué se habla, para corregirlo.
 - Todas las tarjetas del chat pasan a ser blancas y con relieve, como el resto de la app.
 
+### Galería de imágenes en el espacio de juegos (sin probar en un móvil real ni con la IA de verdad)
+
+- Una ventanita con las imágenes de todos y las de cada persona. Cada uno ve lo suyo; lo demás, solo si su dueño lo pone para todos.
+- Una imagen se lleva al chat de Maya o de Gonzo, a una historia o al taller de manga, se descarga y se comparte. El cortometraje sale como «Próximamente».
+- Maya y Gonzo dibujan a partir de una imagen, dentro de los ocho dibujos al día.
+- Quien dirige puede hacer un enlace privado para que Claude vea las imágenes de todos, y cortarlo cuando quiera.
+
+### Portada propia en elmundodesol.agntiapro.com (falta dar de alta el subdominio)
+
+- Otra entrada a la misma app: portada de noche con viñetas y la entrada con la cuenta de siempre, que lleva directo a El Mundo. Usa fotos que ya estaban.
+- La entrada por app.agntiapro.com sigue igual. Para verla sin el subdominio: `https://app.agntiapro.com/?portada=sol`.
+- El servidor acepta ese origen exacto; cualquier otro se rechaza como antes.
+
 ### La música sale de los clips del Estudio (sin probar en un móvil real)
 
 - Con dos canciones o más en Estudio › Clips de sonido, son las que suenan en el chat y las llamadas de Maya y Gonzo, en el juego y al abrir la mesa de DJ. Las de la casa quedan de reserva.

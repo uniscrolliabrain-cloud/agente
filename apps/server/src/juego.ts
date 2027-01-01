@@ -14,6 +14,7 @@ import { password, personal, type Accounts } from "./espacio/cuenta.ts";
 import { runInTenantScope } from "./tenant-scope.ts";
 import type { UserService } from "./users.ts";
 import { casaRoutes } from "./juego-casa.ts";
+import type { GaleriaDeps } from "./juego-galeria.ts";
 import type { GrupoDeps } from "./juego-grupo.ts";
 import { InformeSemanal, type InformePuertos } from "./juego-informe.ts";
 
@@ -59,6 +60,8 @@ export interface JuegoDeps {
   completa?: GrupoDeps["completa"];
   /** INFORME_JUEGO_V1 - con qué se envía el correo de la semana. Sin esto, no sale ninguno. */
   envia?: InformePuertos["envia"];
+  /** GALERIA_JUEGO_V1 - el Drive donde viven las imágenes de la galería. */
+  galeria?: Omit<GaleriaDeps, "db">;
   /** Los dibujos que Maya o Gonzo han hecho en un chat de esa persona. */
   dibujos(userId: string, hilo?: string): Promise<CreacionServida[]>;
 }
@@ -66,7 +69,7 @@ const persona = z.strictObject({ nombre: z.string().trim().min(1, "Escribe su no
 const alta = z.strictObject({ nombre: z.string().trim().min(1, "Escribe el nombre del espacio").max(80), dueno: persona, colaborador: persona });
 interface Hilo { id: string; agent?: string; title: string; updatedAt: string; messageCount: number }
 
-export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, foto, dibujos, completa, envia }: JuegoDeps) {
+export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, foto, dibujos, completa, envia, galeria }: JuegoDeps) {
   const app = new Hono<Env>();
   app.use("*", async (c, next) => { c.header("Cache-Control", "no-store"); await next(); });
 
@@ -97,7 +100,7 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, 
   // JUEGO_CASA_V1 - lo que ven todos: su chat, quién está y cómo son Maya y Gonzo.
   const gente = async () => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => { const papel = (await tenants.findMembership(a.userId, JUEGO_TENANT))?.role, user = await users.getById(a.userId); return papel && user?.active !== false ? [{ id: a.userId, nombre: user?.name ?? a.id, dirige: papel === "owner" }] : []; }))).flat();
   const informe = new InformeSemanal({ db: records, tenantId: JUEGO_TENANT, personas: gente, abierto: async () => await esJuego(db, JUEGO_TENANT) && !(await tenants.tenantState(JUEGO_TENANT)).suspended, completa, envia });
-  app.route("/casa", casaRoutes({ db: records, dibujos, completa, informe: informe.rutas(), dentro: (tenantId) => esJuego(db, tenantId), personas: async (viewer) => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => {
+  app.route("/casa", casaRoutes({ db: records, dibujos, completa, galeria: galeria && { ...galeria, db: records }, informe: informe.rutas(), dentro: (tenantId) => esJuego(db, tenantId), personas: async (viewer) => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => {
     const papel = (await tenants.findMembership(a.userId, JUEGO_TENANT))?.role, user = await users.getById(a.userId);
     return papel && user?.active !== false ? [{ id: a.userId, nombre: user?.name ?? a.id, dirige: papel === "owner", ...(a.rotulo ? { rotulo: a.rotulo } : {}), foto: await foto(viewer, a.userId) }] : [];
   }))).flat().sort((x, y) => Number(y.dirige) - Number(x.dirige)) }));

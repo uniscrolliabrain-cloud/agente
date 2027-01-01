@@ -16,7 +16,7 @@ const GLOBOS: [Globo, string][] = [["dice", txt("Habla", undefined, "juego")], [
 type Mueve = "foto" | "texto" | "sonido";
 const acota = (n: number) => Math.min(1, Math.max(0, n));
 
-export default function TuPagina({ yo, elegidas, maya }: { yo: string; elegidas: Elegidas; maya: (texto: string) => void }) {
+export default function TuPagina({ yo, elegidas, maya, vineta = null, usada }: { vineta?: Blob | null; usada?: () => void; yo: string; elegidas: Elegidas; maya: (texto: string) => void }) {
   const [p, setP] = useState<Pagina | null>(null), [cual, setCual] = useState(0), [mueve, setMueve] = useState<Mueve>("texto"), [mal, setMal] = useState(""), [lista, setLista] = useState<string | null>(null);
   const [deMaya, setDeMaya] = useState<Creacion[]>([]), [mios, setMios] = useState<MiDibujo[]>([]), [fotos, setFotos] = useState<(ImageBitmap | null)[]>([]);
   const lienzo = useRef<HTMLCanvasElement>(null), toca = useRef<{ id: number; x: number; y: number } | null>(null), turno = useRef(0);
@@ -35,6 +35,17 @@ export default function TuPagina({ yo, elegidas, maya }: { yo: string; elegidas:
   const vs = PAGINAS[p?.plantilla ?? "cuatro"]!, d = p?.dentro[cual] ?? VACIA, blobs = p?.dentro.map((x) => x.foto);
   useEffect(() => { if (!blobs) return; const n = ++turno.current; void Promise.all(blobs.map((b) => b ? createImageBitmap(b).catch(() => null) : null)).then((x) => { if (n === turno.current) setFotos(x); }); }, blobs ? [...blobs, ...Array(4 - blobs.length).fill(undefined)] : [undefined, undefined, undefined, undefined]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const c = lienzo.current?.getContext("2d"); if (c && p) pinta(c, vs, p.dentro, fotos, { marca: cual, ayuda: vs.map((v) => enSuIdioma(NOMBRE_GOLPE[v.golpe])) }); }, [p, fotos, cual, vs]);
+  // GALERIA_JUEGO_V1 - la que viene de la galería va a la primera viñeta vacía. Si están todas llenas, no pisa ninguna: se queda en «mis dibujos».
+  const poniendo = useRef(false), hayPagina = Boolean(p);
+  useEffect(() => {
+    if (!vineta || !p || poniendo.current) return; poniendo.current = true;
+    const libre = vs.findIndex((_, i) => !p.dentro[i]?.foto);
+    void encoge(vineta).then(async (foto) => {
+      if (libre >= 0) { setCual(libre); setP((v) => { if (!v) return v; const x = { ...v, dentro: vs.map((_, i) => i === libre ? { ...VACIA, ...v.dentro[i], foto, zoom: 1, fx: .5, fy: .5 } : v.dentro[i] ?? VACIA) }; pendiente.current = x; return x; }); return; }
+      const todos = [{ id: crypto.randomUUID(), foto }, ...await leeMisDibujos(yo)]; setMios(todos);
+      setMal(txt("Tus viñetas ya están llenas. Toca la que quieras cambiar y elige la imagen nueva, que está la primera de tus dibujos.", undefined, "juego"));
+    }).catch(() => setMal(txt("Esa imagen no se ha podido abrir.", undefined, "juego"))).finally(() => { poniendo.current = false; usada?.(); });
+  }, [vineta, hayPagina]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { if (lista) URL.revokeObjectURL(lista); }, [lista]);
   const urls = useMemo(() => mios.map((m) => ({ ...m, url: URL.createObjectURL(m.foto) })), [mios]);
   useEffect(() => () => { for (const u of urls) URL.revokeObjectURL(u.url); }, [urls]);
