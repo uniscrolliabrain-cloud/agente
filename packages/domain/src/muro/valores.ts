@@ -86,7 +86,7 @@ export const VALORES: readonly Entrada[] = [
     pregunta: "Tengo un problema que se repite cada semana. ¿Buscamos el grifo juntos, a base de porqués?",
   }),
   pieza("paloma", "PENSAR CLARO", {
-    meme: { arriba: "«Está demostrado»", abajo: "El que lo ha demostrado:" },
+    meme: { abajo: "«Está demostrado. Fuente: yo»" },
     titulo: "Hablar muy seguro no es tener razón", gancho: "Tres preguntas para que no te cuele nada una paloma",
     parrafos: [
       "Internet está lleno de palomas con bata. Hablan alto, muy seguras, con música épica de fondo. Y tu cabeza hace una trampa: confunde «lo dice con mucha seguridad» con «es verdad».",
@@ -121,7 +121,7 @@ export const VALORES: readonly Entrada[] = [
     pregunta: "Hay algo que me fastidia. ¿Me ayudas a separar lo que depende de mí de lo que no?",
   }),
   pieza("montana-ropa", "MANDAR EN TI", {
-    reserva: true, meme: { arriba: "Mi cuarto no está desordenado", abajo: "Es escalada de nivel 9" },
+    reserva: true, meme: { abajo: "Mi cuarto no está desordenado: es escalada de nivel 9" },
     titulo: "Cómo subir una montaña de calcetines", gancho: "La regla de los dos minutos",
     parrafos: [
       "«Ordenar el cuarto» no es una tarea. Es una expedición: da pereza solo de leerlo. Por eso tu cabeza huye y de pronto te parece interesantísimo mirar cómo se hace el queso.",

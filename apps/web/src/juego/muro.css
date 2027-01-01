@@ -9,5 +9,6 @@
 /* MODO_EMPERADOR_V1 - el texto del meme lo pone la app, no la foto. */
 .jg .jm-meme:not(.jg-avance) { position: relative; display: block; padding: 0; overflow: hidden; container-type: inline-size; }
 .jm-meme strong { position: absolute; left: 4%; right: 4%; text-align: center; text-wrap: balance; font-size: clamp(17px, 6.4cqw, 46px); line-height: 1.12; font-weight: 800; color: #fff; paint-order: stroke fill; -webkit-text-stroke: .22em #0b0614; stroke-linejoin: round; }
-.jm-meme strong:nth-of-type(1) { top: 4%; } .jm-meme strong:nth-of-type(2) { bottom: 4%; }
-.jm .jm-meme strong:nth-of-type(1) { left: 60px; right: 60px; }
+.jm-meme strong { bottom: 4%; } .jm-meme strong[data-arriba] { top: 4%; bottom: auto; }
+.jg .jm-meme img { aspect-ratio: 3 / 2; } /* entera también en pantallas anchas: si se recorta, el texto tapa caras */
+.jm .jm-meme strong[data-arriba] { left: 60px; right: 60px; }

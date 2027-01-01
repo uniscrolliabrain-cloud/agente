@@ -23,7 +23,7 @@ export default function PiezaMuro({ p, abrir }: { p: Pieza; abrir: () => void })
 /** La foto y, si es un meme, su texto encima. */
 function Foto({ p, lazy = false }: { p: Entrada; lazy?: boolean }) {
   const img = <img src={fotoMuro(p.foto)} alt="" loading={lazy ? "lazy" : undefined} width={840} height={560} />;
-  return p.meme ? <span className="jm-meme">{img}<strong>{p.meme.arriba}</strong><strong>{p.meme.abajo}</strong></span> : img;
+  return p.meme ? <span className="jm-meme">{img}{p.meme.arriba && <strong data-arriba>{p.meme.arriba}</strong>}<strong>{p.meme.abajo}</strong></span> : img;
 }
 
 /** El diálogo del navegador ya atrapa el foco, se cierra con Escape y lo devuelve al sitio. */

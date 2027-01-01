@@ -12,5 +12,5 @@ export interface ConsejoMuro { foto: string; quien: string; dice: string; x: num
 export interface Consejos extends Comun { tipo: "consejos"; boton: string; consejos: readonly ConsejoMuro[] }
 /** `prueba.buena` es el sitio de la respuesta buena en `opciones`, desde 0. */
 export interface Prueba { pregunta: string; opciones: readonly string[]; buena: number; porque: string }
-export interface Entrada extends Comun { tipo: "entrada"; /** La frase de la tarjeta, que da ganas de abrirla. */ gancho: string; foto: string; /** Texto de meme sobre la foto, arriba y abajo. */ meme?: { arriba: string; abajo: string }; parrafos: readonly string[]; prueba?: Prueba }
+export interface Entrada extends Comun { tipo: "entrada"; /** La frase de la tarjeta, que da ganas de abrirla. */ gancho: string; foto: string; /** Texto de meme sobre la foto. Sin `arriba` si ahí taparía una cara. */ meme?: { arriba?: string; abajo: string }; parrafos: readonly string[]; prueba?: Prueba }
 export type Pieza = Consejos | Entrada;
