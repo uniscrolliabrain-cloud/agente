@@ -7,22 +7,23 @@ import { Motor } from "../apps/server/src/render/motor.ts";
 import { Render, type Quien } from "../apps/server/src/render/estudio.ts";
 import { capacidadesDeRender, renderToolset } from "../apps/server/src/render/index.ts";
 import { AppError } from "../apps/server/src/errors.ts";
+import { caja, quitaFondo, type Foto } from "../apps/web/src/workspaces/estudio-v1/render/recorta.ts";
 import { setup } from "./helpers/espacio.ts";
 
 const hash = (b: Uint8Array) => createHash("sha256").update(b).digest("hex"), texto = (t: string) => new Uint8Array(Buffer.from(t));
 /** Un motor de mentira con la misma forma de hablar que el de verdad. */
-function motorFalso(o: { fin?: string; miente?: boolean } = {}) {
+function motorFalso(o: { fin?: string; miente?: boolean; sinFoto?: boolean; codigo?: string } = {}) {
   const archivos: Record<string, Uint8Array> = { "scene.glb": texto("glTF-de-prueba"), "scene.blend": texto("BLENDER-de-prueba"), "preview.png": new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1]), "report.json": texto(JSON.stringify({ blenderVersion: "4.5.18", metrics: { triangles: 12 } })) };
   const pedidos: any[] = [], estado = { es: "running", vistas: 0 };
   const http = (async (url: string, init: RequestInit = {}) => {
     const ruta = new URL(url).pathname, json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status }); assert.equal((init.headers as Record<string, string>).authorization, `Bearer ${"k".repeat(32)}`);
-    if (ruta === "/salud") return json({ ok: true, externos: [{ id: "triposr", nombre: "TripoSR", conectado: false, falta: "instalar" }] });
-    if (ruta === "/trabajos") { pedidos.push(JSON.parse(String(init.body))); estado.es = "running"; return json({ id: `trabajo-${pedidos.length}`, estado: "queued" }, 201); }
+    if (ruta === "/salud") return json({ ok: true, palabras: true, foto: !o.sinFoto, externos: [{ id: "kaggle", nombre: "Kaggle", conectado: false, falta: "una cuenta" }] });
+    if (ruta === "/trabajos") { const b = JSON.parse(String(init.body)); if (b.foto && o.sinFoto) return json({ error: "no" }, 501); pedidos.push(b); estado.es = "running"; return json({ id: `trabajo-${pedidos.length}`, estado: "queued" }, 201); }
     const id = ruta.split("/")[2]!;
     if (ruta.endsWith("/parar")) { estado.es = "cancelled"; return json({ id, estado: "cancelled" }); }
     if (ruta.includes("/archivo/")) return new Response((o.miente && ruta.endsWith("scene.glb") ? texto("otra cosa") : archivos[ruta.split("/").at(-1)!]) as Uint8Array<ArrayBuffer>);
     if (estado.es === "running" && ++estado.vistas > 1) estado.es = o.fin ?? "completed";
-    return json({ id, estado: estado.es, ...(estado.es === "completed" ? { recibo: "recibo-1", archivos: Object.entries(archivos).map(([nombre, b]) => ({ nombre, sha256: hash(b), bytes: b.length })) } : {}) });
+    return json({ id, estado: estado.es, ...(o.codigo && estado.es === "failed" ? { error: { codigo: o.codigo, dice: "x" } } : {}), ...(estado.es === "completed" ? { recibo: "recibo-1", archivos: Object.entries(archivos).map(([nombre, b]) => ({ nombre, sha256: hash(b), bytes: b.length })) } : {}) });
   }) as typeof fetch;
   return { http, pedidos, estado };
 }
@@ -79,6 +80,24 @@ for (const [que, o] of [["Blender falla", { fin: "failed" }], ["los bytes no son
   const x = await hasta(p.id, (e) => e === "fallo" || e === "lista"); assert.equal(x.estado, "fallo"); assert.ok(x.falla); assert.equal((await drive.nodes(boss.id)).filter((n) => n.kind !== "carpeta").length, 0); await new Promise((r) => setTimeout(r, 30)); assert.equal(avisos.length, 1); await assert.rejects(r.aprueba(jefe, p.id, x.id), no(409));
 });
 
+test("con palabras o con una foto: no toca la escena, avisa al acabar y el recibo dice quién la hizo", async (t) => {
+  const { r, jefe, falso, hasta, avisos, drive, boss } = await taller(t), p = await r.nuevo(jefe, "Cofre"), sabe = await r.portada(jefe); assert.deepEqual([sabe.palabras, sabe.foto, sabe.destinos.map((d) => d.id)], [true, true, ["local", "kaggle"]]);
+  await r.crea(jefe, p.id, { pide: "un cofre de madera" }); assert.equal(falso.pedidos[0].pide, "un cofre de madera"); assert.equal("escena" in falso.pedidos[0], false); const x = await hasta(p.id, (e) => e === "lista"); assert.deepEqual([x.de, x.pide], ["palabras", "un cofre de madera"]);
+  await r.crea(jefe, p.id, { foto: "A".repeat(100) }); const y = await hasta(p.id, (e) => e === "lista"); assert.equal(y.de, "foto"); assert.equal(y.n, 2); assert.deepEqual(avisos, ["Tu pieza 3D está lista", "Tu pieza 3D está lista"]);
+  const v = await r.lee(jefe, p.id); assert.equal(v.version, 1); assert.equal(v.escena.objetos.length, 0); assert.ok(!JSON.stringify(v).includes("A".repeat(100)), "la foto no se guarda en el proyecto");
+  const recibo = JSON.parse(Buffer.from(await drive.bytes(await drive.open(boss.id, y.drive!.recibo, boss.id), 1e6)).toString()) as { modelo: string; licencia: string }; assert.match(recibo.modelo, /TripoSR/); assert.match(recibo.licencia, /foto/);
+});
+test("si el modelo no está o no acierta, lo dice claro", async (t) => {
+  const { r, jefe, falso, hasta } = await taller(t, { sinFoto: true, fin: "failed", codigo: "MODELO_NO_ACIERTA" }), p = await r.nuevo(jefe, "Cofre"); await assert.rejects(r.crea(jefe, p.id, { foto: "A".repeat(100) }), no(503)); assert.equal(falso.pedidos.length, 0); assert.equal((await r.lee(jefe, p.id)).piezas.length, 0);
+  await r.crea(jefe, p.id, { pide: "un cofre" }); assert.match((await hasta(p.id, (e) => e === "fallo")).falla!, /no ha acertado/);
+});
+test("recortar una foto: quita el fondo liso, respeta el objeto y lo que ya viene recortado", () => {
+  const an = 60, al = 40, foto = (): Foto => { const d = new Uint8ClampedArray(an * al * 4); for (let y = 0; y < al; y++) for (let x = 0; x < an; x++) { const dentro = x >= 20 && x < 40 && y >= 10 && y < 30, hueco = dentro && x > 27 && x < 32 && y > 17 && y < 22; d.set(dentro && !hueco ? [120, 40, 30, 255] : [240 + (x % 5), 240, 238, 255], (y * an + x) * 4); } return { an, al, d }; };
+  const f = foto(), q = quitaFondo(f, 0.25); assert.ok(Math.abs(q - 400 / 2400) < 0.001); assert.deepEqual(caja(f), { x: 20, y: 10, an: 20, al: 20 }); assert.equal(f.d[3], 0); assert.equal(f.d[(20 * an + 30) * 4 + 3], 255, "un hueco claro por dentro no es fondo");
+  const g = foto(); quitaFondo(g, 0.25, [{ x: 30, y: 20 }, { x: -5, y: 900 }]); assert.equal(g.d[(20 * an + 30) * 4 + 3], 0, "si la persona lo toca, sí"); assert.equal(g.d[(12 * an + 22) * 4 + 3], 255);
+  const antes = f.d.slice(); quitaFondo(f, 1); assert.deepEqual(f.d, antes); const todo = foto(); assert.equal(quitaFondo(todo, 1) < 1, true); const vacia: Foto = { an, al, d: new Uint8ClampedArray(an * al * 4).fill(255) }; quitaFondo(vacia, 0.2); assert.equal(caja(vacia), null);
+});
+
 test("se puede parar", async (t) => { const { r, jefe, falso } = await taller(t, { fin: "running" }), p = await r.nuevo(jefe, "Mesa"); await r.edita(jefe, p.id, CAJA); const x = await r.crea(jefe, p.id); assert.equal((await r.para(jefe, p.id, x.id)).piezas[0]!.estado, "parada"); assert.equal(falso.estado.es, "cancelled"); });
 
 test("en el chat y en los procedimientos, las mismas herramientas y el mismo permiso", async (t) => {
@@ -87,12 +106,12 @@ test("en el chat y en los procedimientos, las mismas herramientas y el mismo per
   await r.ponAgente(jefe, "laia", "crear"); const tools = (await pide(jefe.owner))!.tools, usa = (n: string, a: Record<string, unknown>) => tools.find((x) => x.name === n)!.execute(a) as Promise<any>;
   const v = await usa("render_editar", { nombre: "Banco", cambios: CAJA }); assert.equal(v.escena.objetos.length, 1); assert.match((await usa("render_editar", { proyecto: v.proyecto, cambios: [{ hacer: "ejecutar", codigo: "x" }] })).error, /no válidos/); assert.equal((await usa("render_crear", { proyecto: v.proyecto })).empezada, true);
   await r.ponAgente(jefe, "laia", "nada"); assert.match((await usa("render_editar", { proyecto: v.proyecto, cambios: CAJA })).error, /permiso/);
-  const caps = capacidadesDeRender(() => r, () => async () => {}); assert.deepEqual(caps.map((c) => c.contrato.id), ["render.ver", "render.editar", "render.crear"]);
+  const caps = capacidadesDeRender(() => r, () => async () => {}); assert.deepEqual(caps.map((c) => c.contrato.id), ["render.ver", "render.editar", "render.crear", "render.pedir"]);
   await assert.rejects(caps[1]!.ejecuta.run({ tenantId: "demo", owner: jefe.owner, roleId: "agntia-laia" } as never, "x", { nombre: "Z", cambios: CAJA }, "k" as never), /RENDER_SIN_PERMISO/);
 });
 
 test("por la red: pide sesión, y sin motor se monta pero no se hace", async (t) => {
   const { boss, eva, call } = await setup(t); assert.equal((await call(null, "GET", "/api/render")).status, 401); assert.equal((await call(eva, "GET", "/api/render")).status, 403);
   const p = await call(boss, "POST", "/api/render", { nombre: "Mesa" }); assert.equal(p.status, 201, JSON.stringify(p.json)); assert.equal((await call(boss, "GET", "/api/render")).json.motor, false);
-  assert.equal((await call(boss, "POST", `/api/render/${p.json.id}/cambios`, { version: 1, cambios: CAJA })).status, 200); assert.equal((await call(boss, "POST", `/api/render/${p.json.id}/piezas`)).status, 503); assert.equal((await call(boss, "GET", `/api/render/${p.json.id}`)).json.piezas.length, 0);
+  assert.equal((await call(boss, "POST", `/api/render/${p.json.id}/cambios`, { version: 1, cambios: CAJA })).status, 200); assert.equal((await call(boss, "POST", `/api/render/${p.json.id}/piezas`)).status, 503); assert.equal((await call(boss, "POST", `/api/render/${p.json.id}/encargos`, { pide: "un cofre" })).status, 503); assert.equal((await call(boss, "POST", `/api/render/${p.json.id}/encargos`, { pide: "un cofre", foto: "A".repeat(100) })).status, 422); assert.equal((await call(boss, "GET", `/api/render/${p.json.id}`)).json.piezas.length, 0);
 });

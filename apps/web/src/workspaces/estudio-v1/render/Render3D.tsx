@@ -2,17 +2,22 @@
 //
 // AGNTIA_RENDER_V1 - la escena es la misma para la pantalla y para el chat. Lo que hace Blender se guarda en Drive.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Box, Check, Copy, Download, KeyRound, Plus, SunMedium, Trash2, Undo2 } from "lucide-react";
+import { Box, Camera, Check, Copy, Download, KeyRound, MessageSquareText, Plus, SunMedium, Trash2, Undo2 } from "lucide-react";
 import { aplica, FORMAS, LUCES, MATERIALES, NOMBRE_LUZ, type Cambio3D, type Escena3D, type Nivel, type Objeto3D, type Permisos3D, type Pieza, type Portada3D, type Vista3D } from "@agente/domain/render";
-import { abre3d, ajusta3d, aprueba3d, archivo3d, borra3d, cambia3d, deshaz3d, haz3d, nuevo3d, para3d, permisos3d, permiteAgente3d, permitePersona3d, portada3d } from "../../../api/render";
+import { abre3d, ajusta3d, aprueba3d, archivo3d, borra3d, cambia3d, deshaz3d, encarga3d, haz3d, nuevo3d, para3d, permisos3d, permiteAgente3d, permitePersona3d, portada3d } from "../../../api/render";
 import { useTalkTo } from "../../../hooks/useTalkTo";
 import Acciones from "../../piel-v1/Acciones";
 import { Pedir, said } from "../../piel-v1/Pedir";
 import { Cabecera, Foto, Hoja, Pantalla } from "../../piel-v1/Piel";
+import { DesdeFoto, DesdePalabras } from "./Encargar";
 import { Visor3D } from "./visor3d";
 import "../../piel-v1/espacio.css";
 import "../../piel-v1/cuadros.css";
 import "./render3d.css";
+
+const SABE = { palabras: false, foto: false };
+/** Lo que se está haciendo, dicho para quien espera. */
+const haciendo = (p: Pieza) => p.estado !== "haciendo" ? DICE[p.estado] : p.de === "palabras" ? "Haciéndose. Tarda unos 20 minutos" : p.de === "foto" ? "Haciéndose. Tarda unos 5 minutos" : DICE.haciendo;
 
 const mayus = (t: string) => t[0]!.toUpperCase() + t.slice(1), COLORES = ["#ffffff", "#2b2433", "#8d4fe6", "#d9a93c", "#c4566f", "#3f7fbf", "#5f8a3a", "#9a6a3f", "#8a8d92"], num = (v: number) => v.toLocaleString("es-ES", { maximumFractionDigits: 2 });
 const DICE: Record<Pieza["estado"], string> = { haciendo: "Haciéndose en Blender", guardando: "Guardándose en Drive", lista: "Lista", parada: "Parada", fallo: "No ha salido" };
@@ -28,7 +33,7 @@ function FotoPieza({ proyecto, pieza, alt }: { proyecto: string; pieza: string; 
 export default function Render3D({ onBack }: { onBack: () => void }) {
   const [p, setP] = useState<Portada3D | null>(null), [mal, setMal] = useState(""), [abierto, setAbierto] = useState<string | null>(null), [nombrando, setNombrando] = useState(false), [permisos, setPermisos] = useState(false), [otra, setOtra] = useState(0);
   useEffect(() => { if (abierto) return; const c = new AbortController(); portada3d(c.signal).then((x) => { setP(x); setMal(""); }, (e: unknown) => { if (!c.signal.aborted) setMal(said(e)); }); return () => c.abort(); }, [abierto, otra]);
-  if (abierto) return <Proyecto key={abierto} id={abierto} onBack={() => setAbierto(null)} />;
+  if (abierto) return <Proyecto key={abierto} id={abierto} sabe={p ?? SABE} onBack={() => setAbierto(null)} />;
   return (
     <Pantalla className="es-root cu-wide">
       <Cabecera title="Render 3D" eyebrow="Estudio" onBack={onBack} action={p ? <button type="button" className="pz-round" aria-label="Permisos" title="Permisos" onClick={() => setPermisos(true)}><KeyRound size={19} /></button> : null} />
@@ -66,8 +71,8 @@ function Permisos({ onClose }: { onClose: () => void }) {
   </Hoja>;
 }
 
-function Proyecto({ id, onBack }: { id: string; onBack: () => void }) {
-  const [v, setV] = useState<Vista3D | null>(null), [escena, setEscena] = useState<Escena3D | null>(null), [mal, setMal] = useState(""), [elegido, setElegido] = useState<string | null>(null), [hoja, setHoja] = useState<"" | "poner" | "ambiente" | "nombre">(""), [mira, setMira] = useState<string | null>(null), [va, setVa] = useState(false), [sin3d, setSin3d] = useState(false);
+function Proyecto({ id, sabe, onBack }: { id: string; sabe: { palabras: boolean; foto: boolean }; onBack: () => void }) {
+  const [v, setV] = useState<Vista3D | null>(null), [escena, setEscena] = useState<Escena3D | null>(null), [mal, setMal] = useState(""), [elegido, setElegido] = useState<string | null>(null), [hoja, setHoja] = useState<"" | "poner" | "ambiente" | "nombre" | "palabras" | "foto">(""), [mira, setMira] = useState<string | null>(null), [va, setVa] = useState(false), [sin3d, setSin3d] = useState(false);
   const tela = useRef<HTMLCanvasElement>(null), visor = useRef<Visor3D | null>(null), ahora = useRef<Vista3D | null>(null), cola = useRef(Promise.resolve()), faltan = useRef(0), encuadrado = useRef(false), laia = useTalkTo("laia"), vivo = useRef(true);
   useEffect(() => { vivo.current = true; return () => { vivo.current = false; }; }, []);
   const pon = useCallback((x: Vista3D) => { if (!vivo.current) return; ahora.current = x; setV(x); if (!faltan.current) setEscena(x.escena); }, []);
@@ -102,13 +107,16 @@ function Proyecto({ id, onBack }: { id: string; onBack: () => void }) {
           <div className="cu-filter" role="group" aria-label="Objetos de la escena"><button type="button" onClick={() => setHoja("poner")}><Plus size={17} />Añadir</button><button type="button" onClick={() => setHoja("ambiente")}><SunMedium size={17} />Luz</button>{escena.objetos.map((x) => <button key={x.id} type="button" aria-pressed={x.id === elegido} onClick={() => setElegido(x.id === elegido ? null : x.id)}><i className="r3-punto" style={{ background: x.color }} />{x.nombre}</button>)}</div>
           {o ? <Objeto key={o.id} o={o} cambia={(c) => cambia([{ hacer: "cambiar", id: o.id, ...c }])} copia={() => cambia([{ hacer: "copiar", id: o.id, veces: 1, paso: [Math.round((o.medida[0] + 0.2) * 20) / 20, 0, 0] }])} quita={() => { setElegido(null); cambia([{ hacer: "quitar", id: o.id }]); }} />
             : escena.objetos.length > 0 && <p className="pz-quiet">Toca un objeto para cambiarlo. Si ya está elegido, arrástralo.</p>}
-          <button type="button" className="pz-main r3-haz" disabled={!escena.objetos.length || hayViva || va} onClick={crea}>{hayViva ? "Haciéndose en Blender…" : "Hacer la pieza"}</button>
-          {ultimas.length > 0 && <section><h2 className="cu-title">Piezas</h2>{ultimas.map((x) => <div className="es-row" key={x.id}><button type="button" onClick={() => x.drive && setMira(x.id)} disabled={!x.drive}><span className="es-cara">{x.drive ? <FotoPieza proyecto={id} pieza={x.id} alt="" /> : <Box size={22} />}</span><span><b>Pieza {x.n}{x.aprobada && <span className="cu-tag">Aprobada</span>}</b><small>{x.falla ?? DICE[x.estado]}{x.version !== v?.version && x.estado === "lista" ? " · de una versión anterior" : ""}</small></span></button>{x.estado === "haciendo" && <button type="button" className="pz-second" disabled={va} onClick={() => haz(() => para3d(id, x.id))}>Parar</button>}</div>)}</section>}
+          <button type="button" className="pz-main r3-haz" disabled={!escena.objetos.length || hayViva || va} onClick={crea}>{hayViva ? "Haciéndose…" : "Hacer la pieza"}</button>
+          {(sabe.palabras || sabe.foto) && <div className="r3-otras"><span>O sin montarla tú</span><div className="pz-wrap">{sabe.palabras && <button type="button" className="pz-second" disabled={hayViva || va} onClick={() => setHoja("palabras")}><MessageSquareText size={17} />Con palabras</button>}{sabe.foto && <button type="button" className="pz-second" disabled={hayViva || va} onClick={() => setHoja("foto")}><Camera size={17} />Con una foto</button>}</div></div>}
+          {ultimas.length > 0 && <section><h2 className="cu-title">Piezas</h2>{ultimas.map((x) => <div className="es-row" key={x.id}><button type="button" onClick={() => x.drive && setMira(x.id)} disabled={!x.drive}><span className="es-cara">{x.drive ? <FotoPieza proyecto={id} pieza={x.id} alt="" /> : <Box size={22} />}</span><span><b>Pieza {x.n}{x.aprobada && <span className="cu-tag">Aprobada</span>}</b><small>{x.falla ?? haciendo(x)}{x.pide ? ` · «${x.pide.slice(0, 60)}${x.pide.length > 60 ? "…" : ""}»` : x.de === "foto" ? " · de una foto" : ""}{!x.de && x.version !== v?.version && x.estado === "lista" ? " · de una versión anterior" : ""}</small></span></button>{x.estado === "haciendo" && <button type="button" className="pz-second" disabled={va} onClick={() => haz(() => para3d(id, x.id))}>Parar</button>}</div>)}</section>}
           {v?.mio && <div className="pz-wrap r3-mas"><button type="button" className="pz-second" onClick={() => setHoja("nombre")}>Cambiar nombre</button><button type="button" className="pz-second" aria-pressed={v.empresa} disabled={va} onClick={() => haz(() => ajusta3d(id, { empresa: !v.empresa }))}>{v.empresa ? <Check size={17} /> : null}Compartir con la empresa</button></div>}
         </div>
       </div>}
       {laia && v && <Pedir hint="Pídeselo a LAIA" busy={false} onAsk={(q) => laia(`En Agntia Render, en el proyecto «${v.nombre}» (${v.id}): ${q}`)} />}
       {hoja === "poner" && <Poner onClose={() => setHoja("")} pon={anade} />}
+      {hoja === "palabras" && <DesdePalabras onClose={() => setHoja("")} manda={async (e) => { pon(await encarga3d(id, e)); setHoja(""); }} />}
+      {hoja === "foto" && <DesdeFoto onClose={() => setHoja("")} manda={async (e) => { pon(await encarga3d(id, e)); setHoja(""); }} />}
       {hoja === "nombre" && v && <Nombre titulo="Cambiar el nombre" dice="Guardar" valor={v.nombre} onClose={() => setHoja("")} haz={async (n) => { pon(await ajusta3d(id, { nombre: n })); setHoja(""); }} />}
       {hoja === "ambiente" && escena && <Hoja title="Luz y fondo" onClose={() => setHoja("")}><div className="r3-form"><Trozos nombre="Luz" de={LUCES} es={escena.ambiente.luz} dice={(x) => NOMBRE_LUZ[x]} elige={(luz) => cambia([{ hacer: "ambiente", luz }])} /><Color nombre="Fondo" color={escena.ambiente.fondo} pon={(fondo) => cambia([{ hacer: "ambiente", fondo }])} lista={["#dfeaf4", "#ffffff", "#efe6ff", "#f5e3c8", "#cfe0c4", "#8fa3b8", "#241b33"]} /></div></Hoja>}
       {pieza?.drive && v && <VerPieza v={v} p={pieza} onClose={() => setMira(null)} aprueba={() => haz(() => aprueba3d(id, pieza.id))} va={va} />}
