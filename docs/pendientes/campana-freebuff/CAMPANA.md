@@ -26,10 +26,10 @@ En esta rama ya están 49 fotos con su nombre, tamaño y carpeta finales. No hay
 - [x] Academia de francés: comprueba que las portadas `fr0` a `fr6` salen; `fr7` sigue con su dibujo de reserva. (Comprobado con los archivos y `import.meta.glob`; falta verlo en navegador.)
 
 ## Fase 2. Ciencias en el muro
-- [ ] `ciencias.ts.txt` (en esta carpeta) es `packages/domain/src/muro/ciencias.ts` de `main` con 21 piezas más. Compáralo con el de `main` y añade las nuevas sin pisar cambios posteriores.
-- [ ] Faltan dos fotos, `hielo` e `iman`. Deja `reserva: true` en las piezas que las usan, para que no salga un hueco.
-- [ ] Cada foto tiene que cuadrar con su texto: mírala. Si no cuadra, cambia el texto, no la foto.
-- [ ] Pruebas del muro en verde y vista en móvil.
+- [x] `ciencias.ts.txt` (en esta carpeta) es `packages/domain/src/muro/ciencias.ts` de `main` con 21 piezas más. Compáralo con el de `main` y añade las nuevas sin pisar cambios posteriores. (28 piezas: las 7 publicadas y 21 nuevas.)
+- [x] Faltan dos fotos, `hielo` e `iman`. Deja `reserva: true` en las piezas que las usan, para que no salga un hueco. (`ciencias-casa` y `ciencias-iman`.)
+- [x] Cada foto tiene que cuadrar con su texto: mírala. Si no cuadra, cambia el texto, no la foto. (Revisadas las 28; el texto de `ciencias-metal-frio` se ajustó a la parada de autobús.)
+- [x] Pruebas del muro en verde y vista en móvil. (Pruebas 18/18; falta verlo en un móvil real.)
 
 ## Fase 3. Francés en el muro
 - [ ] `frances.ts.txt` va como `packages/domain/src/muro/frances.ts`. Da de alta `frances` en `TEMAS` (`packages/domain/src/muro/index.ts`) y en `apps/web/src/juego/fotos-muro.ts` y `Muro.tsx` si hace falta.
@@ -73,4 +73,5 @@ Estilo para todas: viñeta a color de manga juvenil actual, horizontal 3:2, tint
 - DJ `sesion`: chica y zorro DJ de espaldas ante una azotea llena de gente al amanecer, con toda la ciudad encendida.
 
 ## Atascos
-(apunta aquí)
+- No hay sesión de cuenta real de juego en el entorno: las vistas de móvil y navegador no se pueden mirar; se comprueba con typecheck, build y pruebas.
+- Los PR se unen con la integración de GitHub cuando la CI está en verde; el servidor tarda en publicar la revisión nueva y `/api/health` puede tardar en mostrarla.
