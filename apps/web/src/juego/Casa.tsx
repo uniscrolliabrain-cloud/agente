@@ -4,9 +4,9 @@
 // y Agntia Code son las pantallas de siempre.
 import { txt } from "../i18n";
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
-import { Bell, BookOpen, ChevronRight, CodeXml, Crown, Disc3, Eye, FileText, FileType2, Gamepad2, GraduationCap, HardDrive, Hammer, HeartPulse, Images, Infinity as Siempre, LogOut, Phone, SmilePlus, Video, Menu, MessageCircleMore, NotebookPen, ScanFace, PawPrint, PenTool, Play, Plus, Send, Settings2, Sheet, Sparkles, Star, Trees, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, ChevronRight, CodeXml, Crown, Disc3, Eye, FileText, FileType2, Gamepad2, GraduationCap, HardDrive, Hammer, HeartPulse, Images, LogOut, Phone, SmilePlus, Video, Menu, MessageCircleMore, NotebookPen, ScanFace, PawPrint, PenTool, Play, Plus, Send, Settings2, Sheet, Sparkles, Star, Trees, UserRound, X, type LucideIcon } from "lucide-react";
 import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
-import { leeAcademia, leeCasa, leeCursos, nombres, rotulo, type Academia as Camino, type Casa as Datos, type Cursos as Lista, type Mensaje, type Quien } from "../api/juego";
+import { leeAcademia, leeCasa, leeCursos, nombres, type Academia as Camino, type Casa as Datos, type Cursos as Lista, type Mensaje, type Quien } from "../api/juego";
 import type { AppView } from "../components/SidebarV2";
 import { BrandMark } from "../components/BrandMark";
 import type { CallMode } from "../lib/call";
@@ -53,7 +53,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
   pantalla: (vista: AppView) => ReactNode; code: (cerrar: () => void) => ReactNode; ajustes: () => void; salir: () => void;
 }) {
   const [sitio, setSitio] = useState<Sitio>("mundo"), [menu, setMenu] = useState(false), [casa, setCasa] = useState<Datos | null>(null), [fallo, setFallo] = useState(""), [idea, setIdea] = useState("");
-  /** LLAMADA_GRUPO_V1 - la llamada de la familia: sigue abierta aunque se cambie de pantalla. */
+  /** LLAMADA_GRUPO_V1 - la llamada del chat: sigue abierta aunque se cambie de pantalla. */
   const [enGrupo, setEnGrupo] = useState(false);
   const [target, setTarget] = useState<AppBridge["target"]>(null), [leido, setLeido] = useState(() => { try { return localStorage.getItem(LEIDO) ?? ""; } catch { return ""; } });
 
@@ -73,6 +73,8 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
   }, [refresca, enChat]);
 
   const ultimo = casa?.mensajes.at(-1), nuevo = Boolean(ultimo && ultimo.de !== casa?.yo && ultimo.at > leido);
+  // Sin cartel en la portada: el punto del chat avisa de un mensaje y también de que alguien está llamando.
+  const llamando = !enGrupo && (casa?.personas.some((p) => p.id !== casa.yo && casa.enLlamada.includes(p.id)) ?? false), aviso = llamando ? txt("Hay una llamada", undefined, "juego") : nuevo ? txt("Mensajes nuevos", undefined, "juego") : "";
   useEffect(() => { if (sitio !== "familia" || !ultimo) return; setLeido(ultimo.at); try { localStorage.setItem(LEIDO, ultimo.at); } catch { /* sin almacenamiento solo se olvida lo leído */ } }, [sitio, ultimo]);
 
 
@@ -106,7 +108,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
   }), [target, ir, ajustes]);
 
   const yo = casa?.personas.find((p) => p.id === casa.yo), dirige = yo?.dirige ?? false, dirigen = casa?.personas.filter((p) => p.dirige).length ?? 0;
-  const fila = ({ id, label, icon: Icon }: Entrada) => <button key={id} type="button" aria-current={sitio === id ? "page" : undefined} onClick={() => ir(id)}>{id === "maya" || id === "gonzo" ? <img src={CARAS[id]} alt="" /> : <Icon size={20} aria-hidden="true" />}<span>{label}</span>{id === "familia" && nuevo && <i role="img" aria-label={txt("Mensajes nuevos", undefined, "juego")} />}</button>;
+  const fila = ({ id, label, icon: Icon }: Entrada) => <button key={id} type="button" aria-current={sitio === id ? "page" : undefined} onClick={() => ir(id)}>{id === "maya" || id === "gonzo" ? <img src={CARAS[id]} alt="" /> : <Icon size={20} aria-hidden="true" />}<span>{label}</span>{id === "familia" && aviso && <i role="img" aria-label={aviso} />}</button>;
   const abajo: Entrada[] = [JUGAR[0]!, ...HABLAR, { id: "codigo", label: txt("Código", undefined, "juego"), icon: CodeXml }];
 
   return (
@@ -130,16 +132,16 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
           <footer><Cara persona={yo} size={38} /><span><b>{yo?.nombre ?? ""}</b><small>{dirige ? txt("Dirige el espacio", undefined, "juego") : txt("En línea", undefined, "juego")}</small></span><button type="button" className="jg-icono" aria-label={txt("Ajustes", undefined, "juego")} onClick={ajustes}><Settings2 size={19} /></button><button type="button" className="jg-icono" aria-label={txt("Cerrar sesión", undefined, "juego")} onClick={salir}><LogOut size={19} /></button></footer>
         </nav>
         <main className="jg-centro">
-          {sitio === "mundo" ? <Mundo nombre={nombre} casa={casa} fallo={fallo} nuevo={nuevo} enGrupo={enGrupo} llama={() => setEnGrupo(true)} ir={ir} hablar={hablar} menu={() => setMenu(true)} cursos={cursos} camino={camino} bajado={bajado} aprendeDj={() => void aprendeDj()} juegaAjedrez={juegaAjedrez} abreVentana={abreVentana} abreGaleria={abreGaleria} />
+          {sitio === "mundo" ? <Mundo nombre={nombre} casa={casa} fallo={fallo} aviso={aviso} ir={ir} hablar={hablar} menu={() => setMenu(true)} cursos={cursos} camino={camino} bajado={bajado} aprendeDj={() => void aprendeDj()} juegaAjedrez={juegaAjedrez} abreVentana={abreVentana} abreGaleria={abreGaleria} />
             : PANTALLAS.includes(sitio) ? <div className="jg-pantalla">{pantalla(sitio as AppView)}</div>
             : <div className="jg-vista">
               <header className="jg-cabeza"><button type="button" className="jg-icono jg-movil" aria-label={txt("Abrir menú", undefined, "juego")} onClick={() => setMenu(true)}><Menu size={21} /></button>
                 {(sitio === "maya" || sitio === "gonzo") && <img src={CARAS[sitio]} alt="" />}<h1>{sitio === "familia" ? "Chat" : sitio === "codigo" ? "Agntia Code" : sitio === "crear" ? txt("Crear juego", undefined, "juego") : sitio === "cursos" ? txt("Cursos", undefined, "juego") : sitio === "academia" ? txt("Academia", undefined, "juego") : sitio === "caras" ? txt("Mi cara", undefined, "juego") : sitio === "vigilar" ? txt("Los chats de todos", undefined, "juego") : sitio === "agentes" ? txt("Cómo son Maya y Gonzo", undefined, "juego") : sitio === "maya" ? "Maya" : "Gonzo"}</h1>
-                {sitio === "familia" && <button type="button" className="jg-icono" aria-label={txt("Llamada de la familia", undefined, "juego")} disabled={!casa || enGrupo} onClick={() => setEnGrupo(true)}><Video size={20} /></button>}
+                {sitio === "familia" && <button type="button" className="jg-icono" aria-label={txt("Llamar", undefined, "juego")} disabled={!casa || enGrupo} onClick={() => setEnGrupo(true)}><Phone size={20} /></button>}
                 {(sitio === "maya" || sitio === "gonzo") && <Musica donde="chat" aprende={() => void aprendeDj()} habla={() => dictating() || Boolean(window.speechSynthesis?.speaking)} />}
                 {(sitio === "maya" || sitio === "gonzo") && ([["voice", Phone], ["video", Video]] as const).map(([modo, Icon]) => <button key={modo} type="button" className="jg-icono" aria-label={modo === "voice" ? txt("Llamar a {nombre}", { nombre: sitio === "maya" ? "Maya" : "Gonzo" }, "juego") : txt("Videollamada con {nombre}", { nombre: sitio === "maya" ? "Maya" : "Gonzo" }, "juego")} disabled={enGrupo || !hilo || chatDe !== CHAT_DE[sitio] || charla.streaming} onClick={() => llamar(sitio, modo)}><Icon size={20} /></button>)}
                 {(sitio === "maya" || sitio === "gonzo") && <button type="button" className="jg-icono" aria-label={txt("Chat nuevo", undefined, "juego")} title={txt("Chat nuevo", undefined, "juego")} disabled={charla.streaming} onClick={() => void abrirChat(CHAT_DE[sitio], true)}><Plus size={21} /></button>}</header>
-              {sitio === "familia" && <Familia casa={casa} fallo={fallo} anotar={anotar} />}
+              {sitio === "familia" && <Familia casa={casa} fallo={fallo} anotar={anotar} entrar={llamando ? () => setEnGrupo(true) : null} />}
               {sitio === "gonzo" && <Suspense fallback={null}><TiraCurso /></Suspense>}
               {(sitio === "maya" || sitio === "gonzo") && <Hablar key={sitio} quien={sitio} charla={charla} hilo={hilo} listo={chatDe === CHAT_DE[sitio]} idea={idea} gastada={() => setIdea("")} ajedrez={juegaAjedrez} galeria={abreGaleria} puesta={puesta?.quien === sitio ? puesta.foto : null} pon={(foto) => setPuesta({ quien: sitio, foto })} quita={() => setPuesta(null)} {...(casa ? { frase: casa.agentes[sitio] } : {})} />}
               {sitio === "cursos" && <Suspense fallback={<p className="jg-suave" role="status">{txt("Un momento…", undefined, "juego")}</p>}><Cursos key={abre === "manga" ? "manga" : "cursos"} vineta={vineta} usada={() => setVineta(null)} abre={typeof abre === "number" || abre === "manga" ? abre : null} yo={casa?.yo ?? ""} maya={(texto) => hablar("maya", texto)} hablar={(texto) => hablar("gonzo", texto)} dj={() => void aprendeDj()} /></Suspense>}
@@ -158,7 +160,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
         {ventana === "conocete" && <Suspense fallback={null}><Conocete cierra={() => setVentana(null)} hablar={(quien, texto) => { setVentana(null); hablar(quien, texto); }} /></Suspense>}
         {ventana === "diario" && casa && <Suspense fallback={null}><Diario yo={casa.yo} cierra={() => setVentana(null)} /></Suspense>}
         {(abriendo || malDj) && <p className="jg-abriendo" role="status">{malDj || txt("Encendiendo la mesa…", undefined, "juego")}</p>}
-        <nav className="jg-abajo" aria-label={txt("Principal", undefined, "juego")}>{abajo.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={sitio === id ? "page" : undefined} onClick={() => ir(id)}>{id === "mundo" ? <BrandMark size={26} /> : <Icon size={24} aria-hidden="true" />}<span>{label}</span>{id === "familia" && nuevo && <i role="img" aria-label={txt("Mensajes nuevos", undefined, "juego")} />}</button>)}</nav>
+        <nav className="jg-abajo" aria-label={txt("Principal", undefined, "juego")}>{abajo.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={sitio === id ? "page" : undefined} onClick={() => ir(id)}>{id === "mundo" ? <BrandMark size={26} /> : <Icon size={24} aria-hidden="true" />}<span>{label}</span>{id === "familia" && aviso && <i role="img" aria-label={aviso} />}</button>)}</nav>
       </div>
     </AppBridgeContext.Provider>
   );
@@ -170,8 +172,8 @@ const DENTRO: { nombre: string; que: string; icon: LucideIcon }[] = [
   { nombre: "Criaturas", que: txt("Las que puedes montar", undefined, "juego"), icon: PawPrint }, { nombre: "Mesa DJ", que: txt("Dos platos para pinchar tu música", undefined, "juego"), icon: Disc3 }, { nombre: "Biblioteca", que: txt("Libros y películas", undefined, "juego"), icon: BookOpen },
 ];
 
-function Mundo({ nombre, casa, fallo, nuevo, enGrupo, llama, ir, hablar, menu, cursos, camino, bajado, aprendeDj, juegaAjedrez, abreVentana, abreGaleria }: { abreGaleria: () => void; aprendeDj: () => void; juegaAjedrez: () => void; abreVentana: (v: "conocete" | "diario") => void; nombre: string; casa: Datos | null; fallo: string; nuevo: boolean; enGrupo: boolean; llama: () => void; ir: (a: Sitio, abre?: number | string) => void; hablar: (q: Quien, texto?: string) => void; menu: () => void; cursos: Lista | null; camino: Camino | null; bajado: MutableRefObject<number> }) {
-  const gente = casa?.personas ?? [], yo = gente.find((p) => p.id === casa?.yo), otros = gente.filter((p) => p.id !== casa?.yo), dentro = otros.filter((p) => casa?.enLlamada.includes(p.id)), [primera, ...resto] = nombre.split(" ");
+function Mundo({ nombre, casa, fallo, aviso, ir, hablar, menu, cursos, camino, bajado, aprendeDj, juegaAjedrez, abreVentana, abreGaleria }: { abreGaleria: () => void; aprendeDj: () => void; juegaAjedrez: () => void; abreVentana: (v: "conocete" | "diario") => void; nombre: string; casa: Datos | null; fallo: string; aviso: string; ir: (a: Sitio, abre?: number | string) => void; hablar: (q: Quien, texto?: string) => void; menu: () => void; cursos: Lista | null; camino: Camino | null; bajado: MutableRefObject<number> }) {
+  const gente = casa?.personas ?? [], yo = gente.find((p) => p.id === casa?.yo), otros = gente.filter((p) => p.id !== casa?.yo), [primera, ...resto] = nombre.split(" ");
   const conTextos = useTextos("casa");
   const agente = (quien: Quien, etiqueta: string, Icon: LucideIcon, accion: string, hacer: () => void, AccionIcon: LucideIcon) => (
     <article className="jg-agente" data-quien={quien}>
@@ -199,17 +201,13 @@ function Mundo({ nombre, casa, fallo, nuevo, enGrupo, llama, ir, hablar, menu, c
       <header className="jg-marca">
         <button type="button" className="jg-icono jg-movil" aria-label={txt("Abrir el menú lateral", undefined, "juego")} onClick={menu}><Menu size={21} /></button>
         <button type="button" className="jg-logo" aria-label={txt("Abrir menú", undefined, "juego")} onClick={menu}><BrandMark size={44} /></button>
-        <div><h1>{primera}{resto.length > 0 && <> <span>{resto.join(" ")}</span></>}</h1><p>{gente.length > 2 ? txt("Nuestro mundo, todos juntos", undefined, "juego") : txt("Nuestro mundo, tú y yo", undefined, "juego")}</p></div>
-        <button type="button" className="jg-icono" aria-label={nuevo ? txt("Mensajes nuevos", undefined, "juego") : txt("Mensajes", undefined, "juego")} onClick={() => ir("familia")}><Bell size={21} />{nuevo && <i />}</button>
+        <div><h1>{primera}{resto.length > 0 && <> <span>{resto.join(" ")}</span></>}</h1></div>
+        <button type="button" className="jg-icono" aria-label={aviso || txt("Mensajes", undefined, "juego")} onClick={() => ir("familia")}><Bell size={21} />{aviso && <i />}</button>
         <button type="button" className="jg-yo" aria-label={txt("Mi perfil", undefined, "juego")} onClick={() => ir("perfil")}><Cara persona={yo} size={44} /></button>
       </header>
       {fallo && <p className="jg-fallo" role="alert">{fallo}</p>}
-      <section className="jg-gente" data-varios={gente.length > 2 || undefined} aria-label={txt("Quién está", undefined, "juego")}>
-        <UsersRound size={24} aria-hidden="true" /><div><b>{txt("Solo vosotros {n}", { n: gente.length || "" }, "juego")}</b><small><i />{txt("{n} en línea ahora", { n: gente.filter((p) => p.enLinea).length }, "juego")}</small></div>
-        <ul>{gente.map((p, i) => <li key={p.id}>{i > 0 && gente.length < 4 && <Siempre className="jg-lazo" size={26} aria-hidden="true" />}<Cara persona={p} size={58} /><b>{p.nombre.split(" ")[0]}</b><small>{rotulo(p)}</small></li>)}</ul>
-      </section>
+      {yo && <button type="button" className="jg-aviso-llamada" onClick={() => ir("perfil")}><Cara persona={yo} size={52} /><span><b>{yo.nombre}</b><small>{txt("Mi perfil", undefined, "juego")}</small></span><ChevronRight size={18} aria-hidden="true" /></button>}
       {casa?.regalo && <button type="button" className="jg-aviso-llamada" onClick={() => ir("caras")}><SmilePlus size={22} aria-hidden="true" /><span><b>{txt("Tienes un regalo", undefined, "juego")}</b><small>{txt("Ábrelo y pulsa «Conectar»", undefined, "juego")}</small></span><ChevronRight size={18} aria-hidden="true" /></button>}
-      {casa && !enGrupo && <button type="button" className="jg-aviso-llamada" data-viva={dentro.length > 0 || undefined} onClick={llama}><Video size={22} aria-hidden="true" /><span><b>{dentro.length ? (dentro.length > 1 ? txt("{nombres} están en la llamada", { nombres: nombres(dentro) }, "juego") : txt("{nombres} está en la llamada", { nombres: nombres(dentro) }, "juego")) : txt("Llamada de la familia", undefined, "juego")}</b><small>{dentro.length ? txt("Toca para entrar", undefined, "juego") : txt("Todos juntos, y Maya y Gonzo si queréis", undefined, "juego")}</small></span><ChevronRight size={18} aria-hidden="true" /></button>}
       <Juegos quienes={nombres(gente)} lago={() => ir("gaming")} ajedrez={juegaAjedrez} />
       {pieza(0)}
       <button type="button" className="jg-aviso-llamada" onClick={abreGaleria}><Images size={22} aria-hidden="true" /><span><b>{txt("Galería", undefined, "juego")}</b><small>{txt("Elige una imagen y crea algo con ella", undefined, "juego")}</small></span><ChevronRight size={18} aria-hidden="true" /></button>
