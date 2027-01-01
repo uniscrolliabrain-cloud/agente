@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-855 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+856 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -368,6 +368,7 @@
 - [juego-imagen.test.ts](../../../tests/juego-imagen.test.ts) · 2 — qué se puede dibujar
 - [juego-manga.test.ts](../../../tests/juego-manga.test.ts) · 7 — ocho prompts enteros: cada duelo tiene un ganador, cada lámina sus cuatro pasos y nada…
 - [juego-muro.test.ts](../../../tests/juego-muro.test.ts) · 2 — el muro reparte las materias por turnos y no enseña lo guardado
+- [juego-valores.test.ts](../../../tests/juego-valores.test.ts) · 3 — la pregunta de cada meme le da a Maya sus apuntes
 - [juego.test.ts](../../../tests/juego.test.ts) · 3 — el puente del juego nunca es el del fundador
 - [juntos.test.ts](../../../tests/juntos.test.ts) · 3 — una ficha y su aviso quedan juntos, o ninguno
 - [jwt-authz.test.ts](../../../tests/jwt-authz.test.ts) · 10 — un JWT valido sin membresia no entra; con la membresia dada de alta, entra en ese tenant

@@ -15,7 +15,7 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 
 | Zona | Qué hay | Archivos | Líneas | Leerla |
 |---|---|---:|---:|---:|
-| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 226 | 36.766 | 57 KB |
+| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 227 | 36.805 | 57 KB |
 | [Motor de trabajo](codigo/motor.md) | Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. | 107 | 21.320 | 29 KB |
 | [Memoria y mente](codigo/memoria.md) | Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. | 78 | 11.447 | 22 KB |
 | [Agentes y conversación](codigo/agentes.md) | Los profesionales, sus sprints, el cambio de interlocutor y la voz. | 58 | 5588 | 16 KB |
@@ -23,12 +23,12 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6686 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6047 | 14 KB |
 | [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 126 | 15.083 | 31 KB |
-| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 305 | 27.561 | 68 KB |
+| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 305 | 27.573 | 68 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 166 | 21.743 | 37 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 361 | 38.681 | 89 KB |
-| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 159 | 14.638 | 47 KB |
+| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 160 | 14.852 | 47 KB |
 | [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 213 | 23.694 | 39 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 855 | 70.511 | 128 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 856 | 70.534 | 128 KB |
 
 ## Las piezas que más se usan
 
@@ -54,7 +54,7 @@ Cambiar una de estas afecta a mucho código.
 
 ### Servidor y rutas
 
-- [apps/server/src](codigo/servidor.md#appsserversrc) · 173 archivos — Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
+- [apps/server/src](codigo/servidor.md#appsserversrc) · 174 archivos — Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
 - [apps/server/src/demo](codigo/servidor.md#appsserversrcdemo) · 2 archivos — Demostración sin llaves reales.
 - [apps/server/src/espacio](codigo/servidor.md#appsserversrcespacio) · 14 archivos — Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 - [apps/server/src/mail](codigo/servidor.md#appsserversrcmail) · 5 archivos — Correo propio: buzones, conversaciones, borradores y envío.
@@ -297,7 +297,7 @@ Cambiar una de estas afecta a mucho código.
 - [packages/domain/src/dj](codigo/paquetes.md#packagesdomainsrcdj) · 5 archivos — Escucha una canción y saca su ficha: velocidad, dónde cae cada golpe, tono, energía, partes y ondas.
 - [packages/domain/src/estudio](codigo/paquetes.md#packagesdomainsrcestudio) · 8 archivos — Música y mezcla hechas con cuentas: suena igual en el móvil que en el archivo final.
 - [packages/domain/src/manga](codigo/paquetes.md#packagesdomainsrcmanga) · 1 archivo — El taller de manga de Maya: ocho prompts seguidos, lo que se elige en cada uno, los duelos de prompts y las láminas para dibujar a mano.
-- [packages/domain/src/muro](codigo/paquetes.md#packagesdomainsrcmuro) · 3 archivos — Las materias del muro. Una nueva es un archivo con su lista de piezas y una línea en TEMAS.
+- [packages/domain/src/muro](codigo/paquetes.md#packagesdomainsrcmuro) · 4 archivos — Las materias del muro. Una nueva es un archivo con su lista de piezas y una línea en TEMAS.
 - [packages/domain/src/patrimonio](codigo/paquetes.md#packagesdomainsrcpatrimonio) · 9 archivos — Las reglas del patrimonio: relaciones, historia, mapas, vistas y notas.
 - [packages/integrations/src](codigo/paquetes.md#packagesintegrationssrc) · 9 archivos — Clientes de servicios externos.
 - [packages/integrations/src/stubs](codigo/paquetes.md#packagesintegrationssrcstubs) · 4 archivos — Conexiones que aún son maquetas.
@@ -353,7 +353,7 @@ Cambiar una de estas afecta a mucho código.
 - [clientes](../../clientes) · 330 archivos — Lo que define cada empresa: profesionales, procedimientos y plantillas. Los datos reales viven en la base de datos, no aquí.
 - [.github](../../.github) · 20 archivos — Comprobaciones y publicaciones automáticas de GitHub.
 - [ops](../../ops) · 2 archivos — Reglas de alerta e indicadores de observabilidad.
-- [tests](../../tests) · 785 archivos — Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).
+- [tests](../../tests) · 786 archivos — Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).
 - [infra](../../infra) · 32 archivos — Servidor propio: publicación automática, correo, voz y métricas.
 
 ## Cómo se pone al día

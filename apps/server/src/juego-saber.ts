@@ -4,6 +4,7 @@
 // por raíces). Una materia nueva es su archivo de tarjetas y una línea en MATERIAS.
 import { stem, words } from "./engine/search/analyzer.ts";
 import { FRANCES_MATERIA } from "./juego-saber-frances.ts";
+import { VALORES_MATERIA } from "./juego-saber-valores.ts";
 
 export interface Tarjeta {
   id: string;
@@ -25,7 +26,7 @@ export interface Materia {
   /** Cómo enseña esta materia. Se le da cuando se habla de ella. */
   modo: string;
 }
-export const MATERIAS: readonly Materia[] = [FRANCES_MATERIA];
+export const MATERIAS: readonly Materia[] = [FRANCES_MATERIA, VALORES_MATERIA];
 
 const raices = (t: string) => ` ${words(t).map(stem).join(" ")} `;
 /** `\b` no ve las letras con acento: «allé» acabaría en la l. Aquí un borde de palabra cuenta todas las letras. */
