@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Aviso cuando falta la búsqueda por significado
+
+- Si la empresa no tiene clave de búsqueda por significado, al buscar o preguntar en la Sala se avisa: «Se busca por palabras».
+
 ### Papelera de archivos: vaciar de una vez y borrar desde el visor
 
 - «Vaciar la papelera» borra para siempre todo lo que hay en ella, después de preguntar. Lo de otras personas no se toca.

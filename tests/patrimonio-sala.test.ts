@@ -28,6 +28,7 @@ test("quién ve cada cosa: lo personal no sale, el departamento llega a quien es
   const buscar = await s.call(eva, "POST", "/api/patrimonio/hacer/buscar", { texto: "Secreto dirección" });
   assert.equal(buscar.status, 200);
   assert.equal((buscar.json as { hay: { nombre: string }[] }).hay.some((h) => h.nombre === "Secreto de dirección"), false);
+  assert.equal(typeof (buscar.json as { significado?: unknown }).significado, "boolean", "la app sabe si se busca por significado");
   const listaEva = await s.call(eva, "POST", "/api/patrimonio/hacer/ideas", {});
   const nombresEva = (listaEva.json as { piezas: { nombre: string }[] }).piezas.map((p) => p.nombre);
   assert.ok(nombresEva.includes("Decisión pública"));

@@ -11,7 +11,7 @@ export interface Explorado { centro: Tarjeta | null; nudos: (Tarjeta & { lejos: 
 export interface Rama { nudo: string | null; nombre: string; cosas: Tarjeta[]; ramas: Rama[] }
 export interface Suceso { at: string; que: string; sobre: string; quien: string; nombre: string }
 export interface Hallado extends Tarjeta { por: string; texto: string; prueba?: Prueba }
-export interface Respuesta { respuesta: string; fuentes: { nudo: string; que: string; nombre: string; dice: string; prueba?: Prueba }[] }
+export interface Respuesta { respuesta: string; fuentes: { nudo: string; que: string; nombre: string; dice: string; prueba?: Prueba }[]; significado?: boolean }
 export interface Punto { nudo: string; clave?: string; nombre: string; sitio: string; esta: boolean; vigente: boolean; cita: string; contexto: { id: string; quien: string; texto: string; at: string; es: boolean }[] }
 export interface Hallazgo { id: string; que: string; dice: string; nudos: string[]; nombres: string[]; une?: { de: string; clase: Clase; a: string; por: string }; grave: boolean }
 export interface Nota { total: number | null; criterios: { id: string; nombre: string; nota: number | null; seguro: number; por: string }[]; juicio: string; mejorar: string[]; faltan: string[]; suspende: string[]; aviso: string }
