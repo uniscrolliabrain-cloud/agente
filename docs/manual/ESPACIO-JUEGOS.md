@@ -56,6 +56,12 @@ Para jugar juntos se pone el mismo código de sala en todos los aparatos: caben 
 
 El chat de todos y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
 
+## Idioma de cada cuenta
+
+- El idioma de la interfaz se guarda en la cuenta (`IDIOMA_CUENTA_V1`), no solo en el aparato. Al entrar desde cualquier aparato se abre en ese idioma.
+- Quien dirige lo elige en **Ajustes › Tu correo AgntiaPro › Mi cuenta**: toca a la persona y elige su idioma. Cada persona puede cambiarlo con la bandera de **Ajustes**; si no elige ninguno, sigue el del aparato.
+- Maya y Gonzo contestan siempre en el idioma de la cuenta. Las lecciones de la escuela de francés pueden explicar en español.
+
 ## Maya y Gonzo
 
 Maya ayuda con el cole y acompaña; Gonzo enseña a programar. Quien dirige cambia su frase, su carácter y lo que saben en «Cómo son Maya y Gonzo». Detrás van siempre, y no se cambian desde la app, cómo se programa en Roblox y los límites con un menor (`apps/server/src/juego-gonzo.ts`). Por dentro, el chat de Maya es el hilo del agente `laia` y el de Gonzo, el de `lucas`. No es la Elia de Agntia: no lleva su historia ni su motor.

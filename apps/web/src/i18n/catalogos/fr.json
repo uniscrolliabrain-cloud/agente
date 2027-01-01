@@ -665,6 +665,9 @@
   "Sin rol": "Sans rôle",
   "Instalar la app": "Installer l’app",
   "Mi cuenta": "Mon compte",
+  "Idioma de su cuenta": "Langue de son compte",
+  "El del aparato": "Celui de l’appareil",
+  "Idioma guardado. Se aplica la próxima vez que entre.": "Langue enregistrée. Elle s’applique la prochaine fois qu’elle se connecte.",
   "Asistente": "Assistant",
   "Modelos": "Modèles",
   "Voces y caras": "Voix et visages",
@@ -11965,5 +11968,16 @@
   "dato|Secretos y egress": "Secrets et egress",
   "dato|Auditoría y cumplimiento": "Audit et conformité",
   "1 registro · orden por última actualización": "1 enregistrement · trié par dernière mise à jour",
-  "{length} registros · orden por última actualización": "{length} enregistrements · triés par dernière mise à jour"
+  "{length} registros · orden por última actualización": "{length} enregistrements · triés par dernière mise à jour",
+  "dato|Esto solo lo cambia quien dirige": "Seul qui dirige peut changer ça",
+  "dato|Escribe cómo es": "Écris comment il est",
+  "dato|Escribe algo": "Écris quelque chose",
+  "dato|Cuenta algo primero": "Raconte d’abord quelque chose",
+  "dato|Esa clase no existe": "Cette classe n’existe pas",
+  "dato|Eso no es una imagen": "Ce n’est pas une image",
+  "dato|Ese enlace no vale": "Ce lien ne vaut pas",
+  "dato|Escribe su nombre": "Écris son nom",
+  "dato|Escribe el nombre del espacio": "Écris le nom de l’espace",
+  "dato|Es muy largo. Cuéntalo más corto.": "C’est trop long. Raconte-le plus court",
+  "dato|Todavía no ha elegido nada.": "Ils n’ont encore rien choisi"
 }

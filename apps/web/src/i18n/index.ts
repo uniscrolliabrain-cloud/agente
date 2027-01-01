@@ -35,6 +35,12 @@ export async function cargaIdioma(cual: Idioma = idiomaElegido()): Promise<void>
   vuelta = null; formas = null;
   if (typeof document !== "undefined") document.documentElement.lang = actual;
 }
+/** IDIOMA_CUENTA_V1 - si la cuenta trae idioma y no es el que está puesto, lo guarda para el siguiente arranque. Devuelve true si hace falta recargar. */
+export function aplicaIdiomaDeCuenta(cual: unknown): boolean {
+  if (!esIdioma(cual)) return false;
+  try { localStorage.setItem(GUARDADO, cual); } catch { /* sin memoria se queda el de la carga */ }
+  return cual !== actual;
+}
 /** Cambiar de idioma recarga la página: es lo que evita textos a medias. */
 export function cambiaIdioma(cual: Idioma): void {
   localStorage.setItem(GUARDADO, cual);
