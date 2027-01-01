@@ -8,6 +8,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - Fuera de la portada las caras con corona, el cartel de la llamada y las frases de «todos juntos». Arriba queda el perfil de cada uno.
 - La llamada se hace desde el chat, con el botón del teléfono, como en cualquier chat. Si alguien ya está dentro, sale un punto en el chat y «Toca para entrar».
+
 ### Fotos del móvil en El Mundo (sin probar en un móvil real)
 
 - En los chats de Maya y de Gonzo hay un botón para subir una foto directamente del aparato. El de la galería sigue al lado, con su propio icono.
