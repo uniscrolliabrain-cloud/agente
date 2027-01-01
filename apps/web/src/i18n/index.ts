@@ -1,5 +1,5 @@
 // Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español.
-export const IDIOMAS = { es: { nombre: "Español", local: "es-ES" }, en: { nombre: "English", local: "en-GB" } } as const;
+export const IDIOMAS = { es: { nombre: "Español", local: "es-ES" }, en: { nombre: "English", local: "en-GB" }, it: { nombre: "Italiano", local: "it-IT" } } as const;
 export type Idioma = keyof typeof IDIOMAS;
 /** Una frase, o sus formas de plural según `Intl.PluralRules` (one, few, many, other…). */
 export type Catalogo = Readonly<Record<string, string | Readonly<Record<string, string>>>>;
