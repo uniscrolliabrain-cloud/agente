@@ -406,7 +406,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     const tick = window.setInterval(() => {
       const coop = coopRef.current, eng = engineRef.current; if (!coop?.joined || !eng) return;
       const p = eng.playerAt();
-      const cria = eng.mounted(); coop.state({ x: p.x, y: p.y, z: p.z, ry: p.ry, walking: p.walking, aboard: p.aboard, name: meRef.current.name, who: meRef.current, ...(cria ? { cria } : {}) });
+      const cria = eng.mounted(), acomp = eng.campus?.gente.acompanantes(); coop.state({ x: p.x, y: p.y, z: p.z, ry: p.ry, walking: p.walking, aboard: p.aboard, name: meRef.current.name, who: meRef.current, ...(cria ? { cria } : {}), ...(acomp?.length ? { acomp } : {}) });
     }, 260);
     return () => window.clearInterval(tick);
   }, []);
