@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 325 archivos, 29.196 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 325 archivos, 29.209 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -55,13 +55,13 @@ Peticiones al servidor, una por tema.
 - [agents.ts](../../../apps/web/src/api/agents.ts) · 50 líneas · lo usan 6 — Pide y crea roles de agente. Dentro: `listAgents`, `createAgent`, `AgentTone`, `AgentAvatar`, `AgentMemoryKind`.
 - [analytics.ts](../../../apps/web/src/api/analytics.ts) · 96 líneas · lo usan 4 · 2 pruebas — Panel del tenant activo desde el backend. Dentro: `fetchAnalyticsOverview`, `AnalyticsRange`, `AnalyticsTask`, `AnalyticsProject`, `AnalyticsBusiness`.
 - [archivos.ts](../../../apps/web/src/api/archivos.ts) · 25 líneas · lo usan 9 · 1 prueba — Permisos de los agentes sobre los archivos, fichas y preguntas a Neo. Guía: docs/manual/PATRIMONIO.md. Dentro: `leePermisos`, `ponPermiso`, `contestaPedido`, `leeFichas`, `leeFicha`.
-- [auth.ts](../../../apps/web/src/api/auth.ts) · 219 líneas · lo usan 7 — Entrar, invitaciones y sesión personal. Dentro: `loginWithCredentials`, `loginWithAgntia`, `rememberFirstTime`, `takeFirstTime`, `inviteToken`.
+- [auth.ts](../../../apps/web/src/api/auth.ts) · 222 líneas · lo usan 7 — Entrar, invitaciones y sesión personal. Dentro: `loginWithCredentials`, `loginWithAgntia`, `rememberFirstTime`, `takeFirstTime`, `inviteToken`.
 - [calls.ts](../../../apps/web/src/api/calls.ts) · 85 líneas · lo usan 10 — Llamadas con los profesionales. Las llaves viven en el servidor. Dentro: `callsStatus`, `callOptions`, `saveCallAgent`, `openFaceToken`, `openEar`.
 - [chat-navigation.ts](../../../apps/web/src/api/chat-navigation.ts) · 24 líneas · lo usa chat.ts · 1 prueba — Dice al servidor en qué pantalla está el usuario, como referencia sin autoridad. Dentro: `snapshotChatNavigation`, `ChatNavigationContext`.
 - [chat-stream.ts](../../../apps/web/src/api/chat-stream.ts) · 73 líneas · lo usan 3 · 2 pruebas — Sin resumen. Dentro: `readChatEventStream`, `AgUiEvent`.
 - [chat-views.ts](../../../apps/web/src/api/chat-views.ts) · 17 líneas · lo usan 8 — Cliente de lo que los profesionales han enseñado en una conversación. Dentro: `readChatViews`, `checkWaiting`, `openWaiting`, `ChatView`, `WaitingItem`.
 - [chat.ts](../../../apps/web/src/api/chat.ts) · 135 líneas · lo usan 3 · 1 prueba — Envía mensajes al agente y recibe su respuesta en directo. Dentro: `streamChat`, `WorkspaceReferenceHint`, `RunInput`.
-- [client.ts](../../../apps/web/src/api/client.ts) · 274 líneas · lo usan 150 · 5 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
+- [client.ts](../../../apps/web/src/api/client.ts) · 274 líneas · lo usan 151 · 5 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
 - [clips.ts](../../../apps/web/src/api/clips.ts) · 23 líneas · lo usan 2 — Pide al servidor los clips de sonido: la lista, subir, cambiar, borrar y traer el sonido. Dentro: `leeClips`, `cambiaClip`, `borraClip`, `subeClip`, `duraDe`.
 - [codeWork.ts](../../../apps/web/src/api/codeWork.ts) · 37 líneas · lo usan 4 — Trabajos de codigo encargados desde el chat. Dentro: `listCodeWork`, `delegateCodeWork`, `decideCodeWork`, `CodeWorkItem`, `CodeWorkView`.
 - [cognitive-knowledge.ts](../../../apps/web/src/api/cognitive-knowledge.ts) · 7 líneas · lo usan 2 — Pide recuerdos, fuentes y su grafo. Dentro: `recallKnowledge`, `readKnowledge`, `readStudyGraph`.
@@ -69,7 +69,7 @@ Peticiones al servidor, una por tema.
 - [company.ts](../../../apps/web/src/api/company.ts) · 72 líneas · lo usan 25 · 1 prueba — Pide los datos del espacio «Hoy». Dentro: `getCompanyOverview`, `addCompanyMember`, `CompanyRole`, `CompanyMember`, `CompanyAgent`.
 - [correo.ts](../../../apps/web/src/api/correo.ts) · 101 líneas · lo usan 7 · 1 prueba — Cliente del correo. La guía con ejemplos está en docs/manual/CORREO.md. Dentro: `mailHome`, `prepareBoxes`, `createBox`, `editBox`, `chooseAssistant`.
 - [elia.ts](../../../apps/web/src/api/elia.ts) · 21 líneas · lo usan 3 — Hablar con Elia y ver o borrar lo que recuerda. Dentro: `readElia`, `wakeElia`, `tellElia`, `clearElia`, `readEliaMemories`.
-- [espacio.ts](../../../apps/web/src/api/espacio.ts) · 125 líneas · lo usan 26 · 2 pruebas — Cliente de Drive, documentos, PDF, perfil y cuenta. La guía está en docs/manual/ESPACIO.md. Dentro: `listDrive`, `openItem`, `createFolder`, `changeItem`, `shareItem`.
+- [espacio.ts](../../../apps/web/src/api/espacio.ts) · 128 líneas · lo usan 27 · 2 pruebas — Cliente de Drive, documentos, PDF, perfil y cuenta. La guía está en docs/manual/ESPACIO.md. Dentro: `listDrive`, `openItem`, `createFolder`, `changeItem`, `shareItem`.
 - [fichas.ts](../../../apps/web/src/api/fichas.ts) · 18 líneas · lo usan 7 · 1 prueba — Cliente de las fichas de la empresa. Dentro: `listFichas`, `listAvisos`, `linkPortal`, `createFicha`, `changeFicha`.
 - [files.ts](../../../apps/web/src/api/files.ts) · 107 líneas · lo usan 3 — Sube archivos, con progreso. Dentro: `uploadFile`, `uploadFileWithProgress`, `UploadedFile`.
 - [gift.ts](../../../apps/web/src/api/gift.ts) · 20 líneas · lo usan 4 — El enlace con el que el hijo del fundador entra en la aplicación. Dentro: `giftToken`, `openGift`, `choosePassword`, `readGift`, `createGift`.
@@ -207,7 +207,7 @@ Datos y estado que comparten las pantallas.
 - [useAgentChats.ts](../../../apps/web/src/hooks/useAgentChats.ts) · 51 líneas · lo usa App.tsx — Un chat por agente en la web: quién aparece en «Chats», cuál está abierto y cómo se pasa de uno a otro. Dentro: `agentOf`, `useAgentChats`.
 - [useAgenteJuego.ts](../../../apps/web/src/hooks/useAgenteJuego.ts) · 58 líneas · lo usa App.tsx · 1 prueba — Hablar con un agente desde el juego usando su chat de siempre: abre su conversación, manda lo dicho y devuelve lo que contesta. Dentro: `pasoDe`, `useAgenteJuego`, `Turno`, `Paso`.
 - [useAtras.ts](../../../apps/web/src/hooks/useAtras.ts) · 34 líneas · lo usa App.tsx — Conecta el botón Atrás del móvil y del navegador con la app, en vez de salirse de ella. Dentro: `PASOS`, `useAtras`.
-- [useAuth.ts](../../../apps/web/src/hooks/useAuth.ts) · 65 líneas · lo usan 2 — Estado de la sesión. Dentro: `useAuth`, `AuthState`.
+- [useAuth.ts](../../../apps/web/src/hooks/useAuth.ts) · 66 líneas · lo usan 2 — Estado de la sesión. Dentro: `useAuth`, `AuthState`.
 - [useChat.ts](../../../apps/web/src/hooks/useChat.ts) · 521 líneas · lo usan 4 — Estado del chat: enviar, recibir y mostrar. Dentro: `useChat`, `SpokenEvent`.
 - [useLiveRefresh.ts](../../../apps/web/src/hooks/useLiveRefresh.ts) · 18 líneas · lo usan 6 — Vuelve a leer mientras la pantalla está a la vista y al regresar a ella. Reutiliza el sondeo existente; la primera lectura la hace cada pantalla al abrirse. Dentro: `useLiveRefresh`.
 - [useMediaQuery.ts](../../../apps/web/src/hooks/useMediaQuery.ts) · 22 líneas · lo usan 6 — Estado reactivo de una media query. Dentro: `useMediaQuery`.
@@ -225,7 +225,7 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/i18n
 
-- [index.ts](../../../apps/web/src/i18n/index.ts) · 82 líneas · lo usan 521 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`.
+- [index.ts](../../../apps/web/src/i18n/index.ts) · 88 líneas · lo usan 521 · 2 pruebas — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `aplicaIdiomaDeCuenta`.
 
 ## apps/web/src/juego
 

@@ -1385,9 +1385,9 @@ export async function createApp(
       chats: (texto) => searchChats(tdb, owner, { texto }),
     }, scope, owner, signal)])).filter((set) => set !== null);
   agent.companyTools = companyTools;
-  agent.ownAgent = async (tenantId, owner = "", threadId, dicho) => await esJuego(db, tenantId) ? runInTenantScope({ tenantId, actorId: owner || "juego" }, () => agenteDelChat(tdb, owner, threadId,
+  agent.ownAgent = async (tenantId, owner = "", threadId, dicho) => await esJuego(db, tenantId) ? runInTenantScope({ tenantId, actorId: owner || "juego" }, async () => agenteDelChat(tdb, owner, threadId,
     // MAYA_IMAGEN_V1 - con su tope por persona y día, y nunca en una alarma.
-    creaConIa && !enAlarma() ? async (hilo, mensaje, signal) => creaConIa ? imagenesDeMaya({ db: tdb, files, drive }, creaConIa, { tenantId, actorId: owner }, owner, { threadId: hilo, messageId: mensaje }, signal, loHizo(bus, owner), (c) => apuntaCoste(db, tenantId, c)) : null : undefined, typeof puertaDelJuego() !== "string", dicho)) : null;
+    creaConIa && !enAlarma() ? async (hilo, mensaje, signal) => creaConIa ? imagenesDeMaya({ db: tdb, files, drive }, creaConIa, { tenantId, actorId: owner }, owner, { threadId: hilo, messageId: mensaje }, signal, loHizo(bus, owner), (c) => apuntaCoste(db, tenantId, c)) : null : undefined, typeof puertaDelJuego() !== "string", dicho, (await users.getById(owner))?.idioma)) : null;
   agent.agentOfProcedure = (tenantId, sopId) => agentOfProcedure(personaRegistry, tenantId, sopId);
   agent.nameOfRecord = ({ tenantId, owner }, modulo, id) => runInTenantScope({ tenantId, actorId: owner }, async () => {
     const person = await quienEs(owner, tenantId), known = MODULO_IDS.find((m) => m === modulo);

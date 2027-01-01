@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 167 archivos, 21.814 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 167 archivos, 21.820 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -37,7 +37,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [ApprovalModal.tsx](../../../apps/web/src/components/ApprovalModal.tsx) · 249 líneas · lo usa App.tsx — Ventana para revisar y decidir aprobaciones. Dentro: `ApprovalModal`.
 - [AttachmentPreview.tsx](../../../apps/web/src/components/AttachmentPreview.tsx) · 42 líneas · ningún archivo lo importa — Vista de un adjunto. Dentro: `AttachmentPreview`.
 - [Avisos.tsx](../../../apps/web/src/components/Avisos.tsx) · 19 líneas · lo usa Pulgar.tsx — Los avisos en una hoja que sube desde abajo: tocar uno lo marca como leído y abre su trabajo. Dentro: `Avisos`.
-- [BotonIdioma.tsx](../../../apps/web/src/components/BotonIdioma.tsx) · 29 líneas · lo usa SettingsMenu.tsx — La bandera de Ajustes, al lado del sol y la luna: se toca o se desliza y cambia el idioma de la app. Dentro: `BotonIdioma`.
+- [BotonIdioma.tsx](../../../apps/web/src/components/BotonIdioma.tsx) · 35 líneas · lo usa SettingsMenu.tsx — La bandera de Ajustes, al lado del sol y la luna: se toca o se desliza y cambia el idioma de la app. Dentro: `BotonIdioma`.
 - [BrandMark.tsx](../../../apps/web/src/components/BrandMark.tsx) · 74 líneas · lo usan 24 — Emblema y nombre de la marca. Dentro: `BrandMark`, `BrandLockup`.
 - [BrowserPushSetting.tsx](../../../apps/web/src/components/BrowserPushSetting.tsx) · 64 líneas · lo usa SettingsMenu.tsx — Deja elegir si este navegador muestra avisos al cerrar la aplicación. Dentro: `BrowserPushSetting`.
 - [CallFacesPage.tsx](../../../apps/web/src/components/CallFacesPage.tsx) · 111 líneas · lo usa SettingsMenu.tsx — Ajustes Voces y caras: con qué voz y con qué cara llama cada profesional. Dentro: `CallFacesPage`.
