@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Enlace corto /descargar para El Mundo (sin probar en un móvil real ni con el APK publicado)
+
+- `/descargar` manda al APK firmado de Android si hay una versión publicada en GitHub; si no, explica cómo instalarla desde el navegador. En iPhone enseña los dos pasos de «Añadir a pantalla de inicio»; en ordenador, la instalación del navegador.
+- Al abrir la app o El Mundo desde ese enlace, quien tiene cuenta de El Mundo entra directo; si no ha entrado nunca, ve la portada de El Mundo con su login y la sesión queda guardada.
+- La página no lleva cuentas, nombres ni contraseñas.
+
 ### Escuela de francés, mesa de DJ y ajedrez en español, inglés y francés (sin probar con la IA real ni en un móvil real)
 
 - La escuela de francés se explica en español, en inglés o en francés. En francés se convierte en un repaso de ortografía y gramática para quien ya lo habla.
