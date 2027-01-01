@@ -28,7 +28,7 @@ export interface GrupoDeps {
   personas(viewer: string): Promise<{ id: string; nombre: string; dirige: boolean }[]>;
   agente(quien: Quien): Promise<Agente>;
   completa?: Completa | undefined;
-  avisa?: ((owner: string, que: Cuidado, quien: Quien) => Promise<void>) | undefined;
+  avisa?: ((owner: string, que: Cuidado, quien: Quien, /** Si no es en una charla. */ donde?: "diario") => Promise<void>) | undefined;
   ahora(): number;
 }
 type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string } } } };
