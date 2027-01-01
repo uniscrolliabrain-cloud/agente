@@ -2,7 +2,7 @@
 
 Rama: audit/runtime-capability-operability  
 Base: main en 5cfb4031225fe37275a2e1b1172310ee9a09b7f7  
-Alcance: inspección estática focal. No se han ejecutado suites ni probado el despliegue. No hay cambios en código productivo. La rama se creó desde `5cfb4031225fe37275a2e1b1172310ee9a09b7f7`. En la comprobación actual, `main` avanzó cuatro commits (incluye cambios en `app.ts`, `github.ts` y modelos/UI); se releyeron en `main` los puntos relevantes de composición de ActionService, montaje WhatsApp y autorización de `/api/actions/:id/decide`, y coinciden con la ruta auditada. La rama está divergida: 25 commits por delante y 4 por detrás de `main`. No se ha fusionado ni reconciliado.
+Alcance: inspección estática focal. No se han ejecutado suites ni probado el despliegue. No hay cambios en código productivo. La rama se creó desde `5cfb4031225fe37275a2e1b1172310ee9a09b7f7`. En la comprobación actual, `main` avanzó cuatro commits (incluye cambios en `app.ts`, `github.ts` y modelos/UI); se releyeron en `main` los puntos relevantes de composición de ActionService, montaje WhatsApp y autorización de `/api/actions/:id/decide`, y coinciden con la ruta auditada. La rama está divergida respecto a `main` (cuatro commits de `main` desde la base auditada); sus commits propios son documentación de auditoría. No se ha fusionado ni reconciliado.
 
 ## Objetivo
 Determinar si las capacidades pueden ser descubiertas, comprendidas, autorizadas, ejecutadas, observadas y administradas por el actor/superficie que corresponde.
