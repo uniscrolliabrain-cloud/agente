@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 150 archivos, 13.876 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 155 archivos, 14.330 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -117,6 +117,14 @@ Contratos de los profesionales y la organización.
 - [projections.ts](../../../packages/domain/src/actors/projections.ts) · 29 líneas · lo usa viva-actor-publication.ts · 1 prueba — Qué parte de un profesional se puede enseñar. Falta quien lo use. Dentro: `projectActor`, `actorMemoryClasses`, `ActorMemoryClass`.
 - [reconciled-organization.ts](../../../packages/domain/src/actors/reconciled-organization.ts) · 20 líneas · solo lo usan pruebas · 1 prueba — Organización con las identidades ya unidas. Dentro: `compileReconciledOrganization`.
 - [ui-projection.ts](../../../packages/domain/src/actors/ui-projection.ts) · 25 líneas · solo lo usan pruebas · 1 prueba — Datos de un profesional para su tarjeta. Dentro: `actorCardSchema`, `editorialCard`, `selectActorCard`, `ActorCard`.
+
+## packages/domain/src/ajedrez
+
+- [lee.ts](../../../packages/domain/src/ajedrez/lee.ts) · 76 líneas · lo usa Ajedrez.tsx · 1 prueba — Entiende una jugada de ajedrez escrita como se habla: «voy a mover la c4 al f5», «caballo a f3», «Cf3», «me enroco». Dentro: `lee`, `porQue`, `Leido`.
+- [motor.ts](../../../packages/domain/src/ajedrez/motor.ts) · 93 líneas · lo usan 5 · 1 prueba — El que calcula al ajedrez: prueba jugadas y respuestas durante un rato y dice cuánto vale cada una. Dentro: `MATE`, `vale`, `analiza`, `NIVELES`, `responde`.
+- [reglas.ts](../../../packages/domain/src/ajedrez/reglas.ts) · 126 líneas · lo usan 9 · 1 prueba — Las reglas del ajedrez: el tablero, qué jugadas valen, jaque, mate, tablas y cómo se escribe cada jugada en español. Dentro: `de`, `VALE`, `NOMBRE`, `casilla`, `numero`.
+- [temas.ts](../../../packages/domain/src/ajedrez/temas.ts) · 78 líneas · lo usan 3 · 1 prueba — Cómo se llama lo que hace una jugada de ajedrez (horquilla, clavada, enroque…) y cómo se llama la apertura. Dentro: `LA`, `UN`, `TEMAS`, `hablada`, `neto`.
+- [tutor.ts](../../../packages/domain/src/ajedrez/tutor.ts) · 81 líneas · lo usan 2 · 1 prueba — Lo que dicen Maya y Gonzo al ajedrez: cuándo avisan antes de mover, qué pista dan y cómo explican lo que ha pasado. Dentro: `valora`, `avisa`, `pistaDe`, `pista`, `aviso`.
 
 ## packages/domain/src/assignments
 

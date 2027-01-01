@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-850 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+851 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -356,6 +356,7 @@
 - [hora-de-aqui.test.ts](../../../tests/hora-de-aqui.test.ts) · 1 — lo que ha pasado se cuenta con la hora de aquí
 - [installable-app.test.ts](../../../tests/installable-app.test.ts) · 5 — manifiesto usa solo la marca pública de la instalación y asset links valida la huella
 - [juego-academia.test.ts](../../../tests/juego-academia.test.ts) · 9 — el currículo está entero, sin respuestas filtradas y con todos los nodos que se enseñan
+- [juego-ajedrez.test.ts](../../../tests/juego-ajedrez.test.ts) · 10 — las jugadas que valen son exactamente las que tienen que ser
 - [juego-code.test.ts](../../../tests/juego-code.test.ts) · 10 — el portero deja pasar juegos y para lo demás antes de gastar
 - [juego-consejos.test.ts](../../../tests/juego-consejos.test.ts) · 2 — los consejos hablan de los tres temas, con fotos de cursos que existen y sin repetir
 - [juego-cuidado.test.ts](../../../tests/juego-cuidado.test.ts) · 4 — el peligro dicho en francés tiene la respuesta fija
