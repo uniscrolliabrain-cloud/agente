@@ -37,7 +37,7 @@ test("shared bootstrap installs the real packed SDK with measured pin",async()=>
  const {buildCapabilityInstallations}=await import("../../apps/server/src/capability-installations.ts");
  const snapshot={tenantId:"t1",catalogVersion:"c1",now:"2026-12-13T12:00:00Z",
  priceBook:{id:"pb1",tenantId:"t1",version:"p1",currency:"EUR",entries:[{productRef:"p",unitPrice:{amount:"100.00",currency:"EUR"},effectiveFrom:"2026-12-01T00:00:00Z"}]},
- products:[{id:"p",tenantId:"t1",catalogVersion:"c1",validUntil:"2027-01-01T00:00:00Z",stockAt:"2026-12-13T00:00:00Z"}],
+ products:[{id:"p",tenantId:"t1",catalogVersion:"c1",validUntil:"2098-01-01T00:00:00Z",stockAt:"2026-12-13T00:00:00Z"}],
  lines:[{productRef:"p",quantity:"2"}],taxRules:[{productRef:"p",rateBasisPoints:2100,sourceRef:"tax1"}],policy:{rounding:"HALF_UP",exponent:2,policyVersion:"v1"}};
  const configured=JSON.stringify([{tenantId:"t1",actorId:"a1",requestRef:"q1",revision:"r1",expiresAt:"2099-01-01T00:00:00Z",snapshot}]);
  let clock=Date.parse(snapshot.now);
