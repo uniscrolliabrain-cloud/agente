@@ -15,12 +15,13 @@ import { alrededor, camino, type Suceso } from "../../../../packages/domain/src/
 import { idDe, type Clase, type Relacion } from "../../../../packages/domain/src/patrimonio/relaciones.ts";
 import { NOMBRE_CLASE, nudoDe, parteNudo, type Pieza, type Seccion, type Tarjeta } from "../../../../packages/domain/src/patrimonio/tipos.ts";
 import { nudosDe, type Nucleo, type Quien } from "./nucleo.ts";
+import type { Grafo } from "./grafo.ts";
 import type { Neo4j } from "./neo4j.ts";
 
 export interface Mensaje { id?: string; role?: string; content?: unknown; timestamp?: string }
 export interface Conversacion { id: string; messages?: Mensaje[] }
 interface Hilo { id: string; title?: string; updatedAt?: string; createdAt?: string }
-export interface RedDeps { nucleo: Nucleo; drive: Drive; archivos: Archivos; fichas: () => Fichas; capacidades: () => Promise<{ id: string; name: string; description: string }[]>; neo4j?: Neo4j | undefined }
+export interface RedDeps { nucleo: Nucleo; drive: Drive; archivos: Archivos; fichas: () => Fichas; capacidades: () => Promise<{ id: string; name: string; description: string }[]>; neo4j?: Neo4j | undefined; grafo?: Grafo | undefined }
 /** Todo lo que se ve de una vez. Se calcula una vez por petición. */
 export interface Panorama { tarjetas: Map<string, Tarjeta>; uniones: Relacion[]; archivos: Map<string, Archivo>; lee: Set<string>; fichas: Map<string, FichaGuardada>; piezas: Map<string, Pieza> }
 
@@ -69,7 +70,19 @@ export class Red {
     // Una unión a algo que no se ve no se enseña. Los nudos con nombre propio (persona, tema…) sí se crean al citarlos.
     for (const r of guardadas) for (const x of [r.de, r.a]) { const p = parteNudo(x); if (p && ["persona", "empresa", "tema", "etiqueta"].includes(p.clase) && !tarjetas.has(x)) valor(p.clase as "tema", p.id); }
     const vistas = new Map<string, Relacion>(); for (const r of uniones) if (tarjetas.has(r.de) && tarjetas.has(r.a) && r.de !== r.a) { const ya = vistas.get(`${r.de}|${r.clase}|${r.a}`); if (!ya || ya.autor.id === "sistema") vistas.set(`${r.de}|${r.clase}|${r.a}`, r); }
-    return { tarjetas, uniones: [...vistas.values()], archivos: new Map(todos.map((a) => [a.clave, a])), lee, fichas: suyas, piezas: new Map(piezas.map((p) => [p.id, p])) };
+    const p: Panorama = { tarjetas, uniones: [...vistas.values()], archivos: new Map(todos.map((a) => [a.clave, a])), lee, fichas: suyas, piezas: new Map(piezas.map((p) => [p.id, p])) };
+    // La copia en Neo4j se pone al día con esta vista, solo si algo ha cambiado.
+    await this.deps.grafo?.alDia(q, p);
+    return p;
+  }
+  /** Lo que el grafo une con estos nudos, a uno o dos saltos. Solo lo que esta vista ve y uniones que existen de verdad. */
+  async cerca(q: Quien, nudos: readonly string[], p: Panorama): Promise<{ nudos: string[]; uniones: Relacion[] }> {
+    const ne = this.deps.neo4j; if (!ne || !nudos.length) return { nudos: [], uniones: [] };
+    const ids = await ne.vecinos(q.tenantId, nudos, [...p.tarjetas.keys()], 2).catch(() => []);
+    const semilla = new Set(nudos), nuevos = new Set(ids.filter((n) => !semilla.has(n) && p.tarjetas.has(n)));
+    if (!nuevos.size) return { nudos: [], uniones: [] };
+    const toca = (a: string, b: string) => (semilla.has(a) && nuevos.has(b)) || (semilla.has(b) && nuevos.has(a)) || (nuevos.has(a) && nuevos.has(b));
+    return { nudos: [...nuevos], uniones: p.uniones.filter((r) => r.estado !== "rechazada" && r.estado !== "obsoleta" && toca(r.de, r.a)) };
   }
   /** Neo desde cualquier cosa: qué es, qué tiene alrededor, de dónde sale y qué se puede hacer. */
   async explora(q: Quien, x: { nudo?: string | undefined; saltos?: number | undefined; tope?: number | undefined; clases?: Clase[] | undefined; propuestas?: boolean | undefined }, ya?: Panorama) {

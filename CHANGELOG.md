@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### El grafo se mantiene al día y ayuda a buscar
+
+- Cuando cambian archivos, fichas, chats o tareas, su copia en Neo4j se actualiza sin ordenarlo; lo que esa persona ya no ve se quita. PostgreSQL manda y sin Neo4j todo sigue igual.
+- Buscar y preguntar añaden lo que el grafo une con los mejores resultados, marcado «Por cómo se une», y comprueban cada nudo y cada unión contra lo que esa persona puede ver.
+- Sin probar contra un Neo4j real.
+
 ### Aviso cuando falta la búsqueda por significado
 
 - Si la empresa no tiene clave de búsqueda por significado, al buscar o preguntar en la Sala se avisa: «Se busca por palabras».

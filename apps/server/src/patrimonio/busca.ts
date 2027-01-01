@@ -1,7 +1,7 @@
 // BUSCA_V1 - busca en todo a la vez por palabras y por significado, entiende «qué decidimos», «quién trabajó» o «qué lo contradice», y contesta diciendo de dónde sale.
 import { llano, textoDeTarjetas } from "../../../../packages/domain/src/ficha-archivo.ts";
 import { nudoDe, parteNudo, NOMBRE_ESTADO, type Tarjeta } from "../../../../packages/domain/src/patrimonio/tipos.ts";
-import type { Prueba } from "../../../../packages/domain/src/patrimonio/relaciones.ts";
+import type { Prueba, Relacion } from "../../../../packages/domain/src/patrimonio/relaciones.ts";
 import { embeddingsConfigured } from "../engine/embeddings.ts";
 import type { RagService } from "../engine/rag.ts";
 import { answerFrom } from "../espacio/ia.ts";
@@ -29,8 +29,13 @@ export class Busca {
     hits.forEach((h, i) => { const s = h.sourceId, clave = s.startsWith("propio:") ? `drive:${s.slice(7)}` : s.startsWith("ficha:") ? `empresa:${s.slice(6)}` : `empresa:${s}`; if (s.startsWith("pieza:")) mete(s, 5 - i * .2, "Por lo que significa", h.text); else if (p.lee.has(clave)) mete(nudoDe("archivo", clave), 5 - i * .2, "Por lo que pone dentro", h.text); });
     if (!q.agente) for (const m of (await this.deps.chats(q.owner, x.texto).catch(() => ({ mensajes: [] }))).mensajes) mete(nudoDe("chat", m.id), 2.5, "Se habló de ello", m.texto);
     if (que !== "todo") for (const h of out.values()) { const z = h.clase === "pieza" ? p.piezas.get(parteNudo(h.nudo)!.id) : undefined; if (que === "decidido" && z?.clase === "decision") h.valor *= z.estado === "aceptada" ? 3 : 2; if (que === "pendiente" && z && (["tarea", "pregunta"].includes(z.clase) || ["propuesta", "en_revision"].includes(z.estado))) h.valor *= 2.5; if (que === "quien" && h.clase === "persona") h.valor *= 2; }
+    // Por el grafo: lo que se une a los mejores resultados. Todo se comprueba después contra esta vista.
+    const cima = [...out.values()].sort((a, b) => b.valor - a.valor).slice(0, 12).map((h) => h.nudo), grafo = await this.deps.red.cerca(q, cima, p).catch(() => ({ nudos: [] as string[], uniones: [] as Relacion[] }));
+    for (const n of grafo.nudos) { const t = p.tarjetas.get(n); if (t && cabe(t) && !out.has(n)) out.set(n, { ...t, por: "Por cómo se une", valor: 0.8, texto: t.dice }); }
     const hay = [...out.values()].sort((a, b) => b.valor - a.valor).slice(0, x.tope ?? 40), dentro = new Set(hay.slice(0, 12).map((h) => h.nudo)), quiere = que === "contradice" ? ["contradice", "sustituye"] : que === "quien" ? ["responsable", "habla_de"] : null;
-    const uniones = p.uniones.filter((r) => (dentro.has(r.de) || dentro.has(r.a)) && (quiere ? quiere.includes(r.clase) && (que !== "quien" || r.clase === "responsable" || r.a.startsWith("persona:")) : r.autor.clase !== "sistema") && r.estado !== "rechazada").slice(0, 40).map((r) => ({ de: p.tarjetas.get(r.de)!, clase: r.clase, a: p.tarjetas.get(r.a)!, por: r.por, estado: r.estado }));
+    const vistas = new Map<string, Relacion>();
+    for (const r of [...grafo.uniones, ...p.uniones.filter((r) => (dentro.has(r.de) || dentro.has(r.a)) && (quiere ? quiere.includes(r.clase) && (que !== "quien" || r.clase === "responsable" || r.a.startsWith("persona:")) : r.autor.clase !== "sistema") && r.estado !== "rechazada")]) if (p.tarjetas.has(r.de) && p.tarjetas.has(r.a)) vistas.set(`${r.de}|${r.clase}|${r.a}`, r);
+    const uniones = [...vistas.values()].slice(0, 40).map((r) => ({ de: p.tarjetas.get(r.de)!, clase: r.clase, a: p.tarjetas.get(r.a)!, por: r.por, estado: r.estado }));
     // `significado` dice si se ha podido buscar por significado; si no, la app lo avisa.
     return { intencion: que, hay, uniones, significado: embeddingsConfigured() };
   }

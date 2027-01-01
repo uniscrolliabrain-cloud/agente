@@ -36,6 +36,14 @@ export class Neo4j {
     await this.corre("MATCH (n:Nudo {empresa:$empresa}) WHERE NOT n.nudo IN $vivos AND NOT n.nudo IN $conserva DETACH DELETE n", { empresa, vivos, conserva });
     return { nudos: nudos.length, uniones: uniones.length };
   }
+  /** Los nudos que el grafo une con estos, a uno o dos saltos, sin salir de lo que esa persona ve. */
+  async vecinos(empresa: string, nudos: readonly string[], visibles: readonly string[], saltos = 2): Promise<string[]> {
+    if (!nudos.length) return [];
+    const n = Math.min(3, Math.max(1, Math.trunc(saltos)));
+    const filas = await this.corre(`MATCH (a:Nudo {empresa:$empresa}) WHERE a.nudo IN $nudos MATCH p = (a)-[:UNE*1..${n}]-(b:Nudo {empresa:$empresa}) WHERE all(x IN nodes(p) WHERE x.nudo IN $visibles) AND all(r IN relationships(p) WHERE NOT r.estado IN ['rechazada','obsoleta']) RETURN DISTINCT b.nudo`, { empresa, nudos: [...nudos], visibles: [...visibles] });
+    const dentro = new Set(visibles);
+    return [...new Set(filas.map((f) => f[0]).filter((x): x is string => typeof x === "string" && dentro.has(x)))];
+  }
   /** El camino más corto que pasa solo por lo que esa persona ve. Devuelve `de|clase|a` de cada paso. */
   async camino(empresa: string, de: string, a: string, visibles: string[]): Promise<string[] | null> {
     const filas = await this.corre("MATCH (a:Nudo {empresa:$empresa, nudo:$de}), (b:Nudo {empresa:$empresa, nudo:$a}) MATCH p = shortestPath((a)-[:UNE*..15]-(b)) WHERE all(n IN nodes(p) WHERE n.nudo IN $visibles) AND all(r IN relationships(p) WHERE NOT r.estado IN ['rechazada','obsoleta']) RETURN [r IN relationships(p) | startNode(r).nudo + '|' + r.clase + '|' + endNode(r).nudo]", { empresa, de, a, visibles }), x = filas[0]?.[0];

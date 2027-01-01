@@ -63,6 +63,7 @@ Todo lo que se puede hacer con el patrimonio está en una sola lista, `apps/serv
 | Un SOP | Pasos `capability` con `patrimonio.<op>` y `archivos.<herramienta>` |
 
 - **PostgreSQL manda.** Neo4j es una copia para caminos largos: lo que devuelve se vuelve a comprobar con los permisos. «Volver a hacer la copia» (`grafo_rehacer`) quita lo que ya no está en lo que ves; lo personal de otra persona no se borra. Sin Neo4j todo sigue funcionando por PostgreSQL.
+- **La copia se pone al día sola.** Cuando cambian archivos, fichas, chats, tareas o piezas, se copian a Neo4j solo si algo cambió y se quita lo que esa persona ya no ve. Buscar y preguntar añaden lo que el grafo une con los mejores resultados («Por cómo se une»), siempre que siga en la vista y la unión exista en PostgreSQL.
 - **Un nudo es una dirección** (`archivo:`, `pieza:`, `chat:`, `sop:`, `tema:`…). Es la misma en carpetas, grafo, mapa y tiempo, y una cosa puede estar en muchos sitios sin copiarse.
 - **Significado:** si la empresa no tiene clave de búsqueda por significado, buscar o preguntar en la Sala lo dice: «Se busca por palabras».
 - **Lo de un agente nace como propuesta y personal.** Aceptar, decidir quién lo ve, elegir una versión y borrar para siempre es de la persona.
