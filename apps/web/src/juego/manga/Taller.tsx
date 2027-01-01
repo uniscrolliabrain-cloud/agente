@@ -22,16 +22,17 @@ const dichoMal = (e: unknown) => e instanceof Error ? e.message : txt("No ha sal
 type Vista = "camino" | "pagina" | "cuaderno" | PasoManga;
 const Maya = ({ children }: { children: string }) => <div className="ac-gonzo mg-maya"><img src={CARAS.maya} alt="" /><div><b>Maya</b><p>{children}</p></div></div>;
 
-export default function Taller({ yo, atras, maya }: { yo: string; atras: () => void; /** Lleva un texto al chat de Maya, sin mandarlo. */ maya: (texto: string) => void }) {
-  const [v, setV] = useState<CaminoManga | null>(null), [mal, setMal] = useState(""), [ve, setVe] = useState<Vista>("camino"), [seguro, setSeguro] = useState(false), arriba = useRef<HTMLDivElement>(null);
+export default function Taller({ yo, atras, maya, vineta = null, usada }: { /** Una imagen de la galería: se abre la página y se pone en la primera viñeta libre. */ vineta?: Blob | null; usada?: () => void; yo: string; atras: () => void; /** Lleva un texto al chat de Maya, sin mandarlo. */ maya: (texto: string) => void }) {
+  const [v, setV] = useState<CaminoManga | null>(null), [mal, setMal] = useState(""), [ve, setVe] = useState<Vista>(vineta ? "pagina" : "camino"), [seguro, setSeguro] = useState(false), arriba = useRef<HTMLDivElement>(null);
   useEffect(() => { let vivo = true; Promise.all([leeManga(), trae("casa")]).then(([x]) => { if (vivo) setV(x); }, (e) => { if (vivo) setMal(dichoMal(e)); }); return () => { vivo = false; }; }, []);
+  useEffect(() => { if (vineta) setVe("pagina"); }, [vineta]);
   const cambia = async (x: Parameters<typeof cambiaManga>[0]) => { setMal(""); try { const r = await cambiaManga(x); setV(r); return r; } catch (e) { setMal(dichoMal(e)); return null; } };
   const va = (x: Vista) => { setVe(x); setMal(""); setSeguro(false); arriba.current?.scrollIntoView({ block: "start" }); };
   const cabeza = <header className="mg-cabeza" ref={arriba}><button type="button" className="jg-accion" onClick={() => ve === "camino" ? atras() : va("camino")}><ArrowLeft size={17} aria-hidden="true" />{ve === "camino" ? txt("Todos los cursos", undefined, "juego") : txt("Taller de manga", undefined, "juego")}</button><Musica donde="chat" habla={() => dictating() || Boolean(window.speechSynthesis?.speaking)} /></header>;
   if (!v || !yo) return <div className="jg-hoja mg">{cabeza}<p className="jg-suave" role="status">{mal || txt("Un momento…", undefined, "juego")}</p></div>;
   const e = v.elegidas, pasos = puesto(TALLER), sigue = pasos.find((p) => !v.hechos.includes(p.id));
   if (typeof ve !== "string") { const i = pasos.findIndex((p) => p.id === ve.id), luego = pasos[i + 1]; return <div className="jg-hoja mg">{cabeza}<Paso key={ve.id} p={ve} n={i + 1} e={e} yo={yo} mal={mal} cambia={cambia} maya={maya} acaba={async () => { if (await cambia({ hecho: ve.id })) va(luego ?? "pagina"); }} /></div>; }
-  if (ve === "pagina") return <div className="jg-hoja mg">{cabeza}<h2>{txt("Tu página", undefined, "juego")}</h2><TuPagina yo={yo} elegidas={e} maya={maya} /></div>;
+  if (ve === "pagina") return <div className="jg-hoja mg">{cabeza}<h2>{txt("Tu página", undefined, "juego")}</h2><TuPagina yo={yo} elegidas={e} maya={maya} vineta={vineta} {...(usada ? { usada } : {})} /></div>;
   if (ve === "cuaderno") return <div className="jg-hoja mg">{cabeza}<h2>{txt("Tu cuaderno", undefined, "juego")}</h2><p className="jg-suave">{txt("Dibuja lo que quieras o ponte una lámina debajo y cálcala. Calcar no es trampa: así se aprende.", undefined, "juego")}</p><Cuaderno yo={yo} laminas={puesto(TODAS)} /></div>;
   const cuento = historia(e, enSuIdioma);
   return (

@@ -15,6 +15,7 @@ import { conoceteRoutes } from "./juego-conocete.ts";
 import { diarioRoutes } from "./juego-diario.ts";
 import { ajedrezRoutes } from "./juego-ajedrez.ts";
 import { djRoutes } from "./juego-dj.ts";
+import { galeriaRoutes, type GaleriaDeps } from "./juego-galeria.ts";
 import { mangaAbierto, mangaRoutes } from "./juego-manga.ts";
 import { grupo, type GrupoDeps } from "./juego-grupo.ts";
 import { saberDe } from "./juego-saber.ts";
@@ -54,7 +55,7 @@ export async function agenteDelChat(db: Db, owner: string, threadId?: string, di
 
 export interface Persona { id: string; nombre: string; dirige: boolean; /** «Mamá», «Hijo»…, si se dijo al darle de alta. */ rotulo?: string; foto: string | null }
 type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string } } } };
-export function casaRoutes({ db, dentro, personas, dibujos, completa, informe, ahora = Date.now }: { db: Db; /** INFORME_JUEGO_V1 - el correo de la semana de quien dirige. */ informe?: Hono<any> | undefined; completa?: GrupoDeps["completa"]; /** Sin hilo, los de todos sus chats. */ dibujos: (owner: string, hilo?: string) => Promise<CreacionServida[]>; dentro: (tenantId: string) => Promise<boolean>; personas: (viewer: string) => Promise<Persona[]>; ahora?: () => number }) {
+export function casaRoutes({ db, dentro, personas, dibujos, completa, informe, galeria, ahora = Date.now }: { /** GALERIA_JUEGO_V1 - el Drive donde viven las imágenes. */ galeria?: GaleriaDeps | undefined; db: Db; /** INFORME_JUEGO_V1 - el correo de la semana de quien dirige. */ informe?: Hono<any> | undefined; completa?: GrupoDeps["completa"]; /** Sin hilo, los de todos sus chats. */ dibujos: (owner: string, hilo?: string) => Promise<CreacionServida[]>; dentro: (tenantId: string) => Promise<boolean>; personas: (viewer: string) => Promise<Persona[]>; ahora?: () => number }) {
   const app = new Hono<Env>();
   app.use("*", async (c, next) => {
     const { tenantId, actor } = c.get("ctx");
@@ -98,6 +99,7 @@ export function casaRoutes({ db, dentro, personas, dibujos, completa, informe, a
   app.route("/", conoceteRoutes(db, ahora));
   app.route("/", diarioRoutes({ db, agente: (id) => leeAgente(db, id), completa, ahora }));
   if (informe) app.route("/informe", informe);
+  if (galeria) app.route("/galeria", galeriaRoutes(galeria, personas, ahora));
   app.route("/", ajedrezRoutes({ db, agente: (id) => leeAgente(db, id), completa }));
   app.route("/", llamada.app);
   return app;

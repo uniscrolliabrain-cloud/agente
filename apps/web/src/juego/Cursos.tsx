@@ -27,10 +27,10 @@ export function TarjetaCurso({ c, abierto, abrir }: { c: CursoEnLista; abierto: 
     </button>);
 }
 
-export default function Cursos({ abre = null, hablar, maya, dj, yo }: { /** Abre la mesa con el curso de DJ. */ dj: () => void; /** Entrar directo en uno. */ abre?: number | "manga" | null; hablar: (texto: string) => void; /** Lleva un texto al chat de Maya. */ maya: (texto: string) => void; yo: string }) {
+export default function Cursos({ abre = null, hablar, maya, dj, yo, vineta = null, usada }: { /** Una imagen de la galería para la página de manga. */ vineta?: Blob | null; usada?: () => void; /** Abre la mesa con el curso de DJ. */ dj: () => void; /** Entrar directo en uno. */ abre?: number | "manga" | null; hablar: (texto: string) => void; /** Lleva un texto al chat de Maya. */ maya: (texto: string) => void; yo: string }) {
   const [lista, setLista] = useState<Lista | null>(null), [n, setN] = useState<number | "manga" | null>(abre), [mal, setMal] = useState("");
   useEffect(() => { if (n !== null) return; let vivo = true; leeCursos().then((l) => { if (vivo) { setLista(l); setMal(""); } }, (e) => { if (vivo) setMal(dicho(e)); }); return () => { vivo = false; }; }, [n]);
-  if (n === "manga") return <Suspense fallback={<p className="jg-suave" role="status">{txt("Un momento…", undefined, "juego")}</p>}><TallerManga yo={yo} atras={() => setN(null)} maya={maya} /></Suspense>;
+  if (n === "manga") return <Suspense fallback={<p className="jg-suave" role="status">{txt("Un momento…", undefined, "juego")}</p>}><TallerManga yo={yo} atras={() => setN(null)} maya={maya} vineta={vineta} {...(usada ? { usada } : {})} /></Suspense>;
   if (n !== null) return <Uno key={n} n={n} atras={() => setN(null)} hablar={hablar} />;
   if (mal) return <p className="jg-fallo" role="alert">{mal}</p>;
   if (!lista) return <p className="jg-suave" role="status">{txt("Un momento…", undefined, "juego")}</p>;

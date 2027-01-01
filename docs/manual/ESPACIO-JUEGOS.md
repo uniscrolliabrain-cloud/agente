@@ -18,6 +18,16 @@ Quien dirige, dentro del espacio, en **Mi perfil › Mi cuenta › Añadir a alg
 
 Mamá y papá dirigen; hija e hijo colaboran. Quienes dirigen cuidan por igual de quien colabora: leen sus chats y archivos, cambian a Maya y Gonzo y añaden personas. Entre ellos, cada uno lo suyo: no ven los chats ni los archivos del otro, ni pueden cambiarle la contraseña o quitarle el acceso. Mientras no haya entrado nunca, se le puede dar otro enlace. Si después olvida su contraseña, la app todavía no la recupera.
 
+## Su propia dirección (`PORTADA_SOL_V1`)
+
+`elmundodesol.agntiapro.com` es otra puerta a esta misma app y al mismo servidor. Sin sesión enseña su portada (`apps/web/src/portada-sol/`); al entrar lleva a El Mundo, también a quien tenga además otra empresa. Una cuenta que no sea del espacio no pasa por aquí. Quien entra con Google usa la web de siempre, que sigue igual.
+
+- El servidor (`apps/server/src/portada-sol.ts`) cambia el título, la foto al compartir y el nombre al instalarla, y acepta ese origen exacto. No hace falta tocar `ALLOWED_ORIGINS` ni `PUBLIC_API_URL`.
+- El proxy o el túnel tiene que dejar pasar el `Host` tal cual. Con otro `Host` sigue saliendo la portada, pero con el nombre de AgntiaPro al compartirla.
+- Para verla en cualquier dominio: `/?portada=sol`.
+- Cada dirección guarda lo suyo en el navegador: hay que entrar otra vez, y lo que solo vive en el aparato (música subida a la mesa de DJ, tema, avisos) no pasa de una a otra. Lo que está en la cuenta sale en las dos.
+- Los enlaces para elegir contraseña siguen abriendo app.agntiapro.com.
+
 ## Si una contraseña no entra
 
 El fundador no puede verla ni volver a ponerla desde Ajustes. Para la de quien colabora, quien dirige entra en el espacio y, en **Mi perfil › Mi cuenta**, toca a esa persona y «Ha olvidado su contraseña»: sale un enlace de un solo uso para elegir otra. Si ahí pone «sin acceso», antes hay que devolvérselo.
@@ -53,6 +63,19 @@ Contestan por el chat normal, no por Cognition V2: no hace falta tocar `COGNITIO
 Maya y Gonzo hacen dibujos (`apps/server/src/juego-imagen.ts`): solo imágenes, con el modelo más barato (menos de un céntimo), ocho por persona y día entre los dos y dentro del tope diario del Estudio. Antes de pagar se mira la descripción en español y en inglés; es una lista de palabras, no revisa la imagen ya hecha. Salen debajo de su respuesta (`GET /api/juego/casa/dibujos/:hilo`) y quien dirige los ve al leer ese chat. Hace falta `ESTUDIO_IA=1`; sin él, ninguno tiene la herramienta.
 
 Copiar y guardar (`COPIAR_JUEGO_V1`, `apps/web/src/juego/Copiar.tsx`): cada mensaje tiene «Copiar» y al final del chat está «Copiar toda la conversación», que pone quién dice cada cosa y conserva el código tal cual. Un dibujo se copia (siempre como PNG), se descarga o se guarda en la carpeta «Descargas» del Drive de quien toca; si no existe, se crea. En un mensaje caben 30.000 letras: el servidor guarda hasta 32.000.
+
+### La galería (`GALERIA_JUEGO_V1`)
+
+Una ventanita (`apps/web/src/juego/Galeria.tsx`) que se abre desde el menú, la portada y el botón de imagen de los chats de Maya y Gonzo. Servidor: `apps/server/src/juego-galeria.ts`.
+
+- **De todos:** lo que su dueño ha puesto ahí y las imágenes de la app, que salen solas de sus carpetas (`fotos-app.ts`). Subir directamente aquí, solo quien dirige.
+- **Mías:** las imágenes del Drive de esa persona y los últimos dibujos de Maya y Gonzo. Lo subido va a la carpeta «Galería» de su Drive. Quien dirige no ve aquí lo privado de otra persona; en Drive sigue como siempre.
+- Una imagen es de todos si su dueño la ha puesto en la galería **y** sigue compartida en Drive. Compartir desde Drive no la mete en la galería.
+- Con cada una: llevarla a Maya o a Gonzo, crear una historia (chat de Maya), crear manga (a la primera viñeta vacía de su página; no pisa ninguna), descargar y compartir. El cortometraje sale como «Próximamente».
+- En el chat la imagen viaja como adjunto, reducida a 1280 puntos. Para dibujar a partir de ella, `crear_imagen` recibe su id y usa Muse Image 2 (un céntimo de dólar); sin imagen sigue Flux. Cuenta dentro de los ocho al día. El filtro mira el texto, no la imagen subida.
+- **Enlace para Claude:** quien dirige lo hace y lo corta al final de «De todos». Abre `GET /api/auth/galeria` (la lista) y `/api/auth/galeria/:id` (la imagen; `?mini` para la pequeña) con la llave en la cabecera `x-galeria`. Solo lee, y solo lo de todos. Se guarda la huella, nunca la llave: no la escribas en el repositorio.
+
+Prueba: `tests/juego-galeria.test.ts`.
 
 ### Los cursos de Gonzo (`CURSOS_JUEGO_V1`)
 

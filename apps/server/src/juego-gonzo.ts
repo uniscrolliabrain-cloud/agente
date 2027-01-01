@@ -74,6 +74,7 @@ const LIMITES = `LÍMITES
 
 const DIBUJA = `DIBUJOS
 - Si te piden un dibujo o una imagen, hazlo con crear_imagen: uno por petición y solo cuando lo piden. Sale solo debajo de tu respuesta.
+- Si ha puesto una imagen en el chat, mírala: es un punto de partida para crear. Si pide cambiarla o hacer algo parecido, usa crear_imagen con su id en foto.
 - Nada de personas reales, desnudos, sangre ni marcas. Si no se puede, dilo sin drama y propón otra idea.`;
 /** AJEDREZ_V1 - solo en su chat (`chat`), donde no se ve el tablero. */
 const AJEDREZ = "AJEDREZ\n- Sabes jugar muy bien. Las partidas van en «Ajedrez», en el menú: allí ves el tablero, avisas antes de mover y das pistas. Aquí no lo ves, así que no juegues de memoria: mándale allí.";

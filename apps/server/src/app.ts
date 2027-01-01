@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { MessageSchema } from "@ag-ui/core";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { webComercial } from "./web-comercial.ts";
+import { portadaSol, SOL_ORIGIN } from "./portada-sol.ts";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -30,6 +31,7 @@ import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts
 import { abiertoEnJuego, esJuego, JUEGO_TENANT, juegoRoutes, puertaDelJuego, type PuertaCode } from "./juego.ts";
 import { MARCO_CSP, MARCO_HTML, montaCodeJuego } from "./juego-code.ts";
 import { agenteDelChat } from "./juego-casa.ts";
+import { GALERIA_ABIERTA, galeriaAbierta } from "./juego-galeria.ts";
 import { imagenesDeMaya } from "./juego-imagen.ts";
 import { readCompanyBrand } from "./company-brand.ts";
 import { createAuth } from "./auth.ts";
@@ -754,7 +756,7 @@ export async function createApp(
   const app = new Hono<{
     Variables: { owner: string; actor?: Actor; ctx: AppCtx };
   }>();
-  const origins = new Set([...config.allowedOrigins, new URL(config.publicUrl).origin]);
+  const origins = new Set([...config.allowedOrigins, new URL(config.publicUrl).origin, SOL_ORIGIN]);
   /**
    * Prepara el workspace de un usuario ya autenticado. El sembrado de ejemplo vivia solo en
    * POST /api/session con el owner "local-user", asi que quien entraba por /api/auth/login
@@ -845,6 +847,8 @@ export async function createApp(
       credentials: true,
     }),
   );
+  // PORTADA_SOL_V1 - la misma app con otra puerta; solo cambia el nombre de la página.
+  app.use("*", portadaSol(webDist));
   // MEDIATECA_V1 - la subida de la mediateca lleva su propio límite (vídeos).
   const generalBodyLimit = bodyLimit({
       maxSize: 12 * 1024 * 1024,
@@ -1083,6 +1087,7 @@ export async function createApp(
     (config.personalSession === undefined && PUBLIC_ACCOUNT_PATHS.test(path)) ||
     path === "/api/auth/semanal/baja" || // el enlace del correo semanal: su firma es el permiso
     path === "/api/portal" || // la página de un cliente: su llave es el permiso
+    GALERIA_ABIERTA.test(path) || // las imágenes de todos, para Claude: su llave es el permiso
     path === "/api/auth/regalo/abrir" ||
     path === "/api/auth/regalo/crear" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
@@ -1753,9 +1758,11 @@ app.post("/api/billing/customer", async (c) => {
       app.route("/api/cuenta", accountRoutes(accounts));
       if (!config.autonomousTenant) { const juego = juegoRoutes({ db, records: tdb, users, tenants: tenantService, accounts, isFounder: (ctx) => isFounder(ctx as AppCtx),
         completa,
+        galeria: { drive, adjunto: async (yo, id) => files.signed(yo, await files.get(yo, id)).url },
         dibujos: (userId, hilo) => creacionesDe({ db: tdb, files }, { tenantId: JUEGO_TENANT, actorId: userId }, hilo),
         foto: async (viewer, id) => { const f = (await profiles.get(id)).foto; if (!f) return null; const u = new URL(auth.sign(viewer, `/api/perfil/imagen/${f}`)); return u.pathname + u.search; },
-        ...(semanalSend ? { envia: (m) => semanalSend({ ...m, from: semanalFrom ?? "chats@localhost.test" }) } : {}) }); app.route("/api/juego", juego.app); informeJuego = juego.informe; }
+        ...(semanalSend ? { envia: (m) => semanalSend({ ...m, from: semanalFrom ?? "chats@localhost.test" }) } : {}) }); app.route("/api/juego", juego.app);
+        app.route("/api/auth/galeria", galeriaAbierta({ db: tdb, drive, dentro: async (haz) => await esJuego(db, JUEGO_TENANT) && !(await tenantService.tenantState(JUEGO_TENANT)).suspended ? runInTenantScope({ tenantId: JUEGO_TENANT, actorId: "galeria" }, haz) : null })); informeJuego = juego.informe; }
     }
   }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
