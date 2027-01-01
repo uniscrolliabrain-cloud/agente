@@ -1,0 +1,29 @@
+# Auditoría de operabilidad de capacidades y Runtime
+
+Rama: audit/runtime-capability-operability  
+Base: main en 5cfb4031225fe37275a2e1b1172310ee9a09b7f7  
+Alcance: inspección estática focal. No se han ejecutado suites ni probado el despliegue. No hay cambios en código productivo.
+
+## Objetivo
+Determinar si las capacidades pueden ser descubiertas, comprendidas, autorizadas, ejecutadas, observadas y administradas por el actor/superficie que corresponde.
+
+Distinguir capacidad declarada, registrada, instalada, habilitada en tenant, autorizada para rol, ejecutable por el camino concreto, ejecutada, confirmada y verificada.
+
+## Modelo
+La auditoría reconoce la arquitectura distribuida de AgntiaPro: LAIA, cognición, agentes efímeros, departamentos/SOPs, workspaces, capacidades de repositorios hijos, Kernel, Runtime y servicios especializados. No propone un dispatcher nuevo ni un registro único para todos los dominios. Busca puentes que pierden contrato, descubrimientos que prometen más de lo que una ruta ejecuta y superficies de administración incompletas.
+
+## Documentos
+- 01-HALLAZGOS.md
+- 02-PLAN-VERIFICACION.md
+
+## Clasificación
+- Defecto de cableado: información o implementación se pierde entre contratos conectados.
+- Capacidad no disponible: declarada/diseñada, pero deliberadamente bloqueada o no instalada.
+- Brecha de comprensión: el agente no recibe información suficiente para invocar correctamente.
+- Brecha de administración: falta una ruta soportada para instalar, activar, retirar o diagnosticar.
+- Riesgo pendiente: evidencia parcial que requiere pruebas de integración.
+
+Los estados deny-by-default no son automáticamente bugs; deben ser visibles y explicables.
+
+## Regla de seguridad
+No modificar Kernel, Runtime, contratos, flags, bundles, paquetes, SOPs ni permisos durante esta auditoría. Los fixes se describen con alcance mínimo y pruebas propuestas. No abrir PR ni fusionar.
