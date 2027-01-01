@@ -1,5 +1,6 @@
 // PATRIMONIO_V1 - contrato de ramas y propuestas de cambio del patrimonio. Lo sirve el servidor; aquí solo se lee y se comprueba. Guía: docs/manual/PATRIMONIO.md.
 import { ApiError, apiFetch } from "./client";
+import { txt } from "../i18n";
 
 export interface Rama { nombre: string; principal: boolean; cambios: number }
 export type EstadoPropuesta = "esperando" | "fusionada" | "cambios_pedidos" | "rechazada" | "incierta";
@@ -32,11 +33,11 @@ export const esPropuesta = (v: unknown): v is Propuesta => esResumen(v) && esObj
   && (v.revisada === null || (esObjeto(v.revisada) && textos(v.revisada, "quien", "at", "texto") && typeof v.revisada.aprobada === "boolean"))
   && Array.isArray(v.comprobaciones) && v.comprobaciones.every((c) => esObjeto(c) && COMPROBACIONES.includes(c.id as string) && ["ok", "espera", "falla"].includes(c.estado as string) && textos(c, "detalle"))
   && esObjeto(v.puede) && typeof v.puede.aprobar === "boolean" && typeof v.puede.pedirCambios === "boolean";
-const segura = (v: unknown): Propuesta => { if (!esPropuesta(v)) throw new Error("La propuesta ha llegado incompleta. No se puede decidir sobre ella."); return v; };
+const segura = (v: unknown): Propuesta => { if (!esPropuesta(v)) throw new Error(txt("La propuesta ha llegado incompleta. No se puede decidir sobre ella.")); return v; };
 
 /** `null`: el servidor todavía no tiene esta parte. No es un fallo ni una lista vacía. */
 export async function leerPatrimonio(signal?: AbortSignal): Promise<EstadoPatrimonio | null> {
-  try { const v = await apiFetch<unknown>("/api/patrimonio", { signal }); if (!esEstado(v)) throw new Error("Las versiones han llegado incompletas."); return v; }
+  try { const v = await apiFetch<unknown>("/api/patrimonio", { signal }); if (!esEstado(v)) throw new Error(txt("Las versiones han llegado incompletas.")); return v; }
   catch (e) { if (e instanceof ApiError && e.status === 404) return null; throw e; }
 }
 const ruta = (id: string) => `/api/patrimonio/propuestas/${encodeURIComponent(id)}`;

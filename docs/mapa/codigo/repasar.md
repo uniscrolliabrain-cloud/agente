@@ -4,12 +4,26 @@
 
 - [apps/server/src/code/juego/plantilla/index.html](../../../apps/server/src/code/juego/plantilla/index.html)
 - [apps/web/public/offline.html](../../../apps/web/public/offline.html)
+- [apps/web/src/api/chat-stream.ts](../../../apps/web/src/api/chat-stream.ts)
+- [apps/web/src/components/command-center/company-changes.ts](../../../apps/web/src/components/command-center/company-changes.ts)
 - [apps/web/src/components/fila-agentes.css](../../../apps/web/src/components/fila-agentes.css)
 - [juego/nacar-aerea/mundo/index.html](../../../juego/nacar-aerea/mundo/index.html)
 
 ## Archivos que han cambiado mucho desde que se escribió su resumen
 
-Ninguno.
+- [apps/web/src/product/base/language.ts](../../../apps/web/src/product/base/language.ts)
+- [apps/web/src/product/decisions/DecisionCard.tsx](../../../apps/web/src/product/decisions/DecisionCard.tsx)
+- [apps/web/src/product/decisions/effect-summary.ts](../../../apps/web/src/product/decisions/effect-summary.ts)
+- [apps/web/src/product/decisions/model.ts](../../../apps/web/src/product/decisions/model.ts)
+- [apps/web/src/workspaces/comunicaciones/ComunicacionesWorkspace.tsx](../../../apps/web/src/workspaces/comunicaciones/ComunicacionesWorkspace.tsx)
+- [apps/web/src/workspaces/comunicaciones/telefono/TelefonoWorkspace.tsx](../../../apps/web/src/workspaces/comunicaciones/telefono/TelefonoWorkspace.tsx)
+- [apps/web/src/workspaces/comunicaciones/whatsapp-read-model.ts](../../../apps/web/src/workspaces/comunicaciones/whatsapp-read-model.ts)
+- [apps/web/src/workspaces/documents-explorer/ExplorerParts.tsx](../../../apps/web/src/workspaces/documents-explorer/ExplorerParts.tsx)
+- [apps/web/src/workspaces/documents-explorer/model.ts](../../../apps/web/src/workspaces/documents-explorer/model.ts)
+- [apps/web/src/workspaces/knowledge-v1/model.ts](../../../apps/web/src/workspaces/knowledge-v1/model.ts)
+- [apps/web/src/workspaces/tasks-automations-v1/AutomationStudio.tsx](../../../apps/web/src/workspaces/tasks-automations-v1/AutomationStudio.tsx)
+- [apps/web/src/workspaces/tasks-automations-v1/TaskBoard.tsx](../../../apps/web/src/workspaces/tasks-automations-v1/TaskBoard.tsx)
+- [apps/web/src/workspaces/tasks-automations-v1/model.ts](../../../apps/web/src/workspaces/tasks-automations-v1/model.ts)
 
 ## Resúmenes de algo que ya no existe
 

@@ -263,7 +263,19 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ### Traducción
 
-- Base para poner la app en otros idiomas, con su comprobación. Todavía no está conectada: la app sigue igual, en español. El trabajo por hacer está en el [relevo](docs/pendientes/TRADUCCION-RELEVO.md).
+- Base para poner la app en otros idiomas, con su comprobación. `main.tsx` carga el idioma antes de pintar, con `App` y `LegalV1` en diferido; los textos siguen igual, en español. El trabajo por hacer está en el [relevo](docs/pendientes/TRADUCCION-RELEVO.md).
+- El menú y la Agenda entera salen en inglés con `?idioma=en` (y el botón redondo de acciones que comparten); en español no cambia nada. El piloto se revisa antes de seguir con el resto.
+- Ajustes, avisos, aprobaciones, saber, equipo y las piezas comunes de `lib` salen en inglés con `?idioma=en`; en español no cambia nada.
+- El chat, las llamadas y el asistente salen en inglés con `?idioma=en` (los textos visibles; las palabras que reconoce la voz no cambian); en español no cambia nada.
+- El correo, WhatsApp, el teléfono y las comunicaciones salen en inglés con `?idioma=en`; en español no cambia nada.
+- Drive, las hojas de cálculo y el explorador de archivos salen en inglés con `?idioma=en`; en español no cambia nada.
+- Las fichas y la cartera salen en inglés con `?idioma=en`; los estados guardados se traducen solo al mostrarlos y en español no cambia nada.
+- El patrimonio, el perfil, los permisos, el libro (los botones, no el texto del libro), Elia, los modelos y el escritorio salen en inglés con `?idioma=en`; en español no cambia nada.
+- Conocimiento, tareas, equipo, analítica y Centro de mando salen en inglés con `?idioma=en`; los datos guardados se traducen solo al mostrarlos y en español no cambia nada.
+- La entrada, el regalo y los errores que manda el servidor salen en inglés con `?idioma=en`; las frases de error con variables se quedan en español de momento, y en español no cambia nada.
+- Ajustes tiene una fila discreta «Idioma» que cambia entre español e inglés y lo recuerda en este navegador.
+- Repaso del inglés: en español vuelve a salir igual que antes, los mensajes para clientes van siempre en español y la app del hijo también se puede traducir, con su propia voz.
+- **Francés** entero, con voz de empresa en la app y voz de niños en la del hijo. El botón «Idioma» de Ajustes pasa por español, inglés y francés. El inglés incluye también lo nuevo: menú de abajo, Proyectos, Academia, Render 3D y Formación.
 
 ### El juego abre siempre tu mundo
 

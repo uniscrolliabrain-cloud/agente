@@ -3,6 +3,7 @@
 // PULGAR_V1 - sustituye a la barra de arriba y a la franja de iconos. El chat vive detrás y la pantalla, delante.
 // PULGAR_V2 - los gestos son hacia los cuatro lados y el menú sube aquí mismo, con el chat encima.
 // Las capas y los gestos están en lib/pulgar.ts; lo que cada pantalla deja aquí abajo, en lib/pulgar-sitio.ts.
+import { txt } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as Puntero, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, Bell, BookOpen, BriefcaseBusiness, CalendarDays, Camera, House, LayoutGrid, ListChecks, MailPlus, Menu, MessageCircle, MessagesSquare, Phone, Pin, Plus, Settings, Sparkles, SquarePen, Star, Users, Video, X, type LucideIcon } from "lucide-react";
 import { captureSession, isSyntheticWorkspace } from "../api/client";
@@ -28,7 +29,7 @@ interface Boton { id: string; label: string; capas: Piso[]; todas: Piso[] }
 type Dice = { id: string; que: "cambia" | "dice" | "explica" | "arriba" | "abajo"; n: number };
 
 const GUSTOS = "agntia_pulgar_gustos", VISTO = "agntia_avisos_visto";
-const PISTA = "Desliza a la derecha y sale el siguiente. Arriba, importante. Abajo, lo quitas.";
+const PISTA = txt("Desliza a la derecha y sale el siguiente. Arriba, importante. Abajo, lo quitas.");
 const lee = <T,>(k: string, si: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? "null") ?? si; } catch { return si; } };
 const guarda = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin memoria vale para hoy */ } };
 
@@ -103,27 +104,27 @@ export default function Pulgar(p: PulgarProps) {
   const pantalla = (id: AppView, label: string, icon: LucideIcon, mas: string): Piso => ({ id, label, icon, vista: id, que: QUE[id] ?? "", mas, abre: () => p.ir(id) });
   const nombreChat = chat.who ?? "LAIA";
   const botones: Boton[] = [
-    { id: "inicio", label: "Inicio", capas: [
-      ...(volver && arriba ? [{ id: "volver", label: "Volver", icon: ArrowLeft, fija: true, que: "Un paso atrás", mas: "Vuelve a lo que estabas viendo antes en esta misma pantalla.", abre: volver }] : []),
-      pantalla("today", "Inicio", House, "Tu próximo paso, lo que está en marcha y lo que ha pasado en la empresa."), pantalla("tasks", "Tareas", ListChecks, "Todo lo que hacen tus agentes: lo que espera tu sí, lo que va y lo que ya está."),
-      pantalla("agenda", "Agenda", CalendarDays, "Tus citas y lo que tiene cada agente para hoy y los próximos días."), pantalla("projects", "Proyectos", BriefcaseBusiness, "Los trabajos grandes, con sus tarjetas y por dónde va cada uno.")] },
-    { id: "mensajes", label: "Mensajes", capas: [
-      ...(p.juego ? [{ id: "charla", label: `Hablar con ${p.juego.nombre}`, icon: MessagesSquare, fija: true, que: "Sin salir del juego", mas: "Abre la charla encima del juego. Al cerrarla sigues donde estabas.", abre: p.juego.toca }] : []),
-      pantalla("whatsapp", "Mensajes", MessageCircle, "Lo que te llega de fuera: correo, WhatsApp y llamadas, en el mismo sitio."), pantalla("correo", "Correo nuevo", MailPlus, "Escribe un correo desde la cuenta de tu empresa."),
-      { id: "nuevo", label: "Chat nuevo", icon: SquarePen, que: `Empezar de cero con ${nombreChat}`, mas: "Empieza una conversación limpia. La de antes se queda guardada.", abre: p.onChatNuevo },
-      { id: "chats", label: "Tus chats", icon: MessagesSquare, que: "Las conversaciones guardadas", mas: "Abre el menú con el chat de cada agente para seguir donde lo dejaste.", abre: () => p.onMenu("chats") }] },
-    { id: "agentes", label: "Agentes", capas: [
-      ...p.agentes.map((a): Piso => { const area = PEOPLE.find((x) => x.id === a.id)?.area ?? "Tu equipo"; return { id: a.id, label: a.title, icon: Users, foto: a.id, que: area, mas: `Toca para ver su cara, su muro y su ficha. Lo que escribas ahí le llega a ${a.title}.`, abre: () => p.onAgente(a.id) }; }),
-      pantalla("team", "Equipo", Users, "Todas las personas y los agentes de tu empresa."), pantalla("elia", "Elia", Sparkles, "Una charla tranquila con Elia, que recuerda lo que le cuentas.")] },
-    { id: "camara", label: "Cámara", capas: [
-      ...(conCamara ? [{ id: "graba", label: "Grabar", icon: Camera, que: "Que la app aprenda algo", mas: "Graba hasta tres minutos. Lo que enseñes y cuentes se guarda para que lo use tu equipo.", abre: () => setGraba(true) }] : []),
-      { id: "video", label: "Videollamada", icon: Video, que: `Verte con ${nombreChat}`, mas: `Hablas con ${nombreChat} y puede ver lo que enseñas con la cámara.`, abre: () => startCall("video") },
-      { id: "voz", label: "Llamar", icon: Phone, que: `Hablar con ${nombreChat}`, mas: `Una llamada de voz con ${nombreChat}. Lo hablado queda en el chat.`, abre: () => startCall("voice") },
-      pantalla("memory", "Conocimiento", BookOpen, "Lo que tu empresa ha guardado: notas, fotos y vídeos, para buscarlo.")] },
-    { id: "gestion", label: "Gestión", capas: [
-      { id: "menu", label: "Menú", icon: Menu, que: "Todo lo que hay, en una lista", mas: "Sube desde abajo y deja el chat encima, para hablar mientras te organizas.", abre: () => { if (p.menu) p.onCierraMenu(); else p.onMenu(); } },
-      pantalla("apps", "Apps", LayoutGrid, "Todas tus aplicaciones con su dibujo, como en el móvil."), { id: "rueda", label: "Ajustes", icon: Settings, que: "Voces, tema y sesión", mas: "Tu cuenta, el modo oscuro, las voces de los agentes y cerrar sesión.", abre: p.onAjustes },
-      { id: "campana", label: unread ? `Avisos, ${unread} sin leer` : "Avisos", icon: Bell, que: unread ? `${unread} sin leer` : "Nada nuevo", mas: "Lo que ha pasado y lo que espera tu respuesta.", abre: veAvisos }] },
+    { id: "inicio", label: txt("Inicio"), capas: [
+      ...(volver && arriba ? [{ id: "volver", label: txt("Volver"), icon: ArrowLeft, fija: true, que: txt("Un paso atrás"), mas: txt("Vuelve a lo que estabas viendo antes en esta misma pantalla."), abre: volver }] : []),
+      pantalla("today", txt("Inicio"), House, txt("Tu próximo paso, lo que está en marcha y lo que ha pasado en la empresa.")), pantalla("tasks", txt("Tareas"), ListChecks, txt("Todo lo que hacen tus agentes: lo que espera tu sí, lo que va y lo que ya está.")),
+      pantalla("agenda", txt("Agenda"), CalendarDays, txt("Tus citas y lo que tiene cada agente para hoy y los próximos días.")), pantalla("projects", txt("Proyectos"), BriefcaseBusiness, txt("Los trabajos grandes, con sus tarjetas y por dónde va cada uno."))] },
+    { id: "mensajes", label: txt("Mensajes"), capas: [
+      ...(p.juego ? [{ id: "charla", label: txt("Hablar con {nombre}", { nombre: p.juego.nombre }), icon: MessagesSquare, fija: true, que: txt("Sin salir del juego"), mas: txt("Abre la charla encima del juego. Al cerrarla sigues donde estabas."), abre: p.juego.toca }] : []),
+      pantalla("whatsapp", txt("Mensajes"), MessageCircle, txt("Lo que te llega de fuera: correo, WhatsApp y llamadas, en el mismo sitio.")), pantalla("correo", txt("Correo nuevo"), MailPlus, txt("Escribe un correo desde la cuenta de tu empresa.")),
+      { id: "nuevo", label: txt("Chat nuevo"), icon: SquarePen, que: txt("Empezar de cero con {nombre}", { nombre: nombreChat }), mas: txt("Empieza una conversación limpia. La de antes se queda guardada."), abre: p.onChatNuevo },
+      { id: "chats", label: txt("Tus chats"), icon: MessagesSquare, que: txt("Las conversaciones guardadas"), mas: txt("Abre el menú con el chat de cada agente para seguir donde lo dejaste."), abre: () => p.onMenu("chats") }] },
+    { id: "agentes", label: txt("Agentes"), capas: [
+      ...p.agentes.map((a): Piso => { const area = PEOPLE.find((x) => x.id === a.id)?.area ?? txt("Tu equipo"); return { id: a.id, label: a.title, icon: Users, foto: a.id, que: area, mas: txt("Toca para ver su cara, su muro y su ficha. Lo que escribas ahí le llega a {nombre}.", { nombre: a.title }), abre: () => p.onAgente(a.id) }; }),
+      pantalla("team", txt("Equipo"), Users, txt("Todas las personas y los agentes de tu empresa.")), pantalla("elia", "Elia", Sparkles, txt("Una charla tranquila con Elia, que recuerda lo que le cuentas."))] },
+    { id: "camara", label: txt("Cámara"), capas: [
+      ...(conCamara ? [{ id: "graba", label: txt("Grabar"), icon: Camera, que: txt("Que la app aprenda algo"), mas: txt("Graba hasta tres minutos. Lo que enseñes y cuentes se guarda para que lo use tu equipo."), abre: () => setGraba(true) }] : []),
+      { id: "video", label: txt("Videollamada"), icon: Video, que: txt("Verte con {nombre}", { nombre: nombreChat }), mas: txt("Hablas con {nombre} y puede ver lo que enseñas con la cámara.", { nombre: nombreChat }), abre: () => startCall("video") },
+      { id: "voz", label: txt("Llamar"), icon: Phone, que: txt("Hablar con {nombre}", { nombre: nombreChat }), mas: txt("Una llamada de voz con {nombre}. Lo hablado queda en el chat.", { nombre: nombreChat }), abre: () => startCall("voice") },
+      pantalla("memory", txt("Conocimiento"), BookOpen, txt("Lo que tu empresa ha guardado: notas, fotos y vídeos, para buscarlo."))] },
+    { id: "gestion", label: txt("Gestión"), capas: [
+      { id: "menu", label: txt("Menú"), icon: Menu, que: txt("Todo lo que hay, en una lista"), mas: txt("Sube desde abajo y deja el chat encima, para hablar mientras te organizas."), abre: () => { if (p.menu) p.onCierraMenu(); else p.onMenu(); } },
+      pantalla("apps", "Apps", LayoutGrid, txt("Todas tus aplicaciones con su dibujo, como en el móvil.")), { id: "rueda", label: txt("Ajustes"), icon: Settings, que: txt("Voces, tema y sesión"), mas: txt("Tu cuenta, el modo oscuro, las voces de los agentes y cerrar sesión."), abre: p.onAjustes },
+      { id: "campana", label: unread ? txt("Avisos, {n} sin leer", { n: unread }) : txt("Avisos"), icon: Bell, que: unread ? `${unread} sin leer` : txt("Nada nuevo"), mas: txt("Lo que ha pasado y lo que espera tu respuesta."), abre: veAvisos }] },
   ].map((b) => ({ ...b, todas: b.capas, capas: ordena(b.capas as Piso[], gustos[b.id]) }));
   // La campana se pone sola solo si es importante, y calla si la persona pasa a otra cosa hasta que llegue algo nuevo. Lo demás es un punto.
   const ultimo = items.find((n) => !n.read)?.id ?? null, [callada, setCallada] = useState<string | null>(null);
@@ -141,14 +142,14 @@ export default function Pulgar(p: PulgarProps) {
   const gusta = useCallback((id: string, haz: (g: Gusto) => Gusto) => setGustos((t) => { const n = { ...t, [id]: haz(t[id] ?? SIN_GUSTO) }; guarda(GUSTOS, n); return n; }), []);
   const aviso = useRef(p.onAviso); aviso.current = p.onAviso;
   const decide = useCallback((id: string, que: "arriba" | "abajo", cual?: string) => {
-    const b = vivo.current.botones.find((x) => x.id === id)!, capa = cual ? b.todas.find((c) => c.id === cual)! : enseña(b.capas, vivo.current.enseñado(id)), nombre = capa.id === "campana" ? "Avisos" : capa.label, antes = vivo.current.gustos[id] ?? SIN_GUSTO;
+    const b = vivo.current.botones.find((x) => x.id === id)!, capa = cual ? b.todas.find((c) => c.id === cual)! : enseña(b.capas, vivo.current.enseñado(id)), nombre = capa.id === "campana" ? txt("Avisos") : capa.label, antes = vivo.current.gustos[id] ?? SIN_GUSTO;
     navigator.vibrate?.([10, 40, 18]);
     const deshaz = () => gusta(id, () => antes);
-    if (capa.fija) { aviso.current({ texto: `«${nombre}» sale solo cuando hace falta. No se quita.` }); return; }
-    if (que === "arriba") { const ya = antes.importa.includes(capa.id); gusta(id, (g) => marca(g, capa.id)); setVe((v) => ({ ...v, [id]: capa.id })); aviso.current({ texto: ya ? `${nombre} ya no va primero.` : `${nombre} es importante: va primero en este botón.`, otra: deshaz, boton: "Deshacer" }); return; }
-    if (id === "gestion" && capa.id === "campana" && vivo.current.ultimo && !cual) { setCallada(vivo.current.ultimo); suelta(id); aviso.current({ texto: "Avisos callados hasta que llegue algo nuevo." }); return; }
-    if (b.capas.filter((c) => !c.fija).length < 2) { aviso.current({ texto: "Es lo único que queda en este botón." }); return; }
-    gusta(id, (g) => quita(g, capa.id)); suelta(id); aviso.current({ texto: `${nombre}, quitado. Mantén el botón para recuperarlo.`, otra: deshaz, boton: "Deshacer" });
+    if (capa.fija) { aviso.current({ texto: txt("«{nombre}» sale solo cuando hace falta. No se quita.", { nombre }) }); return; }
+    if (que === "arriba") { const ya = antes.importa.includes(capa.id); gusta(id, (g) => marca(g, capa.id)); setVe((v) => ({ ...v, [id]: capa.id })); aviso.current({ texto: ya ? txt("{nombre} ya no va primero.", { nombre }) : txt("{nombre} es importante: va primero en este botón.", { nombre }), otra: deshaz, boton: txt("Deshacer") }); return; }
+    if (id === "gestion" && capa.id === "campana" && vivo.current.ultimo && !cual) { setCallada(vivo.current.ultimo); suelta(id); aviso.current({ texto: txt("Avisos callados hasta que llegue algo nuevo.") }); return; }
+    if (b.capas.filter((c) => !c.fija).length < 2) { aviso.current({ texto: txt("Es lo único que queda en este botón.") }); return; }
+    gusta(id, (g) => quita(g, capa.id)); suelta(id); aviso.current({ texto: txt("{nombre}, quitado. Mantén el botón para recuperarlo.", { nombre }), otra: deshaz, boton: txt("Deshacer") });
   }, [gusta]);
   const gestos = useMemo(() => new Map(["inicio", "mensajes", "agentes", "camara", "gestion"].map((id) => {
     const boton = () => vivo.current.botones.find((b) => b.id === id)!;
@@ -251,10 +252,10 @@ export default function Pulgar(p: PulgarProps) {
     const gesto = gestos.get(b.id)!, dice = rotulo?.id === b.id ? rotulo.que : null, importa = gustos[b.id]?.importa.includes(capa.id), punto = b.id === "gestion" && capa.id !== "campana" && color;
     return <div className="pu-sitio" key={b.id} data-boton={b.id}>
       {dice && <div className="pu-rotulo" data-que={dice} role="status">
-        {dice === "arriba" ? <b><Star size={17} fill="currentColor" aria-hidden="true" />{importa ? `${capa.label} deja de ir primero` : `${capa.label}, importante`}</b> : dice === "abajo" ? <b><ArrowDown size={17} aria-hidden="true" />{capa.id === "campana" && ultimo ? "Callar los avisos" : `Quitar ${capa.label} de aquí`}</b>
+        {dice === "arriba" ? <b><Star size={17} fill="currentColor" aria-hidden="true" />{importa ? txt("{nombre} deja de ir primero", { nombre: capa.label }) : txt("{nombre}, importante", { nombre: capa.label })}</b> : dice === "abajo" ? <b><ArrowDown size={17} aria-hidden="true" />{capa.id === "campana" && ultimo ? txt("Callar los avisos") : txt("Quitar {nombre} de aquí", { nombre: capa.label })}</b>
           : <><b>{capa.label}</b><small>{dice === "explica" ? capa.mas : capa.que}</small>{dice === "explica" && <small>{PISTA}</small>}</>}
       </div>}
-      <button type="button" className="pu-boton" aria-label={punto ? `${capa.label}. ${unread} avisos sin leer` : capa.label} aria-description={capa.que} aria-current={activo ? "page" : undefined} aria-keyshortcuts="ArrowRight ArrowLeft ArrowUp ArrowDown" data-aviso={suena || undefined} data-dedo={dedo === b.id || undefined} data-va={dedo === b.id && (dice === "arriba" || dice === "abajo") ? dice : undefined} data-foto={capa.foto ? "" : undefined} {...sinEco}
+      <button type="button" className="pu-boton" aria-label={punto ? txt("{nombre}. {n} avisos sin leer", { nombre: capa.label, n: unread }) : capa.label} aria-description={capa.que} aria-current={activo ? "page" : undefined} aria-keyshortcuts="ArrowRight ArrowLeft ArrowUp ArrowDown" data-aviso={suena || undefined} data-dedo={dedo === b.id || undefined} data-va={dedo === b.id && (dice === "arriba" || dice === "abajo") ? dice : undefined} data-foto={capa.foto ? "" : undefined} {...sinEco}
         onPointerDown={(e) => { e.stopPropagation(); if (e.button !== 0) return; e.currentTarget.setPointerCapture?.(e.pointerId); setDedo(b.id); gesto.down(e.pointerId, e.clientX, e.clientY); }}
         onPointerMove={(e) => gesto.move(e.pointerId, e.clientX, e.clientY)} onPointerUp={(e) => gesto.up(e.pointerId)} onPointerCancel={() => gesto.cancel()} onContextMenu={(e) => e.preventDefault()}
         onClick={(e) => { if (e.detail === 0) { gesto.down(-1, 0, 0); gesto.up(-1); } }}
@@ -272,31 +273,31 @@ export default function Pulgar(p: PulgarProps) {
       <SidebarChat chat={chat} tenantLabel={p.tenantLabel} variant="sheet" pie={barra} onClose={() => setHoja(0)} onOpenFullChat={() => setHoja(1)} onOpenSettings={p.onAjustes} onNewChat={p.onChatNuevo} onRevealMobileBody={() => { if (vivo.current.hoja === 0) setHoja(1); }} />
     </div>}
     {!p.juego && <div className="pu-via"><div className="pu-borde" {...tira} {...sinEco}>
-      {!p.fijada && <button type="button" className="pu-fijar" aria-label="Dejarla como pantalla principal y abrir un chat nuevo" title="Fijar y abrir un chat nuevo" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); p.onFijar(); }}><Pin size={19} /></button>}
-      <button type="button" className="pu-tirador" aria-label={arriba ? `Bajar ${p.nombre}` : `Subir ${p.nombre}`}><i /><span>{p.nombre}</span></button>
-      {(!p.fijada || arriba) && <button type="button" className="pu-cerrar" aria-label={p.fijada ? `Bajar ${p.nombre} y ver el chat` : `Quitar ${p.nombre}`} title={p.fijada ? "Bajar" : "Quitar"} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); p.onCerrar(); }}><X size={20} /></button>}
+      {!p.fijada && <button type="button" className="pu-fijar" aria-label={txt("Dejarla como pantalla principal y abrir un chat nuevo")} title={txt("Fijar y abrir un chat nuevo")} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); p.onFijar(); }}><Pin size={19} /></button>}
+      <button type="button" className="pu-tirador" aria-label={arriba ? txt("Bajar {nombre}", { nombre: p.nombre }) : txt("Subir {nombre}", { nombre: p.nombre })}><i /><span>{p.nombre}</span></button>
+      {(!p.fijada || arriba) && <button type="button" className="pu-cerrar" aria-label={p.fijada ? txt("Bajar {nombre} y ver el chat", { nombre: p.nombre }) : txt("Quitar {nombre}", { nombre: p.nombre })} title={p.fijada ? txt("Bajar") : txt("Quitar")} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); p.onCerrar(); }}><X size={20} /></button>}
     </div></div>}
     <div className="pu-dock" ref={dock} data-juego={p.juego ? "" : undefined} data-menu={p.menu ? "" : undefined}>
-      {!p.juego && <button type="button" className="pu-asa" aria-label={`Bajar ${p.nombre} y ver el chat`} data-piensa={chat.streaming || undefined} {...tira} {...sinEco}>{responde ? <b>{chat.who ?? "LAIA"} te ha contestado</b> : <i />}</button>}
+      {!p.juego && <button type="button" className="pu-asa" aria-label={txt("Bajar {nombre} y ver el chat", { nombre: p.nombre })} data-piensa={chat.streaming || undefined} {...tira} {...sinEco}>{responde ? <b>{chat.who ?? "LAIA"}{" "}{txt("te ha contestado")}</b> : <i />}</button>}
       <div className="pu-tira"><div className="pz-root pu-hueco pu-pestanas" ref={huecoPestanas} /><div className="pz-root pu-hueco pu-acciones" ref={huecoAcciones} /></div>
       <div className="pu-fila">
         {conBarra && <div className="pu-barra">
-          {pide && arriba && <button type="button" className="pu-quien" aria-pressed={aqui} aria-label={aqui ? `Pides a ${p.nombre}. Cambiar a ${chat.who ?? "LAIA"}` : `Escribes a ${chat.who ?? "LAIA"}. Cambiar a ${p.nombre}`} onClick={() => setAqui((v) => !v)}>{aqui ? <Sparkles size={21} /> : <Foto agent={p.agente} name={chat.who ?? "LAIA"} size={40} />}</button>}
+          {pide && arriba && <button type="button" className="pu-quien" aria-pressed={aqui} aria-label={aqui ? txt("Pides a {nombre}. Cambiar a {laia}", { nombre: p.nombre, laia: chat.who ?? "LAIA" }) : txt("Escribes a {laia}. Cambiar a {nombre}", { laia: chat.who ?? "LAIA", nombre: p.nombre })} onClick={() => setAqui((v) => !v)}>{aqui ? <Sparkles size={21} /> : <Foto agent={p.agente} name={chat.who ?? "LAIA"} size={40} />}</button>}
           <div className="side-chat minimal-side-chat sheet pu-caja" hidden={enApp} ref={setBarra} />
           <div className="pz-root pu-hueco pu-pide" hidden={!enApp} ref={huecoPide} />
         </div>}
         {p.menu && <MenuAbajo abierto={p.menu.abierto} onClose={p.onCierraMenu} puertas={{ ir: p.ir, canal: (c) => { ponCanal(c as "Correo"); p.ir("whatsapp"); }, talk: p.onHablar, perfil: p.onAgente, chatNuevo: p.onChatNuevo, buscar: p.onBuscar, ajustes: p.onAjustes, empresa: () => bridge?.openCompany(), codigo: () => bridge?.open("codigo"), observar: () => bridge?.open("observabilidad"), menuDeAntes: p.onMenuDeAntes, agentes: p.agentes }} />}
-        <nav className="pu-circulos" aria-label="Navegación principal">{botones.map(dibujo)}</nav>
+        <nav className="pu-circulos" aria-label={txt("Navegación principal")}>{botones.map(dibujo)}</nav>
       </div>
     </div>
     {avisos && <Avisos items={items} onClose={() => setAvisos(false)} onRead={(id) => { void markRead(id); }} onAll={() => { void markAllRead(); }} onOpen={p.onTarea} />}
-    {ordenando && <Hoja title={`Botón ${ordenando.label}`} onClose={() => setOrganiza(null)}>
-      <p className="pz-quiet">Lo que guarda este botón. La estrella lo pone primero.</p>
+    {ordenando && <Hoja title={txt("Botón {nombre}", { nombre: ordenando.label })} onClose={() => setOrganiza(null)}>
+      <p className="pz-quiet">{txt("Lo que guarda este botón. La estrella lo pone primero.")}</p>
       <ul className="pu-orden">{[...ordenando.capas, ...ordenando.todas.filter((c) => !ordenando.capas.includes(c))].filter((c) => !c.fija).map((c) => { const fuera = !ordenando.capas.includes(c), importa = gustos[ordenando.id]?.importa.includes(c.id), I = c.icon; return <li key={c.id} data-fuera={fuera || undefined}>
-        <button type="button" onClick={() => { setOrganiza(null); c.abre(); }}>{c.foto ? <Foto agent={c.foto} name={c.label} size={40} /> : <i aria-hidden="true"><I size={20} /></i>}<span><b>{c.label}</b><small>{fuera ? "Quitado de este botón" : c.que}</small></span></button>
-        {fuera ? <button type="button" className="pz-round" aria-label={`Volver a poner ${c.label}`} onClick={() => gusta(ordenando.id, (g) => devuelve(g, c.id))}><Plus size={19} /></button> : <>
-          <button type="button" className="pz-round" aria-label={`${c.label}, importante`} aria-pressed={Boolean(importa)} onClick={() => gusta(ordenando.id, (g) => marca(g, c.id))}><Star size={18} fill={importa ? "currentColor" : "none"} /></button>
-          <button type="button" className="pz-round" aria-label={`Quitar ${c.label}`} disabled={ordenando.capas.filter((x) => !x.fija).length < 2} onClick={() => gusta(ordenando.id, (g) => quita(g, c.id))}><X size={18} /></button></>}
+        <button type="button" onClick={() => { setOrganiza(null); c.abre(); }}>{c.foto ? <Foto agent={c.foto} name={c.label} size={40} /> : <i aria-hidden="true"><I size={20} /></i>}<span><b>{c.label}</b><small>{fuera ? txt("Quitado de este botón") : c.que}</small></span></button>
+        {fuera ? <button type="button" className="pz-round" aria-label={txt("Volver a poner {nombre}", { nombre: c.label })} onClick={() => gusta(ordenando.id, (g) => devuelve(g, c.id))}><Plus size={19} /></button> : <>
+          <button type="button" className="pz-round" aria-label={txt("{nombre}, importante", { nombre: c.label })} aria-pressed={Boolean(importa)} onClick={() => gusta(ordenando.id, (g) => marca(g, c.id))}><Star size={18} fill={importa ? "currentColor" : "none"} /></button>
+          <button type="button" className="pz-round" aria-label={txt("Quitar {nombre}", { nombre: c.label })} disabled={ordenando.capas.filter((x) => !x.fija).length < 2} onClick={() => gusta(ordenando.id, (g) => quita(g, c.id))}><X size={18} /></button></>}
       </li>; })}</ul>
     </Hoja>}
     {graba && <CaptureDialog onClose={() => setGraba(false)} />}

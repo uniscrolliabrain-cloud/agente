@@ -6,6 +6,7 @@ import { ChevronsLeftRight } from "lucide-react";
 import { createMorphGesture, wrap } from "../workspaces/world-studio-v1/gestures";
 import { Foto } from "../workspaces/piel-v1/Piel";
 import "./fila-agentes.css";
+import { txt } from "../i18n";
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Lo que se ve sin deslizar. */
@@ -24,7 +25,7 @@ export default function FilaAgentes({ propio, agentes, onAgente, quieto, fila, o
   // Aquí mantener pulsado es ordenar el menú: de este gesto solo se usa deslizar.
   const gesto = useMemo(() => createMorphGesture(() => ({ onTap: () => undefined, onHold: () => undefined, onStep: (d) => { if (vivo.current.quieto) return; corrido.current = true; vivo.current.paso(d > 0 ? -1 : 1); } })), []);
   return <button {...resto} type="button" ref={fila} data-agentes="" data-quien={quien?.id}
-    aria-label={quien ? `Hablar con ${quien.title}. Desliza para cambiar` : undefined} aria-keyshortcuts="ArrowLeft ArrowRight"
+    aria-label={quien ? txt("Hablar con {nombre}. Desliza para cambiar", { nombre: quien.title }) : undefined} aria-keyshortcuts="ArrowLeft ArrowRight"
     onPointerDown={(e) => { corrido.current = false; onPointerDown?.(e); if (e.button !== 0) return; e.stopPropagation(); gesto.cancel(); gesto.down(e.pointerId, e.clientX, e.clientY); }}
     onPointerMove={(e) => { onPointerMove?.(e); gesto.move(e.pointerId, e.clientX, e.clientY); }}
     onPointerUp={(e) => gesto.up(e.pointerId)} onPointerCancel={() => gesto.cancel()}

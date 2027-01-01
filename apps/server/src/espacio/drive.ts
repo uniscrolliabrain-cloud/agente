@@ -51,7 +51,7 @@ export const typeOf = (name: string) => TYPES[/\.([a-z0-9]+)$/i.exec(name)?.[1]?
 export const INLINE = /^(?:application\/pdf|image\/(?:png|jpeg|gif|webp|avif)|video\/(?:mp4|webm|quicktime)|audio\/(?:mpeg|mp4|wav|ogg)|text\/plain)$/;
 export const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-export interface DriveOptions { db: Store | TenantScopedStore; dataDir: string; tenantId: () => string; now?: () => number; quota?: number; isMember: (userId: string) => Promise<boolean>;
+export interface DriveOptions { db: Store | TenantScopedStore; dataDir: string; tenantId: () => string; now?: () => number; quota?: number; /** Respaldo mínimo de disco; las pruebas lo ponen a cero. */ keepFree?: number; isMember: (userId: string) => Promise<boolean>;
   /** DAMASK_DRIVE_V2 - lo que Drive le pregunta a quien guarda las versiones. Sin él, Drive funciona igual. */
   versiones?: DriveVersiones;
   /** DRIVE_EN_LA_MEMORIA_V1 - el buscador de documentos de siempre. Sin él, Drive funciona igual y los agentes no leen lo guardado aquí. */
@@ -241,7 +241,7 @@ export class Drive {
       await this.folder(owner, input.parent); await this.room(owner, input.size);
       await mkdir(this.dir(owner), { recursive: true, mode: 0o700 });
       const disk = await statfs(this.dir(owner));
-      if (disk.bavail * disk.bsize - input.size < KEEP_FREE) throw new AppError("El servidor se está quedando sin sitio. Avisa a quien dirige la empresa.", 503);
+      if (disk.bavail * disk.bsize - input.size < (this.options.keepFree ?? KEEP_FREE)) throw new AppError("El servidor se está quedando sin sitio. Avisa a quien dirige la empresa.", 503);
       const u: Upload = { id: randomUUID(), name: nodeName.parse(input.name), parent: input.parent, size: input.size, replaces: input.replaces ?? null, createdAt: this.iso() };
       await writeFile(this.path(owner, u.id), "", { mode: 0o600, flag: "wx" });
       await this.db.put(partition(owner), UPLOADS, u);

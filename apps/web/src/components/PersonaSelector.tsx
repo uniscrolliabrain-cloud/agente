@@ -3,6 +3,7 @@
 // servidor marca como activadas para ti; el runtime vuelve a autorizar en cada
 // turno, asi que este control es de presentacion, no un permiso.
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { txt } from "../i18n";
 import { apiFetch, captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 
 interface PersonaEntry {
@@ -55,7 +56,7 @@ export default function PersonaSelector({ value, onChange, governed }: Props) {
     return () => { cancelled = true; controller.abort(); };
   }, [revision]);
 
-  if (failedRevision === revision) return <div role="status">No se pudo consultar la lista de profesionales.</div>;
+  if (failedRevision === revision) return <div role="status">{txt("No se pudo consultar la lista de profesionales.")}</div>;
   if (loadedRevision !== revision) return null;
   if (personas.length === 0 && !value) return null;
   const selected = personas.find((p) => p.personaId === value);
@@ -65,13 +66,13 @@ export default function PersonaSelector({ value, onChange, governed }: Props) {
       ? `${base} (${p.personaId})` : base;
   };
   const selectionLabel = value
-    ? governed && selected ? `Hablas con ${selected.displayName}. También puedes pedirlo con tus palabras: «pásame con…».`
-      : selected ? `Interlocutor seleccionado: ${labelFor(selected)}. La autorización se comprueba al enviar.` : "La selección actual no figura en el catálogo disponible."
-    : "Asistente seleccionado.";
+    ? governed && selected ? txt("Hablas con {nombre}. También puedes pedirlo con tus palabras: «pásame con…».", { nombre: selected.displayName })
+      : selected ? txt("Interlocutor seleccionado: {persona}. La autorización se comprueba al enviar.", { persona: labelFor(selected) }) : txt("La selección actual no figura en el catálogo disponible.")
+    : txt("Asistente seleccionado.");
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }} aria-label="Profesional digital">
-      <span style={{ fontSize: 11, color: "var(--v2-text-3)" }}>Hablar con:</span>
+    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }} aria-label={txt("Profesional digital")}>
+      <span style={{ fontSize: 11, color: "var(--v2-text-3)" }}>{txt("Hablar con:")}</span>
       <span role="status" style={{ flexBasis: "100%", fontSize: 11, color: "var(--v2-text-3)" }}>{selectionLabel}</span>
       {!governed && <button
         type="button"
@@ -80,8 +81,7 @@ export default function PersonaSelector({ value, onChange, governed }: Props) {
         onClick={() => onChange?.(undefined)}
         style={{ padding: "4px 10px", fontSize: 12, fontWeight: value ? 400 : 600 }}
       >
-        Asistente
-      </button>}
+        {txt("Asistente")}</button>}
       {personas.map((p) => (
         <button
           key={p.personaId}

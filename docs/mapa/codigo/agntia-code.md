@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agntia Code
 
-Programar desde la app: puente, Computer, terminales y vídeo. 126 archivos, 15.083 líneas. [Volver al mapa](../CODIGO.md).
+Programar desde la app: puente, Computer, terminales y vídeo. 126 archivos, 15.086 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/code
 
@@ -88,10 +88,10 @@ Agntia Code de El Mundo: una caja por persona, sus juegos, su salida al modelo y
 
 Encargos de código desde el chat.
 
-- [CodeWorkDock.tsx](../../../apps/web/src/components/code-work/CodeWorkDock.tsx) · 53 líneas · lo usan 2 — Trabajos de codigo encargados desde el chat: estado, ultimos eventos y, si el coder pide permiso, la pregunta con Si / No. Dentro: `CodeWorkDock`.
+- [CodeWorkDock.tsx](../../../apps/web/src/components/code-work/CodeWorkDock.tsx) · 54 líneas · lo usan 2 — Trabajos de codigo encargados desde el chat: estado, ultimos eventos y, si el coder pide permiso, la pregunta con Si / No. Dentro: `CodeWorkDock`.
 - [code-work.css](../../../apps/web/src/components/code-work/code-work.css) · 17 líneas · lo usan 2 — Tarjetas compactas sobre el compositor. Usa los tokens v2.
-- [model.ts](../../../apps/web/src/components/code-work/model.ts) · 48 líneas · lo usan 4 · 1 prueba — Logica pura de la vista de trabajos de codigo (testeable sin DOM). Tipo estructural minimo: el modelo no depende del cliente HTTP (se testea en Node). Dentro: `statusLabel`, `isActive`, `needsDecision`, `pollInterval`, `tone`.
-- [useCodeWork.ts](../../../apps/web/src/components/code-work/useCodeWork.ts) · 74 líneas · lo usan 2 — Estado compartido de los trabajos de codigo del usuario. Dentro: `useCodeWork`.
+- [model.ts](../../../apps/web/src/components/code-work/model.ts) · 49 líneas · lo usan 4 · 1 prueba — Logica pura de la vista de trabajos de codigo (testeable sin DOM). Tipo estructural minimo: el modelo no depende del cliente HTTP (se testea en Node). Dentro: `statusLabel`, `isActive`, `needsDecision`, `pollInterval`, `tone`.
+- [useCodeWork.ts](../../../apps/web/src/components/code-work/useCodeWork.ts) · 75 líneas · lo usan 2 — Estado compartido de los trabajos de codigo del usuario. Dentro: `useCodeWork`.
 
 ## apps/web/src/workspaces/code-v1
 

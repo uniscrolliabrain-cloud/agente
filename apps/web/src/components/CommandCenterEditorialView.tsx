@@ -1,6 +1,7 @@
 // COMMAND_CENTER_EDITORIAL_VIEW_V1 - misma carga y contratos que
 // CommandCenterView, con la composición editorial aprobada en UI Lab.
 // Se puede revertir con VITE_COMMAND_CENTER_V2=false.
+import { txt } from "../i18n";
 import { useEffect, useState, useRef, useSyncExternalStore, type ComponentType } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges, isSyntheticWorkspace } from "../api/client";
 import { getCompanyOverview, type CompanyOverview } from "../api/company";
@@ -49,7 +50,7 @@ function ScopedCommandCenter({
         const value = await getCompanyOverview(signal);
         if (!current()) return;
         if (!isSyntheticWorkspace() && (!session.session?.tenantId || value.tenant.id !== session.session.tenantId)) {
-          throw Error("Empresa de respuesta no verificada");
+          throw Error(txt("Empresa de respuesta no verificada"));
         }
         setOverview(value);
         setUpdatedAt(new Date().toISOString());
@@ -58,7 +59,7 @@ function ScopedCommandCenter({
         if (current()) {
           setOverview(null);
           setUpdatedAt(null);
-          setError(error instanceof Error ? error.message : "No se pudo cargar la empresa");
+          setError(error instanceof Error ? error.message : txt("No se pudo cargar la empresa"));
         }
         throw error;
       } finally {

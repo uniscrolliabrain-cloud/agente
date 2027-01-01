@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 213 archivos, 23.694 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 213 archivos, 23.709 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -309,7 +309,7 @@ Piezas comunes de las órdenes.
 
 ## scripts/libro
 
-- [generar.ts](../../../scripts/libro/generar.ts) · 253 líneas · 1 prueba — Hace el libro leyendo el programa: una página por aplicación, agente, orden, receta, documento, ruta, aviso, interruptor, caja de datos, prueba y archivo. Dentro: `CODIGO`, `generar`.
+- [generar.ts](../../../scripts/libro/generar.ts) · 256 líneas · 1 prueba — Hace el libro leyendo el programa: una página por aplicación, agente, orden, receta, documento, ruta, aviso, interruptor, caja de datos, prueba y archivo. Dentro: `CODIGO`, `generar`.
 
 ## scripts/observe
 
@@ -360,7 +360,7 @@ Piezas comunes de esos informes.
 
 ## scripts/traduccion
 
-- [comprueba.ts](../../../scripts/traduccion/comprueba.ts) · 74 líneas · 1 prueba — Comprueba las traducciones: que no falte ni sobre ninguna, que lleven las mismas variables y que tengan sus plurales. Dentro: `lee`, `compara`, `pedidosDeLaWeb`, `catalogos`, `catalogo`.
+- [comprueba.ts](../../../scripts/traduccion/comprueba.ts) · 86 líneas · 1 prueba — Comprueba las traducciones: que no falte ni sobre ninguna, que lleven las mismas variables y que tengan sus plurales. Dentro: `lee`, `compara`, `datosQueFaltan`, `pedidosDeLaWeb`, `catalogos`.
 - [inventario.ts](../../../scripts/traduccion/inventario.ts) · 39 líneas — Cuenta los textos en español que ve la persona, archivo por archivo, leyendo el código de verdad y no líneas sueltas.
 
 ## scripts/transversal

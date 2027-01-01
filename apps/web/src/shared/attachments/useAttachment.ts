@@ -1,3 +1,4 @@
+import { txt } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
 
@@ -23,7 +24,7 @@ export function useAttachment(upload: (file: File) => Promise<ChatAttachment>) {
       const attachment = await upload(file);
       if (current === generation.current) setAttach({ kind: "ready", file, attachment });
     } catch (err) {
-      if (current === generation.current) setAttach({ kind: "error", file, message: err instanceof Error ? err.message : "Error al subir" });
+      if (current === generation.current) setAttach({ kind: "error", file, message: err instanceof Error ? err.message : txt("Error al subir") });
     }
   };
   const blocked = attach !== null && attach.kind !== "ready";

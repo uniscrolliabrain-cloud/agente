@@ -1,4 +1,5 @@
 // PROYECTOS_V1 - la lista de proyectos: los que están en marcha, los terminados y las oportunidades. Desde aquí se crea uno, vacío o pegando una lista.
+import { txt, txtN } from "../../i18n";
 import { useCallback, useEffect, useState } from "react";
 import { FolderKanban, Search } from "lucide-react";
 import { captureSession } from "../../api/client";
@@ -22,9 +23,9 @@ import "../piel-v1/cuadros.css";
 import "./proyectos.css";
 
 type Parte = "marcha" | "terminados" | "oportunidades";
-const PARTES: readonly [Parte, string][] = [["marcha", "En marcha"], ["terminados", "Terminados"], ["oportunidades", "Oportunidades"]];
+const PARTES: readonly [Parte, string][] = [["marcha", txt("En marcha")], ["terminados", txt("Terminados")], ["oportunidades", txt("Oportunidades")]];
 const acabado = (p: ResumenProyecto) => ["archivada", "obsoleta", "rechazada"].includes(p.estado), llano = (s: string) => s.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase();
-const cuanto = (p: ResumenProyecto) => p.total ? `${p.hechas} de ${p.total} hechas` : "Sin tareas todavía";
+const cuanto = (p: ResumenProyecto) => p.total ? txt("{hechas} de {total} hechas", { hechas: p.hechas, total: p.total }) : txt("Sin tareas todavía");
 
 export default function Proyectos() {
   const bridge = useAppBridge(), [session] = useState(captureSession), pedido = bridge?.target?.view === "projects" ? bridge.target.id : null;
@@ -44,22 +45,22 @@ export default function Proyectos() {
   const suyos = (v?.proyectos ?? []).filter((p) => acabado(p) === (parte === "terminados")), salen = suyos.filter((p) => llano(`${p.nombre} ${p.texto}`).includes(llano(busca.trim())));
   return (
     <Pantalla className="es-root">
-      <Cabecera title="Proyectos" star onBack={() => bridge?.go("apps")} action={null} />
-      <Abajo><nav className="es-tabs" aria-label="Qué ver">{PARTES.map(([id, name]) => <button key={id} type="button" aria-current={parte === id ? "page" : undefined} onClick={() => setParte(id)}>{name}</button>)}</nav></Abajo>
+      <Cabecera title={txt("Proyectos")} star onBack={() => bridge?.go("apps")} action={null} />
+      <Abajo><nav className="es-tabs" aria-label={txt("Qué ver")}>{PARTES.map(([id, name]) => <button key={id} type="button" aria-current={parte === id ? "page" : undefined} onClick={() => setParte(id)}>{name}</button>)}</nav></Abajo>
       <div className="es-body">
-        {(parte === "oportunidades" || suyos.length > 5) && <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={parte === "oportunidades" ? "Buscar una oportunidad" : "Buscar un proyecto"} aria-label="Buscar" /></label>}
-        {mal && <p className="pz-error" role="alert">{mal} <button type="button" onClick={() => void lee()}><u>Probar otra vez</u></button></p>}
-        {parte === "oportunidades" ? <LeadShelf query={busca} /> : !v ? !mal && <p className="pz-quiet" role="status">Abriendo…</p> : <>
+        {(parte === "oportunidades" || suyos.length > 5) && <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={parte === "oportunidades" ? txt("Buscar una oportunidad") : txt("Buscar un proyecto")} aria-label={txt("Buscar")} /></label>}
+        {mal && <p className="pz-error" role="alert">{mal} <button type="button" onClick={() => void lee()}><u>{txt("Probar otra vez")}</u></button></p>}
+        {parte === "oportunidades" ? <LeadShelf query={busca} /> : !v ? !mal && <p className="pz-quiet" role="status">{txt("Abriendo…")}</p> : <>
           {parte === "marcha" && <Pedidos pedidos={pedidos} onCambio={(xs) => setPedidos(xs.filter((x) => x.op === "persona"))} />}
-          {parte === "marcha" && v.preparados.map((x) => <section key={x.clave} className="py-listo"><div><b>{x.nombre}</b><p>Ya está escrito, con {x.tarjetas} tarjetas. Ponlo y cámbialo a tu gusto.</p></div><button type="button" className="pz-main" disabled={Boolean(ocupado)} onClick={() => void pon(x.clave, () => ponPreparado(x.clave), true)}>{ocupado === x.clave ? "Poniéndolo…" : "Poner este proyecto"}</button></section>)}
-          {salen.map((p) => <div className="es-row" key={p.id}><button type="button" onClick={() => setAbierto(p.id)}><span className="es-icon"><FolderKanban size={20} /></span><span><b className="cu-two">{p.nombre}</b><small>{cuanto(p)}{p.toca && parte === "marcha" ? ` · Ahora: ${p.toca}` : ""}</small>{p.total > 0 && <progress className="py-barra" max={p.total} value={p.hechas} aria-label={cuanto(p)} />}</span></button></div>)}
-          {!salen.length && (suyos.length ? <p className="pz-quiet">No encuentro nada con eso.</p> : parte === "terminados" ? <div className="pz-empty"><p>Aún no hay proyectos terminados.</p></div> : !v.preparados.length && <div className="pz-empty"><h2>Tu primer proyecto</h2><p>Junta en un sitio sus tareas, documentos, decisiones y aplicaciones.</p><button type="button" className="pz-main" onClick={() => setCrea(true)}>Nuevo proyecto</button></div>)}
-          {parte === "marcha" && v.antiguos.length > 0 && <section className="cu-group"><h2 className="cu-title">De la versión anterior<small>{v.antiguos.length}</small></h2>{v.antiguos.map((p) => <div className="es-row py-viejo" key={p.id}><span><b className="cu-two">{p.nombre}</b><small>Al traerlo, sus pasos pasan a ser tareas</small></span><button type="button" className="pz-second" disabled={Boolean(ocupado)} onClick={() => void pon(p.id, () => trae(p.id), false)}>{ocupado === p.id ? "Trayendo…" : "Traer"}</button></div>)}</section>}
+          {parte === "marcha" && v.preparados.map((x) => <section key={x.clave} className="py-listo"><div><b>{x.nombre}</b><p>{txt("Ya está escrito, con {n} tarjetas. Ponlo y cámbialo a tu gusto.", { n: x.tarjetas })}</p></div><button type="button" className="pz-main" disabled={Boolean(ocupado)} onClick={() => void pon(x.clave, () => ponPreparado(x.clave), true)}>{ocupado === x.clave ? txt("Poniéndolo…") : txt("Poner este proyecto")}</button></section>)}
+          {salen.map((p) => <div className="es-row" key={p.id}><button type="button" onClick={() => setAbierto(p.id)}><span className="es-icon"><FolderKanban size={20} /></span><span><b className="cu-two">{p.nombre}</b><small>{cuanto(p)}{p.toca && parte === "marcha" ? ` · ${txt("Ahora: {toca}", { toca: p.toca })}` : ""}</small>{p.total > 0 && <progress className="py-barra" max={p.total} value={p.hechas} aria-label={cuanto(p)} />}</span></button></div>)}
+          {!salen.length && (suyos.length ? <p className="pz-quiet">{txt("No encuentro nada con eso.")}</p> : parte === "terminados" ? <div className="pz-empty"><p>{txt("Aún no hay proyectos terminados.")}</p></div> : !v.preparados.length && <div className="pz-empty"><h2>{txt("Tu primer proyecto")}</h2><p>{txt("Junta en un sitio sus tareas, documentos, decisiones y aplicaciones.")}</p><button type="button" className="pz-main" onClick={() => setCrea(true)}>{txt("Nuevo proyecto")}</button></div>)}
+          {parte === "marcha" && v.antiguos.length > 0 && <section className="cu-group"><h2 className="cu-title">{txt("De la versión anterior")}<small>{v.antiguos.length}</small></h2>{v.antiguos.map((p) => <div className="es-row py-viejo" key={p.id}><span><b className="cu-two">{p.nombre}</b><small>{txt("Al traerlo, sus pasos pasan a ser tareas")}</small></span><button type="button" className="pz-second" disabled={Boolean(ocupado)} onClick={() => void pon(p.id, () => trae(p.id), false)}>{ocupado === p.id ? txt("Trayendo…") : txt("Traer")}</button></div>)}</section>}
         </>}
       </div>
-      {parte !== "oportunidades" && v && <Acciones nombre="tus proyectos" crear={{ dice: "Nuevo proyecto", haz: () => setCrea(true) }} cosas={salen.map((p) => ({ id: p.id, nombre: p.nombre, detalle: cuanto(p) }))}
-        borrar={{ dice: "A la papelera", aviso: () => "Se puede recuperar en Patrimonio › Sala › Conocimiento › Papelera. Sus tareas no se borran.", haz: async (id) => { await hacer("papelera", { id }); await lee(); } }}
-        enviar={(id) => { const p = v.proyectos.find((x) => x.id === id)!; return { titulo: p.nombre, texto: `Proyecto «${p.nombre}». ${cuanto(p)}.${p.toca ? ` Ahora: ${p.toca}.` : ""}` }; }} />}
+      {parte !== "oportunidades" && v && <Acciones nombre="tus proyectos" crear={{ dice: txt("Nuevo proyecto"), haz: () => setCrea(true) }} cosas={salen.map((p) => ({ id: p.id, nombre: p.nombre, detalle: cuanto(p) }))}
+        borrar={{ dice: txt("A la papelera"), aviso: () => txt("Se puede recuperar en Patrimonio › Sala › Conocimiento › Papelera. Sus tareas no se borran."), haz: async (id) => { await hacer("papelera", { id }); await lee(); } }}
+        enviar={(id) => { const p = v.proyectos.find((x) => x.id === id)!; return { titulo: p.nombre, texto: txt("Proyecto «{nombre}». {cuanto}.{toca}", { nombre: p.nombre, cuanto: cuanto(p), toca: p.toca ? ` Ahora: ${p.toca}.` : "" }) }; }} />}
       {crea && <Nuevo onClose={() => setCrea(false)} onHecho={(id) => { setCrea(false); setParte("marcha"); setBusca(""); setAbierto(id); }} />}
     </Pantalla>
   );
@@ -76,16 +77,16 @@ function Nuevo({ onClose, onHecho }: { onClose: () => void; onHecho: (id: string
     onHecho(id);
   };
   return (
-    <Hoja title="Nuevo proyecto" onClose={onClose}>
+    <Hoja title={txt("Nuevo proyecto")} onClose={onClose}>
       <form className="cu-part" onSubmit={(e) => { e.preventDefault(); void guarda(); }}>
-        <label className="pz-field"><span>Nombre</span><input value={nombre} maxLength={200} onChange={(e) => setNombre(e.target.value)} required /></label>
-        <label className="pz-field"><span>De qué va</span><textarea rows={3} maxLength={4000} value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
-        <label className="pz-field"><span>¿Ya tienes una lista? Pégala aquí</span><textarea rows={4} maxLength={200_000} value={lista} placeholder={"- Llamar al proveedor\n- Fallo: no se abre la web"} onChange={(e) => setLista(e.target.value)} /></label>
-        {lista.trim() && <p className="pz-quiet" role="status">{salen ? `Saldrán ${salen} ${salen === 1 ? "tarjeta" : "tarjetas"}.` : "Pon cada cosa en su línea, con un guion delante."}</p>}
-        <label className="pz-field"><span>Quién lo ve</span><select value={ve} onChange={(e) => setVe(Number(e.target.value))}>{opciones.map(([t], i) => <option key={i} value={i}>{t}</option>)}</select></label>
-        <label className="py-si"><input type="checkbox" checked={carpeta} onChange={(e) => setCarpeta(e.target.checked)} />Crear su carpeta en Drive</label>
+        <label className="pz-field"><span>{txt("Nombre")}</span><input value={nombre} maxLength={200} onChange={(e) => setNombre(e.target.value)} required /></label>
+        <label className="pz-field"><span>{txt("De qué va")}</span><textarea rows={3} maxLength={4000} value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
+        <label className="pz-field"><span>{txt("¿Ya tienes una lista? Pégala aquí")}</span><textarea rows={4} maxLength={200_000} value={lista} placeholder={txt("- Llamar al proveedor\n- Fallo: no se abre la web")} onChange={(e) => setLista(e.target.value)} /></label>
+        {lista.trim() && <p className="pz-quiet" role="status">{salen ? txtN(salen, "Saldrá {n} tarjeta.", "Saldrán {n} tarjetas.") : txt("Pon cada cosa en su línea, con un guion delante.")}</p>}
+        <label className="pz-field"><span>{txt("Quién lo ve")}</span><select value={ve} onChange={(e) => setVe(Number(e.target.value))}>{opciones.map(([t], i) => <option key={i} value={i}>{t}</option>)}</select></label>
+        <label className="py-si"><input type="checkbox" checked={carpeta} onChange={(e) => setCarpeta(e.target.checked)} />{txt("Crear su carpeta en Drive")}</label>
         {mal && <p className="pz-error" role="alert">{mal}</p>}
-        <button type="submit" className="pz-main" disabled={ocupado || !nombre.trim()}>{ocupado ? "Creando…" : "Crear proyecto"}</button>
+        <button type="submit" className="pz-main" disabled={ocupado || !nombre.trim()}>{ocupado ? txt("Creando…") : txt("Crear proyecto")}</button>
       </form>
     </Hoja>
   );

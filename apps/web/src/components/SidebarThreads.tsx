@@ -10,6 +10,7 @@ import type { Thread } from "../api/threads";
 import { readPrivacidad } from "../api/privacidad";
 import { listProjects, type Project } from "../api/projects";
 import { getCompanyOverview, type CompanyAgent, type CompanyMember } from "../api/company";
+import { txt } from "../i18n";
 
 export interface ThreadPatch {
   projectId?: string | null;
@@ -58,7 +59,7 @@ const MENU_W = 244;
 function shortTime(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime();
   if (!Number.isFinite(ms) || ms < 0) return "";
-  if (ms < 60000) return "ahora";
+  if (ms < 60000) return txt("ahora");
   if (ms < 3600000) return `${Math.floor(ms / 60000)}m`;
   if (ms < 86400000) return `${Math.floor(ms / 3600000)}h`;
   return `${Math.floor(ms / 86400000)}d`;
@@ -191,7 +192,7 @@ export default function SidebarThreads({
   };
 
   if (threads.length === 0) {
-    return <div className="conv-empty">Sin conversaciones</div>;
+    return <div className="conv-empty">{txt("Sin conversaciones")}</div>;
   }
 
   return (
@@ -220,7 +221,7 @@ export default function SidebarThreads({
                   if (e.key === "Enter") void commitRename(thread.id);
                   if (e.key === "Escape") setRenamingId(null);
                 }}
-                aria-label="Renombrar conversación"
+                aria-label={txt("Renombrar conversación")}
               />
             ) : (
               <button
@@ -232,7 +233,7 @@ export default function SidebarThreads({
               >
                 <span className="conv-title">
                   {isPinned(thread.id) && (
-                    <span className="conv-pin" title="Fijado">
+                    <span className="conv-pin" title={txt("Fijado")}>
                       <Pin size={11} aria-hidden="true" />
                     </span>
                   )}
@@ -247,8 +248,8 @@ export default function SidebarThreads({
               onClick={(e) => openMenu(thread.id, e)}
               aria-haspopup="menu"
               aria-expanded={anchor?.id === thread.id}
-              aria-label={`Acciones de ${thread.title}`}
-              title="Acciones"
+              aria-label={txt("Acciones de {titulo}", { titulo: thread.title })}
+              title={txt("Acciones")}
             >
               <MoreHorizontal size={15} />
             </button>}
@@ -266,11 +267,11 @@ export default function SidebarThreads({
 
       {anchor && menuThread && (
         <>
-          <button type="button" className="conv-menu-backdrop" aria-label="Cerrar menú" onClick={closeMenu} />
+          <button type="button" className="conv-menu-backdrop" aria-label={txt("Cerrar menú")} onClick={closeMenu} />
           <div className="conv-menu" role="menu" style={{ top: anchor.top, left: anchor.left }}>
             {onFresh
-              ? <button type="button" className="conv-menu-item" role="menuitem" onClick={() => { closeMenu(); onFresh(menuThread.id); }}>Empezar un chat nuevo</button>
-              : <button type="button" className="conv-menu-item" role="menuitem" onClick={() => startRename(menuThread)}>Renombrar</button>}
+              ? <button type="button" className="conv-menu-item" role="menuitem" onClick={() => { closeMenu(); onFresh(menuThread.id); }}>{txt("Empezar un chat nuevo")}</button>
+              : <button type="button" className="conv-menu-item" role="menuitem" onClick={() => startRename(menuThread)}>{txt("Renombrar")}</button>}
             {onTogglePin && (
               <button
                 type="button"
@@ -281,15 +282,15 @@ export default function SidebarThreads({
                   onTogglePin(menuThread.id);
                 }}
               >
-                <Pin size={12} aria-hidden="true" /> {isPinned(menuThread.id) ? "Desfijar de Chats" : "Fijar en Chats"}
+                <Pin size={12} aria-hidden="true" /> {isPinned(menuThread.id) ? txt("Desfijar de Chats") : txt("Fijar en Chats")}
               </button>
             )}
 
             {!onFresh && <><div className="conv-menu-label">
-              <FolderKanban size={12} aria-hidden="true" /> Proyecto
+              <FolderKanban size={12} aria-hidden="true" /> {txt("Proyecto")}
             </div>
             <div className="conv-menu-scroll">
-              {projects.length === 0 && <div className="conv-menu-hint">Sin proyectos todavía</div>}
+              {projects.length === 0 && <div className="conv-menu-hint">{txt("Sin proyectos todavía")}</div>}
               {projects.map((project) => (
                 <button
                   key={project.id}
@@ -309,16 +310,16 @@ export default function SidebarThreads({
                   role="menuitem"
                   onClick={() => void apply(menuThread.id, { projectId: null })}
                 >
-                  Quitar del proyecto
+                  {txt("Quitar del proyecto")}
                 </button>
               )}
             </div>
 
             <div className="conv-menu-label">
-              <UserRound size={12} aria-hidden="true" /> Enviar a una persona
+              <UserRound size={12} aria-hidden="true" /> {txt("Enviar a una persona")}
             </div>
             <div className="conv-menu-scroll">
-              {humans.length === 0 && <div className="conv-menu-hint">Sin personas en el equipo</div>}
+              {humans.length === 0 && <div className="conv-menu-hint">{txt("Sin personas en el equipo")}</div>}
               {humans.map((member) => (
                 <button
                   key={member.userId}
@@ -338,10 +339,10 @@ export default function SidebarThreads({
             </div>
 
             <div className="conv-menu-label">
-              <Send size={12} aria-hidden="true" /> Enviar a un agente
+              <Send size={12} aria-hidden="true" /> {txt("Enviar a un agente")}
             </div>
             <div className="conv-menu-scroll">
-              {agents.length === 0 && <div className="conv-menu-hint">Sin agentes activos</div>}
+              {agents.length === 0 && <div className="conv-menu-hint">{txt("Sin agentes activos")}</div>}
               {agents.map((agent) => (
                 <button
                   key={agent.id}
@@ -365,7 +366,7 @@ export default function SidebarThreads({
                 role="menuitem"
                 onClick={() => void apply(menuThread.id, { assignedTo: null, assignedKind: null })}
               >
-                Quitar responsable
+                {txt("Quitar responsable")}
               </button>
             )}</>}
 
@@ -381,12 +382,12 @@ export default function SidebarThreads({
                   void onDelete(id);
                 }}
               >
-                <Trash2 size={12} aria-hidden="true" /> {sure?.id === menuThread.id ? "Sí, borrar" : "Borrar conversación"}
+                <Trash2 size={12} aria-hidden="true" /> {sure?.id === menuThread.id ? txt("Sí, borrar") : txt("Borrar conversación")}
               </button>
             )}
             {/* AVISO_AL_BORRAR_V1 - qué pasa con lo que recuerdan, antes de borrar. */}
-            {onDelete && sure?.id === menuThread.id && <div className="conv-menu-hint" role="status" key={String(sure.olvidar)} ref={(el) => el?.scrollIntoView({ block: "nearest" })}>{sure.olvidar === undefined ? "Se borra para siempre." : sure.olvidar
-              ? "Se borra el chat y lo que tus agentes recuerdan de él." : "Se borra el chat. Tus agentes seguirán recordando lo hablado: si no quieres, cámbialo en tu perfil, en Memoria."}</div>}
+            {onDelete && sure?.id === menuThread.id && <div className="conv-menu-hint" role="status" key={String(sure.olvidar)} ref={(el) => el?.scrollIntoView({ block: "nearest" })}>{sure.olvidar === undefined ? txt("Se borra para siempre.") : sure.olvidar
+              ? txt("Se borra el chat y lo que tus agentes recuerdan de él.") : txt("Se borra el chat. Tus agentes seguirán recordando lo hablado: si no quieres, cámbialo en tu perfil, en Memoria.")}</div>}
           </div>
         </>
       )}

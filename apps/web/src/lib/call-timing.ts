@@ -2,6 +2,7 @@
 //
 // Solo cuenta milisegundos: no guarda nada de lo que se dice.
 import type { CallServerTiming } from "../../../../packages/domain/src/call-timing.ts";
+import { local, txt, txtN } from "../i18n/index.ts";
 
 export type ServerTimes = Record<string, number>;
 export interface CallTurn {
@@ -74,7 +75,7 @@ export class CallClock {
 }
 
 export interface Stage { name: string; ms: number; detail?: string }
-export const seconds = (ms: number): string => `${(ms / 1000).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+export const seconds = (ms: number): string => `${(ms / 1000).toLocaleString(local(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
 const gap = (from: number | undefined, to: number | undefined): number | null => from === undefined || to === undefined ? null : Math.max(0, to - from);
 
 /** Los tramos ya medidos de una respuesta, en orden. Sumados dan el total. */
@@ -87,19 +88,19 @@ export function stages(turn: CallTurn): Stage[] {
   // Dentro de LAIA hay una segunda preparación antes de llamar al modelo.
   const wait = gap(server?.dispatchMs, server?.firstTokenMs);
   const thinking = [
-    server?.dispatchMs === undefined ? "" : `preparar ${seconds(server.dispatchMs)}`,
-    server?.laiaMs === undefined ? "" : `preparar LAIA ${seconds(server.laiaMs)}`,
-    server?.presenterMs === undefined ? "" : "con lo del Presenter",
-    server?.aheadMs === undefined ? "" : `respuesta adelantada ${seconds(server.aheadMs)} antes`,
-    wait === null ? "" : `modelo ${seconds(Math.max(0, wait - (server?.laiaMs ?? 0)))}`,
+    server?.dispatchMs === undefined ? "" : txt("preparar {tiempo}", { tiempo: seconds(server.dispatchMs) }),
+    server?.laiaMs === undefined ? "" : txt("preparar LAIA {tiempo}", { tiempo: seconds(server.laiaMs) }),
+    server?.presenterMs === undefined ? "" : txt("con lo del Presenter"),
+    server?.aheadMs === undefined ? "" : txt("respuesta adelantada {tiempo} antes", { tiempo: seconds(server.aheadMs) }),
+    wait === null ? "" : txt("modelo {tiempo}", { tiempo: seconds(Math.max(0, wait - (server?.laiaMs ?? 0))) }),
   ].filter(Boolean);
-  add("Esperar a que te calles", turn.silence);
-  add("Pasar tu voz a texto", gap(turn.said, turn.heard), list(turn.hearServer, { subir: "subir", proveedor: "ElevenLabs", propio: "dictado propio" }));
-  add("Esperar turno", gap(turn.heard, turn.sent));
-  add("Pensar", gap(turn.sent, turn.text), thinking);
-  add("Completar la primera frase", gap(turn.text, turn.asked));
-  add("Crear la voz", gap(turn.asked, turn.sound), list(turn.speechServer, { quien: "buscar quién habla", proveedor: "ElevenLabs", modelo: "voz de pago", repuesto: "la de pago ha fallado", propio: "voz propia" }));
-  add("Empezar a oírse (estimado)", gap(turn.sound, turn.audible));
+  add(txt("Esperar a que te calles"), turn.silence);
+  add(txt("Pasar tu voz a texto"), gap(turn.said, turn.heard), list(turn.hearServer, { subir: txt("subir"), proveedor: "ElevenLabs", propio: txt("dictado propio") }));
+  add(txt("Esperar turno"), gap(turn.heard, turn.sent));
+  add(txt("Pensar"), gap(turn.sent, turn.text), thinking);
+  add(txt("Completar la primera frase"), gap(turn.text, turn.asked));
+  add(txt("Crear la voz"), gap(turn.asked, turn.sound), list(turn.speechServer, { quien: txt("buscar quién habla"), proveedor: "ElevenLabs", modelo: txt("voz de pago"), repuesto: txt("la de pago ha fallado"), propio: txt("voz propia") }));
+  add(txt("Empezar a oírse (estimado)"), gap(turn.sound, turn.audible));
   return out;
 }
 export function middle(report: CallReport): number | null {
@@ -112,10 +113,10 @@ export function middle(report: CallReport): number | null {
 export function reportText(report: CallReport): string {
   const usual = middle(report);
   return [
-    `Tiempos de la ${report.mode === "video" ? "videollamada" : "llamada"}`,
-    ...(usual === null ? [] : [`Normal: ${seconds(usual)} (${report.turns.filter((turn) => turn.audible !== undefined).length} respuestas)`]),
-    ...(report.faces.length ? [`Abrir la cara: ${report.faces.map(seconds).join(", ")}`] : []),
-    ...report.turns.map((turn, i) => [`\n${i + 1}. ${turn.audible === undefined ? "Sin voz" : `Total ${seconds(turn.audible)}`}`,
+    txt("Tiempos de la {modo}", { modo: report.mode === "video" ? txt("videollamada") : txt("llamada") }),
+    ...(usual === null ? [] : [txtN(report.turns.filter((turn) => turn.audible !== undefined).length, "Normal: {tiempo} ({n} respuesta)", "Normal: {tiempo} ({n} respuestas)", { tiempo: seconds(usual) })]),
+    ...(report.faces.length ? [txt("Abrir la cara: {tiempos}", { tiempos: report.faces.map(seconds).join(", ") })] : []),
+    ...report.turns.map((turn, i) => [`\n${i + 1}. ${turn.audible === undefined ? txt("Sin voz") : txt("Total {tiempo}", { tiempo: seconds(turn.audible) })}`,
       ...stages(turn).map((stage) => `- ${stage.name}: ${seconds(stage.ms)}${stage.detail ? ` (${stage.detail})` : ""}`)].join("\n")),
   ].join("\n");
 }

@@ -223,6 +223,8 @@ export async function createApp(
     /** CORREO_V1 - envío y modelo de prueba. */
     mailSend?: ConstructorParameters<typeof MailService>[0]["send"];
     mailComplete?: import("./mail/agent.ts").Complete;
+    /** Espacio mínimo libre en disco para Drive; las pruebas lo ponen a cero. */
+    driveKeepFree?: number;
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
 ) {
@@ -921,7 +923,7 @@ export async function createApp(
   };
   // MT3 DAMASK_DRIVE_V2 - los archivos elegidos guardan versiones en Damask; Drive sigue mandando.
   const damaskDriveRef: { actual?: DamaskDrive } = {};
-  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()), documentos: rag, aCargoDe,
+  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, ...(options.driveKeepFree !== undefined ? { keepFree: options.driveKeepFree } : {}), isMember: (id) => memberOf(id, inTenant()), documentos: rag, aCargoDe,
     versiones: {
       admite: async (owner, id, size) => damaskDriveRef.actual?.admite(owner, id, size),
       cambiado: async (owner, node, antes, apunta) => await damaskDriveRef.actual?.cambiado(owner, node, antes, apunta) ?? false,

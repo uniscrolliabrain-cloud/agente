@@ -2,6 +2,7 @@
 //
 // AJEDREZ_V1 - se mueve tocando o escribiendo la jugada. Antes de mover, el cálculo mira si hay algo bastante mejor; si lo hay,
 // el tutor avisa y da una pista. A veces deja fallar y lo explica después. Solo lo que no es una jugada va a la IA.
+import { txt } from "../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Lightbulb, Play, SendHorizontal, Settings2, Undo2 } from "lucide-react";
 import { lee } from "../../../../packages/domain/src/ajedrez/lee";
@@ -14,9 +15,9 @@ import { Calculo } from "./ajedrez-calculo";
 import { CARAS } from "./Piezas";
 import Tablero from "./Tablero";
 
-const NOMBRES: Record<Quien, string> = { maya: "Maya", gonzo: "Gonzo" }, NIVEL = { facil: "Fácil", normal: "Normal", dificil: "Difícil" } as const;
+const NOMBRES: Record<Quien, string> = { maya: "Maya", gonzo: "Gonzo" }, NIVEL = { facil: txt("Fácil", undefined, "juego"), normal: txt("Normal", undefined, "juego"), dificil: txt("Difícil", undefined, "juego") } as const;
 const NUEVA: PartidaAjedrez = { jugadas: [], blancas: true, nivel: "facil", tutor: "maya" };
-const dicho = (e: unknown) => e instanceof Error ? e.message : "No ha salido. Prueba otra vez.";
+const dicho = (e: unknown) => e instanceof Error ? e.message : txt("No ha salido. Prueba otra vez.", undefined, "juego");
 interface Frase { id: number; mia: boolean; texto: string }
 /** Lo que está en el aire: una jugada avisada, una duda sobre ella, o elegir entre varias. */
 type Espera = { que: "aviso" | "duda"; m: Jugada; v: Valor } | { que: "cual"; cuales: Jugada[] };
@@ -34,7 +35,7 @@ export default function Ajedrez({ cierra }: { cierra: () => void }) {
   // En toda la ventana: al cambiar los botones, el foco se puede quedar fuera.
   useEffect(() => { const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") cierra(); }; window.addEventListener("keydown", tecla); return () => window.removeEventListener("keydown", tecla); }, [cierra]);
   useEffect(() => { fin.current?.scrollIntoView({ block: "nearest" }); }, [frases, espera, ocupado]);
-  const guarda = useCallback((v: PartidaAjedrez) => { setX(v); guardaAjedrez(v).then(() => setMal(""), () => setMal("La partida no se ha podido guardar. Puedes seguir jugando.")); }, []);
+  const guarda = useCallback((v: PartidaAjedrez) => { setX(v); guardaAjedrez(v).then(() => setMal(""), () => setMal(txt("La partida no se ha podido guardar. Puedes seguir jugando.", undefined, "juego"))); }, []);
   /** Las cuentas de la posición: se empiezan en cuanto toca mover, así el aviso sale al momento. */
   const mira = useCallback((jugadas: string[]) => { const k = jugadas.join(); if (mirado.current?.de !== k) mirado.current = { de: k, da: calculo.mira(jugadas) }; return mirado.current.da; }, [calculo]);
 
@@ -91,31 +92,31 @@ export default function Ajedrez({ cierra }: { cierra: () => void }) {
   };
 
   const ultima = partida.jugadas.at(-1), notas = escritas(partida.antes, partida.jugadas), duda = espera && espera.que !== "cual" ? [de(espera.m), a(espera.m)] : [];
-  const turno = partida.fin ? "Partida acabada" : ocupado === "rival" ? `${R} está pensando…` : mia ? "Te toca" : "Un momento…";
+  const turno = partida.fin ? txt("Partida acabada", undefined, "juego") : ocupado === "rival" ? txt("{nombre} está pensando…", { nombre: R }, "juego") : mia ? txt("Te toca", undefined, "juego") : txt("Un momento…", undefined, "juego");
   return (
-    <div className="aj" role="dialog" aria-modal="true" aria-label="Ajedrez" tabIndex={-1} ref={caja}>
+    <div className="aj" role="dialog" aria-modal="true" aria-label={txt("Ajedrez", undefined, "juego")} tabIndex={-1} ref={caja}>
       <div className="aj-caja">
-        <header><img src={CARAS[rival]} alt="" /><div><h2>Ajedrez</h2><small>Contra {R}{x ? ` · ${NIVEL[x.nivel]}` : ""}</small></div>
-          <button type="button" className="jg-icono" aria-label="Partida nueva y ajustes" title="Partida nueva y ajustes" aria-expanded={ajustes} disabled={!x} onClick={() => setAjustes(!ajustes)}><Settings2 size={20} /></button><button type="button" className="jg-accion" onClick={cierra}>Cerrar</button></header>
+        <header><img src={CARAS[rival]} alt="" /><div><h2>{txt("Ajedrez", undefined, "juego")}</h2><small>{txt("Contra", undefined, "juego")}{" "}{R}{x ? ` · ${NIVEL[x.nivel]}` : ""}</small></div>
+          <button type="button" className="jg-icono" aria-label={txt("Partida nueva y ajustes", undefined, "juego")} title={txt("Partida nueva y ajustes", undefined, "juego")} aria-expanded={ajustes} disabled={!x} onClick={() => setAjustes(!ajustes)}><Settings2 size={20} /></button><button type="button" className="jg-accion" onClick={cierra}>{txt("Cerrar", undefined, "juego")}</button></header>
         <div className="aj-mesa">
           <Tablero p={p} blancas={yo === 1} toca={toca} quieto={!mia || Boolean(ocupado)} marcas={{ elegida, van: elegida === null ? [] : legales(p).filter((m) => de(m) === elegida).map(a), ultima: ultima === undefined ? [] : [de(ultima), a(ultima)], jaque: enJaque(p) ? rey(p, p.turno) : null, duda }} />
           <p className="aj-turno"><b role="status">{turno}</b><span>{notas.slice(-6).map((s, i) => { const k = Math.max(0, notas.length - 6) + i; return `${k % 2 ? "" : `${k / 2 + 1}. `}${s}`; }).join("  ")}</span></p>
         </div>
         <section className="aj-lado">
           {ajustes && x ? <Ajustes x={x} empieza={empieza} vuelve={() => setAjustes(false)} /> : <>
-            <div className="aj-hilo" role="log" aria-label={`Charla con ${NOMBRES[tutor]}`}>
+            <div className="aj-hilo" role="log" aria-label={txt("Charla con {tutor}", { tutor: NOMBRES[tutor] }, "juego")}>
               {frases.map((f, i) => <div key={f.id} className="jg-globo" data-mio={f.mia || undefined}>{!f.mia && <span className="jg-cara" style={{ width: 34, height: 34 }} data-sigue={(frases[i - 1] && !frases[i - 1]!.mia) || undefined}><img src={CARAS[tutor]} alt="" /></span>}<div><p>{f.texto}</p></div></div>)}
-              {ocupado === "tutor" && <p className="jg-suave" role="status">{NOMBRES[tutor]} está pensando…</p>}{!x && !mal && <p className="jg-suave" role="status">Colocando las piezas…</p>}
+              {ocupado === "tutor" && <p className="jg-suave" role="status">{txt("{nombre} está pensando…", { nombre: NOMBRES[tutor] }, "juego")}</p>}{!x && !mal && <p className="jg-suave" role="status">{txt("Colocando las piezas…", undefined, "juego")}</p>}
               {mal && <p className="jg-fallo" role="alert">{mal}</p>}<div ref={fin} />
             </div>
             <div className="aj-botones">
               {espera?.que === "cual" ? espera.cuales.map((m) => <button key={m} type="button" className="jg-accion" onClick={() => void propone(m)}>{espera.cuales.every((q) => corona(q)) ? NOMBRE[corona(m)] : hablada(p, m)}</button>)
-                : espera ? <><button type="button" className="jg-accion" disabled={Boolean(ocupado)} onClick={() => void propone(espera.m, "igual")}>{espera.que === "aviso" ? "Mover igual" : "Moverla"}</button><button type="button" className="jg-accion" onClick={() => { setEspera(null); dice("Bien. Con calma, que no hay reloj."); }}>Lo pienso otra vez</button></> : null}
-              {partida.fin && x ? <button type="button" className="jg-accion" onClick={() => empieza(x)}><Play size={17} aria-hidden="true" />Otra partida</button> : espera?.que !== "cual" && <button type="button" className="jg-accion" disabled={!mia || Boolean(ocupado)} onClick={() => void damePista()}><Lightbulb size={17} aria-hidden="true" />Pista</button>}
-              {!espera && <button type="button" className="jg-accion" disabled={notas.length < (yo === 1 ? 1 : 2) || Boolean(ocupado)} onClick={atras}><Undo2 size={17} aria-hidden="true" />Volver atrás</button>}
+                : espera ? <><button type="button" className="jg-accion" disabled={Boolean(ocupado)} onClick={() => void propone(espera.m, "igual")}>{espera.que === "aviso" ? txt("Mover igual", undefined, "juego") : txt("Moverla", undefined, "juego")}</button><button type="button" className="jg-accion" onClick={() => { setEspera(null); dice("Bien. Con calma, que no hay reloj."); }}>{txt("Lo pienso otra vez", undefined, "juego")}</button></> : null}
+              {partida.fin && x ? <button type="button" className="jg-accion" onClick={() => empieza(x)}><Play size={17} aria-hidden="true" />{txt("Otra partida", undefined, "juego")}</button> : espera?.que !== "cual" && <button type="button" className="jg-accion" disabled={!mia || Boolean(ocupado)} onClick={() => void damePista()}><Lightbulb size={17} aria-hidden="true" />{txt("Pista", undefined, "juego")}</button>}
+              {!espera && <button type="button" className="jg-accion" disabled={notas.length < (yo === 1 ? 1 : 2) || Boolean(ocupado)} onClick={atras}><Undo2 size={17} aria-hidden="true" />{txt("Volver atrás", undefined, "juego")}</button>}
             </div>
             <form className="jg-escribir" onSubmit={(e: FormEvent) => { e.preventDefault(); void envia(texto.trim()); }}>
-              <input value={texto} maxLength={600} placeholder="caballo a f3, o pregunta algo" aria-label="Di tu jugada o pregunta" autoComplete="off" disabled={!x} onChange={(e) => setTexto(e.target.value)} /><button type="submit" aria-label="Enviar" disabled={!texto.trim() || Boolean(ocupado) || !x}><SendHorizontal size={20} /></button>
+              <input value={texto} maxLength={600} placeholder={txt("caballo a f3, o pregunta algo", undefined, "juego")} aria-label={txt("Di tu jugada o pregunta", undefined, "juego")} autoComplete="off" disabled={!x} onChange={(e) => setTexto(e.target.value)} /><button type="submit" aria-label={txt("Enviar", undefined, "juego")} disabled={!texto.trim() || Boolean(ocupado) || !x}><SendHorizontal size={20} /></button>
             </form></>}
         </section>
       </div>
@@ -128,14 +129,14 @@ function Ajustes({ x, empieza, vuelve }: { x: PartidaAjedrez; empieza: (v: Parti
   const [v, setV] = useState(x);
   const fila = (titulo: string, opciones: [string, Partial<PartidaAjedrez>][]) => <section><h3>{titulo}</h3><div className="jg-tipos">{opciones.map(([t, c]) => <button key={t} type="button" aria-pressed={Object.entries(c).every(([k, z]) => v[k as keyof PartidaAjedrez] === z)} onClick={() => setV({ ...v, ...c })}>{t}</button>)}</div></section>;
   return <div className="aj-ajustes">
-    {fila("¿Quién te enseña?", [["Maya", { tutor: "maya" }], ["Gonzo", { tutor: "gonzo" }]])}<p className="jg-suave">El otro juega contra ti.</p>
-    {fila("Juegas con", [["Blancas", { blancas: true }], ["Negras", { blancas: false }]])}{fila("Nivel", [["Fácil", { nivel: "facil" }], ["Normal", { nivel: "normal" }], ["Difícil", { nivel: "dificil" }]])}
-    <button type="button" className="jg-boton" onClick={() => empieza(v)}>Empezar partida</button>{x.jugadas.length > 0 && <p className="jg-suave">La partida de ahora se borra al empezar otra.</p>}<button type="button" className="jg-accion" onClick={vuelve}>Volver</button>
+    {fila(txt("¿Quién te enseña?", undefined, "juego"), [["Maya", { tutor: "maya" }], ["Gonzo", { tutor: "gonzo" }]])}<p className="jg-suave">{txt("El otro juega contra ti.", undefined, "juego")}</p>
+    {fila(txt("Juegas con", undefined, "juego"), [[txt("Blancas", undefined, "juego"), { blancas: true }], [txt("Negras", undefined, "juego"), { blancas: false }]])}{fila(txt("Nivel", undefined, "juego"), [[txt("Fácil", undefined, "juego"), { nivel: "facil" }], [txt("Normal", undefined, "juego"), { nivel: "normal" }], [txt("Difícil", undefined, "juego"), { nivel: "dificil" }]])}
+    <button type="button" className="jg-boton" onClick={() => empieza(v)}>{txt("Empezar partida", undefined, "juego")}</button>{x.jugadas.length > 0 && <p className="jg-suave">{txt("La partida de ahora se borra al empezar otra.", undefined, "juego")}</p>}<button type="button" className="jg-accion" onClick={vuelve}>{txt("Volver", undefined, "juego")}</button>
   </div>;
 }
 
 const FOTO = desdeFen("r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5");
 /** La tarjeta de la portada: un tablero de verdad, no una foto. */
 export function TarjetaAjedrez({ abrir }: { abrir: () => void }) {
-  return <button type="button" className="jg-tarjeta aj-tarjeta" onClick={abrir}><div aria-hidden="true"><Tablero p={FOTO} /><img src={CARAS.maya} alt="" /><img src={CARAS.gonzo} alt="" /></div><span><em>AJEDREZ</em><b>Gana a Gonzo, con Maya de tu lado</b><small>Te avisa antes de meter la pata. Casi siempre.</small></span></button>;
+  return <button type="button" className="jg-tarjeta aj-tarjeta" onClick={abrir}><div aria-hidden="true"><Tablero p={FOTO} /><img src={CARAS.maya} alt="" /><img src={CARAS.gonzo} alt="" /></div><span><em>{txt("AJEDREZ", undefined, "juego")}</em><b>{txt("Gana a Gonzo, con Maya de tu lado", undefined, "juego")}</b><small>{txt("Te avisa antes de meter la pata. Casi siempre.", undefined, "juego")}</small></span></button>;
 }

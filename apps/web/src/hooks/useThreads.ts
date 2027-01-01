@@ -1,3 +1,4 @@
+import { txt } from "../i18n";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 import { reconcileThreads, retryDelay } from "../lib/thread-list";
@@ -64,7 +65,7 @@ export function useThreads(enabled: boolean) {
       setError(null);
     } catch (err) {
       if (!mountedRef.current || !session.isCurrent()) return;
-      setError(err instanceof Error ? err.message : "Error cargando conversaciones");
+      setError(err instanceof Error ? err.message : txt("Error cargando conversaciones"));
       setRetry((value) => value + 1);
       // Sin lista, la conversación que estaba abierta se comprueba por su cuenta:
       // un fallo del listado no puede dejar el chat inservible.
@@ -130,7 +131,7 @@ export function useThreads(enabled: boolean) {
         return thread;
       } catch (err) {
         if (!session.isCurrent()) return null;
-        setError(err instanceof Error ? err.message : "Error creando conversación");
+        setError(err instanceof Error ? err.message : txt("Error creando conversación"));
         return null;
       }
     },
@@ -150,7 +151,7 @@ export function useThreads(enabled: boolean) {
       return updated;
     } catch (err) {
       if (!session.isCurrent()) return null;
-      setError(err instanceof Error ? err.message : "Error renombrando");
+      setError(err instanceof Error ? err.message : txt("Error renombrando"));
       return null;
     }
   }, []);
@@ -174,7 +175,7 @@ export function useThreads(enabled: boolean) {
         return updated;
       } catch (err) {
         if (!session.isCurrent()) return null;
-        setError(err instanceof Error ? err.message : "Error actualizando la conversación");
+        setError(err instanceof Error ? err.message : txt("Error actualizando la conversación"));
         return null;
       }
     },
@@ -198,7 +199,7 @@ export function useThreads(enabled: boolean) {
         setError(null);
       } catch (err) {
         if (!session.isCurrent()) return;
-        setError(err instanceof Error ? err.message : "Error borrando");
+        setError(err instanceof Error ? err.message : txt("Error borrando"));
       }
     },
     [activeId],
