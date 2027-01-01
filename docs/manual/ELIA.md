@@ -69,6 +69,7 @@ En «Recuerdos › Cambiar de motor» o en «Ajustes › Modelos», quien dirige
 | `ELIA_URL` | `http://127.0.0.1:11434`. Solo se admite esta máquina |
 | `ELIA_MODEL` | El gratis de NVIDIA si está `ENVIDIA_API`; si no, `salamandra`, el de casa |
 | `ELIA_MENTE` | Encendida. `0` contesta como antes |
+| `ELIA_CLEAN_ROOM` | Clean room encendido; `0` recupera el flujo legado |
 | `ELIA` | Encendida. `0` la apaga |
 
 Sin Ollama la pantalla se abre y dice que está dormida. Contesta a una persona cada vez.
