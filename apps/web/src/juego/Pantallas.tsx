@@ -7,6 +7,7 @@ import type { Creacion } from "../api/chat-views";
 import Markdown from "../components/chat-ux-v2/Markdown";
 import type { ChatMessage } from "../types/api";
 import { conversacion, Copiar } from "./Copiar";
+import InformeSemana from "./InformeSemana";
 import { CARAS, Dibujo, Globo, hora } from "./Piezas";
 
 export interface Charla { messages: ChatMessage[]; streaming: boolean; streamBuf: string; sendDisabled?: boolean; error: string | null; send: (texto: string) => boolean | void; cancel: () => void }
@@ -64,7 +65,7 @@ export function conDibujos<M extends { id?: string | undefined; role?: string | 
 }
 export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase, ajedrez }: { ajedrez: () => void; quien: Quien; charla: Charla; hilo: string | null; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
   const [texto, setTexto] = useState(idea), nombre = quien === "maya" ? "Maya" : "Gonzo", mensajes = listo ? charla.messages : [], dibujos = useDibujos(listo ? hilo : null, charla.streaming), fin = useFinal(`${mensajes.length}/${charla.streamBuf.length}/${dibujos.map((d) => d.estado).join()}`);
-  useEffect(() => { if (idea) gastada(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (idea) { setTexto(idea); gastada(); } }, [idea]); // eslint-disable-line react-hooks/exhaustive-deps
   const envia = (t = texto) => { if (charla.send(t.trim()) !== false) setTexto(""); };
   const suyo = (id: string, contenido: string, entero = true) => <div key={id} className="jg-globo"><span className="jg-cara" style={{ width: 34, height: 34 }}><img src={CARAS[quien]} alt="" /></span><div className="jg-dice"><Markdown text={contenido} />{entero && <Copiar texto={contenido} />}</div></div>;
   const todo = conversacion(mensajes.map((m) => ({ role: m.role, texto: m.content })), "Yo", nombre);
@@ -124,6 +125,7 @@ export function Vigilar({ avisos, visto }: { avisos: Aviso[]; visto: (id: string
       {avisos.some((a) => !a.leido) && <section><h2>Avisos</h2>{avisos.filter((a) => !a.leido).map((a) => <button key={a.id} type="button" className="jg-fila" disabled={!personas} onClick={() => void atiende(a)}><span><b>{a.titulo}</b><small>{a.texto}</small><small>{hora(a.at)}{a.chat ? "" : " · Toca para darlo por leído"}</small></span>{a.chat && <ChevronRight size={18} aria-hidden="true" />}</button>)}</section>}
       {personas?.filter((p) => !p.yo).map((p) => <section key={p.id}><h2>{p.nombre}</h2>{!p.chats.some((c) => c.messageCount) && <p className="jg-suave">Todavía no ha hablado con nadie.</p>}
         {p.chats.filter((c) => c.messageCount).map((c) => <button key={c.id} type="button" className="jg-fila" onClick={() => void abre(p, c.id)}><span><b>{c.title}</b><small>{hora(c.updatedAt)} · {c.messageCount} mensajes</small></span><ChevronRight size={18} aria-hidden="true" /></button>)}</section>)}
+      <InformeSemana />
     </div>
   );
 }

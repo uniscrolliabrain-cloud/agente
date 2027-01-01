@@ -13,6 +13,8 @@ import { backgroundFailure } from "./log.ts";
 import { cuida, type Cuidado } from "./juego-cuidado.ts";
 import { academiaAbierta, academiaRoutes } from "./juego-academia.ts";
 import { cursoAbierto, cursosRoutes } from "./juego-cursos.ts";
+import { conoceteRoutes } from "./juego-conocete.ts";
+import { diarioRoutes } from "./juego-diario.ts";
 import { ajedrezRoutes } from "./juego-ajedrez.ts";
 import { djRoutes } from "./juego-dj.ts";
 import { mangaAbierto, mangaRoutes } from "./juego-manga.ts";
@@ -63,7 +65,7 @@ async function avisosDe(db: Db, owner: string): Promise<AvisoCasa[]> {
 
 export interface Persona { id: string; nombre: string; dirige: boolean; /** «Mamá», «Hijo»…, si se dijo al darle de alta. */ rotulo?: string; foto: string | null }
 type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string } } } };
-export function casaRoutes({ db, dentro, personas, dibujos, completa, avisa, ahora = Date.now }: { db: Db; completa?: GrupoDeps["completa"]; avisa?: GrupoDeps["avisa"]; /** Sin hilo, los de todos sus chats. */ dibujos: (owner: string, hilo?: string) => Promise<CreacionServida[]>; dentro: (tenantId: string) => Promise<boolean>; personas: (viewer: string) => Promise<Persona[]>; ahora?: () => number }) {
+export function casaRoutes({ db, dentro, personas, dibujos, completa, avisa, informe, ahora = Date.now }: { db: Db; /** INFORME_JUEGO_V1 - el correo de la semana de quien dirige. */ informe?: Hono<any> | undefined; completa?: GrupoDeps["completa"]; avisa?: GrupoDeps["avisa"]; /** Sin hilo, los de todos sus chats. */ dibujos: (owner: string, hilo?: string) => Promise<CreacionServida[]>; dentro: (tenantId: string) => Promise<boolean>; personas: (viewer: string) => Promise<Persona[]>; ahora?: () => number }) {
   const app = new Hono<Env>();
   app.use("*", async (c, next) => {
     const { tenantId, actor } = c.get("ctx");
@@ -111,6 +113,9 @@ export function casaRoutes({ db, dentro, personas, dibujos, completa, avisa, aho
   app.route("/", academiaRoutes(db, ahora));
   app.route("/", djRoutes({ db, agente: (id) => leeAgente(db, id), completa, avisa }));
   app.route("/", mangaRoutes({ db, avisa, dibujos: (yo) => dibujos(yo), ahora }));
+  app.route("/", conoceteRoutes(db, ahora));
+  app.route("/", diarioRoutes({ db, agente: (id) => leeAgente(db, id), completa, avisa, ahora }));
+  if (informe) app.route("/informe", informe);
   app.route("/", ajedrezRoutes({ db, agente: (id) => leeAgente(db, id), completa, avisa }));
   app.route("/", llamada.app);
   return app;

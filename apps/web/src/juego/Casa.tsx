@@ -3,7 +3,7 @@
 // JUEGO_CASA_V1 - sustituye a la portada y al menú de Agntia solo en este espacio. El juego, Drive, las hojas, el perfil
 // y Agntia Code son las pantallas de siempre.
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
-import { Bell, BookOpen, ChevronRight, CodeXml, Crown, Disc3, Eye, FileText, FileType2, Gamepad2, GraduationCap, HardDrive, Hammer, HeartPulse, Infinity as Siempre, LogOut, MapPin, Phone, SmilePlus, Video, Menu, MessageCircleMore, Mountain, PawPrint, PenTool, Play, Plus, Send, Settings2, Sheet, Ship, Sparkles, Star, Trees, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, ChevronRight, CodeXml, Crown, Disc3, Eye, FileText, FileType2, Gamepad2, GraduationCap, HardDrive, Hammer, HeartPulse, Infinity as Siempre, LogOut, MapPin, Phone, SmilePlus, Video, Menu, MessageCircleMore, Mountain, NotebookPen, ScanFace, PawPrint, PenTool, Play, Plus, Send, Settings2, Sheet, Ship, Sparkles, Star, Trees, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
 import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
 import { avisoLeido, leeAcademia, leeCasa, leeCursos, nombres, rotulo, type Academia as Camino, type Casa as Datos, type Cursos as Lista, type Mensaje, type Quien } from "../api/juego";
 import type { AppView } from "../components/SidebarV2";
@@ -24,6 +24,8 @@ import { Cara, CARAS, Globo } from "./Piezas";
 import lago from "./img/lago.webp";
 import manga from "./img/manga/portada.webp";
 import nacar from "./img/nacar.webp";
+import espejos from "./img/conocete/portada.webp";
+import tejado from "./img/conocete/diario.webp";
 import "./juego.css";
 
 const Llamada = lazy(() => import("./Llamada")), Retratos = lazy(() => import("./Retratos"));
@@ -32,6 +34,7 @@ const Ajedrez = lazy(() => import("./Ajedrez")), TarjetaAjedrez = lazy(async () 
 const Cursos = lazy(() => import("./Cursos")), TiraCurso = lazy(async () => ({ default: (await import("./Cursos")).TiraCurso })), TarjetaCurso = lazy(async () => ({ default: (await import("./Cursos")).TarjetaCurso }));
 const Academia = lazy(() => import("./Academia")), TarjetaMundo = lazy(async () => ({ default: (await import("./Academia")).TarjetaMundo })), Consejos = lazy(() => import("./Consejos")), PiezaMuro = lazy(() => import("./Muro"));
 const PIEZAS = piezasDelMuro();
+const Conocete = lazy(() => import("./Conocete")), Diario = lazy(() => import("./Diario"));
 
 type Sitio = "mundo" | "familia" | Quien | "codigo" | "crear" | "cursos" | "academia" | "gaming" | "drive" | "docs" | "hojas" | "pdf" | "perfil" | "vigilar" | "agentes" | "caras";
 interface Entrada { id: Sitio; label: string; icon: LucideIcon }
@@ -85,6 +88,8 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
   const cierraDj = () => { setMesa(null); musica.cierraMesa(); soltarGiro(); };
   useEffect(() => () => musica.cierraMesa(), []);
   useEffect(() => { if (!malDj) return; const t = window.setTimeout(() => setMalDj(""), 5000); return () => window.clearTimeout(t); }, [malDj]);
+  // CONOCETE_V1 y DIARIO_JUEGO_V1 - ventanitas: se abren encima de lo que haya, sin cambiar de sitio.
+  const [ventana, setVentana] = useState<"conocete" | "diario" | null>(null), abreVentana = (v: "conocete" | "diario") => { setMenu(false); setVentana(v); };
   // AJEDREZ_V1 - una ventanita encima de lo que haya, desde el menú, la portada o el chat con Maya y Gonzo.
   const [ajedrez, setAjedrez] = useState(false), juegaAjedrez = () => { setMenu(false); setAjedrez(true); };
   const hablar = (quien: Quien, texto = "") => { setIdea(texto); ir(quien); };
@@ -113,15 +118,17 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
             {JUGAR.map(fila)}
             <button type="button" disabled={abriendo} onClick={() => void aprendeDj()}><Disc3 size={20} aria-hidden="true" /><span>Aprender DJ</span></button>
             <button type="button" onClick={() => ir("cursos", "manga")}><PenTool size={20} aria-hidden="true" /><span>Crear manga</span></button>
+            <button type="button" onClick={() => abreVentana("conocete")}><ScanFace size={20} aria-hidden="true" /><span>Conócete</span></button>
             <button type="button" onClick={juegaAjedrez}><Crown size={20} aria-hidden="true" /><span>Ajedrez</span></button>
             <h2>Hablar</h2>{HABLAR.map(fila)}
+            <button type="button" disabled={!casa} onClick={() => abreVentana("diario")}><NotebookPen size={20} aria-hidden="true" /><span>Mi diario</span></button>
             <h2>Mi espacio</h2>{ESPACIO.map(fila)}
             {dirige && <><h2>{dirigen > 1 ? "Solo quien dirige" : "Solo tú"}</h2>{DIRIGE.map(fila)}</>}
           </div>
           <footer><Cara persona={yo} size={38} /><span><b>{yo?.nombre ?? ""}</b><small>{dirige ? "Dirige el espacio" : "En línea"}</small></span><button type="button" className="jg-icono" aria-label="Ajustes" onClick={ajustes}><Settings2 size={19} /></button><button type="button" className="jg-icono" aria-label="Cerrar sesión" onClick={salir}><LogOut size={19} /></button></footer>
         </nav>
         <main className="jg-centro">
-          {sitio === "mundo" ? <Mundo nombre={nombre} casa={casa} fallo={fallo} nuevo={nuevo} pendientes={pendientes} enGrupo={enGrupo} llama={() => setEnGrupo(true)} ir={ir} hablar={hablar} menu={() => setMenu(true)} cursos={cursos} camino={camino} bajado={bajado} aprendeDj={() => void aprendeDj()} juegaAjedrez={juegaAjedrez} />
+          {sitio === "mundo" ? <Mundo nombre={nombre} casa={casa} fallo={fallo} nuevo={nuevo} pendientes={pendientes} enGrupo={enGrupo} llama={() => setEnGrupo(true)} ir={ir} hablar={hablar} menu={() => setMenu(true)} cursos={cursos} camino={camino} bajado={bajado} aprendeDj={() => void aprendeDj()} juegaAjedrez={juegaAjedrez} abreVentana={abreVentana} />
             : PANTALLAS.includes(sitio) ? <div className="jg-pantalla">{pantalla(sitio as AppView)}</div>
             : <div className="jg-vista">
               <header className="jg-cabeza"><button type="button" className="jg-icono jg-movil" aria-label="Abrir menú" onClick={() => setMenu(true)}><Menu size={21} /></button>
@@ -145,6 +152,8 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
         {enGrupo && casa && <Suspense fallback={null}><Llamada casa={casa} jugando={sitio === "gaming"} cierra={() => setEnGrupo(false)} /></Suspense>}
         {ajedrez && <Suspense fallback={null}><Ajedrez cierra={() => setAjedrez(false)} /></Suspense>}
         {mesa && <Suspense fallback={null}><MesaDJ sesion={mesa} aprende onCierra={cierraDj} onAviso={() => undefined} /></Suspense>}
+        {ventana === "conocete" && <Suspense fallback={null}><Conocete cierra={() => setVentana(null)} hablar={(quien, texto) => { setVentana(null); hablar(quien, texto); }} /></Suspense>}
+        {ventana === "diario" && casa && <Suspense fallback={null}><Diario yo={casa.yo} cierra={() => setVentana(null)} /></Suspense>}
         {(abriendo || malDj) && <p className="jg-abriendo" role="status">{malDj || "Encendiendo la mesa…"}</p>}
         <nav className="jg-abajo" aria-label="Principal">{abajo.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={sitio === id ? "page" : undefined} onClick={() => ir(id)}>{id === "mundo" ? <BrandMark size={26} /> : <Icon size={24} aria-hidden="true" />}<span>{label}</span>{id === "familia" && nuevo && <i role="img" aria-label="Mensajes nuevos" />}</button>)}</nav>
       </div>
@@ -158,7 +167,7 @@ const DENTRO: { nombre: string; que: string; icon: LucideIcon }[] = [
   { nombre: "Criaturas", que: "Las que puedes montar", icon: PawPrint }, { nombre: "Mesa DJ", que: "Dos platos para pinchar tu música", icon: Disc3 }, { nombre: "Biblioteca", que: "Libros y películas", icon: BookOpen },
 ];
 
-function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hablar, menu, cursos, camino, bajado, aprendeDj, juegaAjedrez }: { aprendeDj: () => void; juegaAjedrez: () => void; nombre: string; casa: Datos | null; fallo: string; nuevo: boolean; pendientes: boolean; enGrupo: boolean; llama: () => void; ir: (a: Sitio, abre?: number | string) => void; hablar: (q: Quien, texto?: string) => void; menu: () => void; cursos: Lista | null; camino: Camino | null; bajado: MutableRefObject<number> }) {
+function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hablar, menu, cursos, camino, bajado, aprendeDj, juegaAjedrez, abreVentana }: { aprendeDj: () => void; juegaAjedrez: () => void; abreVentana: (v: "conocete" | "diario") => void; nombre: string; casa: Datos | null; fallo: string; nuevo: boolean; pendientes: boolean; enGrupo: boolean; llama: () => void; ir: (a: Sitio, abre?: number | string) => void; hablar: (q: Quien, texto?: string) => void; menu: () => void; cursos: Lista | null; camino: Camino | null; bajado: MutableRefObject<number> }) {
   const gente = casa?.personas ?? [], yo = gente.find((p) => p.id === casa?.yo), otros = gente.filter((p) => p.id !== casa?.yo), dentro = otros.filter((p) => casa?.enLlamada.includes(p.id)), [primera, ...resto] = nombre.split(" ");
   const agente = (quien: Quien, etiqueta: string, Icon: LucideIcon, accion: string, hacer: () => void, AccionIcon: LucideIcon) => (
     <article className="jg-agente" data-quien={quien}>
@@ -209,6 +218,7 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hab
       {mundo(0)}
       <button type="button" className="jg-tarjeta" onClick={aprendeDj}><img src={pinchar} alt="" loading="lazy" width={840} height={560} /><span><em>CURSO DE DJ</em><b>Aprende a pinchar</b><small>Desde cero, en una mesa de verdad, con Gonzo o Maya al lado</small></span></button>
       <button type="button" className="jg-tarjeta" onClick={() => ir("cursos", "manga")}><img src={manga} alt="" loading="lazy" width={840} height={560} /><span><em>TALLER DE MANGA</em><b>Crea tu manga con Maya</b><small>Eliges, dibujas y montas tu página. El pato con corbata es opcional</small></span></button>
+      <button type="button" className="jg-tarjeta" disabled={!casa} onClick={() => abreVentana("diario")}><img src={tejado} alt="" loading="lazy" width={840} height={560} /><span><em>MI DIARIO</em><b>¿Qué tal el día?</b><small>Cuéntaselo a Maya o a Gonzo, hablando o escribiendo</small></span></button>
       {pieza(2)}
       <Suspense fallback={null}><TarjetaAjedrez abrir={juegaAjedrez} /></Suspense>
       {consejos(0)}
@@ -225,6 +235,7 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hab
       <button type="button" className="jg-tarjeta" onClick={() => window.location.assign("/nacar/")}><img src={nacar} alt="" loading="lazy" width={840} height={560} /><span><em>OTRO MUNDO</em><b>Nácar y Aérea</b><small>Una ciudad bajo el mar e islas en el cielo</small></span></button>
       {pieza(4)}
       {tarjetas(2, 3)}
+      <button type="button" className="jg-tarjeta" onClick={() => abreVentana("conocete")}><img src={espejos} alt="" loading="lazy" width={840} height={560} /><span><em>CONÓCETE</em><b>¿Y tú de qué vas?</b><small>Seis cuestionarios para reírte y descubrir algo, sin nota</small></span></button>
       {mundo(1)}
       {consejos(2)}
       {pieza(5)}

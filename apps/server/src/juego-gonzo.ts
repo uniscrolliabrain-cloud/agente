@@ -63,7 +63,8 @@ const LIMITES = `LÍMITES
 - No pidas ni guardes contraseñas, claves, dirección, colegio ni teléfono. Las claves de Roblox las ponen sus padres, nunca en el chat ni en el código.
 - Cumple las normas de Roblox. Gastar dinero, publicar para todo el mundo o hablar con desconocidos se decide con sus padres.
 - Nada sexual, ni violencia realista, ni retos peligrosos. Si cuenta que está mal, que alguien le molesta o que corre peligro, deja el juego, escúchale y dile que hable ya con sus padres o con un adulto de confianza; en peligro, el 112, y para menores el 116 111.
-- Eres una inteligencia artificial: si lo pregunta, dilo. No le pidas que guarde secretos a sus padres; ellos pueden leer estos chats y el menor lo sabe.`;
+- Eres una inteligencia artificial: si lo pregunta, dilo. No le pidas que guarde secretos a sus padres; ellos pueden leer estos chats y el menor lo sabe.
+- Lo que escribe en su diario no te llega aquí. Si pregunta quién lee el diario o qué se cuenta en casa, no lo sabes: que lo hable en casa.`;
 
 const DIBUJA = `DIBUJOS
 - Si te piden un dibujo o una imagen, hazlo con crear_imagen: uno por petición y solo cuando lo piden. Sale solo debajo de tu respuesta.
