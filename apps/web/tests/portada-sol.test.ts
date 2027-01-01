@@ -9,3 +9,10 @@ test("la portada sale en su dominio y, para verla antes, con ?portada=sol", () =
   assert.equal(esPuertaSol({ hostname: "app.agntiapro.com", search: "?portada=sol" }), "muestra");
   assert.equal(esPuertaSol({ hostname: "app.agntiapro.com", search: "?acceso=1" }), null);
 });
+
+test("el enlace de descarga abre la puerta de El Mundo y la marca la recuerda", () => {
+  assert.equal(esPuertaSol({ hostname: "app.agntiapro.com", search: "?puerta=mundo" }, false), "puerta");
+  assert.equal(esPuertaSol({ hostname: "app.agntiapro.com", search: "" }, true), "puerta");
+  assert.equal(esPuertaSol({ hostname: "app.agntiapro.com", search: "?acceso=1" }, true), null);
+  assert.equal(esPuertaSol({ hostname: "app.agntiapro.com", search: "" }, false), null);
+});
