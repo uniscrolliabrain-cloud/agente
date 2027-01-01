@@ -43,6 +43,8 @@
 | CAT-10 | Revocación tras planificación | Runner deniega antes del efecto |
 | CAT-11 | Resultado incierto | No se repite a ciegas; queda reconciliable |
 | CAT-12 | Salida de capacidad | Siguiente paso consume output con schema/procedencia |
+| CAT-13 | SOP con capability existente pero sin ruta gobernada | Rechazo antes de persistir/enqueue, no fallo tardío del worker |
+| CAT-14 | Censo de capacidad en perfiles distintos | El estado de ejecutabilidad coincide con la ruta real y el perfil |
 
 ## Restricciones
 - No ejecutar cambios de entorno ni encender flags.
