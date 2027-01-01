@@ -1,4 +1,5 @@
 // CODE_TERMINALS_V1 - que terminales hay, cual se ve y cuanto ocupa el panel.
+import { txt } from "../../../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { closeTerminal, createTerminal, listTerminals, type CodeTerminal, type TerminalList, type TerminalTarget } from "../adapters/CodeTerminals";
@@ -15,9 +16,9 @@ function readSaved(): Saved {
 export function terminalError(error: unknown) {
   const code = error instanceof ApiError ? error.message : "";
   return {
-    terminal_disabled: "El terminal está desactivado en el Computer.", terminal_limit: "Ya tienes el máximo de terminales abiertos.",
-    terminal_server_unavailable: "La conexión con el servidor aún no está preparada.", terminal_closed: "Ese terminal ya se ha cerrado.",
-  }[code] ?? "No se pudo hablar con el terminal. Prueba otra vez.";
+    terminal_disabled: txt("El terminal está desactivado en el Computer."), terminal_limit: txt("Ya tienes el máximo de terminales abiertos."),
+    terminal_server_unavailable: txt("La conexión con el servidor aún no está preparada."), terminal_closed: txt("Ese terminal ya se ha cerrado."),
+  }[code] ?? txt("No se pudo hablar con el terminal. Prueba otra vez.");
 }
 export function useCodeTerminals(enabled: boolean) {
   const [list, setList] = useState<TerminalList | null>(null);

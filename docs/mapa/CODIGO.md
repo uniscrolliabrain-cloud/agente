@@ -22,19 +22,19 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Capacidades y ejecución](codigo/capacidades.md) | Lo que se puede hacer, con qué permiso y con qué justificante; paquetes de los repositorios hijos. | 64 | 7238 | 19 KB |
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6686 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6047 | 14 KB |
-| [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 127 | 15.328 | 31 KB |
-| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 322 | 28.698 | 72 KB |
+| [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 128 | 15.390 | 31 KB |
+| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 325 | 29.114 | 73 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 167 | 21.804 | 37 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 366 | 38.939 | 90 KB |
-| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 163 | 14.915 | 47 KB |
+| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 164 | 14.933 | 48 KB |
 | [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 213 | 23.721 | 39 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 868 | 70.922 | 129 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 869 | 70.965 | 130 KB |
 
 ## Las piezas que más se usan
 
 Cambiar una de estas afecta a mucho código.
 
-- [apps/web/src/i18n/index.ts](../../apps/web/src/i18n/index.ts) · lo usan 413 — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español.
+- [apps/web/src/i18n/index.ts](../../apps/web/src/i18n/index.ts) · lo usan 476 — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español.
 - [apps/server/src/db.ts](../../apps/server/src/db.ts) · lo usan 216 — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí.
 - [apps/server/src/errors.ts](../../apps/server/src/errors.ts) · lo usan 163 — Reexporta los errores comunes de `packages/domain`.
 - [packages/workspaces/src/contracts/index.ts](../../packages/workspaces/src/contracts/index.ts) · lo usan 155 — Entrada de los contratos de espacios.
@@ -168,7 +168,7 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/workspaces/code-v1](codigo/agntia-code.md#appswebsrcworkspacescode-v1) · 3 archivos — Agntia Code en la app.
 - [apps/web/src/workspaces/code-v1/adapters](codigo/agntia-code.md#appswebsrcworkspacescode-v1adapters) · 8 archivos — Comunicación con el puente, terminales, voz y vídeo.
 - [apps/web/src/workspaces/code-v1/components](codigo/agntia-code.md#appswebsrcworkspacescode-v1components) · 19 archivos — Pantallas y piezas de Agntia Code.
-- [apps/web/src/workspaces/code-v1/estudio](codigo/agntia-code.md#appswebsrcworkspacescode-v1estudio) · 9 archivos — El control de la fábrica: qué toca, el plan, las piezas, lo que falta, las recetas y quién hace qué.
+- [apps/web/src/workspaces/code-v1/estudio](codigo/agntia-code.md#appswebsrcworkspacescode-v1estudio) · 10 archivos — El control de la fábrica: qué toca, el plan, las piezas, lo que falta, las recetas y quién hace qué.
 - [apps/web/src/workspaces/code-v1/estudio/mesas](codigo/agntia-code.md#appswebsrcworkspacescode-v1estudiomesas) · 13 archivos — Visor 3D: piezas, luces y cámara en pantalla, y la foto buena con Blender.
 - [apps/web/src/workspaces/code-v1/hooks](codigo/agntia-code.md#appswebsrcworkspacescode-v1hooks) · 6 archivos — Estado en vivo de Agntia Code.
 - [apps/web/src/workspaces/code-v1/styles](codigo/agntia-code.md#appswebsrcworkspacescode-v1styles) · 7 archivos — Estilos de Agntia Code.
@@ -186,11 +186,11 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/cultura](codigo/web.md#appswebsrccultura) · 3 archivos — La Biblioteca y la Filmoteca del juego: eliges, lees por donde ibas o ves una película.
 - [apps/web/src/demo](codigo/web.md#appswebsrcdemo) · 21 archivos — Datos inventados de la demostración.
 - [apps/web/src/design-system](codigo/web.md#appswebsrcdesign-system) · 12 archivos — Colores, letras y movimiento de la marca.
-- [apps/web/src/dj](codigo/web.md#appswebsrcdj) · 21 archivos — Tu música: subirla, ver su ficha, corregirla y ponerla en un plato.
+- [apps/web/src/dj](codigo/web.md#appswebsrcdj) · 22 archivos — Tu música: subirla, ver su ficha, corregirla y ponerla en un plato.
 - [apps/web/src/gift](codigo/web.md#appswebsrcgift) · 6 archivos — Espacio de regalo y familia.
 - [apps/web/src/hooks](codigo/web.md#appswebsrchooks) · 19 archivos — Datos y estado que comparten las pantallas.
 - [apps/web/src/i18n](codigo/web.md#appswebsrci18n) · 1 archivo — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español.
-- [apps/web/src/juego](codigo/web.md#appswebsrcjuego) · 41 archivos — La Academia: las escuelas (Luau con Gonzo, las materias con Maya), el mapa de mundos, la clase con ejercicios y el resumen de fin.
+- [apps/web/src/juego](codigo/web.md#appswebsrcjuego) · 43 archivos — La Academia: las escuelas (Luau con Gonzo, las materias con Maya), el mapa de mundos, la clase con ejercicios y el resumen de fin.
 - [apps/web/src/juego/manga](codigo/web.md#appswebsrcjuegomanga) · 7 archivos — El cuaderno del taller de manga: se dibuja con el dedo o el lápiz, con la lámina debajo para calcar si se quiere.
 - [apps/web/src/landing](codigo/web.md#appswebsrclanding) · 4 archivos — Portada comercial.
 - [apps/web/src/lib](codigo/web.md#appswebsrclib) · 43 archivos — Utilidades: llamadas, voz, fotos, nombres y formato.
@@ -294,7 +294,7 @@ Cambiar una de estas afecta a mucho código.
 - [packages/backends/src](codigo/paquetes.md#packagesbackendssrc) · 1 archivo — Conexión con otros motores de agentes.
 - [packages/domain/src](codigo/paquetes.md#packagesdomainsrc) · 88 archivos — Contratos: la forma exacta de los datos que comparten servidor y web.
 - [packages/domain/src/actors](codigo/paquetes.md#packagesdomainsrcactors) · 12 archivos — Contratos de los profesionales y la organización.
-- [packages/domain/src/ajedrez](codigo/paquetes.md#packagesdomainsrcajedrez) · 5 archivos — Entiende una jugada de ajedrez escrita como se habla: «voy a mover la c4 al f5», «caballo a f3», «Cf3», «me enroco».
+- [packages/domain/src/ajedrez](codigo/paquetes.md#packagesdomainsrcajedrez) · 6 archivos — En qué idioma hablan los tutores de ajedrez. Sin tocar nada hablan español; la web puede darles las frases en otro.
 - [packages/domain/src/assignments](codigo/paquetes.md#packagesdomainsrcassignments) · 5 archivos — Contratos de los encargos.
 - [packages/domain/src/dj](codigo/paquetes.md#packagesdomainsrcdj) · 5 archivos — Escucha una canción y saca su ficha: velocidad, dónde cae cada golpe, tono, energía, partes y ondas.
 - [packages/domain/src/estudio](codigo/paquetes.md#packagesdomainsrcestudio) · 8 archivos — Música y mezcla hechas con cuentas: suena igual en el móvil que en el archivo final.

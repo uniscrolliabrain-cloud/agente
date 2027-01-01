@@ -1,4 +1,5 @@
 // MESA_DJ_V1 - la mesa por dentro: dos platos, mezclador, efectos, sync, bucles, auriculares y grabación. No sabe nada de botones: la sencilla, la pro y el DJ usan esta misma.
+import { txt } from "../i18n";
 import { desfase, golpeEn, iguala, segDe, type Analisis } from "../../../../packages/domain/src/dj/analiza";
 
 export type Lado = "a" | "b";
@@ -125,7 +126,7 @@ export class Mesa {
   // ───────── Clips ─────────
   /** CLIPS_V1 - suelta un sonido encima de la mezcla, sin gastar un plato. También queda en la grabación. */
   async lanza(datos: ArrayBuffer, fin: () => void): Promise<{ para(): void }> {
-    if (!this.n) throw new Error("La mesa todavía no está lista."); void this.ctx.resume(); let audio: AudioBuffer; try { audio = await this.ctx.decodeAudioData(datos); } catch { throw new Error("Este móvil no sabe abrir ese sonido. Prueba con MP3, M4A o WAV."); }
+    if (!this.n) throw new Error(txt("La mesa todavía no está lista.")); void this.ctx.resume(); let audio: AudioBuffer; try { audio = await this.ctx.decodeAudioData(datos); } catch { throw new Error(txt("Este móvil no sabe abrir ese sonido. Prueba con MP3, M4A o WAV.")); }
     const f = this.ctx.createBufferSource(); f.buffer = audio; f.connect(this.suma); f.onended = () => { f.disconnect(); fin(); }; f.start(); return { para: () => { try { f.stop(); } catch { /* ya había acabado */ } } };
   }
 

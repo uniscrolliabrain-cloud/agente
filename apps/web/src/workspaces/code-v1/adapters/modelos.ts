@@ -1,4 +1,5 @@
 // Une los modelos fijos de Agntia Code con todos los de OpenRouter, los busca y dice lo que cuestan.
+import { txt, local } from "../../../i18n";
 import type { CodeModel } from "../components/CodeComposer";
 
 /** Primero los de siempre, con su precio si se sabe; detrás el resto, por nombre. */
@@ -11,7 +12,7 @@ export function juntaModelos(fijos: readonly CodeModel[], abiertos: readonly Cod
   ];
 }
 export type FiltroModelo = "todos" | "gratis" | "baratos" | "fotos";
-export const FILTROS: readonly (readonly [FiltroModelo, string])[] = [["todos", "Todos"], ["gratis", "Gratis"], ["baratos", "Baratos"], ["fotos", "Ven fotos"]];
+export const FILTROS: readonly (readonly [FiltroModelo, string])[] = [["todos", txt("Todos", undefined, "modelos")], ["gratis", txt("Gratis")], ["baratos", txt("Baratos")], ["fotos", txt("Ven fotos")]];
 const plano = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export const esGratis = (m: CodeModel) => m.entra === 0 && m.sale === 0;
 export function buscaModelos(todos: readonly CodeModel[], texto: string, filtro: FiltroModelo): readonly CodeModel[] {
@@ -24,11 +25,11 @@ export function buscaModelos(todos: readonly CodeModel[], texto: string, filtro:
     return trozos.every((t) => donde.includes(t));
   });
 }
-const dinero = (n: number) => n.toLocaleString("es-ES", { minimumFractionDigits: n < 10 ? 2 : 0, maximumFractionDigits: n < 10 ? 2 : 0 }) + " $";
+const dinero = (n: number) => n.toLocaleString(local(), { minimumFractionDigits: n < 10 ? 2 : 0, maximumFractionDigits: n < 10 ? 2 : 0 }) + " $";
 /** Por millón de palabras partidas; se enseña lo que cuesta leer y lo que cuesta escribir. */
 export function precioModelo(m: CodeModel): string {
   if (m.entra === undefined || m.sale === undefined) return "";
-  return esGratis(m) ? "Gratis" : `Lee ${dinero(m.entra)} · escribe ${dinero(m.sale)}`;
+  return esGratis(m) ? txt("Gratis") : txt("Lee {dinero} · escribe {dinerob}", { dinero: dinero(m.entra), dinerob: dinero(m.sale) });
 }
 /** Avisa de los que se comen el saldo. */
 export const esCaro = (m: CodeModel) => (m.sale ?? 0) >= 15;

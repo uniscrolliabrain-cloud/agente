@@ -1,4 +1,5 @@
 // MESA_DJ_V1 - junta la mesa, las canciones y el DJ. Vive aunque cierres la pantalla: la música sigue sonando en el juego.
+import { txt } from "../i18n";
 import { golpeEn, siguiente, type Ondas } from "../../../../packages/domain/src/dj/analiza";
 import type { TrackLibrary } from "../workspaces/world-studio-v1/live/sound";
 import { cuantoPega, type Gusto } from "./banda";
@@ -13,8 +14,8 @@ export class SesionDJ {
   suscribe = (f: () => void) => { this.oyentes.add(f); return () => { this.oyentes.delete(f); }; }; version = () => this.v; private avisa() { this.v++; for (const f of this.oyentes) f(); }
   async refresca() { this.temas = await this.canciones.lista(); this.avisa(); }
   /** La persona ha tocado un mando: el DJ se aparta. */
-  toque() { if (this.dj.activo) this.dj.deja("Toda tuya."); }
-  async pon(l: Lado, id: string): Promise<void> { if (this.mesa.estado[l].toca) throw new Error(`El plato ${l.toUpperCase()} está sonando. Páralo o usa el otro.`); this.mesa.cargando(l, true); try { const x = await this.canciones.abre(id); this.ondas[l] = x.ficha.ondas; this.mesa.carga(l, x.cancion, x.l, x.r); this.sonadas = [...this.sonadas.filter((y) => y !== id), id].slice(-40); await this.refresca(); } catch (e) { this.mesa.cargando(l, false); throw e; } }
+  toque() { if (this.dj.activo) this.dj.deja(txt("Toda tuya.")); }
+  async pon(l: Lado, id: string): Promise<void> { if (this.mesa.estado[l].toca) throw new Error(txt("El plato {touppercase} está sonando. Páralo o usa el otro.", { touppercase: l.toUpperCase() })); this.mesa.cargando(l, true); try { const x = await this.canciones.abre(id); this.ondas[l] = x.ficha.ondas; this.mesa.carga(l, x.cancion, x.l, x.r); this.sonadas = [...this.sonadas.filter((y) => y !== id), id].slice(-40); await this.refresca(); } catch (e) { this.mesa.cargando(l, false); throw e; } }
   /** La que mejor sigue a la que suena, sin repetir las últimas. */
   private async busca(l: Lado): Promise<boolean> { await this.refresca(); const otra = this.mesa.estado[OTRO[l]].cancion, todas = candidatas(this.temas, this.estilo), sinEsa = todas.filter((t) => t.id !== otra?.id), van = sinEsa.length ? sinEsa : todas; if (!van.length) return false; const suerte = new Map(van.map((t) => [t.id, Math.random() * 8])); const nota = (t: Tema) => (otra && t.ficha ? siguiente(otra.analisis, t.ficha.analisis) : 50) * (this.gusto ? 0.35 : 1) + (this.gusto ? cuantoPega(t, this.gusto) : 0) - (this.sonadas.includes(t.id) ? 200 - (this.sonadas.length - this.sonadas.indexOf(t.id)) : 0) + suerte.get(t.id)!; for (const t of van.sort((a, b) => nota(b) - nota(a)).slice(0, 3)) try { await this.pon(l, t.id); return true; } catch { if (this.mesa.estado[l].toca) return false; }
     // Si no baja ninguna (sin conexión, un archivo que este móvil no abre), una de la casa antes que el silencio.

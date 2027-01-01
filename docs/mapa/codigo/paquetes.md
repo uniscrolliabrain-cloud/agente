@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 163 archivos, 14.915 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 164 archivos, 14.933 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -121,11 +121,12 @@ Contratos de los profesionales y la organización.
 
 ## packages/domain/src/ajedrez
 
-- [lee.ts](../../../packages/domain/src/ajedrez/lee.ts) · 76 líneas · lo usa Ajedrez.tsx · 1 prueba — Entiende una jugada de ajedrez escrita como se habla: «voy a mover la c4 al f5», «caballo a f3», «Cf3», «me enroco». Dentro: `lee`, `porQue`, `Leido`.
+- [habla.ts](../../../packages/domain/src/ajedrez/habla.ts) · 12 líneas · lo usan 6 · 1 prueba — En qué idioma hablan los tutores de ajedrez. Sin tocar nada hablan español; la web puede darles las frases en otro. Dentro: `ponHabla`, `lengua`, `di`, `mayuscula`, `Habla`.
+- [lee.ts](../../../packages/domain/src/ajedrez/lee.ts) · 77 líneas · lo usa Ajedrez.tsx · 2 pruebas — Entiende una jugada de ajedrez escrita como se habla: «voy a mover la c4 al f5», «caballo a f3», «Cf3», «me enroco». Dentro: `lee`, `porQue`, `Leido`.
 - [motor.ts](../../../packages/domain/src/ajedrez/motor.ts) · 93 líneas · lo usan 5 · 1 prueba — El que calcula al ajedrez: prueba jugadas y respuestas durante un rato y dice cuánto vale cada una. Dentro: `MATE`, `vale`, `analiza`, `NIVELES`, `responde`.
-- [reglas.ts](../../../packages/domain/src/ajedrez/reglas.ts) · 126 líneas · lo usan 9 · 1 prueba — Las reglas del ajedrez: el tablero, qué jugadas valen, jaque, mate, tablas y cómo se escribe cada jugada en español. Dentro: `de`, `VALE`, `NOMBRE`, `casilla`, `numero`.
-- [temas.ts](../../../packages/domain/src/ajedrez/temas.ts) · 78 líneas · lo usan 3 · 1 prueba — Cómo se llama lo que hace una jugada de ajedrez (horquilla, clavada, enroque…) y cómo se llama la apertura. Dentro: `LA`, `UN`, `TEMAS`, `hablada`, `neto`.
-- [tutor.ts](../../../packages/domain/src/ajedrez/tutor.ts) · 81 líneas · lo usan 2 · 1 prueba — Lo que dicen Maya y Gonzo al ajedrez: cuándo avisan antes de mover, qué pista dan y cómo explican lo que ha pasado. Dentro: `valora`, `avisa`, `pistaDe`, `pista`, `aviso`.
+- [reglas.ts](../../../packages/domain/src/ajedrez/reglas.ts) · 126 líneas · lo usan 9 · 2 pruebas — Las reglas del ajedrez: el tablero, qué jugadas valen, jaque, mate, tablas y cómo se escribe cada jugada en español. Dentro: `de`, `VALE`, `NOMBRE`, `casilla`, `numero`.
+- [temas.ts](../../../packages/domain/src/ajedrez/temas.ts) · 82 líneas · lo usan 3 · 2 pruebas — Cómo se llama lo que hace una jugada de ajedrez (horquilla, clavada, enroque…) y cómo se llama la apertura. Dentro: `LA`, `UN`, `TEMAS`, `hablada`, `neto`.
+- [tutor.ts](../../../packages/domain/src/ajedrez/tutor.ts) · 82 líneas · lo usan 2 · 1 prueba — Lo que dicen Maya y Gonzo al ajedrez: cuándo avisan antes de mover, qué pista dan y cómo explican lo que ha pasado. Dentro: `valora`, `avisa`, `pistaDe`, `pista`, `aviso`.
 
 ## packages/domain/src/assignments
 
@@ -140,7 +141,7 @@ Contratos de los encargos.
 ## packages/domain/src/dj
 
 - [analiza.ts](../../../packages/domain/src/dj/analiza.ts) · 113 líneas · lo usan 13 · 3 pruebas — Escucha una canción y saca su ficha: velocidad, dónde cae cada golpe, tono, energía, partes y ondas. Dentro: `PARTES`, `COLUMNAS`, `fft`, `energiaDe`, `analiza`.
-- [curso.ts](../../../packages/domain/src/dj/curso.ts) · 102 líneas · lo usan 5 · 2 pruebas — El curso de DJ desde cero, en ocho partes: lo que cuentan Gonzo o Maya, lo que enseñan en la mesa y lo que hay que conseguir. Dentro: `CURSO_DJ`, `CLASES`, `parteDe`, `sigueClase`, `Montaje`.
+- [curso.ts](../../../packages/domain/src/dj/curso.ts) · 102 líneas · lo usan 4 · 3 pruebas — El curso de DJ desde cero, en ocho partes: lo que cuentan Gonzo o Maya, lo que enseñan en la mesa y lo que hay que conseguir. Dentro: `CURSO_DJ`, `CLASES`, `parteDe`, `sigueClase`, `Montaje`.
 - [limpia.ts](../../../packages/domain/src/dj/limpia.ts) · 66 líneas · lo usa prepara.worker.ts · 1 prueba — Limpia una canción antes de que llegue al plato: ruido de abajo, chasquidos, soplido, volumen igual para todas y sin saturar. Dentro: `ALTURA`, `limpia`, `Limpieza`.
 - [ordenes.ts](../../../packages/domain/src/dj/ordenes.ts) · 37 líneas · lo usan 4 · 1 prueba — Las órdenes con las que Gonzo o Maya mueven la mesa: «[graves a -100]». Las usan las clases y lo que contestan. Dentro: `COSAS`, `orden`, `separa`, `ordenes`, `Plato`.
 - [prueba.ts](../../../packages/domain/src/dj/prueba.ts) · 57 líneas · lo usan 3 · 4 pruebas — Canciones hechas por cuentas: algo que mezclar y una banda sonora desde el primer día. Dentro: `MAQUETAS`, `sabida`, `maqueta`, `Aire`, `Maqueta`.
@@ -151,10 +152,10 @@ Contratos de los encargos.
 - [boca.ts](../../../packages/domain/src/estudio/boca.ts) · 18 líneas · lo usa voz.ts · 1 prueba — De una voz a las formas de la boca. Va por el sonido, no por las letras: queda creíble, no exacto. Dentro: `CADA`, `bocasDe`.
 - [gestos.ts](../../../packages/domain/src/estudio/gestos.ts) · 42 líneas · lo usa visor.ts · 1 prueba — Los movimientos y las caras de los muñecos, por cuentas. Valen para cualquiera con nuestro esqueleto, también el que venga de una IA. Dentro: `postura`, `MIRADAS`, `formasCara`, `actoEn`, `Giro`.
 - [ia.ts](../../../packages/domain/src/estudio/ia.ts) · 24 líneas · lo usan 9 — Los modelos que dibujan y hacen vídeo, con lo que cuestan. El primero es el que sale puesto: el más barato. Dentro: `IMAGENES_IA`, `VIDEOS_IA`, `CANCION_IA`, `formaDe`, `centimos`.
-- [nano.ts](../../../packages/domain/src/estudio/nano.ts) · 62 líneas · lo usan 5 · 1 prueba — Los modelos de NanoGPT que hacen muñecos en 3D, los arreglan y ponen a hablar a alguien, con su precio. Dentro: `MUNECOS_IA`, `ANIMACIONES_TRIPO`, `ARREGLOS_IA`, `CINE_IA`, `DIBUJOS_NANO`.
+- [nano.ts](../../../packages/domain/src/estudio/nano.ts) · 62 líneas · lo usan 6 · 1 prueba — Los modelos de NanoGPT que hacen muñecos en 3D, los arreglan y ponen a hablar a alguien, con su precio. Dentro: `MUNECOS_IA`, `ANIMACIONES_TRIPO`, `ARREGLOS_IA`, `CINE_IA`, `DIBUJOS_NANO`.
 - [paginas.ts](../../../packages/domain/src/estudio/paginas.ts) · 48 líneas · lo usan 3 · 1 prueba — De los bloques a una página entera, y de un guion escrito a sus planos. Dentro: `enlaceBueno`, `paginaWeb`, `planosDe`.
 - [pinta.ts](../../../packages/domain/src/estudio/pinta.ts) · 124 líneas · lo usan 6 — Un solo pintor: lo que se ve en el móvil es lo que sale en el archivo. Dentro: `parteLineas`, `redondo`, `cubre`, `pintaMotion`, `pintaImagen`.
-- [tipos.ts](../../../packages/domain/src/estudio/tipos.ts) · 104 líneas · lo usan 28 · 2 pruebas — Lo que guarda cada herramienta del Estudio. Lo comparten el motor, los botones y el chat. Dentro: `HERRAMIENTAS`, `LETRAS`, `PELOS`, `BARBAS`, `ARRIBAS`.
+- [tipos.ts](../../../packages/domain/src/estudio/tipos.ts) · 104 líneas · lo usan 29 · 2 pruebas — Lo que guarda cada herramienta del Estudio. Lo comparten el motor, los botones y el chat. Dentro: `HERRAMIENTAS`, `LETRAS`, `PELOS`, `BARBAS`, `ARRIBAS`.
 
 ## packages/domain/src/manga
 

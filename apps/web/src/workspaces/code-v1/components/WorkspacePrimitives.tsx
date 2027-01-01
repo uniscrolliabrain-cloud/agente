@@ -1,3 +1,4 @@
+import { txt } from "../../../i18n";
 import { useId, type ReactNode } from "react";
 import { Search, ChevronDown, ChevronRight } from "lucide-react";
 import "../styles/workspace-system.css";
@@ -8,7 +9,7 @@ export function WorkspacePage({title,description,actions,children}:{title:string
 export function WorkspaceSection({title,description,children,actions}:{title:string;description?:string;children:ReactNode;actions?:ReactNode}){
  const id=useId();return <section className="acw-section" aria-labelledby={id}><header><div><h2 id={id}>{title}</h2>{description&&<p>{description}</p>}</div>{actions}</header>{children}</section>
 }
-export function WorkspaceSearch({value,onChange,label="Buscar"}:{value:string;onChange:(value:string)=>void;label?:string}){
+export function WorkspaceSearch({value,onChange,label=txt("Buscar")}:{value:string;onChange:(value:string)=>void;label?:string}){
  return <label className="acw-search"><Search size={18} aria-hidden="true"/><input aria-label={label} placeholder={label} value={value} onChange={e=>onChange(e.target.value)}/></label>
 }
 export function WorkspaceRow({icon,title,description,meta,onSelect}:{icon?:ReactNode;title:string;description?:string;meta?:ReactNode;onSelect?:()=>void}){

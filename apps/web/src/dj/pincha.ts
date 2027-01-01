@@ -1,4 +1,5 @@
 // MESA_DJ_V1 - el DJ de la casa. Mueve los mismos mandos que tú, y se ven moverse. Si tocas algo, te deja la mesa.
+import { txt } from "../i18n";
 import { golpeEn, iguala, segDe, type Analisis } from "../../../../packages/domain/src/dj/analiza";
 import { OTRO, type Lado, type Mesa } from "./motor";
 
@@ -39,12 +40,12 @@ export class Pinchadiscos {
     m.gira(entra, "graves", 0); m.gira(entra, "filtro", 0); m.gira(entra, "volumen", 0.85); m.play(entra, undefined, entradaDe(c.analisis, 0)); this.plan = null; this.prisa = false; this.ultimo = entra; this.cierra(entra, sale, an); return true;
   }
   empieza() { if (this.hilo) return; this.hilo = window.setInterval(() => this.m.lote(() => this.paso()), 40); }
-  deja(texto = "Te dejo la mesa.") { if (!this.hilo) return; window.clearInterval(this.hilo); this.hilo = 0; for (const l of ["a", "b"] as const) if (this.m.estado[l].efecto === "eco") this.m.efecto(l, null); this.fase = null; this.plan = null; this.ultimo = null; this.prisa = false; this.di(texto); this.o.fin(); }
+  deja(texto = txt("Te dejo la mesa.")) { if (!this.hilo) return; window.clearInterval(this.hilo); this.hilo = 0; for (const l of ["a", "b"] as const) if (this.m.estado[l].efecto === "eco") this.m.efecto(l, null); this.fase = null; this.plan = null; this.ultimo = null; this.prisa = false; this.di(texto); this.o.fin(); }
   private di(t: string) { if (t !== this.dice) { this.dice = t; this.o.cuenta(t); } }
   private paso() {
     const m = this.m, s = m.estado; if (this.fase) { this.mezcla(this.fase); return; }
     const suena: Lado | null = s.a.toca ? "a" : s.b.toca ? "b" : null;
-    if (!suena) { this.plan = null; const p: Lado = this.ultimo ? OTRO[this.ultimo] : "a", l: Lado = s[p].cancion ? p : s[OTRO[p]].cancion ? OTRO[p] : p; if (!s[l].cancion) { this.pon(l); return; } m.cruza(l === "a" ? -1 : 1); m.play(l); this.di("Empiezo con esta, desde el principio."); return; }
+    if (!suena) { this.plan = null; const p: Lado = this.ultimo ? OTRO[this.ultimo] : "a", l: Lado = s[p].cancion ? p : s[OTRO[p]].cancion ? OTRO[p] : p; if (!s[l].cancion) { this.pon(l); return; } m.cruza(l === "a" ? -1 : 1); m.play(l); this.di(txt("Empiezo con esta, desde el principio.")); return; }
     this.ultimo = suena; const entra = OTRO[suena], c = s[entra].cancion; if (!c) { this.pon(entra); return; } if (s[entra].cargando || this.pide) return;
     const an = s[suena].cancion!.analisis, g = golpeEn(m.donde(suena), an), total = golpeEn(an.segundos, an), fin = an.partes.at(-1)!;
     // Entra cuando la que suena llega a su final, y siempre a principio de frase: cada 32 golpes. Una vez elegido el momento, no se mueve.
@@ -53,25 +54,25 @@ export class Pinchadiscos {
       this.plan = { suena, en: caben.en, largo: caben.largo, suelto };
     }
     const entrada = this.plan.en, faltan = entrada - g;
-    if (faltan > 16) { this.di(`Espero al final de la frase. Faltan ${Math.ceil(faltan / 4)} compases.`); return; }
+    if (faltan > 16) { this.di(txt("Espero al final de la frase. Faltan {ceil} compases.", { ceil: Math.ceil(faltan / 4) })); return; }
     const { suelto, largo } = this.plan;
     if (suelto) {
-      if (s[entra].sync) m.sync(entra); if (s[entra].pitch) m.pitch(entra, 0); m.gira(entra, "graves", 0); m.gira(entra, "volumen", 0.85); m.gira(entra, "filtro", 0); this.di("Van a distinto paso: saco esta con eco y entro limpio.");
+      if (s[entra].sync) m.sync(entra); if (s[entra].pitch) m.pitch(entra, 0); m.gira(entra, "graves", 0); m.gira(entra, "volumen", 0.85); m.gira(entra, "filtro", 0); this.di(txt("Van a distinto paso: saco esta con eco y entro limpio."));
       if (faltan < 4) { m.cruza(0); m.efecto(suena, "eco"); m.gira(suena, "volumen", relevo(-faltan).volumenSale); }
     } else {
-    if (!s[entra].sync) m.sync(entra); m.gira(entra, "graves", -1); m.gira(entra, "volumen", 0.85); m.gira(entra, "filtro", 0); this.di(`Preparo la siguiente sin graves. Entro en ${Math.max(1, Math.ceil(faltan))} golpes.`); }
+    if (!s[entra].sync) m.sync(entra); m.gira(entra, "graves", -1); m.gira(entra, "volumen", 0.85); m.gira(entra, "filtro", 0); this.di(txt("Preparo la siguiente sin graves. Entro en {ceil} golpes.", { ceil: Math.max(1, Math.ceil(faltan)) })); }
     if (faltan < 1.5) { const cuando = m.ctx.currentTime + faltan * 60 / m.bpm(suena); m.play(entra, cuando, this.prisa ? entradaDe(c.analisis, largo) : c.analisis.primero); this.fase = { entra, desde: entrada, largo, suelto }; this.plan = null; this.prisa = false; }
   }
-  private pon(l: Lado) { if (this.pide) return; if (!this.o.trae) { this.deja("Sube otra canción y sigo."); return; } this.pide = true; this.di("Busco una que pegue."); void this.o.trae(l).then((ok) => { this.pide = false; if (!ok) this.deja("No tengo otra canción que poner."); }); }
+  private pon(l: Lado) { if (this.pide) return; if (!this.o.trae) { this.deja(txt("Sube otra canción y sigo.")); return; } this.pide = true; this.di(txt("Busco una que pegue.")); void this.o.trae(l).then((ok) => { this.pide = false; if (!ok) this.deja(txt("No tengo otra canción que poner.")); }); }
   private mezcla({ entra, desde, largo, suelto }: { entra: Lado; desde: number; largo: number; suelto: boolean }) {
     const m = this.m, sale = OTRO[entra], an = m.estado[sale].cancion?.analisis; if (!an) { this.fase = null; return; }
-    if (suelto) { const y = relevo(m.estado[sale].toca ? golpeEn(m.donde(sale), an) - desde : 8); m.gira(sale, "volumen", y.volumenSale); this.di("Dentro la nueva."); if (y.acaba) { m.efecto(sale, null); this.cierra(entra, sale, an); } return; }
+    if (suelto) { const y = relevo(m.estado[sale].toca ? golpeEn(m.donde(sale), an) - desde : 8); m.gira(sale, "volumen", y.volumenSale); this.di(txt("Dentro la nueva.")); if (y.acaba) { m.efecto(sale, null); this.cierra(entra, sale, an); } return; }
     const g = m.estado[sale].toca ? (golpeEn(m.donde(sale), an) - desde) * 64 / largo : 64, x = manos(g), signo = entra === "b" ? 1 : -1;
     m.cruza(x.cruce * signo); m.gira(sale, "graves", x.gravesSale); m.gira(entra, "graves", x.gravesEntra); m.gira(sale, "filtro", x.filtroSale);
-    this.di(g < 16 ? "Asomo la nueva, todavía sin graves." : g < 31 ? "Suenan las dos. Ahora escucha los graves…" : g < 36 ? "¡Cambio de graves! Quito los de una y pongo los de la otra." : g < 60 ? "Saco la vieja con el filtro." : "Hecho. Queda la nueva.");
+    this.di(g < 16 ? txt("Asomo la nueva, todavía sin graves.") : g < 31 ? txt("Suenan las dos. Ahora escucha los graves…") : g < 36 ? txt("¡Cambio de graves! Quito los de una y pongo los de la otra.") : g < 60 ? txt("Saco la vieja con el filtro.") : txt("Hecho. Queda la nueva."));
     if (x.acaba) this.cierra(entra, sale, an);
   }
   private cierra(entra: Lado, sale: Lado, an: Analisis) {
-    const m = this.m; this.fase = null; m.para(sale); m.cruza(entra === "b" ? 1 : -1); m.gira(sale, "graves", 0); m.gira(sale, "filtro", 0); m.gira(sale, "volumen", 0.85); m.salta(sale, segDe(0, an)); if (m.estado[entra].sync) m.sync(entra); if (this.o.trae) this.pon(sale); else this.deja("Hecho. Ahora prueba tú.");
+    const m = this.m; this.fase = null; m.para(sale); m.cruza(entra === "b" ? 1 : -1); m.gira(sale, "graves", 0); m.gira(sale, "filtro", 0); m.gira(sale, "volumen", 0.85); m.salta(sale, segDe(0, an)); if (m.estado[entra].sync) m.sync(entra); if (this.o.trae) this.pon(sale); else this.deja(txt("Hecho. Ahora prueba tú."));
   }
 }

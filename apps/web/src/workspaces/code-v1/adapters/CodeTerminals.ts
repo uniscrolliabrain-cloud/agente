@@ -1,5 +1,6 @@
 // CODE_TERMINALS_V1 - los terminales reales, vistos desde el navegador. Mismo origen, misma sesion
 // y mismas comprobaciones que el resto de Agentia Code.
+import { txt } from "../../../i18n";
 import { ApiError, apiFetch, captureSession, handleUnauthorized } from "../../../api/client";
 
 export type TerminalTarget = "computer" | "server";
@@ -63,7 +64,7 @@ export function watchTerminal(id: string, on: { message: (message: TerminalMessa
     heard = Date.now();
     try {
       const { session, assertCurrent } = captureSession();
-      if (!session?.tenantId) throw new ApiError(403, "Sin sesión");
+      if (!session?.tenantId) throw new ApiError(403, txt("Sin sesión"));
       const response = await fetch(`/api/code/terminals/${id}/stream`, {
         headers: { Authorization: `Bearer ${session.token}`, "X-Tenant-Id": session.tenantId, Accept: "text/event-stream" },
         signal: cut.signal, cache: "no-store", redirect: "error",

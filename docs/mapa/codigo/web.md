@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 322 archivos, 28.698 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 325 archivos, 29.114 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -77,7 +77,7 @@ Peticiones al servidor, una por tema.
 - [google.ts](../../../apps/web/src/api/google.ts) · 38 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta Google. Dentro: `googleStatus`, `connectGoogle`, `disconnectGoogle`, `GoogleStatus`, `GoogleConnectResult`.
 - [gpu.ts](../../../apps/web/src/api/gpu.ts) · 8 líneas · lo usa Gpu.tsx — Habla con el servidor de la máquina con GPU: cómo está, sacar la orden para conectarla y desconectarla. Dentro: `miraGpu`, `ordenGpu`, `sueltaGpu`, `EstadoGpu`.
 - [hojas.ts](../../../apps/web/src/api/hojas.ts) · 15 líneas · lo usan 2 — Cliente de las hojas de cálculo. Dentro: `listSheets`, `readSheet`, `createSheet`, `saveSheet`, `removeSheet`.
-- [juego.ts](../../../apps/web/src/api/juego.ts) · 127 líneas · lo usan 22 · 1 prueba — Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno. Dentro: `nombres`, `leeCasa`, `leeRetratos`, `guardaRetrato`, `conectaRetrato`.
+- [juego.ts](../../../apps/web/src/api/juego.ts) · 126 líneas · lo usan 22 · 1 prueba — Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno. Dentro: `nombres`, `leeCasa`, `leeRetratos`, `guardaRetrato`, `conectaRetrato`.
 - [leads.ts](../../../apps/web/src/api/leads.ts) · 19 líneas · lo usan 3 · 1 prueba — Oportunidades aceptadas por la empresa. Solo lectura: buscar en Google cuesta dinero y se pide aparte. Dentro: `listLeads`, `webLink`, `findLeads`, `Lead`.
 - [libro.ts](../../../apps/web/src/api/libro.ts) · 19 líneas · lo usan 2 — Cliente del libro de Agntia. Leer y buscar no llama a ningún modelo. Dentro: `abreIndice`, `abreParte`, `buscaLibro`, `abrePagina`, `abreCodigo`.
 - [mediateca.ts](../../../apps/web/src/api/mediateca.ts) · 98 líneas · lo usan 10 — Cliente de la mediateca y del buscador del patrimonio. Dentro: `COLLECTIONS`, `listMedia`, `readMedia`, `readCapture`, `setCapture`.
@@ -165,27 +165,28 @@ Colores, letras y movimiento de la marca.
 
 ## apps/web/src/dj
 
-- [Biblioteca.tsx](../../../apps/web/src/dj/Biblioteca.tsx) · 31 líneas · lo usa MesaDJ.tsx — Tu música: subirla, ver su ficha, corregirla y ponerla en un plato. Dentro: `Biblioteca`.
+- [Biblioteca.tsx](../../../apps/web/src/dj/Biblioteca.tsx) · 32 líneas · lo usa MesaDJ.tsx — Tu música: subirla, ver su ficha, corregirla y ponerla en un plato. Dentro: `Biblioteca`.
 - [Clips.tsx](../../../apps/web/src/dj/Clips.tsx) · 56 líneas · lo usan 2 — Tus clips de sonido, guardados en el servidor: subirlos, oírlos, compartirlos con El Mundo y, en la mesa, lanzarlos o ponerlos en un plato. Dentro: `Clips`.
-- [Crear.tsx](../../../apps/web/src/dj/Crear.tsx) · 30 líneas · lo usa MesaDJ.tsx — La hoja para crear una canción con IA. Dice lo que cuesta antes de pedirla. Dentro: `Crear`.
-- [Curso.tsx](../../../apps/web/src/dj/Curso.tsx) · 83 líneas · lo usa MesaDJ.tsx — El curso en la mesa: Gonzo o Maya en pequeñito, la hoja con las ocho partes y la línea de la clase, que cuenta, enseña y mide. Dentro: `NOMBRE`, `useCurso`, `useProfe`, `Pequeno`, `Curso`.
-- [MesaDJ.tsx](../../../apps/web/src/dj/MesaDJ.tsx) · 60 líneas · lo usan 2 — La mesa sencilla: dos platos, mezclador, ondas, biblioteca, Coach y el DJ de la casa. Dentro: `MesaDJ`.
-- [banda.ts](../../../apps/web/src/dj/banda.ts) · 61 líneas · lo usan 4 · 2 pruebas — La música del juego: mira dónde estás y qué pasa, decide qué pega y se lo pide al DJ, que lo mezcla. Dentro: `SE_OYE`, `animo`, `gustoDe`, `conMarcha`, `cuantoPega`.
-- [canciones.ts](../../../apps/web/src/dj/canciones.ts) · 58 líneas · lo usan 5 — La biblioteca de la mesa. Es la misma música que ya guarda el juego en este móvil, con su ficha al lado. Dentro: `SITIOS`, `etiquetas`, `Canciones`, `Ficha`, `Tema`.
-- [clases.ts](../../../apps/web/src/dj/clases.ts) · 35 líneas · lo usa Curso.tsx · 1 prueba — Mide las clases del curso que no estaban en el Coach. Igual que él: solo da por bueno lo que se ha hecho de verdad. Dentro: `mideReto`, `hayReto`.
+- [Crear.tsx](../../../apps/web/src/dj/Crear.tsx) · 31 líneas · lo usa MesaDJ.tsx — La hoja para crear una canción con IA. Dice lo que cuesta antes de pedirla. Dentro: `Crear`.
+- [Curso.tsx](../../../apps/web/src/dj/Curso.tsx) · 84 líneas · lo usa MesaDJ.tsx — El curso en la mesa: Gonzo o Maya en pequeñito, la hoja con las ocho partes y la línea de la clase, que cuenta, enseña y mide. Dentro: `NOMBRE`, `useCurso`, `useProfe`, `Pequeno`, `Curso`.
+- [MesaDJ.tsx](../../../apps/web/src/dj/MesaDJ.tsx) · 61 líneas · lo usan 2 — La mesa sencilla: dos platos, mezclador, ondas, biblioteca, Coach y el DJ de la casa. Dentro: `MesaDJ`.
+- [banda.ts](../../../apps/web/src/dj/banda.ts) · 62 líneas · lo usan 4 · 2 pruebas — La música del juego: mira dónde estás y qué pasa, decide qué pega y se lo pide al DJ, que lo mezcla. Dentro: `SE_OYE`, `animo`, `gustoDe`, `conMarcha`, `cuantoPega`.
+- [canciones.ts](../../../apps/web/src/dj/canciones.ts) · 59 líneas · lo usan 5 — La biblioteca de la mesa. Es la misma música que ya guarda el juego en este móvil, con su ficha al lado. Dentro: `SITIOS`, `etiquetas`, `Canciones`, `Ficha`, `Tema`.
+- [clases.ts](../../../apps/web/src/dj/clases.ts) · 36 líneas · lo usa Curso.tsx · 1 prueba — Mide las clases del curso que no estaban en el Coach. Igual que él: solo da por bueno lo que se ha hecho de verdad. Dentro: `mideReto`, `hayReto`.
 - [clips.css](../../../apps/web/src/dj/clips.css) · 11 líneas · lo usa Clips.tsx — La lista de clips de sonido, igual en la mesa de DJ y en el Estudio.
-- [coach.ts](../../../apps/web/src/dj/coach.ts) · 20 líneas · lo usan 2 · 1 prueba — Los retos del Coach. Mide lo que haces de verdad y te lo dice con números: nada de «muy bien» por decir algo. Dentro: `diferencia`, `RETOS`, `Vista`, `Nota`, `Reto`.
-- [crea.ts](../../../apps/web/src/dj/crea.ts) · 17 líneas · lo usa Crear.tsx — Pedir canciones a la IA desde la mesa: se encargan al servidor, se espera y se guardan en este aparato con su ficha. Dentro: `miraIa`, `encarga`, `recoge`, `olvida`, `ESTILOS`.
+- [coach.ts](../../../apps/web/src/dj/coach.ts) · 21 líneas · lo usan 2 · 1 prueba — Los retos del Coach. Mide lo que haces de verdad y te lo dice con números: nada de «muy bien» por decir algo. Dentro: `diferencia`, `RETOS`, `Vista`, `Nota`, `Reto`.
+- [crea.ts](../../../apps/web/src/dj/crea.ts) · 18 líneas · lo usa Crear.tsx — Pedir canciones a la IA desde la mesa: se encargan al servidor, se espera y se guardan en este aparato con su ficha. Dentro: `miraIa`, `encarga`, `recoge`, `olvida`, `ESTILOS`.
+- [curso-textos.ts](../../../apps/web/src/dj/curso-textos.ts) · 9 líneas · lo usan 2 — El curso de DJ en el idioma de la persona. Las clases, sus id y las órdenes de la mesa son las mismas; cambia lo que se lee y se oye. Dentro: `CURSO_DJ`, `CLASES`, `sigueClase`.
 - [estilos.ts](../../../apps/web/src/dj/estilos.ts) · 26 líneas · lo usan 4 · 1 prueba — Qué canciones puede poner el DJ: las del estilo elegido, y las tuyas en vez de las de la casa en cuanto hay unas pocas. Dentro: `BASTAN`, `BASTAN_NUBE`, `estilosDe`, `estilosQueHay`, `candidatas`.
-- [manos.ts](../../../apps/web/src/dj/manos.ts) · 68 líneas · lo usa Curso.tsx — Las manos del profe: mueve los mandos de la mesa como una persona, a compás, y señala el que toca. Dentro: `duerme`, `senala`, `mueve`, `pareja`, `monta`.
+- [manos.ts](../../../apps/web/src/dj/manos.ts) · 69 líneas · lo usa Curso.tsx — Las manos del profe: mueve los mandos de la mesa como una persona, a compás, y señala el que toca. Dentro: `duerme`, `senala`, `mueve`, `pareja`, `monta`.
 - [mesa.css](../../../apps/web/src/dj/mesa.css) · 48 líneas · lo usa MesaDJ.tsx — La mesa sencilla. Ámbar el plato A, turquesa el B, morado lo de los dos. Primero el móvil tumbado; de pie, los platos arriba y el mezclador abajo.
-- [motor.ts](../../../apps/web/src/dj/motor.ts) · 139 líneas · lo usan 10 · 1 prueba — La mesa por dentro: dos platos, mezclador, efectos, sync, bucles, auriculares y grabación. Dentro: `OTRO`, `db`, `cruceDe`, `Mesa`, `Lado`.
-- [piezas.tsx](../../../apps/web/src/dj/piezas.tsx) · 70 líneas · lo usa MesaDJ.tsx — Los mandos de la mesa: ruedecilla, deslizador, disco, vúmetro y ondas. Valen para la sencilla y para la pro. Dentro: `COLOR`, `Rueda`, `Fader`, `Vumetro`, `Disco`.
-- [pincha.ts](../../../apps/web/src/dj/pincha.ts) · 78 líneas · lo usa sesion.ts · 3 pruebas — El DJ de la casa. Mueve los mismos mandos que tú, y se ven moverse. Si tocas algo, te deja la mesa. Dentro: `manos`, `relevo`, `cuando`, `entradaDe`, `Pinchadiscos`.
+- [motor.ts](../../../apps/web/src/dj/motor.ts) · 140 líneas · lo usan 10 · 1 prueba — La mesa por dentro: dos platos, mezclador, efectos, sync, bucles, auriculares y grabación. Dentro: `OTRO`, `db`, `cruceDe`, `Mesa`, `Lado`.
+- [piezas.tsx](../../../apps/web/src/dj/piezas.tsx) · 71 líneas · lo usa MesaDJ.tsx — Los mandos de la mesa: ruedecilla, deslizador, disco, vúmetro y ondas. Valen para la sencilla y para la pro. Dentro: `COLOR`, `Rueda`, `Fader`, `Vumetro`, `Disco`.
+- [pincha.ts](../../../apps/web/src/dj/pincha.ts) · 79 líneas · lo usa sesion.ts · 3 pruebas — El DJ de la casa. Mueve los mismos mandos que tú, y se ven moverse. Si tocas algo, te deja la mesa. Dentro: `manos`, `relevo`, `cuando`, `entradaDe`, `Pinchadiscos`.
 - [plato.js](../../../apps/web/src/dj/plato.js) · 68 líneas · lo usa motor.ts · 1 prueba — Un plato: lee la canción a la velocidad que toque, adelante, atrás o con el dedo encima. Dentro: `Plato`.
 - [prepara.worker.ts](../../../apps/web/src/dj/prepara.worker.ts) · 18 líneas · lo usa canciones.ts — Prepara las canciones en segundo plano, para que la pantalla no se pare. Dentro: `Encargo`.
-- [profe.ts](../../../apps/web/src/dj/profe.ts) · 41 líneas · lo usa Curso.tsx — La voz y el oído del profe en la mesa: habla con su voz de siempre, baja la música mientras tanto y escucha cuando se lo pides. Dentro: `Profe`.
-- [sesion.ts](../../../apps/web/src/dj/sesion.ts) · 37 líneas · lo usan 11 — Junta la mesa, las canciones y el DJ. Vive aunque cierres la pantalla: la música sigue sonando en el juego. Dentro: `SesionDJ`.
+- [profe.ts](../../../apps/web/src/dj/profe.ts) · 45 líneas · lo usa Curso.tsx — La voz y el oído del profe en la mesa: habla con su voz de siempre, baja la música mientras tanto y escucha cuando se lo pides. Dentro: `Profe`.
+- [sesion.ts](../../../apps/web/src/dj/sesion.ts) · 38 líneas · lo usan 11 — Junta la mesa, las canciones y el DJ. Vive aunque cierres la pantalla: la música sigue sonando en el juego. Dentro: `SesionDJ`.
 
 ## apps/web/src/gift
 
@@ -224,12 +225,12 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/i18n
 
-- [index.ts](../../../apps/web/src/i18n/index.ts) · 82 líneas · lo usan 413 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`.
+- [index.ts](../../../apps/web/src/i18n/index.ts) · 82 líneas · lo usan 476 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`.
 
 ## apps/web/src/juego
 
 - [Academia.tsx](../../../apps/web/src/juego/Academia.tsx) · 199 líneas · lo usa Casa.tsx — La Academia: las escuelas (Luau con Gonzo, las materias con Maya), el mapa de mundos, la clase con ejercicios y el resumen de fin. Dentro: `TarjetaMundo`, `Academia`.
-- [Ajedrez.tsx](../../../apps/web/src/juego/Ajedrez.tsx) · 143 líneas · lo usa Casa.tsx — La ventanita de ajedrez: el tablero y, al lado, la charla con quien enseña. El otro juega en contra. Dentro: `Ajedrez`, `TarjetaAjedrez`.
+- [Ajedrez.tsx](../../../apps/web/src/juego/Ajedrez.tsx) · 145 líneas · lo usa Casa.tsx — La ventanita de ajedrez: el tablero y, al lado, la charla con quien enseña. El otro juega en contra. Dentro: `Ajedrez`, `TarjetaAjedrez`.
 - [CaraViva.tsx](../../../apps/web/src/juego/CaraViva.tsx) · 15 líneas · lo usan 3 — Un retrato que habla: mueve la boca con el sonido que le den. Lo usan la llamada de la familia, «Mi cara» y el profe de la mesa de DJ. Dentro: `CaraViva`.
 - [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 257 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
 - [CodeGaming.tsx](../../../apps/web/src/juego/CodeGaming.tsx) · 33 líneas · lo usa CodeChatShell.tsx — Lo que distingue al Agntia Code de El Mundo: los botones de Estudio, Vídeo y Terminal y el inicio de gaming y Roblox. Dentro: `MandosGaming`, `InicioGaming`, `Paneles`.
@@ -248,9 +249,11 @@ Datos y estado que comparten las pantallas.
 - [Pantallas.tsx](../../../apps/web/src/juego/Pantallas.tsx) · 180 líneas · lo usa Casa.tsx — Las pantallas propias del espacio de juegos: el chat, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige. Dentro: `Familia`, `conDibujos`, `Hablar`, `CrearJuego`, `SinCode`.
 - [Piezas.tsx](../../../apps/web/src/juego/Piezas.tsx) · 22 líneas · lo usan 9 — Piezas que comparten la portada y las pantallas del espacio de juegos: la cara de cada persona, las de los agentes, la hora y un mensaje. Dentro: `CARAS`, `hora`, `Cara`, `Globo`, `Dibujo`.
 - [Retratos.tsx](../../../apps/web/src/juego/Retratos.tsx) · 56 líneas · lo usa Casa.tsx — Poner la cara que habla: se sube un dibujo y se tocan seis sitios. Quien dirige puede dejar una de regalo. Dentro: `deMuestra`, `Retratos`.
-- [Tablero.tsx](../../../apps/web/src/juego/Tablero.tsx) · 28 líneas · lo usa Ajedrez.tsx — El tablero de ajedrez y sus piezas, dibujadas aquí. Se toca una pieza, salen sus casillas y se toca dónde va. Dentro: `Pieza`, `Tablero`, `Marcas`.
+- [Tablero.tsx](../../../apps/web/src/juego/Tablero.tsx) · 29 líneas · lo usa Ajedrez.tsx — El tablero de ajedrez y sus piezas, dibujadas aquí. Se toca una pieza, salen sus casillas y se toca dónde va. Dentro: `Pieza`, `Tablero`, `Marcas`.
 - [Ventana.tsx](../../../apps/web/src/juego/Ventana.tsx) · 14 líneas · lo usan 3 — Una ventanita del espacio de juegos: se abre encima de lo que haya, se cierra con la equis, con Escape o tocando fuera. Dentro: `Ventana`.
 - [ajedrez-calculo.ts](../../../apps/web/src/juego/ajedrez-calculo.ts) · 22 líneas · lo usa Ajedrez.tsx — Encarga las cuentas del ajedrez al hilo de atrás y espera la respuesta. Si el hilo no arranca, las hace aquí mismo. Dentro: `Calculo`.
+- [ajedrez-habla.ts](../../../apps/web/src/juego/ajedrez-habla.ts) · 38 líneas · lo usa Ajedrez.tsx · 1 prueba — El ajedrez en el idioma de la persona: les da las frases a los tutores y entiende una jugada dicha en inglés o en francés. Dentro: `alEspanol`, `esSi`, `apuntada`.
+- [ajedrez-textos.ts](../../../apps/web/src/juego/ajedrez-textos.ts) · 349 líneas · lo usa ajedrez-habla.ts · 1 prueba — Lo que dicen Maya y Gonzo al ajedrez, en inglés y en francés. La clave es la frase en español, con sus huecos. Dentro: `FRASES`.
 - [ajedrez.css](../../../apps/web/src/juego/ajedrez.css) · 20 líneas · lo usa Tablero.tsx — La ventanita de ajedrez: tablero y charla. De pie, uno encima de otro; tumbado y en grande, al lado.
 - [ajedrez.worker.ts](../../../apps/web/src/juego/ajedrez.worker.ts) · 11 líneas · lo usa ajedrez-calculo.ts — Calcula el ajedrez en segundo plano, para que la pantalla no se pare mientras se piensa. Dentro: `calcula`, `Encargo`, `Cuenta`.
 - [caras.ts](../../../apps/web/src/juego/caras.ts) · 11 líneas · lo usan 3 — Los retratos que hablan en el espacio de juegos y dónde tienen la boca y los ojos. Dentro: `RETRATOS`.
@@ -335,7 +338,7 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [tool-names.ts](../../../apps/web/src/lib/tool-names.ts) · 39 líneas · lo usa ToolCallsGroup.tsx · 1 prueba — Lo que hace un agente mientras trabaja, dicho para la persona. Dentro: `toolName`.
 - [toolsReducer.ts](../../../apps/web/src/lib/toolsReducer.ts) · 44 líneas · lo usan 9 · 2 pruebas — Sigue cada herramienta usada en un turno. Dentro: `toolsReducer`, `toolFailed`, `ToolCall`, `ToolsAction`.
 - [view-presentation.ts](../../../apps/web/src/lib/view-presentation.ts) · 12 líneas · lo usa model.ts — Decide si una vista se puede enseñar. Dentro: `presentationSpec`.
-- [voz-navegador.ts](../../../apps/web/src/lib/voz-navegador.ts) · 27 líneas · lo usan 2 · 1 prueba — La voz del propio móvil u ordenador: la usan los personajes cuando la app no está en español, porque la voz del servidor solo habla español. Dentro: `vozDelAparato`, `eligeVoz`, `diConNavegador`.
+- [voz-navegador.ts](../../../apps/web/src/lib/voz-navegador.ts) · 27 líneas · lo usan 3 · 1 prueba — La voz del propio móvil u ordenador: la usan los personajes cuando la app no está en español, porque la voz del servidor solo habla español. Dentro: `vozDelAparato`, `eligeVoz`, `diConNavegador`.
 
 ## apps/web/src/observer
 

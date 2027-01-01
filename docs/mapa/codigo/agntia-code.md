@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agntia Code
 
-Programar desde la app: puente, Computer, terminales y vídeo. 127 archivos, 15.328 líneas. [Volver al mapa](../CODIGO.md).
+Programar desde la app: puente, Computer, terminales y vídeo. 128 archivos, 15.390 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/code
 
@@ -99,82 +99,83 @@ Encargos de código desde el chat.
 Agntia Code en la app.
 
 - [CodeApp.tsx](../../../apps/web/src/workspaces/code-v1/CodeApp.tsx) · 8 líneas · lo usa visual-composition.tsx — Pantalla directa de Agntia Code, solo para el fundador. Dentro: `CodeApp`.
-- [code-data.ts](../../../apps/web/src/workspaces/code-v1/code-data.ts) · 855 líneas · lo usan 5 — Repositorios inventados para la demostración. Dentro: `ORG`, `READ_DATE`, `REPOS`, `TOTAL_TESTS`, `TOTAL_ISSUES`.
+- [code-data.ts](../../../apps/web/src/workspaces/code-v1/code-data.ts) · 858 líneas · lo usan 5 — Repositorios inventados para la demostración. Dentro: `ORG`, `READ_DATE`, `REPOS`, `TOTAL_TESTS`, `TOTAL_ISSUES`.
 - [code.css](../../../apps/web/src/workspaces/code-v1/code.css) · 3081 líneas — Estilos principales de Agntia Code.
 
 ## apps/web/src/workspaces/code-v1/adapters
 
 Comunicación con el puente, terminales, voz y vídeo.
 
-- [CodeTerminals.ts](../../../apps/web/src/workspaces/code-v1/adapters/CodeTerminals.ts) · 113 líneas · lo usan 5 · 1 prueba — Los terminales reales, vistos desde el navegador. Mismo origen, misma sesion y mismas comprobaciones que el resto de Agentia Code. Dentro: `listTerminals`, `createTerminal`, `closeTerminal`, `pasteInTerminal`, `photoToTerminal`.
+- [CodeTerminals.ts](../../../apps/web/src/workspaces/code-v1/adapters/CodeTerminals.ts) · 114 líneas · lo usan 5 · 1 prueba — Los terminales reales, vistos desde el navegador. Mismo origen, misma sesion y mismas comprobaciones que el resto de Agentia Code. Dentro: `listTerminals`, `createTerminal`, `closeTerminal`, `pasteInTerminal`, `photoToTerminal`.
 - [CodeTransport.ts](../../../apps/web/src/workspaces/code-v1/adapters/CodeTransport.ts) · 53 líneas · lo usa useCodeLive.ts · 1 prueba — Comunicación con el puente de Agntia Code. Dentro: `createCodeTransport`, `userTurnsToMessages`, `CodeSession`, `CodeTurn`, `CodeAttachmentRef`.
-- [CodeVideo.ts](../../../apps/web/src/workspaces/code-v1/adapters/CodeVideo.ts) · 221 líneas · lo usan 6 · 2 pruebas — El editor de video visto desde el navegador. Misma sesion y mismas comprobaciones que los terminales. Dentro: `listVideos`, `createVideo`, `readVideo`, `renderVideo`, `polishVideo`.
+- [CodeVideo.ts](../../../apps/web/src/workspaces/code-v1/adapters/CodeVideo.ts) · 222 líneas · lo usan 6 · 2 pruebas — El editor de video visto desde el navegador. Misma sesion y mismas comprobaciones que los terminales. Dentro: `listVideos`, `createVideo`, `readVideo`, `renderVideo`, `polishVideo`.
 - [hands-free.ts](../../../apps/web/src/workspaces/code-v1/adapters/hands-free.ts) · 21 líneas · lo usa useHandsFree.ts · 1 prueba — Reglas del modo manos libres. Dentro: `SEND_AFTER_MS`, `joinSpeech`, `spokenCommand`.
-- [modelos.ts](../../../apps/web/src/workspaces/code-v1/adapters/modelos.ts) · 35 líneas · lo usan 2 · 1 prueba — Une los modelos fijos de Agntia Code con todos los de OpenRouter, los busca y dice lo que cuestan. Dentro: `juntaModelos`, `FILTROS`, `esGratis`, `buscaModelos`, `precioModelo`.
+- [modelos.ts](../../../apps/web/src/workspaces/code-v1/adapters/modelos.ts) · 36 líneas · lo usan 2 · 1 prueba — Une los modelos fijos de Agntia Code con todos los de OpenRouter, los busca y dice lo que cuestan. Dentro: `juntaModelos`, `FILTROS`, `esGratis`, `buscaModelos`, `precioModelo`.
 - [terminal-touch.ts](../../../apps/web/src/workspaces/code-v1/adapters/terminal-touch.ts) · 68 líneas · lo usan 4 · 1 prueba — Reglas de los gestos y la seleccion tactil, sin navegador: asi se prueban solas. Dentro: `EDGE`, `classifyGesture`, `swipeResult`, `swipeOffset`, `ownTouches`.
-- [video-edit.ts](../../../apps/web/src/workspaces/code-v1/adapters/video-edit.ts) · 156 líneas · lo usan 3 · 1 prueba — Cuentas del editor sin pantalla: aspecto de un instante, ediciones con el dedo y repeticion de pasos. Dentro: `MIN_CUT`, `clamp`, `round`, `FONT_RATIO`, `cutAt`.
+- [video-edit.ts](../../../apps/web/src/workspaces/code-v1/adapters/video-edit.ts) · 157 líneas · lo usan 3 · 1 prueba — Cuentas del editor sin pantalla: aspecto de un instante, ediciones con el dedo y repeticion de pasos. Dentro: `MIN_CUT`, `clamp`, `round`, `FONT_RATIO`, `cutAt`.
 - [video-timing.ts](../../../apps/web/src/workspaces/code-v1/adapters/video-timing.ts) · 121 líneas · lo usan 4 — Unico calculo del tiempo en TypeScript, igual que agntia/timing.py. Lo usan el puente y el panel; los casos compartidos viven en video-timing.cases.json. Dentro: `TIMING_EPS`, `segmentLength`, `transitionSeconds`, `segmentStarts`, `planLength`.
 
 ## apps/web/src/workspaces/code-v1/components
 
 Pantallas y piezas de Agntia Code.
 
-- [BuildWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/BuildWorkspace.tsx) · 20 líneas · ningún archivo lo importa — Pantallas de proyectos y sesiones, de ejemplo. Dentro: `BuildWorkspace`, `BuildView`.
-- [CanonicalCodeChat.tsx](../../../apps/web/src/workspaces/code-v1/components/CanonicalCodeChat.tsx) · 30 líneas · lo usan 2 — Chat de Agntia Code dentro de la app. Dentro: `CanonicalCodeChat`, `CanonicalCodeChatProps`.
-- [CanonicalCodeExecution.tsx](../../../apps/web/src/workspaces/code-v1/components/CanonicalCodeExecution.tsx) · 76 líneas · lo usa CanonicalCodeChat.tsx — Encargar trabajos de código al runtime. Dentro: `CanonicalCodeExecution`.
+- [BuildWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/BuildWorkspace.tsx) · 21 líneas · ningún archivo lo importa — Pantallas de proyectos y sesiones, de ejemplo. Dentro: `BuildWorkspace`, `BuildView`.
+- [CanonicalCodeChat.tsx](../../../apps/web/src/workspaces/code-v1/components/CanonicalCodeChat.tsx) · 31 líneas · lo usan 2 — Chat de Agntia Code dentro de la app. Dentro: `CanonicalCodeChat`, `CanonicalCodeChatProps`.
+- [CanonicalCodeExecution.tsx](../../../apps/web/src/workspaces/code-v1/components/CanonicalCodeExecution.tsx) · 77 líneas · lo usa CanonicalCodeChat.tsx — Encargar trabajos de código al runtime. Dentro: `CanonicalCodeExecution`.
 - [CodeBrand.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeBrand.tsx) · 38 líneas · lo usan 2 — Emblema de Agntia Code. Dentro: `CodeBrand`.
-- [CodeChatShell.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeChatShell.tsx) · 246 líneas · lo usa CodeApp.tsx — Armazón del chat de Agntia Code. Dentro: `CodeChatShell`.
+- [CodeChatShell.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeChatShell.tsx) · 247 líneas · lo usa CodeApp.tsx — Armazón del chat de Agntia Code. Dentro: `CodeChatShell`.
 - [CodeComposer.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeComposer.tsx) · 110 líneas · lo usan 6 — Caja de escritura, modelo y adjuntos. Dentro: `previewModels`, `ETHICAL_HACKER`, `CodeComposer`, `CodeEngine`, `CodeModel`.
-- [CodeMessage.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeMessage.tsx) · 51 líneas · lo usan 4 — Un mensaje, su actividad y sus aprobaciones. Dentro: `ApprovalCard`, `CodeMessage`, `CodeActivity`, `CodeApproval`, `CodeMessageData`.
-- [CodePermissions.tsx](../../../apps/web/src/workspaces/code-v1/components/CodePermissions.tsx) · 36 líneas · lo usan 3 — Permisos y autonomía. Dentro: `permissionGroups`, `CodePermissions`, `PermissionMode`, `PermissionPolicy`, `AutonomyControls`.
-- [ElegirModelo.tsx](../../../apps/web/src/workspaces/code-v1/components/ElegirModelo.tsx) · 38 líneas · lo usa CodeChatShell.tsx — La lista para elegir el modelo de Agntia Code: buscador, filtros, precio y si ve fotos. Dentro: `ElegirModelo`.
-- [GovernedCampaigns.tsx](../../../apps/web/src/workspaces/code-v1/components/GovernedCampaigns.tsx) · 98 líneas · lo usa CanonicalCodeChat.tsx — Campañas de código y sus turnos. Dentro: `GovernedCampaigns`.
-- [LearningWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/LearningWorkspace.tsx) · 27 líneas · ningún archivo lo importa — Pantallas de aprendizaje, de ejemplo. Dentro: `LearningWorkspace`, `LearningView`.
-- [PublishWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/PublishWorkspace.tsx) · 19 líneas · ningún archivo lo importa — Pantallas de publicación, de ejemplo. Dentro: `PublishWorkspace`, `PublishView`.
-- [QualityWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/QualityWorkspace.tsx) · 25 líneas · ningún archivo lo importa — Pantallas de pruebas, de ejemplo. Dentro: `QualityWorkspace`, `QualityView`.
-- [TechnicalWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/TechnicalWorkspace.tsx) · 24 líneas · ningún archivo lo importa — Pantallas técnicas, de ejemplo. Dentro: `TechnicalWorkspace`, `TechnicalView`.
-- [TerminalPanel.tsx](../../../apps/web/src/workspaces/code-v1/components/TerminalPanel.tsx) · 103 líneas · lo usa CodeChatShell.tsx — El panel de abajo: tirador, terminales deslizando, boton X/+ y teclas. Dentro: `TerminalPanel`.
-- [TerminalScreen.tsx](../../../apps/web/src/workspaces/code-v1/components/TerminalScreen.tsx) · 261 líneas · lo usa TerminalPanel.tsx — Un terminal: xterm.js pinta; los dedos, el teclado del movil y la seleccion son nuestros. Dentro: `TerminalScreen`, `ScreenKeys`.
-- [VideoPanel.tsx](../../../apps/web/src/workspaces/code-v1/components/VideoPanel.tsx) · 263 líneas · lo usa CodeChatShell.tsx — El panel de video: reproductor instantaneo, linea de tiempo, pasos del agente y subidas. Dentro: `VideoPanel`.
-- [VideoPlayer.tsx](../../../apps/web/src/workspaces/code-v1/components/VideoPlayer.tsx) · 427 líneas · lo usa VideoPanel.tsx — Reproductor instantaneo: dos `video` con las copias ligeras se alternan sobre un unico reloj, con los mismos efectos, titulos y subtitulos que pondra el motor al exportar, y una linea de tiempo que se edita con el dedo. Dentro: `Swatches`, `Slider`, `VideoPlayer`, `Selection`, `VideoPlayerProps`.
-- [WorkspacePrimitives.tsx](../../../apps/web/src/workspaces/code-v1/components/WorkspacePrimitives.tsx) · 31 líneas · lo usan 6 — Piezas comunes de esas pantallas. Dentro: `WorkspacePage`, `WorkspaceSection`, `WorkspaceSearch`, `WorkspaceRow`, `WorkspaceTable`.
+- [CodeMessage.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeMessage.tsx) · 52 líneas · lo usan 4 — Un mensaje, su actividad y sus aprobaciones. Dentro: `ApprovalCard`, `CodeMessage`, `CodeActivity`, `CodeApproval`, `CodeMessageData`.
+- [CodePermissions.tsx](../../../apps/web/src/workspaces/code-v1/components/CodePermissions.tsx) · 37 líneas · lo usan 3 — Permisos y autonomía. Dentro: `permissionGroups`, `CodePermissions`, `PermissionMode`, `PermissionPolicy`, `AutonomyControls`.
+- [ElegirModelo.tsx](../../../apps/web/src/workspaces/code-v1/components/ElegirModelo.tsx) · 39 líneas · lo usa CodeChatShell.tsx — La lista para elegir el modelo de Agntia Code: buscador, filtros, precio y si ve fotos. Dentro: `ElegirModelo`.
+- [GovernedCampaigns.tsx](../../../apps/web/src/workspaces/code-v1/components/GovernedCampaigns.tsx) · 99 líneas · lo usa CanonicalCodeChat.tsx — Campañas de código y sus turnos. Dentro: `GovernedCampaigns`.
+- [LearningWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/LearningWorkspace.tsx) · 28 líneas · ningún archivo lo importa — Pantallas de aprendizaje, de ejemplo. Dentro: `LearningWorkspace`, `LearningView`.
+- [PublishWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/PublishWorkspace.tsx) · 20 líneas · ningún archivo lo importa — Pantallas de publicación, de ejemplo. Dentro: `PublishWorkspace`, `PublishView`.
+- [QualityWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/QualityWorkspace.tsx) · 26 líneas · ningún archivo lo importa — Pantallas de pruebas, de ejemplo. Dentro: `QualityWorkspace`, `QualityView`.
+- [TechnicalWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/TechnicalWorkspace.tsx) · 25 líneas · ningún archivo lo importa — Pantallas técnicas, de ejemplo. Dentro: `TechnicalWorkspace`, `TechnicalView`.
+- [TerminalPanel.tsx](../../../apps/web/src/workspaces/code-v1/components/TerminalPanel.tsx) · 104 líneas · lo usa CodeChatShell.tsx — El panel de abajo: tirador, terminales deslizando, boton X/+ y teclas. Dentro: `TerminalPanel`.
+- [TerminalScreen.tsx](../../../apps/web/src/workspaces/code-v1/components/TerminalScreen.tsx) · 262 líneas · lo usa TerminalPanel.tsx — Un terminal: xterm.js pinta; los dedos, el teclado del movil y la seleccion son nuestros. Dentro: `TerminalScreen`, `ScreenKeys`.
+- [VideoPanel.tsx](../../../apps/web/src/workspaces/code-v1/components/VideoPanel.tsx) · 264 líneas · lo usa CodeChatShell.tsx — El panel de video: reproductor instantaneo, linea de tiempo, pasos del agente y subidas. Dentro: `VideoPanel`.
+- [VideoPlayer.tsx](../../../apps/web/src/workspaces/code-v1/components/VideoPlayer.tsx) · 428 líneas · lo usa VideoPanel.tsx — Reproductor instantaneo: dos `video` con las copias ligeras se alternan sobre un unico reloj, con los mismos efectos, titulos y subtitulos que pondra el motor al exportar, y una linea de tiempo que se edita con el dedo. Dentro: `Swatches`, `Slider`, `VideoPlayer`, `Selection`, `VideoPlayerProps`.
+- [WorkspacePrimitives.tsx](../../../apps/web/src/workspaces/code-v1/components/WorkspacePrimitives.tsx) · 32 líneas · lo usan 6 — Piezas comunes de esas pantallas. Dentro: `WorkspacePage`, `WorkspaceSection`, `WorkspaceSearch`, `WorkspaceRow`, `WorkspaceTable`.
 
 ## apps/web/src/workspaces/code-v1/estudio
 
-- [Control.tsx](../../../apps/web/src/workspaces/code-v1/estudio/Control.tsx) · 49 líneas · lo usa EstudioPanel.tsx — El control de la fábrica: qué toca, el plan, las piezas, lo que falta, las recetas y quién hace qué. Dentro: `comoVa`, `Control`.
-- [EstudioPanel.tsx](../../../apps/web/src/workspaces/code-v1/estudio/EstudioPanel.tsx) · 80 líneas · lo usa CodeChatShell.tsx — El panel del Estudio: menú, mesa de trabajo, mediateca y cola. Mismo marco que el terminal y el vídeo. Dentro: `EstudioPanel`.
-- [Ordena.tsx](../../../apps/web/src/workspaces/code-v1/estudio/Ordena.tsx) · 15 líneas · lo usan 3 — Lista que se reordena arrastrando el asa con el dedo, o con las flechas del teclado. Dentro: `Ordena`.
-- [PersonajeIA.tsx](../../../apps/web/src/workspaces/code-v1/estudio/PersonajeIA.tsx) · 55 líneas · lo usan 2 — Muñecos con IA: el dibujo del que sale, quién lo hace y cuánto cuesta, y los arreglos de después. Dentro: `dolares`, `MunecoIA`.
-- [api.ts](../../../apps/web/src/workspaces/code-v1/estudio/api.ts) · 42 líneas · lo usan 10 — La pantalla habla con el motor del Estudio. Los archivos se bajan con la sesión y quedan en memoria. Dentro: `vista`, `control`, `buscaControl`, `latido`, `crea`.
-- [piezas.tsx](../../../apps/web/src/workspaces/code-v1/estudio/piezas.tsx) · 87 líneas · lo usan 16 — Piezas que comparten las doce mesas: campos, reglas, colores, lienzo y elegir archivo. Dentro: `Accion`, `useDibujante`, `Dibujante`, `Campo`, `Regla`.
-- [useEstudio.ts](../../../apps/web/src/workspaces/code-v1/estudio/useEstudio.ts) · 76 líneas · lo usan 5 — Qué proyecto se ve, qué hace la IA y qué hay en la cola. Dentro: `dejaAbierto`, `useEstudio`, `EstudioVivo`.
-- [visor.ts](../../../apps/web/src/workspaces/code-v1/estudio/visor.ts) · 86 líneas · lo usan 2 — El visor 3D del Estudio: escenas y muñecos, con la cámara en el dedo. Dentro: `Visor`.
+- [Control.tsx](../../../apps/web/src/workspaces/code-v1/estudio/Control.tsx) · 50 líneas · lo usa EstudioPanel.tsx — El control de la fábrica: qué toca, el plan, las piezas, lo que falta, las recetas y quién hace qué. Dentro: `comoVa`, `Control`.
+- [EstudioPanel.tsx](../../../apps/web/src/workspaces/code-v1/estudio/EstudioPanel.tsx) · 82 líneas · lo usa CodeChatShell.tsx — El panel del Estudio: menú, mesa de trabajo, mediateca y cola. Mismo marco que el terminal y el vídeo. Dentro: `EstudioPanel`.
+- [Ordena.tsx](../../../apps/web/src/workspaces/code-v1/estudio/Ordena.tsx) · 16 líneas · lo usan 3 — Lista que se reordena arrastrando el asa con el dedo, o con las flechas del teclado. Dentro: `Ordena`.
+- [PersonajeIA.tsx](../../../apps/web/src/workspaces/code-v1/estudio/PersonajeIA.tsx) · 57 líneas · lo usan 2 — Muñecos con IA: el dibujo del que sale, quién lo hace y cuánto cuesta, y los arreglos de después. Dentro: `dolares`, `MunecoIA`.
+- [api.ts](../../../apps/web/src/workspaces/code-v1/estudio/api.ts) · 43 líneas · lo usan 10 — La pantalla habla con el motor del Estudio. Los archivos se bajan con la sesión y quedan en memoria. Dentro: `vista`, `control`, `buscaControl`, `latido`, `crea`.
+- [nombres.ts](../../../apps/web/src/workspaces/code-v1/estudio/nombres.ts) · 9 líneas · lo usan 5 — Las herramientas y los modelos del Estudio con su nombre en el idioma de la persona. Dentro: `HERRAMIENTAS`, `centimos`.
+- [piezas.tsx](../../../apps/web/src/workspaces/code-v1/estudio/piezas.tsx) · 89 líneas · lo usan 16 — Piezas que comparten las doce mesas: campos, reglas, colores, lienzo y elegir archivo. Dentro: `Accion`, `useDibujante`, `Dibujante`, `Campo`, `Regla`.
+- [useEstudio.ts](../../../apps/web/src/workspaces/code-v1/estudio/useEstudio.ts) · 77 líneas · lo usan 5 — Qué proyecto se ve, qué hace la IA y qué hay en la cola. Dentro: `dejaAbierto`, `useEstudio`, `EstudioVivo`.
+- [visor.ts](../../../apps/web/src/workspaces/code-v1/estudio/visor.ts) · 87 líneas · lo usan 2 — El visor 3D del Estudio: escenas y muñecos, con la cámara en el dedo. Dentro: `Visor`.
 - [voz.ts](../../../apps/web/src/workspaces/code-v1/estudio/voz.ts) · 13 líneas · lo usa Personaje.tsx — Hace sonar una voz y dice en cada momento qué forma tiene la boca. Dentro: `di`, `Voz`.
 
 ## apps/web/src/workspaces/code-v1/estudio/mesas
 
-- [Escena.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Escena.tsx) · 24 líneas · lo usa EstudioPanel.tsx — Visor 3D: piezas, luces y cámara en pantalla, y la foto buena con Blender. Dentro: `Escena`.
-- [Guion.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Guion.tsx) · 21 líneas · lo usa EstudioPanel.tsx — Guion y storyboard: del texto a los planos y de los planos al editor de vídeo. Dentro: `Guion`.
-- [Imagen.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Imagen.tsx) · 24 líneas · lo usa EstudioPanel.tsx — Imagen por capas: se arrastran con el dedo y salen en PNG o JPG. Dentro: `Imagen`.
-- [Marca.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Marca.tsx) · 16 líneas · lo usa EstudioPanel.tsx — Kit de marca: lo que se pone aquí sale en los colores de las demás mesas. Dentro: `Marca`.
-- [Motion.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Motion.tsx) · 47 líneas · lo usa EstudioPanel.tsx — Motion graphics: textos con tiempos sobre un fondo, y salen en vídeo. Dentro: `Motion`.
-- [Musica.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Musica.tsx) · 26 líneas · lo usa EstudioPanel.tsx — Música: rejilla de ritmo, rollo de notas y micro. Dentro: `Musica`.
-- [Navegador.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Navegador.tsx) · 23 líneas · lo usa EstudioPanel.tsx — Navegador a medias: lo que toca la persona y lo que toca la IA pasa en la misma página. Dentro: `Navegador`.
-- [Nodos.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Nodos.tsx) · 19 líneas · lo usa EstudioPanel.tsx — Nodos: una receta es una cadena de mandos de las otras mesas. Cada paso puede usar el archivo de otro. Dentro: `Nodos`.
-- [Personaje.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Personaje.tsx) · 48 líneas · lo usa EstudioPanel.tsx — Personajes: se ven moverse, se cambian de forma y color, y se fabrican con nuestra plantilla. Dentro: `Personaje`.
-- [Pizarra.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Pizarra.tsx) · 19 líneas · lo usa EstudioPanel.tsx — Pizarra: notas y fotos sueltas, unidas con líneas. Un dedo mueve, dos acercan. Dentro: `Pizarra`.
-- [Sonido.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Sonido.tsx) · 20 líneas · lo usa EstudioPanel.tsx — Sonido y voces: trozos que se mueven, se recortan y se mezclan, y voces nuestras. Dentro: `Sonido`.
-- [Web.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Web.tsx) · 29 líneas · lo usa EstudioPanel.tsx — Webs por bloques: se arrastran, se ven al momento y salen en un solo archivo. Dentro: `Web`.
-- [suena.ts](../../../apps/web/src/workspaces/code-v1/estudio/mesas/suena.ts) · 35 líneas · lo usan 2 — Oír en el móvil lo mismo que saldrá en el archivo, y grabar con el micro. Dentro: `ondaDe`, `useSuena`, `useGraba`.
+- [Escena.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Escena.tsx) · 25 líneas · lo usa EstudioPanel.tsx — Visor 3D: piezas, luces y cámara en pantalla, y la foto buena con Blender. Dentro: `Escena`.
+- [Guion.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Guion.tsx) · 22 líneas · lo usa EstudioPanel.tsx — Guion y storyboard: del texto a los planos y de los planos al editor de vídeo. Dentro: `Guion`.
+- [Imagen.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Imagen.tsx) · 25 líneas · lo usa EstudioPanel.tsx — Imagen por capas: se arrastran con el dedo y salen en PNG o JPG. Dentro: `Imagen`.
+- [Marca.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Marca.tsx) · 17 líneas · lo usa EstudioPanel.tsx — Kit de marca: lo que se pone aquí sale en los colores de las demás mesas. Dentro: `Marca`.
+- [Motion.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Motion.tsx) · 49 líneas · lo usa EstudioPanel.tsx — Motion graphics: textos con tiempos sobre un fondo, y salen en vídeo. Dentro: `Motion`.
+- [Musica.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Musica.tsx) · 27 líneas · lo usa EstudioPanel.tsx — Música: rejilla de ritmo, rollo de notas y micro. Dentro: `Musica`.
+- [Navegador.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Navegador.tsx) · 24 líneas · lo usa EstudioPanel.tsx — Navegador a medias: lo que toca la persona y lo que toca la IA pasa en la misma página. Dentro: `Navegador`.
+- [Nodos.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Nodos.tsx) · 21 líneas · lo usa EstudioPanel.tsx — Nodos: una receta es una cadena de mandos de las otras mesas. Cada paso puede usar el archivo de otro. Dentro: `Nodos`.
+- [Personaje.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Personaje.tsx) · 49 líneas · lo usa EstudioPanel.tsx — Personajes: se ven moverse, se cambian de forma y color, y se fabrican con nuestra plantilla. Dentro: `Personaje`.
+- [Pizarra.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Pizarra.tsx) · 20 líneas · lo usa EstudioPanel.tsx — Pizarra: notas y fotos sueltas, unidas con líneas. Un dedo mueve, dos acercan. Dentro: `Pizarra`.
+- [Sonido.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Sonido.tsx) · 21 líneas · lo usa EstudioPanel.tsx — Sonido y voces: trozos que se mueven, se recortan y se mezclan, y voces nuestras. Dentro: `Sonido`.
+- [Web.tsx](../../../apps/web/src/workspaces/code-v1/estudio/mesas/Web.tsx) · 30 líneas · lo usa EstudioPanel.tsx — Webs por bloques: se arrastran, se ven al momento y salen en un solo archivo. Dentro: `Web`.
+- [suena.ts](../../../apps/web/src/workspaces/code-v1/estudio/mesas/suena.ts) · 36 líneas · lo usan 2 — Oír en el móvil lo mismo que saldrá en el archivo, y grabar con el micro. Dentro: `ondaDe`, `useSuena`, `useGraba`.
 
 ## apps/web/src/workspaces/code-v1/hooks
 
 Estado en vivo de Agntia Code.
 
-- [useCodeLive.ts](../../../apps/web/src/workspaces/code-v1/hooks/useCodeLive.ts) · 359 líneas · lo usa CodeChatShell.tsx — Conexión en vivo con Agntia Code. Dentro: `connectionProblem`, `useCodeLive`.
+- [useCodeLive.ts](../../../apps/web/src/workspaces/code-v1/hooks/useCodeLive.ts) · 360 líneas · lo usa CodeChatShell.tsx — Conexión en vivo con Agntia Code. Dentro: `connectionProblem`, `useCodeLive`.
 - [useCodePreview.ts](../../../apps/web/src/workspaces/code-v1/hooks/useCodePreview.ts) · 20 líneas · lo usa CodeChatShell.tsx — Conversación de ejemplo. Dentro: `useCodePreview`, `PreviewConversation`.
-- [useCodeTerminals.ts](../../../apps/web/src/workspaces/code-v1/hooks/useCodeTerminals.ts) · 93 líneas · lo usan 2 — Que terminales hay, cual se ve y cuanto ocupa el panel. Dentro: `terminalError`, `useCodeTerminals`, `CodeTerminals`.
-- [useCodeVideo.ts](../../../apps/web/src/workspaces/code-v1/hooks/useCodeVideo.ts) · 251 líneas · lo usan 2 — Que montaje se ve, que esta haciendo el agente, pasos nuevos y subidas del movil. Dentro: `useCodeVideo`, `CodeVideo`.
+- [useCodeTerminals.ts](../../../apps/web/src/workspaces/code-v1/hooks/useCodeTerminals.ts) · 94 líneas · lo usan 2 — Que terminales hay, cual se ve y cuanto ocupa el panel. Dentro: `terminalError`, `useCodeTerminals`, `CodeTerminals`.
+- [useCodeVideo.ts](../../../apps/web/src/workspaces/code-v1/hooks/useCodeVideo.ts) · 252 líneas · lo usan 2 — Que montaje se ve, que esta haciendo el agente, pasos nuevos y subidas del movil. Dentro: `useCodeVideo`, `CodeVideo`.
 - [useHandsFree.ts](../../../apps/web/src/workspaces/code-v1/hooks/useHandsFree.ts) · 107 líneas · lo usa CodeChatShell.tsx — Dictar y que se envie solo tras una pausa. Usa el mismo reconocimiento que el chat normal. Dentro: `useHandsFree`, `VoiceState`, `HandsFree`.
 - [useVideoReplay.ts](../../../apps/web/src/workspaces/code-v1/hooks/useVideoReplay.ts) · 45 líneas · lo usa VideoPanel.tsx — Repite en el panel los pasos del agente, en orden, desde el estado anterior hasta el nuevo. Dentro: `useVideoReplay`.
 
