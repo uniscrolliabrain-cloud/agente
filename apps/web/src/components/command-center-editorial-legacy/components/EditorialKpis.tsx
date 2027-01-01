@@ -1,5 +1,6 @@
 // Cifras abiertas con separadores. Cada KPI escribe el mismo estado de filtro
 // que la vista original: no hay dos verdades sobre qué se está mirando.
+import { txt } from "../../../i18n";
 import type { CommandFilter } from "../../../components/command-center/labels";
 
 interface Props {
@@ -34,17 +35,17 @@ export function EditorialKpis({
   }[] = [
     {
       id: "aprobaciones",
-      label: "Prioridades",
+      label: txt("Prioridades"),
       value: priorities,
-      meta: `${waiting} esperando tu OK · ${failed} con error`,
+      meta: txt("{waiting} esperando tu OK · {failed} con error", { waiting, failed }),
     },
-    { id: "en-marcha", label: "En marcha", value: running, meta: `${total} tareas en la empresa` },
-    { id: "agentes", label: "Agentes", value: agentsActive, meta: `${agentsTotal} en la empresa` },
-    { id: "equipo", label: "Equipo", value: members, meta: "personas con acceso" },
+    { id: "en-marcha", label: txt("En marcha"), value: running, meta: txt("{total} tareas en la empresa", { total }) },
+    { id: "agentes", label: txt("Agentes"), value: agentsActive, meta: txt("{agentstotal} en la empresa", { agentstotal: agentsTotal }) },
+    { id: "equipo", label: txt("Equipo"), value: members, meta: txt("personas con acceso") },
   ];
 
   return (
-    <section className="cce-legacy-kpis" aria-label="Resumen de la empresa">
+    <section className="cce-legacy-kpis" aria-label={txt("Resumen de la empresa")}>
       {items.map((item) => {
         const active = filter === item.id;
         return (

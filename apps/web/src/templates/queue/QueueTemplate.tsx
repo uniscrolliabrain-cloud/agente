@@ -1,14 +1,15 @@
 // D3_QUEUE_V1 - template queue real.
+import { txt } from "../../i18n";
 import type { RuntimeViewSpec } from "@agente/domain/views"; // FIX_02_D
 import { Empty, Frame, type TemplateProps } from "../Frame";
 
 type QueueSpec = Extract<RuntimeViewSpec, { kind: "queue" }>;
-const STATE = { pending: "", running: "En curso", done: "Hecho", error: "No salió" } as const;
+const STATE = { pending: "", running: txt("En curso"), done: txt("Hecho"), error: txt("No salió") } as const;
 
 export default function QueueTemplate({ spec, bare, limit, onAction }: TemplateProps<QueueSpec> & { onAction?: (itemId: string, actionId: string) => void }) {
   return (
     <Frame spec={spec} bare={bare}>
-      {spec.items.length === 0 ? <Empty>No hay nada en esta lista.</Empty> : (
+      {spec.items.length === 0 ? <Empty>{txt("No hay nada en esta lista.")}</Empty> : (
         <ul className="vw-list">{spec.items.slice(0, limit).map((i) => (
           <li className="vw-item vw-row" key={i.id} data-status={i.status}>
             <div><strong>{i.title}</strong>{i.subtitle && <span>{i.subtitle}</span>}</div>

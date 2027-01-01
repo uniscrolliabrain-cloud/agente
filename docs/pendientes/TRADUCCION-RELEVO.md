@@ -167,7 +167,9 @@ La escuela de francés va en `cursos-*.json`. En francés no es una traducción 
 
 Agntia Code está en los tres idiomas. Los modelos y herramientas del Estudio pasan por `estudio/nombres.ts`. Quedan en español los avisos del servidor de código y lo leído de agntia-gaming.
 
-Quedan en español los datos de ejemplo de la demostración.
+Mi Empresa, voces, cultura, centro de mando editorial y Observabilidad están en los tres idiomas; sus listas pasan por `datosDe`. Lo que se manda al modelo en `voces/charla.ts` se queda en español.
+
+Quedan en español los datos de ejemplo de la demostración (lanzador antiguo, analítica y estudio de mando de ejemplo) y los mensajes de error que escribe el servidor.
 
 ## Lo que no entra ahora
 

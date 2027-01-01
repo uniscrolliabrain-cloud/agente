@@ -43,7 +43,6 @@ export async function apkPublicado(fetchFn: typeof fetch = fetch, ahora = Date.n
     const r = await fetchFn(VERSIONES, {
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent:": "AgntiaPro-ElMundo",
         "User-Agent": "AgntiaPro-ElMundo",
       },
       signal: AbortSignal.timeout(4000),

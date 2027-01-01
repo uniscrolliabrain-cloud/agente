@@ -1,3 +1,4 @@
+import { txt } from "../../i18n";
 import type { RuntimeViewSpec } from "@agente/domain/views";
 import { ago } from "../format";
 import { Empty, Frame, type TemplateProps } from "../Frame";
@@ -8,8 +9,8 @@ type BoardSpec = Extract<RuntimeViewSpec, { kind: "board" }>;
 export default function BoardTemplate({ spec, bare, limit }: TemplateProps<BoardSpec>) {
   return (
     <Frame spec={spec} bare={bare}>
-      {spec.columns.length === 0 ? <Empty>No hay columnas para mostrar.</Empty> : (
-        <div className="vw-board" role="group" aria-label={`${spec.title}, por columnas`} tabIndex={0}>
+      {spec.columns.length === 0 ? <Empty>{txt("No hay columnas para mostrar.")}</Empty> : (
+        <div className="vw-board" role="group" aria-label={txt("{title}, por columnas", { title: spec.title })} tabIndex={0}>
           {spec.columns.map((column) => {
             const cards = spec.cards.filter((card) => card.columnId === column.id), shown = cards.slice(0, limit);
             return (
@@ -21,7 +22,7 @@ export default function BoardTemplate({ spec, bare, limit }: TemplateProps<Board
                     {(card.subtitle || card.updatedAt) && <span>{[card.subtitle, ago(card.updatedAt)].filter(Boolean).join(" · ")}</span>}
                   </article>
                 ))}
-                {cards.length > shown.length && <p className="vw-more">y {cards.length - shown.length} más</p>}
+                {cards.length > shown.length && <p className="vw-more">y {cards.length - shown.length}{" "}{txt("más")}</p>}
               </section>
             );
           })}

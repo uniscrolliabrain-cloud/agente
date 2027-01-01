@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Hono } from "hono";
-import { aparatoDe, apkDeVersiones, descargarRoutes } from "../apps/server/src/descargar.ts";
+import { aparatoDe, apkDeVersiones, apkPublicado, descargarRoutes } from "../apps/server/src/descargar.ts";
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36";
 const IPHONE =
@@ -98,4 +98,13 @@ test("el manifiesto de /descargar abre en la puerta de El Mundo", async () => {
   assert.equal(m.start_url, "/?acceso=1&puerta=mundo");
   assert.equal(m.display, "standalone");
   assert.equal(m.scope, "/");
+});
+
+test("pregunta a GitHub de verdad: la petición se puede enviar y encuentra el APK", async () => {
+  const lista = [{ draft: false, assets: [{ name: "app-release.apk", browser_download_url: "https://example.test/apk" }] }];
+  const github = (async (url: string, init?: RequestInit) => {
+    new Request(url, init);
+    return Response.json(lista);
+  }) as typeof fetch;
+  assert.equal(await apkPublicado(github), "https://example.test/apk");
 });
