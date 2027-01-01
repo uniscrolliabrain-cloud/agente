@@ -1,0 +1,57 @@
+# 02 — Plan de verificación profunda
+
+## Orden
+
+### A. Descubrimiento y comprensión
+- Seguir CapabilityRegistry y TenantScopedCapabilityRegistry hasta cada prompt/tool schema.
+- Comparar contratos nativos, workspaces, paquetes hijos, fichas, patrimonio y render.
+- Identificar consumidores de PatternCatalog.snapshot(), capabilityCensus(), agent.capabilities.list() y catálogos Slow.
+- Comprobar si el agente recibe precondiciones, outputs, side effects, límites, ejemplos y referencias válidas.
+- Verificar que outputs se describen para encadenar pasos.
+
+### B. Rutas de ejecución
+- Enumerar IDs registrados y clasificarlos por camino: CapabilityRunner, SOP direct-read, SOP runner adapter, ActionService, workspace dispatcher, servicio especializado u otra ruta.
+- Cruzar cada ID con executor real, schema de entrada, salida, política, claim, receipt, retry y cancelación.
+- Distinguir legacy_v1, governed_v2, tenant y published.
+- Confirmar que no hay capacidades expuestas por UI/LLM cuyo handler sea stub o rechazo permanente.
+
+### C. Administración
+- Seguir instalación de paquete: pin, host ports, artefacto y registro.
+- Seguir activación en bundle y publicación de dominio.
+- Seguir asignación a roles/SOPs y retirada/revocación.
+- Verificar rutas/UI para stage/activate/reconcile de patrones.
+- Identificar operaciones solo owner y operaciones delegables.
+
+### D. Observabilidad
+- Revisar capabilityCensus(), endpoints consumidores y UI.
+- Verificar estados independientes: declared, registered, installed, tenant-enabled, role-eligible, route-ready, authorized, executing, confirmed, verified.
+- Comprobar que los motivos de bloqueo se devuelven en lenguaje que LAIA/agente pueda explicar.
+
+## Matriz de pruebas
+
+| Prueba | Escenario | Resultado esperado |
+|---|---|---|
+| CAT-01 | Contrato con input requerido | Planner conoce schema y produce input válido |
+| CAT-02 | Schema perdido en bridge | Round-trip detecta pérdida |
+| CAT-03 | Rol sin grant | Catálogo lo marca no elegible; PDP sigue denegando |
+| CAT-04 | Bundle con capacidad sin executor | No aparece como ejecutable |
+| CAT-05 | Executor sin host port | Readiness explica motivo antes de despacho |
+| CAT-06 | Workspace command sin binding | UI/agente informa no gobernado |
+| CAT-07 | Binding sin adapter | Gate falla en preflight sin propuesta engañosa |
+| CAT-08 | Paquete hijo pinned y puerto ausente | Readiness informa paquete concreto |
+| CAT-09 | Pattern learned aprobado | Se completa publicación o se explica bloqueo |
+| CAT-10 | Revocación tras planificación | Runner deniega antes del efecto |
+| CAT-11 | Resultado incierto | No se repite a ciegas; queda reconciliable |
+| CAT-12 | Salida de capacidad | Siguiente paso consume output con schema/procedencia |
+
+## Restricciones
+- No ejecutar cambios de entorno ni encender flags.
+- No instalar paquetes ni modificar bundles.
+- No crear bindings de workspace por conveniencia.
+- No cambiar allowedTools, roles o aprobaciones.
+- No usar documentos legacy como evidencia actual sin volver al código del SHA actual.
+- Ejecutar pruebas solo en entorno aislado y etiquetar exactamente qué se ejecutó.
+- Cualquier fix debe conservar autoridad Kernel y Runtime existentes.
+
+## Prioridad
+Primero CAP-01/02 (el agente no comprende el contrato); después CAP-03 (comandos workspace), CAP-04 (administración de patrones), CAP-05 (elegibilidad por rol) y CAP-06 (readiness). Construir inventario ID → contrato → executor → route → owner → estado → test.
