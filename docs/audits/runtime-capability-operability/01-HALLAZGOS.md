@@ -167,3 +167,54 @@ No eliminar POR_OTRA_VIA. Sustituir la interpretación booleana por campos separ
 
 Prueba:
 Para cada ID POR_OTRA_VIA, comparar el censo con el camino real en legacy, tenant y published, incluyendo un rol autorizado y otro denegado. No mostrar “ejecutable” cuando solo existe una ruta histórica o especial no habilitada en ese perfil.
+
+
+## CAP-09 — El censo confunde «ruta especial nominal» con ejecutor y oculta el estado desconocido
+
+Clase: defecto de observabilidad/semántica del censo. Prioridad P2. Confianza alta sobre la implementación estática.
+
+Evidencia:
+- `apps/server/src/engine/observation/capabilities.ts` define `POR_OTRA_VIA` como conjunto fijo de IDs.
+- En `list`, el campo `executor` se calcula como `executors.has(id) || POR_OTRA_VIA.has(id)`. Para esas excepciones se devuelve `true` sin resolver una ruta concreta ni comprobar el perfil activo.
+- `withoutExecutor` solo se calcula cuando `executors.size` es truthy. Si no se entrega ningún executor, devuelve una lista vacía en lugar de marcar el estado como desconocido o sin executor.
+- `tests/capacidades-vivas.test.ts` comprueba que no haya IDs fuera del mapa y de `POR_OTRA_VIA`; para los especiales, busca el ID mediante regex en el texto de `sop-executor.ts`. No prueba que la ruta sea elegible en el perfil activo ni que su dependencia esté montada.
+
+Consecuencia:
+El censo puede afirmar `executor: true` por pertenencia a una allowlist nominal, y puede devolver `withoutExecutor: []` cuando no dispone de información de ejecutores. Es una señal de observabilidad engañosa, no prueba de ejecución fallida ni de bypass. La prueba actual es un detector de huérfanos aproximado, no una prueba end-to-end de ejecutabilidad.
+
+Fix mínimo propuesto:
+- Modelar el estado como `present | absent | unknown`, nunca convertir ausencia de fuente en lista vacía.
+- Separar `genericExecutorPresent`, `specialRouteDeclared`, `specialRouteResolved` y `supportedInProfile`.
+- Resolver las rutas especiales desde composición/registro explícito, evitando duplicar una segunda lista de IDs que pueda divergir.
+- Mantener la observabilidad descriptiva: no usar el censo como permiso ni como autorización.
+
+Pruebas:
+1. Fuente sin `executors()`: cada capacidad queda `unknown`, no “sin huérfanos”.
+2. Executor map vacío: el resultado distingue cero executors de información no disponible.
+3. ID en `POR_OTRA_VIA` sin ruta compatible: no se representa como ejecutable.
+4. ID con executor real: la ruta y el perfil coinciden con el dispatcher comprobado.
+5. El test no se limita a buscar texto; invoca el resolver/ruta o un test de composición equivalente.
+
+## CAP-10 — La prueba de «capacidades vivas» no certifica que las rutas especiales funcionen
+
+Clase: brecha de cobertura de pruebas. Prioridad P2. Confianza alta sobre el alcance de la prueba inspeccionada.
+
+Evidencia:
+- `tests/capacidades-vivas.test.ts` afirma que cada contrato registrado tiene “quien lo ejecute”. Para capacidades ordinarias comprueba presencia en `toolExecutors`; para IDs `POR_OTRA_VIA` solo comprueba que el nombre aparezca en el fuente de `sop-executor.ts`.
+- La misma prueba verifica algunos ejecutores de fichas de forma directa, pero no recorre cada capacidad especial por los perfiles `legacy_v1` y `governed_v2`, ni prueba la ruta efectiva de admisión, runner o servicio especializado.
+- `sop-fence.ts` aplica criterios de ruta direct/runner distintos y dependientes de efectos, aprobación e idempotencia. Una coincidencia textual no prueba esas condiciones.
+
+Consecuencia:
+El nombre de una capacidad puede estar presente en el switch y, aun así, no ser utilizable desde una superficie/perfil concreta. La prueba puede pasar mientras el catálogo y el camino real discrepan. No se concluye que todos esos IDs estén rotos: falta evidencia de ruta por capacidad y perfil.
+
+Fix mínimo propuesto:
+Crear una matriz ejecutable ID × superficie × perfil × estado esperado. Cada fila debe probar una invocación o rechazo tipado en el límite real, incluyendo dependencias ausentes, tenant/rol no elegible y receipt cuando exista efecto. Conservar pruebas de inventario, pero renombrarlas para que no se interpreten como certificación end-to-end.
+
+Pruebas:
+- Cada ruta especial de SOP se ejecuta o rechaza con el código esperado en legacy/tenant/published.
+- Cada adaptador de efecto pasa por claim, revalidación y settlement; los servicios especializados se verifican por su propio contrato.
+- Una prueba de fuente o regex no puede ser el único test que acredite una ruta ejecutable.
+
+## Actualización del alcance
+
+CAP-09 y CAP-10 son hallazgos de observabilidad y cobertura, no dos nuevas capacidades de negocio defectuosas. CAP-09 es un defecto semántico del resultado del censo; CAP-10 explica por qué la suite actual no detecta esa discrepancia. No se ha ejecutado la suite: los resultados descritos son lectura estática de las pruebas.
