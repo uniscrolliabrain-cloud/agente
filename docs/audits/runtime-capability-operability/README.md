@@ -15,10 +15,11 @@ La auditoría reconoce la arquitectura distribuida de AgntiaPro: LAIA, cognició
 ## Documentos
 - 01-HALLAZGOS.md
 - 02-PLAN-VERIFICACION.md
+- 03-TRAZADO-PROFUNDO.md
 
 ## Estado de esta pasada
 
-Ocho hallazgos iniciales documentados: dos brechas de comprensión/cableado de schemas, dos cierres o desajustes de ejecución, una brecha de publicación de patrones, una diferencia de elegibilidad por rol y dos problemas de readiness/observabilidad. Su nivel de evidencia está detallado en 01-HALLAZGOS.md.
+Diez hallazgos documentados tras la ampliación: brechas de contrato/planner y bridge, comandos de workspace cerrados por gobernanza, publicación de patrones sin wiring productivo localizado, descubrimiento por rol, readiness, admisión SOP, semántica del censo y cobertura de pruebas. CAP-09/10 son hallazgos de observabilidad y tests, no nuevas capacidades de negocio defectuosas. El trazado y los límites de la evidencia están en 01-HALLAZGOS.md y 03-TRAZADO-PROFUNDO.md.
 
 ## Clasificación
 - Defecto de cableado: información o implementación se pierde entre contratos conectados.
