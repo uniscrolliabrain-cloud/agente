@@ -151,7 +151,7 @@ Condiciones de disponibilidad: `config.mode === "live"`, `WHATSAPP_OUTBOUND_ENAB
 
 Conclusión: WhatsApp sí tiene un servicio de salida funcional por su ruta especializada, pero no está enlazado al composite `send_whatsapp` ni a OperationExecutor en el código inspeccionado.
 
-### 10.5.1 Los dos composites de orquestación tampoco están enlazados
+### 10.5 Los dos composites de orquestación tampoco están enlazados
 
 - `run_sop` y `investigar-leads` tienen `sideEffects: []` y `requiresApproval: false`. `isRead()` considera verdaderas las capacidades sin efectos porque `every()` sobre la lista vacía devuelve true; por eso `OperationExecutor` las envía a `readWithResult()`.
 - El runner sigue buscando `toolExecutors.get(capability.id)` y devuelve `No executor for capability <id>` si no existe. Ambos IDs están ausentes del mapa genérico.
@@ -160,11 +160,11 @@ Conclusión: WhatsApp sí tiene un servicio de salida funcional por su ruta espe
 
 Esto explica por qué CAP-11 (ruta SOP especializada bloqueada en perfiles gobernados) no sustituye CAP-12 (composite del catálogo sin adapter).
 
-### 10.5 Hallazgo de autorización específico de WhatsApp
+### 10.6 Hallazgo de autorización específico de WhatsApp
 
 La ruta `POST /drafts/:id/send` llama a `WhatsAppOutbound.approve()` sin comprobar localmente `actions.approve` ni rol owner. El PEP global valida el principal actual, pero `authzMiddleware` solo llama a `pdp.currentContext()`; no evalúa un permiso de acción por endpoint. La ruta común de acciones sí llama a `requireCompanyAccess(ctx, "actions.approve")`. Se registra CAP-13 como brecha de autorización que requiere prueba con un miembro sin permiso: no se afirma que pueda aprobar borradores de otros owners, porque el ledger y los drafts están owner-scoped.
 
-### 10.6 Qué no se debe inferir
+### 10.7 Qué no se debe inferir
 
 - `POR_OTRA_VIA` no identifica por sí mismo el servicio propietario ni prueba que el composite pueda invocarlo.
 - La existencia de ActionService o WhatsAppOutbound no demuestra el binding desde Kernel/OperationExecutor.
@@ -173,7 +173,7 @@ La ruta `POST /drafts/:id/send` llama a `WhatsAppOutbound.approve()` sin comprob
 - No se ejecutaron pruebas ni se realizaron llamadas reales a proveedores.
 
 
-### 10.7 Pruebas existentes leídas: qué acreditan y qué no
+### 10.8 Pruebas existentes leídas: qué acreditan y qué no
 
 | Prueba | Cobertura que se ve en el fuente | Límite |
 |---|---|---|
