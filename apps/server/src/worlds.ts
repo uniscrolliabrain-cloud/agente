@@ -32,15 +32,13 @@ export interface WorldVoiceDeps {
   ownVoice?: OwnService;
   /** MASTERMIND_V1 - el modelo que piensa por los personajes (mismo del correo y el asistente). */
   complete?: (input: { tenantId: string; system: string; user: string; signal?: AbortSignal }) => Promise<string>;
-  /** AVISOS_JUEGO_V1 - alguien ha dicho a un personaje algo que pide cuidado. */
-  avisa?: (de: { tenantId: string; owner: string }, peligro: boolean, personaje: string) => Promise<void>;
   /** GRAN_MUNDO_V2 - salas de dos jugadores; se inyectan en las pruebas. */
   rooms?: GameRooms;
   /** VIDA_V1 - el reloj de la vida del juego; se cambia en las pruebas. */
   ahora?: () => number;
 }
 
-export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim() || "http://127.0.0.1:8810", fetch: transport = fetch, ownVoice, complete, avisa, rooms = new GameRooms(), ahora }: { db: Store; assetsUrl?: string; fetch?: typeof fetch } & WorldVoiceDeps) {
+export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim() || "http://127.0.0.1:8810", fetch: transport = fetch, ownVoice, complete, rooms = new GameRooms(), ahora }: { db: Store; assetsUrl?: string; fetch?: typeof fetch } & WorldVoiceDeps) {
   const app = new Hono<{ Variables: { owner: string; ctx: { tenantId: string } } }>();
   const key = (tenantId: string) => `${tenantId}:${tenantId}`;
   const inCompany = <T,>(tenantId: string, work: () => Promise<T>) => withTenantRls(db, tenantId, work);
@@ -114,10 +112,7 @@ export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim
     }).parse(await c.req.json());
     // CUIDADO_JUEGO_V1 - con los personajes hablan menores: esto se contesta igual con modelo o sin él.
     const cuidado = cuida(input.mensaje);
-    if (cuidado) {
-      await avisa?.({ tenantId: c.get("ctx").tenantId, owner: c.get("owner") }, cuidado.aviso === "peligro", input.nombre).catch((e: unknown) => backgroundFailure("aviso de lo dicho a un personaje", e, { owner: c.get("owner") }));
-      return c.json({ decir: cuidado.respuesta, accion: null }, 200, { "Cache-Control": "no-store" });
-    }
+    if (cuidado) return c.json({ decir: cuidado.respuesta, accion: null }, 200, { "Cache-Control": "no-store" });
     if (!complete) throw new AppError("El cerebro de los personajes no tiene modelo configurado.", 503);
     const caps = input.capacidades.filter((x) => (CHARACTER_CAPABILITIES as readonly string[]).includes(x));
     const fence = (label: string, text: string) => `<<<${label}\n${text.replaceAll("<<<", "< <<").replaceAll(">>>", "> >>")}\n>>>`;

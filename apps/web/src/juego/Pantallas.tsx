@@ -3,7 +3,7 @@ import { txt } from "../i18n";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, Lightbulb, SendHorizontal, Square } from "lucide-react";
 import { apiFetch } from "../api/client";
-import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, leeDibujos, leeJuegos, type Agente, type Aviso, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
+import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, leeDibujos, leeJuegos, type Agente, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
 import type { Creacion } from "../api/chat-views";
 import Markdown from "../components/chat-ux-v2/Markdown";
 import type { ChatMessage } from "../types/api";
@@ -112,18 +112,15 @@ export function SinCode({ code, cerrar, hablar }: { code: (cerrar: () => void) =
 }
 
 /** Solo quien dirige: los chats de cada persona con Maya y con Gonzo, para leer. */
-export function Vigilar({ avisos, visto }: { avisos: Aviso[]; visto: (id: string) => void }) {
+export function Vigilar() {
   const [personas, setPersonas] = useState<ChatsDe[] | null>(null), [abierto, setAbierto] = useState<{ title: string; de: string; quien: Quien; mensajes: ({ id?: string; role?: string; texto: string } | { dibujo: Creacion })[] } | null>(null), [mal, setMal] = useState("");
   useEffect(() => { leeChats().then((r) => setPersonas(r.personas), (e) => setMal(dicho(e))); }, []);
-  // El aviso se da por leído cuando su chat se abre de verdad.
-  const atiende = async (a: Aviso) => { const p = personas?.find((x) => x.id === a.persona); if (a.chat && !(p && await abre(p, a.chat))) return; visto(a.id); };
   const abre = async (p: ChatsDe, id: string): Promise<boolean> => { setMal(""); try { const c = await leeChat(p.id, id); setAbierto({ title: c.title, de: p.nombre, quien: c.quien, mensajes: conDibujos(c.messages.flatMap((m) => typeof m.content === "string" && m.content && (m.role === "user" || m.role === "assistant") ? [{ ...(m.id ? { id: m.id } : {}), role: m.role, texto: m.content }] : []), c.dibujos ?? []) }); return true; } catch (e) { setMal(dicho(e)); return false; } };
   if (abierto) return <div className="jg-hilo"><button type="button" className="jg-accion" onClick={() => setAbierto(null)}><ArrowLeft size={17} aria-hidden="true" />{abierto.de}: {abierto.title}</button>{abierto.mensajes.map((m, i) => "dibujo" in m ? <Dibujo key={i} d={m.dibujo} quien={abierto.quien} /> : <div key={i} className="jg-globo" data-mio={m.role === "user" || undefined}><div className={m.role === "user" ? undefined : "jg-dice"}>{m.role === "user" ? <p>{m.texto}</p> : <Markdown text={m.texto} />}</div></div>)}<div className="jg-copias jg-todo"><Copiar texto={conversacion(abierto.mensajes.flatMap((m) => "dibujo" in m ? [] : [m]), abierto.de, abierto.quien === "maya" ? "Maya" : "Gonzo")}>{txt("Copiar toda la conversación", undefined, "juego")}</Copiar></div></div>;
   return (
     <div className="jg-hoja">
       <p>{txt("Solo lo ve quien dirige. Lo de otra persona que también dirige no sale aquí. Los archivos están en Drive, en «Compartido conmigo», y sus hojas en Hojas de cálculo.", undefined, "juego")}</p>
       {mal && <p className="jg-fallo" role="alert">{mal}</p>}{!personas && !mal && <p className="jg-suave" role="status">{txt("Un momento…", undefined, "juego")}</p>}
-      {avisos.some((a) => !a.leido) && <section><h2>{txt("Avisos", undefined, "juego")}</h2>{avisos.filter((a) => !a.leido).map((a) => <button key={a.id} type="button" className="jg-fila" disabled={!personas} onClick={() => void atiende(a)}><span><b>{a.titulo}</b><small>{a.texto}</small><small>{hora(a.at)}{a.chat ? "" : " " + txt("· Toca para darlo por leído", undefined, "juego")}</small></span>{a.chat && <ChevronRight size={18} aria-hidden="true" />}</button>)}</section>}
       {personas?.filter((p) => !p.yo).map((p) => <section key={p.id}><h2>{p.nombre}</h2>{!p.chats.some((c) => c.messageCount) && <p className="jg-suave">{txt("Todavía no ha hablado con nadie.", undefined, "juego")}</p>}
         {p.chats.filter((c) => c.messageCount).map((c) => <button key={c.id} type="button" className="jg-fila" onClick={() => void abre(p, c.id)}><span><b>{c.title}</b><small>{hora(c.updatedAt)} · {c.messageCount}{" "}{txt("mensajes", undefined, "juego")}</small></span><ChevronRight size={18} aria-hidden="true" /></button>)}</section>)}
       <InformeSemana />

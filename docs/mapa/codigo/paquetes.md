@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 161 archivos, 14.866 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 161 archivos, 14.864 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -19,7 +19,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [actor.ts](../../../packages/domain/src/actor.ts) · 118 líneas · lo usan 17 · 8 pruebas — Quién actúa: persona o agente, con sus roles. Dentro: `actorKindSchema`, `actorRoleSchema`, `actorProfileSchema`, `actorRolesSchema`, `humanActorSchema`.
 - [agent-persona.ts](../../../packages/domain/src/agent-persona.ts) · 185 líneas · lo usan 17 · 13 pruebas — Forma de la ficha de un profesional: carácter, tono, capacidades y avatar. Dentro: `agentArchetypeSchema`, `agentStatusSchema`, `agentGenderSchema`, `agentFormalitySchema`, `agentPersonalitySchema`.
 - [agent-timeline.ts](../../../packages/domain/src/agent-timeline.ts) · 54 líneas · lo usan 22 · 2 pruebas — Un chat por agente: reparte las conversaciones guardadas en trozos con título, fecha y dos líneas. Dentro: `CHAT_AGENTS`, `AGENT_NAMES`, `FULL_MESSAGES`, `piecesOf`, `sentAt`.
-- [agent.ts](../../../packages/domain/src/agent.ts) · 411 líneas · lo usan 52 · 53 pruebas — Forma de una tarea, sus pasos y estados, y del rol de un agente. Dentro: `ALLOWED_TASK_TRANSITIONS`, `LIVE_TASK_STATUSES`, `canTransitionTask`, `agentToneSchema`, `agentAvatarSchema`.
+- [agent.ts](../../../packages/domain/src/agent.ts) · 409 líneas · lo usan 51 · 53 pruebas — Forma de una tarea, sus pasos y estados, y del rol de un agente. Dentro: `ALLOWED_TASK_TRANSITIONS`, `LIVE_TASK_STATUSES`, `canTransitionTask`, `agentToneSchema`, `agentAvatarSchema`.
 - [anonimiza.ts](../../../packages/domain/src/anonimiza.ts) · 47 líneas · lo usa ethical-hacker.ts · 1 prueba — Quita de un texto lo que señala a una persona antes de que salga del espacio de su cliente. Dentro: `anonimiza`, `anonimizaTodo`.
 - [assignment.ts](../../../packages/domain/src/assignment.ts) · 105 líneas · lo usan 14 — Forma común de un encargo. Dentro: `assignmentKindSchema`, `assignmentStatusSchema`, `assignmentPlanStepSchema`, `assignmentPlanSchema`, `assignmentEvidenceSchema`.
 - [business-facts.ts](../../../packages/domain/src/business-facts.ts) · 80 líneas · solo lo usan pruebas · 2 pruebas — Clasifica hechos de la empresa y suma importes exactos. Dentro: `businessFactSchema`, `partitionBusinessFacts`, `calculateMonetaryFacts`, `calculateObservedRatio`, `BusinessFact`.
