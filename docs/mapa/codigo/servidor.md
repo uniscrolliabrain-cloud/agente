@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 233 archivos, 37.322 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 234 archivos, 37.330 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -19,7 +19,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [agent.ts](../../../apps/server/src/agent.ts) · 54 líneas · lo usan 2 · 1 prueba — Prepara la conexión de los agentes con la app y dice si hay modelo configurado. Dentro: `agentConfigured`, `chatAgent`, `makeRuntime`.
 - [agntia-notebook-seed.ts](../../../apps/server/src/agntia-notebook-seed.ts) · 842 líneas · lo usan 2 · 1 prueba — Contenido inicial del cuaderno de Mi Empresa, generado desde `clientes/agntia`. Dentro: `agntiaNotebookSeed`, `agntiaInitialBlocks`.
 - [antesala.ts](../../../apps/server/src/antesala.ts) · 37 líneas · lo usa app.ts · 1 prueba — Encender o apagar la antesala desde Ajustes. Solo quien fundó la empresa. Dentro: `interruptor`, `antesalaRoutes`.
-- [app.ts](../../../apps/server/src/app.ts) · 2458 líneas · lo usan 5 · 77 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
+- [app.ts](../../../apps/server/src/app.ts) · 2460 líneas · lo usan 5 · 77 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
 - [asistente-modelos.ts](../../../apps/server/src/asistente-modelos.ts) · 95 líneas · lo usa app.ts · 1 prueba — Los dos modelos que usa el móvil para oír «hey Laia» y reconocer una voz. Dentro: `VOICE_MODELS`, `tarFromZip`, `voiceModelRoutes`.
 - [auth-routes.ts](../../../apps/server/src/auth-routes.ts) · 480 líneas · lo usa app.ts — Rutas de entrar, salir y consultar la sesión. Dentro: `authRoutes`, `AuthRouteOptions`.
 - [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
@@ -41,6 +41,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [chat-sop-catalog-routes.ts](../../../apps/server/src/chat-sop-catalog-routes.ts) · 28 líneas · lo usa app.ts — Lista de procedimientos visibles desde el chat. Dentro: `chatSopCatalogRoutes`.
 - [clips-limpia.ts](../../../apps/server/src/clips-limpia.ts) · 41 líneas · lo usan 2 · 1 prueba — Limpia un clip de sonido con ffmpeg: quita soplo y zumbido grave y lo deja a un volumen normal. Dentro: `hayLimpieza`, `limpia`, `Limpiador`.
 - [clips.ts](../../../apps/server/src/clips.ts) · 104 líneas · lo usa app.ts · 1 prueba — Los clips de sonido guardados en el servidor: subirlos, oírlos, compartirlos con El Mundo y llevarlos a la mesa de DJ. Dentro: `MAX_CLIP`, `pareceSonido`, `clipsRoutes`, `Clip`, `ClipsDeps`.
+- [code-puerta.ts](../../../apps/server/src/code-puerta.ts) · 5 líneas · lo usan 3 — A qué puente de Agntia Code se llama y con qué llave. Va aparte para que el Estudio no cargue el resto del espacio de juegos. Dentro: `llavePuente`, `PuertaCode`.
 - [cognition-routes.ts](../../../apps/server/src/cognition-routes.ts) · 57 líneas · lo usa app.ts · 1 prueba — API de tarjetas cognitivas del owner autenticado. Dentro: `cognitionRoutes`.
 - [cognition-v2-routes.ts](../../../apps/server/src/cognition-v2-routes.ts) · 297 líneas · lo usa app.ts · 4 pruebas — Rutas de la memoria: notas, opiniones, fuentes de cada respuesta, dudas y recorrido cognitivo. Dentro: `cognitionV2Routes`.
 - [cognition-worker-entry.ts](../../../apps/server/src/cognition-worker-entry.ts) · 30 líneas · se arranca aparte — Arranque del proceso que ejecuta Slow y las proyecciones de memoria.
@@ -132,7 +133,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [juego-saber-frances.ts](../../../apps/server/src/juego-saber-frances.ts) · 36 líneas · lo usa juego-saber.ts — Maya, maestra de francés: cómo enseña, cómo corrige y todas sus tarjetas de francés juntas. Dentro: `FRANCES_MATERIA`.
 - [juego-saber-valores.ts](../../../apps/server/src/juego-saber-valores.ts) · 38 líneas · lo usa juego-saber.ts — Lo que Maya sabe de valores y habilidades para la vida (Modo Emperador): una tarjeta por tema, con el truco, cómo practicarlo y sus límites. Dentro: `VALORES_MATERIA`.
 - [juego-saber.ts](../../../apps/server/src/juego-saber.ts) · 81 líneas · lo usan 10 · 3 pruebas — Lo que Maya sabe de cada materia: tarjetas escritas a mano y el buscador que le pone delante las que encajan con lo que le preguntan. Dentro: `MATERIAS`, `busca`, `saberDe`, `Tarjeta`, `Materia`.
-- [juego.ts](../../../apps/server/src/juego.ts) · 141 líneas · lo usan 4 · 5 pruebas — El espacio de juegos: una empresa aparte, de una familia, que solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio. Dentro: `JUEGO_TENANT`, `esJuego`, `abiertoEnJuego`, `puertaDelJuego`, `juegoRoutes`.
+- [juego.ts](../../../apps/server/src/juego.ts) · 142 líneas · lo usan 3 · 5 pruebas — El espacio de juegos: una empresa aparte, de una familia, que solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio. Dentro: `JUEGO_TENANT`, `esJuego`, `abiertoEnJuego`, `puertaDelJuego`, `juegoRoutes`.
 - [kernel-routes.ts](../../../apps/server/src/kernel-routes.ts) · 460 líneas · lo usa app.ts · 1 prueba — Rutas de diagnóstico del kernel. Dentro: `kernelRoutes`.
 - [leads-routes.ts](../../../apps/server/src/leads-routes.ts) · 85 líneas · lo usa app.ts · 1 prueba — Places devuelve candidatos; una ficha entra en el pipeline solo cuando un comercial la acepta. Dentro: `leadsRoutes`.
 - [libro-epub.ts](../../../apps/server/src/libro-epub.ts) · 52 líneas · lo usa libro-routes.ts — Convierte una parte del libro en un ebook EPUB, para leerlo en cualquier lector. Sin dependencias: un EPUB es un zip con páginas web. Dentro: `enWeb`, `epub`.

@@ -18,7 +18,7 @@ import { NOTICE_PREFIX, TerminalControl, type TerminalRun } from "./terminal-con
 import { socketTerminalRequest, splitTerminalRequest, type TerminalRequest } from "./terminal-client.ts";
 import { TERMINAL_ID } from "./terminals.ts";
 import { Gpu, GPU_RUN_MS, rutasGpu, type CorridaGpu } from "./gpu.ts";
-import { VIDEO_ID, VIDEO_PIECE, VideoControl, type VideoAsset, type VideoRun } from "./video-control.ts";
+import { Propios, VIDEO_ID, VIDEO_PIECE, VideoControl, type VideoAsset, type VideoRun } from "./video-control.ts";
 import { codeBridgeHost, codeBridgePort, codeReposRoot, codeStateRoot } from "./state.ts";
 import { checkoutLeasePath, inspectLease } from "./lease.ts";
 import { readSessionNative } from "./native-session.ts";
@@ -105,7 +105,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   // La ejecucion se resuelve por su token: cada Codex solo puede actuar como el mismo.
   const engineRun=(auth:string)=>[...(active?[active]:[]),...activeCodex.values()].find(run=>timingSafeEqual(digest(auth),digest("Bearer "+run.toolToken)));
   // CODE_VIDEO_V1 - sin motor configurado, ni panel ni herramientas.
-  const video=options.video??(process.env.CODE_VIDEO_URL&&process.env.CODE_VIDEO_TOKEN?new VideoControl({base:process.env.CODE_VIDEO_URL,token:process.env.CODE_VIDEO_TOKEN}):undefined);
+  const video=options.video??(process.env.CODE_VIDEO_URL&&process.env.CODE_VIDEO_TOKEN?new VideoControl({base:process.env.CODE_VIDEO_URL,token:process.env.CODE_VIDEO_TOKEN,...(juego?{propios:new Propios(join(state,"videos-propios.json"))}:{})}):undefined);
   // ESTUDIO_V1 - se enciende con ESTUDIO_ENABLED=1. El navegador es otro contenedor y solo el puente tiene su llave.
   const estudio=options.estudio??(process.env.ESTUDIO_ENABLED==="1"?new Estudio({raiz:join(state,"estudio"),...(video?{video}:{}),...(process.env.ESTUDIO_NAVEGADOR_URL&&process.env.ESTUDIO_NAVEGADOR_TOKEN?{navegador:{url:process.env.ESTUDIO_NAVEGADOR_URL,llave:process.env.ESTUDIO_NAVEGADOR_TOKEN}}:{})}):undefined);
   // GPU_BLENDER_V1 - Blender en otra máquina. Las herramientas solo salen mientras esté conectada.

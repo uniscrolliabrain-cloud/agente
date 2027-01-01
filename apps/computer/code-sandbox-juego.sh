@@ -25,6 +25,8 @@ codex)
  juego="$(pwd -P)"
  [[ "${juego%/*}" == "$caja/juegos" && "${juego##*/}" =~ ^j-[a-zA-Z0-9_-]{1,80}$ && ! -L "$juego" ]] || exit 65
  mkdir -p "$caja/motor"
+ # La llave de esta ejecución, solo para su Estudio y su vídeo. Caduca al acabar.
+ [[ -z "${CODE_TOOL_TOKEN:-}" ]] || args+=(--setenv CODE_TOOL_TOKEN "$CODE_TOOL_TOKEN")
  exec /usr/bin/bwrap "${args[@]}" --bind "$juego" "$juego" --bind "$caja/motor" /home/motor \
   --ro-bind "$caja/modelo" /run/modelo --ro-bind "$cable" /run/cable.mjs \
   --setenv HOME /home/motor --setenv AGNTIA_CODE dentro-de-la-caja --chdir "$juego" -- node /run/cable.mjs codex "$@"

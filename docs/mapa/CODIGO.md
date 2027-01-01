@@ -15,26 +15,26 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 
 | Zona | Qué hay | Archivos | Líneas | Leerla |
 |---|---|---:|---:|---:|
-| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 233 | 37.322 | 59 KB |
+| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 234 | 37.330 | 59 KB |
 | [Motor de trabajo](codigo/motor.md) | Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. | 107 | 21.328 | 29 KB |
 | [Memoria y mente](codigo/memoria.md) | Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. | 78 | 11.447 | 22 KB |
 | [Agentes y conversación](codigo/agentes.md) | Los profesionales, sus sprints, el cambio de interlocutor y la voz. | 58 | 5588 | 16 KB |
 | [Capacidades y ejecución](codigo/capacidades.md) | Lo que se puede hacer, con qué permiso y con qué justificante; paquetes de los repositorios hijos. | 64 | 7238 | 19 KB |
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6686 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6047 | 14 KB |
-| [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 127 | 15.240 | 31 KB |
-| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 320 | 28.646 | 71 KB |
+| [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 127 | 15.328 | 31 KB |
+| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 322 | 28.698 | 72 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 167 | 21.804 | 37 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 366 | 38.939 | 90 KB |
 | [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 163 | 14.915 | 47 KB |
-| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 213 | 23.709 | 39 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 868 | 70.879 | 129 KB |
+| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 213 | 23.721 | 39 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 868 | 70.922 | 129 KB |
 
 ## Las piezas que más se usan
 
 Cambiar una de estas afecta a mucho código.
 
-- [apps/web/src/i18n/index.ts](../../apps/web/src/i18n/index.ts) · lo usan 411 — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español.
+- [apps/web/src/i18n/index.ts](../../apps/web/src/i18n/index.ts) · lo usan 413 — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español.
 - [apps/server/src/db.ts](../../apps/server/src/db.ts) · lo usan 216 — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí.
 - [apps/server/src/errors.ts](../../apps/server/src/errors.ts) · lo usan 163 — Reexporta los errores comunes de `packages/domain`.
 - [packages/workspaces/src/contracts/index.ts](../../packages/workspaces/src/contracts/index.ts) · lo usan 155 — Entrada de los contratos de espacios.
@@ -54,7 +54,7 @@ Cambiar una de estas afecta a mucho código.
 
 ### Servidor y rutas
 
-- [apps/server/src](codigo/servidor.md#appsserversrc) · 180 archivos — Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
+- [apps/server/src](codigo/servidor.md#appsserversrc) · 181 archivos — Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
 - [apps/server/src/demo](codigo/servidor.md#appsserversrcdemo) · 2 archivos — Demostración sin llaves reales.
 - [apps/server/src/espacio](codigo/servidor.md#appsserversrcespacio) · 14 archivos — Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 - [apps/server/src/mail](codigo/servidor.md#appsserversrcmail) · 5 archivos — Correo propio: buzones, conversaciones, borradores y envío.
@@ -190,7 +190,7 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/gift](codigo/web.md#appswebsrcgift) · 6 archivos — Espacio de regalo y familia.
 - [apps/web/src/hooks](codigo/web.md#appswebsrchooks) · 19 archivos — Datos y estado que comparten las pantallas.
 - [apps/web/src/i18n](codigo/web.md#appswebsrci18n) · 1 archivo — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español.
-- [apps/web/src/juego](codigo/web.md#appswebsrcjuego) · 39 archivos — La Academia: las escuelas (Luau con Gonzo, las materias con Maya), el mapa de mundos, la clase con ejercicios y el resumen de fin.
+- [apps/web/src/juego](codigo/web.md#appswebsrcjuego) · 41 archivos — La Academia: las escuelas (Luau con Gonzo, las materias con Maya), el mapa de mundos, la clase con ejercicios y el resumen de fin.
 - [apps/web/src/juego/manga](codigo/web.md#appswebsrcjuegomanga) · 7 archivos — El cuaderno del taller de manga: se dibuja con el dedo o el lápiz, con la lámina debajo para calcar si se quiere.
 - [apps/web/src/landing](codigo/web.md#appswebsrclanding) · 4 archivos — Portada comercial.
 - [apps/web/src/lib](codigo/web.md#appswebsrclib) · 43 archivos — Utilidades: llamadas, voz, fotos, nombres y formato.

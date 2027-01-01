@@ -27,6 +27,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - En la galería, todos pueden subir sus fotos desde cualquier pestaña. Lo de quien no dirige entra siempre en «Mías».
 - Salir del selector sin elegir ya no cierra la galería, y la app no se recarga sola al volver de elegir una foto.
 
+### Agntia Code de El Mundo, dentro de su app y para gaming (sin probar con la IA real ni en un móvil real)
+
+- Ya no tapa la app: los botones de abajo y la barra lateral siguen ahí.
+- Tiene Estudio, vídeo y terminal. Cada persona ve solo lo suyo, y nada de eso gasta.
+- Empieza con Roblox, El Mundo, personaje, objeto 3D, música y tráiler. Agntia Code también maneja el Estudio y el vídeo.
+
 ### El Mundo en español, inglés y francés (sin probar con la IA real ni en un móvil real)
 
 - Botones, misiones, diálogos, consejos, vida de la ciudad, piezas para construir, personajes y campus salen en el idioma elegido.

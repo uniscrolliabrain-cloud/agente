@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 320 archivos, 28.646 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 322 archivos, 28.698 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -224,7 +224,7 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/i18n
 
-- [index.ts](../../../apps/web/src/i18n/index.ts) · 82 líneas · lo usan 411 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`.
+- [index.ts](../../../apps/web/src/i18n/index.ts) · 82 líneas · lo usan 413 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`.
 
 ## apps/web/src/juego
 
@@ -232,6 +232,7 @@ Datos y estado que comparten las pantallas.
 - [Ajedrez.tsx](../../../apps/web/src/juego/Ajedrez.tsx) · 143 líneas · lo usa Casa.tsx — La ventanita de ajedrez: el tablero y, al lado, la charla con quien enseña. El otro juega en contra. Dentro: `Ajedrez`, `TarjetaAjedrez`.
 - [CaraViva.tsx](../../../apps/web/src/juego/CaraViva.tsx) · 15 líneas · lo usan 3 — Un retrato que habla: mueve la boca con el sonido que le den. Lo usan la llamada de la familia, «Mi cara» y el profe de la mesa de DJ. Dentro: `CaraViva`.
 - [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 257 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
+- [CodeGaming.tsx](../../../apps/web/src/juego/CodeGaming.tsx) · 33 líneas · lo usa CodeChatShell.tsx — Lo que distingue al Agntia Code de El Mundo: los botones de Estudio, Vídeo y Terminal y el inicio de gaming y Roblox. Dentro: `MandosGaming`, `InicioGaming`, `Paneles`.
 - [Conocete.tsx](../../../apps/web/src/juego/Conocete.tsx) · 44 líneas · lo usa Casa.tsx — «Conócete»: seis cuestionarios para reírse y pensar un rato. Una pregunta cada vez y, al final, qué ha salido. Dentro: `foto`, `Conocete`.
 - [Consejos.tsx](../../../apps/web/src/juego/Consejos.tsx) · 37 líneas · lo usan 2 — Un carrusel de consejos del muro: los personajes de las portadas hablan encima de su foto. Dentro: `Consejos`.
 - [Copiar.tsx](../../../apps/web/src/juego/Copiar.tsx) · 47 líneas · lo usan 7 · 1 prueba — Copiar un mensaje, una conversación entera o un dibujo del espacio de juegos, y guardar el dibujo en Drive. Dentro: `CARPETA`, `conversacion`, `copiaFoto`, `Copiar`, `DibujoAcciones`.
@@ -253,6 +254,7 @@ Datos y estado que comparten las pantallas.
 - [ajedrez.css](../../../apps/web/src/juego/ajedrez.css) · 20 líneas · lo usa Tablero.tsx — La ventanita de ajedrez: tablero y charla. De pie, uno encima de otro; tumbado y en grande, al lado.
 - [ajedrez.worker.ts](../../../apps/web/src/juego/ajedrez.worker.ts) · 11 líneas · lo usa ajedrez-calculo.ts — Calcula el ajedrez en segundo plano, para que la pantalla no se pare mientras se piensa. Dentro: `calcula`, `Encargo`, `Cuenta`.
 - [caras.ts](../../../apps/web/src/juego/caras.ts) · 11 líneas · lo usan 3 — Los retratos que hablan en el espacio de juegos y dónde tienen la boca y los ojos. Dentro: `RETRATOS`.
+- [code-gaming.css](../../../apps/web/src/juego/code-gaming.css) · 19 líneas · lo usa CodeGaming.tsx — Agntia Code dentro de El Mundo: ocupa el hueco entre la cabecera y los botones de abajo, sin taparlos.
 - [consejos-datos.ts](../../../apps/web/src/juego/consejos-datos.ts) · 50 líneas · lo usan 2 · 1 prueba — Los carruseles de consejos del muro: qué dice cada personaje de las portadas de los juegos. Dentro: `CARRUSELES`, `Consejo`, `Carrusel`.
 - [diario-voz.ts](../../../apps/web/src/juego/diario-voz.ts) · 33 líneas · lo usa Diario.tsx — El oído y la voz del diario: pasa a texto lo que se cuenta, frase a frase, y lee la respuesta con la voz de siempre de Maya o Gonzo. Dentro: `VozDiario`.
 - [foto-chat.tsx](../../../apps/web/src/juego/foto-chat.tsx) · 28 líneas · lo usan 2 · 1 prueba — La imagen que acompaña a un mensaje a Maya o a Gonzo: prepararla para enviarla y enseñarla en la charla. Dentro: `ADMITE`, `paraChat`, `parteAdjunto`, `FotoDicha`.

@@ -28,8 +28,9 @@ import { createResendWorkspace } from "./resend-workspace.ts";
 import { resendDeliveryRoutes } from "./resend-delivery.ts";
 import { agentConfigured, makeRuntime, chatAgent } from "./agent.ts";
 import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
+import { llavePuente } from "./code-puerta.ts";
 import { abiertoEnJuego, esJuego, JUEGO_TENANT, juegoRoutes, puertaDelJuego, type PuertaCode } from "./juego.ts";
-import { MARCO_CSP, MARCO_HTML, montaCodeJuego } from "./juego-code.ts";
+import { MARCO_CSP, MARCO_HTML, montaCodeJuego, personaDe } from "./juego-code.ts";
 import { agenteDelChat } from "./juego-casa.ts";
 import { GALERIA_ABIERTA, galeriaAbierta } from "./juego-galeria.ts";
 import { imagenesDeMaya } from "./juego-imagen.ts";
@@ -793,7 +794,8 @@ export async function createApp(
     }
     if (config.mode === "sample" || !await esJuego(db, company)) return "cerrada";
     const [me, membership] = await Promise.all([users.getById(userId), tenantService.findMembership(userId, company)]);
-    return me?.active && membership ? puertaDelJuego() : "cerrada";
+    if (!me?.active || !membership) return "cerrada";
+    const suya = puertaDelJuego(); return typeof suya === "string" ? suya : { ...suya, persona: personaDe(userId) };
   };
   const codeDoor = async (principal: AppCtx): Promise<PuertaCode> =>
     principal.actor.kind === "human" && principal.actor.userId === principal.owner ? codeDoorFor(principal.owner, principal.tenantId) : "cerrada";
@@ -814,7 +816,7 @@ export async function createApp(
     if (range && !/^bytes=(?:\d{1,15}-(?:\d{1,15})?|-\d{1,15})$/.test(range)) return c.json({ error: "invalid_range" }, 416);
     try {
       const response = await fetch(`${door.base}/video/projects/${allowed.parts.project}/assets/${allowed.parts.asset}/preview/${allowed.parts.kind}`, {
-        headers: { authorization: "Bearer " + door.llave, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal,
+        headers: { ...llavePuente(door), ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal,
       });
       if (!response.ok) return c.json({ error: response.status === 404 ? "media_not_ready" : "code_unavailable" }, response.status === 404 ? 404 : 503);
       const headers = new Headers({ "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff" });
@@ -1451,7 +1453,7 @@ export async function createApp(
       },
     });
   });
-  // CODE_JUEGO_V2 - va antes que lo del fundador: en el espacio de juegos nada de /api/code llega a sus rutas.
+  // CODE_JUEGO_V2 - va antes que lo del fundador: en el espacio de juegos solo su Estudio y su vídeo pasan a esas rutas, cada uno a su puente.
   const enElJuego = async (principal: AppCtx) => {
     if (principal.tenantId !== JUEGO_TENANT || config.mode === "sample" || !await esJuego(db, principal.tenantId)) return null;
     if (principal.actor.kind !== "human" || principal.actor.userId !== principal.owner) return "cerrada" as const;
@@ -1459,7 +1461,7 @@ export async function createApp(
     return me?.active && membership ? { id: principal.owner, dirige: membership.role === "owner" } : "cerrada" as const;
   };
   montaCodeJuego(app as never, { quien: (c) => enElJuego(c.get("ctx") as AppCtx), puerta: () => puertaDelJuego(), db: tdb, completa,
-    sigue: async (c) => { const [quien, owner] = await Promise.all([enElJuego(c.get("ctx") as AppCtx), auth.owner(c.req.header("authorization"))]); return Boolean(quien && quien !== "cerrada" && quien.dirige && owner === c.get("owner")); },
+    sigue: async (c) => { const [quien, owner] = await Promise.all([enElJuego(c.get("ctx") as AppCtx), auth.owner(c.req.header("authorization"))]); return Boolean(quien && quien !== "cerrada" && owner === c.get("owner")); },
     nombre: async (id) => { const [membership, user] = await Promise.all([tenantService.findMembership(id, JUEGO_TENANT), users.getById(id).catch(() => null)]); return membership && user?.active ? user.name : null; } });
   // CODE_VIDEO_V1 - cookie de 15 min para el material ligero del panel. Solo fundador.
   app.post("/api/code/video/media-session", async (c) => {
@@ -1480,7 +1482,7 @@ export async function createApp(
     if (!/^[a-f0-9]{32}$/.test(project) || !/^[a-f0-9]{32}$/.test(upload) || !/^\d{1,12}$/.test(offset)) return c.json({ error: "code_route_denied" }, 404);
     try {
       const response = await fetch(`${door.base}/video/projects/${project}/uploads/${upload}/${offset}`, {
-        method: "PUT", headers: { authorization: "Bearer " + door.llave, "content-type": "application/octet-stream" },
+        method: "PUT", headers: { ...llavePuente(door), "content-type": "application/octet-stream" },
         body: await c.req.arrayBuffer(), redirect: "error", signal: AbortSignal.timeout(120_000),
       });
       return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -1498,7 +1500,7 @@ export async function createApp(
     if (!/^[a-f0-9]{32}$/.test(project)) return c.json({ error: "code_route_denied" }, 404);
     try {
       const response = await fetch(`${door.base}/video/projects/${project}`, {
-        method: "PATCH", headers: { authorization: "Bearer " + door.llave, "content-type": "application/json" }, body: await c.req.text(), redirect: "error", signal: AbortSignal.timeout(20_000),
+        method: "PATCH", headers: { ...llavePuente(door), "content-type": "application/json" }, body: await c.req.text(), redirect: "error", signal: AbortSignal.timeout(20_000),
       });
       return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
     } catch { return c.json({ error: "code_unavailable" }, 503); }
@@ -1524,7 +1526,7 @@ export async function createApp(
     if (door === "cerrada") return c.json({ error: "code_forbidden" }, 403);
     // Fixed private address, not a user-selected upstream.
     if (door === "sin_puente" || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
-    const { base, llave: token } = door;
+    const { base } = door, suya = llavePuente(door);
     const path = c.req.path.slice("/api/code".length);
     const terminalStream = /^\/terminals\/t-[a-f0-9]{8}\/stream$/;
     const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|covers\/[0-2]\.png|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
@@ -1550,7 +1552,7 @@ export async function createApp(
       cut.signal.addEventListener("abort", () => clearInterval(recheck), { once: true });
       c.req.raw.signal.addEventListener("abort", () => cut.abort(), { once: true });
       try {
-        const response = await fetch(base + path, { headers: { authorization: "Bearer " + token }, redirect: "error", signal: cut.signal });
+        const response = await fetch(base + path, { headers: { ...suya }, redirect: "error", signal: cut.signal });
         if (!response.ok || !response.body) {
           cut.abort();
           return c.json({ error: response.status === 404 ? "terminal_closed" : response.status === 403 ? "terminal_disabled" : "code_unavailable" }, response.status === 404 ? 404 : response.status === 403 ? 403 : 503);
@@ -1565,7 +1567,7 @@ export async function createApp(
       const { archivo } = z.strictObject({ archivo: z.uuid() }).parse(await c.req.json().catch(() => null));
       const file = await files.get(principal.owner, archivo), bytes = await files.bytes(principal.owner, archivo, principal.tenantId);
       try {
-        const response = await fetch(base + path, { method: "POST", redirect: "error", signal: AbortSignal.timeout(30_000), headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ name: file.name, data: bytes.toString("base64") }) });
+        const response = await fetch(base + path, { method: "POST", redirect: "error", signal: AbortSignal.timeout(30_000), headers: { ...suya, "content-type": "application/json" }, body: JSON.stringify({ name: file.name, data: bytes.toString("base64") }) });
         return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
       } catch { return c.json({ error: "code_unavailable" }, 503); }
     }
@@ -1573,7 +1575,7 @@ export async function createApp(
     if (videoFile.test(path)) {
       try {
         const range = c.req.header("range");
-        const response = await fetch(base + path, { headers: { authorization: "Bearer " + token, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal });
+        const response = await fetch(base + path, { headers: { ...suya, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal });
         const headers = new Headers({ "cache-control": "no-store", "x-content-type-options": "nosniff" });
         for (const name of ["content-type", "content-length", "content-range", "accept-ranges"]) { const value = response.headers.get(name); if (value) headers.set(name, value); }
         return new Response(response.body, { status: response.status, headers });
@@ -1599,12 +1601,12 @@ export async function createApp(
           const refs=z.array(z.strictObject({id:z.string().uuid()})).min(1).max(5).refine(items=>new Set(items.map(item=>item.id)).size===items.length).safeParse(parsed.attachments);
           if(!refs.success||!codeRunId||typeof parsed.sessionId!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(parsed.sessionId)||parsed.loop||parsed.sprint)return c.json({error:"invalid_code_attachments"},400);
           if(refs.data.length>1&&process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED!=="1")return c.json({error:"code_multiple_attachments_pending"},409);
-          const receipts=await transferCodeAttachments({files,owner:principal.owner,tenantId:principal.tenantId,sessionId:parsed.sessionId,runId:codeRunId.toLowerCase(),artifactIds:refs.data.map(ref=>ref.id),base,token});
+          const receipts=await transferCodeAttachments({files,owner:principal.owner,tenantId:principal.tenantId,sessionId:parsed.sessionId,runId:codeRunId.toLowerCase(),artifactIds:refs.data.map(ref=>ref.id),base,token:door.llave});
           body=JSON.stringify({...parsed,attachments:receipts.map(({id,sha256,name,mimeType,size})=>({id,sha256,metadata:{name,mimeType,size}}))});
         }
       }
       const response = await fetch(base + path + query, {
-        method, headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        method, headers: { ...suya, "content-type": "application/json" },
         ...(body !== undefined ? {body} : {}), redirect: "error", signal: AbortSignal.timeout(15000)
       });
       if(path==="/runs"){
