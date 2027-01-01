@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 227 archivos, 36.805 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 228 archivos, 36.898 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -121,6 +121,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [juego-imagen.ts](../../../apps/server/src/juego-imagen.ts) · 37 líneas · lo usa app.ts · 2 pruebas — Las imágenes que hacen Maya y Gonzo en el espacio de juegos: un filtro para menores, un tope por persona y día y nada más que dibujos. Dentro: `IMAGENES_AL_DIA`, `dibujable`, `imagenesDeMaya`.
 - [juego-informe.ts](../../../apps/server/src/juego-informe.ts) · 164 líneas · lo usa juego.ts · 1 prueba — El correo de la semana: a quien dirige y lo pide, algo corto y divertido con lo que han hecho los demás en El Mundo. Dentro: `COMO_DE_SERIE`, `promptInforme`, `hazFoto`, `novedades`, `InformeSemanal`.
 - [juego-manga.ts](../../../apps/server/src/juego-manga.ts) · 70 líneas · lo usa juego-casa.ts — El taller de manga de Maya en el espacio de juegos: por qué prompt va cada persona, lo que ha elegido y lo que Maya sabe de su historia. Dentro: `mangaAbierto`, `mangaRoutes`.
+- [juego-saber-ciencias.ts](../../../apps/server/src/juego-saber-ciencias.ts) · 92 líneas · lo usa juego-saber.ts — Maya, maestra de ciencias: cómo enseña, cómo ayuda con los problemas y sus tarjetas de física, química, biología y geología. Dentro: `CIENCIAS_MATERIA`.
 - [juego-saber-frances-escribir.ts](../../../apps/server/src/juego-saber-frances-escribir.ts) · 40 líneas · lo usa juego-saber-frances.ts — Tarjetas de francés de Maya: escribir bien, tipos de texto, historias, y cómo estudiar. Dentro: `FRANCES_ESCRIBIR`.
 - [juego-saber-frances-gramatica.ts](../../../apps/server/src/juego-saber-frances-gramatica.ts) · 82 líneas · lo usa juego-saber-frances.ts — Tarjetas de francés de Maya: gramática. Se corrigen a mano. Dentro: `FRANCES_GRAMATICA`.
 - [juego-saber-frances-ortografia.ts](../../../apps/server/src/juego-saber-frances-ortografia.ts) · 42 líneas · lo usa juego-saber-frances.ts — Tarjetas de francés de Maya: ortografía, homófonos, acentos y cómo suena. Se corrigen a mano. Dentro: `FRANCES_ORTOGRAFIA`.
@@ -128,7 +129,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [juego-saber-frances-vocabulario.ts](../../../apps/server/src/juego-saber-frances-vocabulario.ts) · 62 líneas · lo usa juego-saber-frances.ts — Tarjetas de francés de Maya: vocabulario por temas, falsos amigos, expresiones y cultura. Dentro: `FRANCES_VOCABULARIO`.
 - [juego-saber-frances.ts](../../../apps/server/src/juego-saber-frances.ts) · 35 líneas · lo usa juego-saber.ts — Maya, maestra de francés: cómo enseña, cómo corrige y todas sus tarjetas de francés juntas. Dentro: `FRANCES_MATERIA`.
 - [juego-saber-valores.ts](../../../apps/server/src/juego-saber-valores.ts) · 38 líneas · lo usa juego-saber.ts — Lo que Maya sabe de valores y habilidades para la vida (Modo Emperador): una tarjeta por tema, con el truco, cómo practicarlo y sus límites. Dentro: `VALORES_MATERIA`.
-- [juego-saber.ts](../../../apps/server/src/juego-saber.ts) · 80 líneas · lo usan 9 · 2 pruebas — Lo que Maya sabe de cada materia: tarjetas escritas a mano y el buscador que le pone delante las que encajan con lo que le preguntan. Dentro: `MATERIAS`, `busca`, `saberDe`, `Tarjeta`, `Materia`.
+- [juego-saber.ts](../../../apps/server/src/juego-saber.ts) · 81 líneas · lo usan 10 · 3 pruebas — Lo que Maya sabe de cada materia: tarjetas escritas a mano y el buscador que le pone delante las que encajan con lo que le preguntan. Dentro: `MATERIAS`, `busca`, `saberDe`, `Tarjeta`, `Materia`.
 - [juego.ts](../../../apps/server/src/juego.ts) · 138 líneas · lo usan 4 · 4 pruebas — El espacio de juegos: una empresa aparte, de una familia, que solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio. Dentro: `JUEGO_TENANT`, `esJuego`, `abiertoEnJuego`, `puertaDelJuego`, `juegoRoutes`.
 - [kernel-routes.ts](../../../apps/server/src/kernel-routes.ts) · 460 líneas · lo usa app.ts · 1 prueba — Rutas de diagnóstico del kernel. Dentro: `kernelRoutes`.
 - [leads-routes.ts](../../../apps/server/src/leads-routes.ts) · 85 líneas · lo usa app.ts · 1 prueba — Places devuelve candidatos; una ficha entra en el pipeline solo cuando un comercial la acepta. Dentro: `leadsRoutes`.
