@@ -19,9 +19,9 @@ function casa(contesta = "Mira. [graves a -100]") {
   return { pide, pedido };
 }
 
-test("el curso está entero: ocho partes con su foto, y cada clase con quien la mide y sus órdenes bien escritas", () => {
+test("el curso está entero: ocho partes con sus fotos, y cada clase con quien la mide y sus órdenes bien escritas", () => {
   assert.equal(CURSO_DJ.length, 8); assert.equal(new Set(CLASES.map((c) => c.id)).size, CLASES.length); assert.equal(CLASES.length, 18);
-  for (const p of ["portada", ...CURSO_DJ.map((x) => x.id)]) assert.ok(existsSync(new URL(`../apps/web/src/dj/img/${p}.webp`, import.meta.url)), p);
+  for (const p of ["portada", "platos", "cue", "cruce", "golpe", "uno", "pitch", "sync", "cuadra", "frase", "pega", "graves", "salida", "entera", "punto"]) assert.ok(existsSync(new URL(`../apps/web/src/dj/img/${p}.webp`, import.meta.url)), p);
   for (const c of CLASES) { for (const o of c.ensena.split(";")) assert.ok(orden(o), `${c.id}: ${o}`); assert.ok(ordenes(c.ensena).length > 1); assert.ok(c.dice.length < 420, `${c.id}: ${c.dice.length}`); for (const t of [c.dice, c.mientras, c.haz, c.pista]) { assert.equal(cuida(t), null, t); assert.doesNotMatch(t, /\bSol\b/); } }
   assert.equal(sigueClase([])!.id, CLASES[0]!.id); assert.equal(sigueClase(CLASES.map((c) => c.id)), undefined);
 });

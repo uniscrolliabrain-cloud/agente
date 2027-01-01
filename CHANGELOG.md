@@ -69,6 +69,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - La música del chat y de las llamadas la mezcla el DJ de la casa. Se puede elegir estilo.
 - Las canciones propias se limpian, se igualan de volumen y, a partir de seis, sustituyen a las de la casa.
 - Los temas cortos, de unos 40 segundos, suenan casi enteros.
+- Catorce clases llevan su foto, con aire de ciudad de noche, y los textos del curso suenan más mayores.
 
 ### Render 3D con palabras o con una foto (sin probar en un móvil real)
 
