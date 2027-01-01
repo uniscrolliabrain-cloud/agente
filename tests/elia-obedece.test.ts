@@ -50,3 +50,44 @@ test("clean room leaves local model inference defaults untouched", async () => {
   assert.deepEqual(body?.messages, [{ role: "user", content: "¿Quién eres?" }]);
   assert.equal("options" in (body ?? {}), false);
 });
+
+
+test("cada fuente de contexto se activa de forma independiente", () => {
+  const fixtures = {
+    identity: { userContext: "USER_MARKER", rag: [{ texto: "RAG_MARKER" }], memories: [{ text: "MEMORY_MARKER" }], lesson: { id: "l", pregunta: "q", respuesta: "LESSON_MARKER", at: "now" }, cognition: "COGNITION_MARKER", history: [{ id: "h", de: "persona" as const, texto: "HISTORY_MARKER", at: "now" }] },
+    userContext: { userContext: "USER_MARKER", rag: [{ texto: "RAG_MARKER" }], memories: [{ text: "MEMORY_MARKER" }], lesson: { id: "l", pregunta: "q", respuesta: "LESSON_MARKER", at: "now" }, cognition: "COGNITION_MARKER", history: [{ id: "h", de: "persona" as const, texto: "HISTORY_MARKER", at: "now" }] },
+    rag: { userContext: "USER_MARKER", rag: [{ texto: "RAG_MARKER" }], memories: [{ text: "MEMORY_MARKER" }], lesson: { id: "l", pregunta: "q", respuesta: "LESSON_MARKER", at: "now" }, cognition: "COGNITION_MARKER", history: [{ id: "h", de: "persona" as const, texto: "HISTORY_MARKER", at: "now" }] },
+    memory: { userContext: "USER_MARKER", rag: [{ texto: "RAG_MARKER" }], memories: [{ text: "MEMORY_MARKER" }], lesson: { id: "l", pregunta: "q", respuesta: "LESSON_MARKER", at: "now" }, cognition: "COGNITION_MARKER", history: [{ id: "h", de: "persona" as const, texto: "HISTORY_MARKER", at: "now" }] },
+    lessons: { userContext: "USER_MARKER", rag: [{ texto: "RAG_MARKER" }], memories: [{ text: "MEMORY_MARKER" }], lesson: { id: "l", pregunta: "q", respuesta: "LESSON_MARKER", at: "now" }, cognition: "COGNITION_MARKER", history: [{ id: "h", de: "persona" as const, texto: "HISTORY_MARKER", at: "now" }] },
+    history: { userContext: "USER_MARKER", rag: [{ texto: "RAG_MARKER" }], memories: [{ text: "MEMORY_MARKER" }], lesson: { id: "l", pregunta: "q", respuesta: "LESSON_MARKER", at: "now" }, cognition: "COGNITION_MARKER", history: [{ id: "h", de: "persona" as const, texto: "HISTORY_MARKER", at: "now" }] },
+    cognition: { userContext: "USER_MARKER", rag: [{ texto: "RAG_MARKER" }], memories: [{ text: "MEMORY_MARKER" }], lesson: { id: "l", pregunta: "q", respuesta: "LESSON_MARKER", at: "now" }, cognition: "COGNITION_MARKER", history: [{ id: "h", de: "persona" as const, texto: "HISTORY_MARKER", at: "now" }] },
+    examples: {},
+  } as const;
+  const markers: Record<string, string> = {
+    identity: "IDENTIDAD_MARKER_NOT_EXPECTED",
+    userContext: "USER_MARKER",
+    rag: "RAG_MARKER",
+    memory: "MEMORY_MARKER",
+    lessons: "LESSON_MARKER",
+    history: "HISTORY_MARKER",
+    cognition: "COGNITION_MARKER",
+  };
+  for (const key of ["identity", "userContext", "rag", "memory", "lessons", "history", "cognition", "examples"] as const) {
+    const switches = { identity: false, examples: false, rag: false, memory: false, lessons: false, history: false, cognition: false, userContext: false, autoLearn: false, [key]: true };
+    const envKey = ({ identity: "ELIA_CONTEXT_IDENTITY", examples: "ELIA_CONTEXT_EXAMPLES", rag: "ELIA_CONTEXT_RAG", memory: "ELIA_CONTEXT_MEMORY", lessons: "ELIA_CONTEXT_LESSONS", history: "ELIA_CONTEXT_HISTORY", cognition: "ELIA_CONTEXT_COGNITION", userContext: "ELIA_CONTEXT_USER" } as const)[key];
+    assert.equal(eliaContextSwitchesFromEnv({ [envKey]: "1" })[key], true, key);
+    const messages = cleanRoomMessages("CURRENT_USER_MESSAGE", { switches, ...fixtures[key] });
+    assert.equal(messages.at(-1)?.content, "CURRENT_USER_MESSAGE", key);
+    if (key === "examples") {
+      assert.ok(messages.length > 1, "examples inject sample turns only when enabled");
+    } else if (key === "identity") {
+      assert.equal(messages.filter((m) => m.role === "system").length, 1);
+    } else {
+      assert.ok(messages.some((m) => m.content.includes(markers[key]!)), key);
+    }
+    for (const other of ["USER_MARKER", "RAG_MARKER", "MEMORY_MARKER", "LESSON_MARKER", "HISTORY_MARKER", "COGNITION_MARKER"]) {
+      if (key !== "userContext" || other !== "USER_MARKER") assert.equal(messages.some((m) => m.content.includes(other)), false, `${key} must not inject ${other}`);
+    }
+  }
+  assert.equal(eliaContextSwitchesFromEnv({ ELIA_CONTEXT_AUTO_LEARN: "1" }).autoLearn, true);
+});
