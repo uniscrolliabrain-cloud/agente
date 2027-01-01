@@ -49,7 +49,7 @@ export const ESCRITURAS: Record<string, { app: string; que: (a: Datos, r: Datos)
   ficha_crear: { app: "Fichas", que: (a, r) => `Creó la ficha «${t(r.creada) || t(a.nombre)}» en ${t(a.donde)}` }, ficha_cambiar: { app: "Fichas", que: (_a, r) => `Cambió la ficha «${t(r.cambiada)}»${t(r.hecho) ? `: ${t(r.hecho)}` : ""}` }, ficha_proponer: { app: "Drive", que: () => "Propuso la ficha de un archivo" },
   patrimonio_hacer: { app: "Patrimonio", que: enPatrimonio }, archivos_ordenar: { app: "Drive", que: () => "Ordenó los archivos" }, documento_crear: { app: "Drive", que: (a) => `Escribió «${t(a.titulo)}»` }, documento_cambiar: { app: "Drive", que: (_a, r) => `Cambió «${t(r.cambiado)}»` }, archivo_llevar: { app: "Drive", que: (_a, r) => `Guardó «${t(r.guardado)}»` },
   agenda_apuntar: { app: "Agenda", que: (a) => `Apuntó «${t(a.que)}»` }, agenda_cambiar: { app: "Agenda", que: () => "Cambió una tarea" }, hoja_crear: { app: "Hojas", que: (a) => `Hizo la hoja «${t(a.nombre)}»` }, hoja_cambiar: { app: "Hojas", que: (_a, r) => `Cambió la hoja «${t(r.cambiada)}»` },
-  crear_imagen: { app: "Mediateca", que: (a) => `Imagen: ${t(a.descripcion, 100)}`, estado: "encargado" }, crear_video: { app: "Mediateca", que: (a) => `Vídeo: ${t(a.descripcion, 100)}`, estado: "encargado" }, render_editar: { app: "Agntia Render", que: (a) => `Cambió la escena 3D${t(a.nombre) ? ` «${t(a.nombre)}»` : ""}` }, render_crear: { app: "Agntia Render", que: () => "Mandó hacer la pieza 3D", estado: "encargado" },
+  crear_imagen: { app: "Mediateca", que: (a) => `Imagen: ${t(a.descripcion, 100)}`, estado: "encargado" }, crear_video: { app: "Mediateca", que: (a) => `Vídeo: ${t(a.descripcion, 100)}`, estado: "encargado" }, render_editar: { app: "Agntia Render", que: (a) => `Cambió la escena 3D${t(a.nombre) ? ` «${t(a.nombre)}»` : ""}` }, render_pedir: { app: "Agntia Render", que: (a) => `Pidió al modelo una pieza 3D: ${t(a.pide, 100)}`, estado: "encargado" }, render_crear: { app: "Agntia Render", que: () => "Mandó hacer la pieza 3D", estado: "encargado" },
   github_create_branch: { app: "GitHub", que: (a) => `Creó la rama ${t(a.branch)} en ${t(a.repo)}` }, github_write_file: { app: "GitHub", que: (a, r) => `Guardó ${t(a.path)} en la rama ${t(a.branch)}${t(r.commit) ? ` (${t(r.commit)})` : ""}` }, github_open_pr: { app: "GitHub", que: (a, r) => `Abrió el PR ${t(r.number)} «${t(a.title)}»` },
   start_computer: { app: "Ordenador", que: () => "Encendió el ordenador" }, stop_computer: { app: "Ordenador", que: () => "Apagó el ordenador" }, run_computer_command: { app: "Ordenador", que: (a) => `Ejecutó: ${t(a.command, 120)}` }, write_computer_file: { app: "Ordenador", que: (a) => `Guardó ${t(a.path)}` }, mkdir_computer: { app: "Ordenador", que: (a) => `Creó la carpeta ${t(a.path)}` },
   import_computer_pdf: { app: "Ordenador", que: (a) => `Copió un PDF a ${t(a.path)}` }, export_computer_pdf: { app: "Ordenador", que: (a) => `Sacó el PDF ${t(a.path)}` },
@@ -68,19 +68,22 @@ function leido(valor: unknown): Datos {
 const orden = (v: unknown): unknown => Array.isArray(v) ? v.map(orden) : v !== null && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, orden(x)])) : v;
 const huella = (...partes: unknown[]) => createHash("sha256").update(JSON.stringify(orden(partes))).digest("hex").slice(0, 32);
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** «Creó la ficha» → «Crear la ficha»: lo que no se hizo no se cuenta como hecho. */
+const VERBOS: Record<string, string> = { Hizo: "Hacer", Puso: "Poner", Trajo: "Traer", Propuso: "Proponer", Encendió: "Encender", Escribió: "Escribir", Abrió: "Abrir", Copió: "Copiar", Cambió: "Cambiar" };
+const porHacer = (que: string) => que.replace(/^(\p{Lu}\p{L}*ó|Hizo|Puso|Trajo|Propuso)(?= |:)/u, (v) => VERBOS[v] ?? `${v.slice(0, -1)}ar`);
 /** Lo que dice la herramienta manda sobre lo que se pidió. */
 export function cierra(nombre: string, a: Datos, valor: unknown, c: Captura): Pick<Guardado, "app" | "que" | "estado"> & Partial<Pick<Guardado, "motivo" | "trabajo" | "accion" | "creacion">> {
   const r = leido(valor), como = ESCRITURAS[nombre], error = t(r.error, 400), base = { app: c.hechos[0]?.app ?? como?.app ?? "Agntia" };
   const contado = c.hechos.map((h) => mayuscula(h.app === "Agenda" ? h.que.replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, "$3/$2/$1") : h.que)).join(". "), que = (t(nombre === "patrimonio_hacer" ? r.hecho : "", 300) || (nombre === "patrimonio_hacer" && EN_PATRIMONIO[t(a.operacion)] ? enPatrimonio(a, r) : "") || contado || como?.que(a, r) || `Usó «${nombre}»`).replace(/:? ?«»/g, "").slice(0, 400);
   if (error) {
-    const pedido = (como?.que(a, {}) ?? `Usar «${nombre}»`).replace(/:? ?«»/g, "");
+    const pedido = porHacer((como?.que(a, {}) ?? `Usar «${nombre}»`).replace(/:? ?«»/g, ""));
     if (/ya se lo has pedido/i.test(error)) return { ...base, que: pedido, estado: "espera_si", motivo: error };
     // Una explicación clara quiere decir que no pasó. Un corte sin más, o algo ya apuntado, no se da por hecho ni por no hecho.
     const cortado = contado !== "" || (/^No se pudo completar\.?$|cortado a mitad/i.test(error));
     return { ...base, que: contado || pedido, estado: cortado ? "no_se_sabe" : "no_hecho", motivo: error };
   }
-  if (Array.isArray(r.falta)) return { ...base, que, estado: "no_hecho", motivo: "Faltan datos." };
-  if (nombre === "run_computer_command" && typeof r.exitCode === "number" && r.exitCode !== 0) return { ...base, que, estado: "no_hecho", motivo: `El comando acabó con el error ${r.exitCode}.` };
+  if (Array.isArray(r.falta)) return { ...base, que: porHacer(que), estado: "no_hecho", motivo: "Faltan datos." };
+  if (nombre === "run_computer_command" && typeof r.exitCode === "number" && r.exitCode !== 0) return { ...base, que, estado: "a_medias", motivo: `El comando acabó con el error ${r.exitCode}.` };
   if (r.ya_estaba !== undefined || r.ya_lo_sabia === true || r.hecho === "Ya estaba así" || (nombre === "archivos_ordenar" && r.hechos === 0)) return { ...base, que, estado: "ya_estaba" };
   const trabajo = c.de.trabajo ?? (nombre === "delegate_task" ? t(r.id) : ""), accion = t(r.actionId);
   return { ...base, que, estado: nombre === "patrimonio_hacer" && LARGAS.has(t(a.operacion)) ? "encargado" : como?.estado ?? "hecho", ...(trabajo ? { trabajo } : {}), ...(accion ? { accion } : {}), ...(c.de.creacion ? { creacion: c.de.creacion } : {}) };

@@ -1,12 +1,13 @@
 import React, { lazy } from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
-import App from "./App";
+import { cargaIdioma } from "./i18n";
 import { dismissBoot } from "./design-system/motion-boot";
 import { registerInstallation } from "./lib/install-app";
 import { keepFresh } from "./lib/fresh-version";
-import LegalV1 from "./components/legal/LegalV1";
 
+const App = lazy(() => import("./App"));
+const LegalV1 = lazy(() => import("./components/legal/LegalV1"));
 const Portal = lazy(() => import("./portal/Portal"));
 const ObserverApp = lazy(() => import("./observer/ObserverApp"));
 
@@ -39,10 +40,10 @@ if (import.meta.env.PROD && !isLegal && !isPortal && !isObserver) {
   registerInstallation();
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+void cargaIdioma().then(() => ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <React.Suspense fallback={<div style={{ padding: 32 }}>Preparando la aplicación…</div>}>
       {isLegal ? <LegalV1 /> : isPortal ? <Portal /> : isObserver ? <ObserverApp /> : <App />}
     </React.Suspense>
   </React.StrictMode>
-);
+));

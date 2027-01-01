@@ -40,7 +40,7 @@ test("Maya y Gonzo dibujan con filtro y un solo tope", async (t) => {
 
   await runInTenantScope(scope, async () => {
     await db.put("hijo", "threads", { id: "maya", agent: "laia" }); await db.put("hijo", "threads", { id: "gonzo", agent: "lucas" });
-    const dibuja = async () => null, con = (hilo: string, d?: typeof dibuja) => agenteDelChat(db, "hijo", hilo, undefined, d);
+    const dibuja = async () => null, con = (hilo: string, d?: typeof dibuja) => agenteDelChat(db, "hijo", hilo, d);
     const maya = await con("maya", dibuja), gonzo = await con("gonzo", dibuja), sin = await con("maya");
     assert.ok(maya.suyas); assert.match(maya.prompt, /crear_imagen[\s\S]*LÍMITES/);
     assert.ok(gonzo.suyas); assert.match(gonzo.prompt, /crear_imagen[\s\S]*LÍMITES/);

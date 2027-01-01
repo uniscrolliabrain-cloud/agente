@@ -1,4 +1,5 @@
 // MUSICA_LLAMADA_V1 - la música de fondo de El Mundo, en el chat y en las llamadas: una sola para todo, y la mezcla el DJ de la casa con la misma mesa del juego. Baja sola cuando alguien habla. También presta esa mesa para abrirla fuera del juego.
+import { txt } from "../i18n/index.ts";
 import type { Banda, Gusto, Momento } from "../dj/banda";
 import { estilosQueHay } from "../dj/estilos";
 import type { SesionDJ } from "../dj/sesion";
@@ -32,7 +33,7 @@ class MusicaFondo {
   readonly suscribe = (f: () => void) => { this.oyentes.add(f); return () => { this.oyentes.delete(f); }; };
   readonly version = () => this.v;
   private avisa(): void { this.v += 1; for (const f of this.oyentes) f(); }
-  get nombre(): string { return this.equipo?.s.sonando?.nombre ?? (this.gustos.on ? "Preparando la música…" : "Música"); }
+  get nombre(): string { return this.equipo?.s.sonando?.nombre ?? (this.gustos.on ? txt("Preparando la música…", undefined, "juego") : txt("Música", undefined, "juego")); }
   get estilos(): string[] { return this.equipo ? estilosQueHay(this.equipo.s.temas) : []; }
   cambia(x: Partial<Gustos>): void { this.gustos = { ...this.gustos, ...x }; guardaGustos(this.gustos); this.ajusta(); }
   otra(): void { const estaba = this.gustos.on && this.equipo?.b.encendida; this.cambia({ on: true }); if (estaba) this.equipo?.b.otra(); }
@@ -57,7 +58,7 @@ class MusicaFondo {
   private ajusta(): void {
     if (!this.usos.size && !this.mesaAbierta) { window.clearInterval(this.reloj); this.reloj = 0; this.turno += 1; const e = this.equipo; this.equipo = null; this.montando = null; this.suena = ""; if (e) { e.s.cierra(); void e.ctx.close().catch(() => undefined); } return; }
     if (!this.reloj) this.reloj = window.setInterval(() => this.mide(), 120);
-    if (!this.equipo) { this.fallo = ""; this.avisa(); void this.monta().then(() => this.ajusta(), () => { if (!this.equipo && this.usos.size) { this.fallo = "Este navegador no deja poner música."; this.avisa(); } }); return; }
+    if (!this.equipo) { this.fallo = ""; this.avisa(); void this.monta().then(() => this.ajusta(), () => { if (!this.equipo && this.usos.size) { this.fallo = txt("Este navegador no deja poner música.", undefined, "juego"); this.avisa(); } }); return; }
     const { b } = this.equipo; b.marcha(this.gustos.movida); b.estilo(this.gustos.estilo);
     // Con la mesa abierta manda quien pincha: ni se enciende ni se apaga sola.
     if (!this.mesaAbierta && this.gustos.on !== b.encendida) { if (this.gustos.on) { b.siente(NADA); b.empieza(); } else b.para(); }

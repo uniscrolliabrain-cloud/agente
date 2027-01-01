@@ -101,8 +101,8 @@ export function crearToolset(sitio: Sitio, ia: CreaConIa | undefined, scope: Sco
 }
 
 /** Lo hecho en una conversación, con su enlace de ahora. */
-export async function creacionesDe({ db, files }: Pick<Sitio, "db" | "files">, scope: Scope, threadId: string, now = Date.now()): Promise<CreacionServida[]> {
-  const owner = scope.actorId, suyas = (await db.list<Creacion>(owner, CREACIONES, { limit: 500 })).filter((c) => c.threadId === threadId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-20);
+export async function creacionesDe({ db, files }: Pick<Sitio, "db" | "files">, scope: Scope, threadId?: string, now = Date.now()): Promise<CreacionServida[]> {
+  const owner = scope.actorId, suyas = (await db.list<Creacion>(owner, CREACIONES, { limit: 500 })).filter((c) => threadId === undefined || c.threadId === threadId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-20);
   return (await Promise.all(suyas.map(async (c): Promise<CreacionServida | null> => {
     const file = c.fileId ? await files.get(owner, c.fileId).catch(() => null) : null, base = { id: c.id, messageId: c.messageId, person: c.person, tipo: c.tipo, que: c.que };
     if (c.estado === "hecho") return file && { ...base, estado: "hecho", url: files.signed(owner, file).url, nombre: file.name };

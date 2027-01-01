@@ -1,5 +1,6 @@
 // C1_TASKDETAIL_V2 - usa TaskTimeline para el plan.
 import { useEffect, useState } from "react";
+import { txt } from "../i18n";
 import { captureSession, subscribeToSessionChanges } from "../api/client";
 import { statusLabel } from "./command-center/labels";
 import { X } from "lucide-react";
@@ -42,7 +43,7 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
         const next = await getTaskDetail(taskId);
         if (!cancelled && session.isCurrent()) setDetail(next);
       } catch (err) {
-        if (!cancelled && session.isCurrent()) setError(err instanceof Error ? err.message : "Error cargando detalle");
+        if (!cancelled && session.isCurrent()) setError(err instanceof Error ? err.message : txt("Error cargando detalle"));
       }
     })();
     return () => { cancelled = true; };
@@ -51,14 +52,14 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
   const control = async (action: "pause" | "resume" | "cancel" | "retry") => {
     if (!session.isCurrent() || detail?.task.id !== taskId) return;
     if (action === "retry" && String(detail?.task.status) === "outcome_unknown") {
-      setError("Resultado incierto: concilia el efecto antes de reintentar.");
+      setError(txt("Resultado incierto: concilia el efecto antes de reintentar."));
       return;
     }
     try {
       await controlTask(taskId, action);
       if (session.isCurrent()) { onChanged(); onClose(); }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error en control");
+      setError(err instanceof Error ? err.message : txt("Error en control"));
     }
   };
 
@@ -68,7 +69,7 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
       await answerTask(taskId, answer);
       if (session.isCurrent()) { onChanged(); onClose(); }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al responder");
+      setError(err instanceof Error ? err.message : txt("Error al responder"));
     }
   };
 
@@ -81,21 +82,21 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div>
-            <div className="modal-title">{task?.title ?? "Cargando⬦"}</div>
+            <div className="modal-title">{task?.title ?? txt("Cargando⬦")}</div>
             <div className="modal-sub">{task?.id.slice(0, 12)} · {task ? statusLabel(task.status, task.state) : ""}</div>
           </div>
           <button className="ghost-icon-button" onClick={onClose}><X size={17} /></button>
         </div>
 
         <div className="tabs">
-          <button className={tab === "plan" ? "active" : ""} onClick={() => setTab("plan")}>Plan</button>
-          <button className={tab === "events" ? "active" : ""} onClick={() => setTab("events")}>Eventos</button>
-          <button className={tab === "artifacts" ? "active" : ""} onClick={() => setTab("artifacts")}>Artifacts</button>
+          <button className={tab === "plan" ? "active" : ""} onClick={() => setTab("plan")}>{txt("Plan")}</button>
+          <button className={tab === "events" ? "active" : ""} onClick={() => setTab("events")}>{txt("Eventos")}</button>
+          <button className={tab === "artifacts" ? "active" : ""} onClick={() => setTab("artifacts")}>{txt("Artifacts")}</button>
         </div>
 
         <div className="modal-body">
           {error && <div className="chat-error">{error}</div>}
-          {!detail && !error && <div className="muted">Cargando⬦</div>}
+          {!detail && !error && <div className="muted">{txt("Cargando⬦")}</div>}
 
           {detail && tab === "plan" && (
             <div className="plan-list">
@@ -106,26 +107,25 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
                   style={{ marginBottom: 12, whiteSpace: "pre-wrap", lineHeight: 1.5 }}
                   role="alert"
                 >
-                  <b>Motivo del fallo</b>
+                  <b>{txt("Motivo del fallo")}</b>
                   <div style={{ marginTop: 6, fontSize: 13 }}>{task!.error}</div>
                 </div>
               )}
-              {String(task!.status) === "outcome_unknown" && <div role="alert" className="chat-error">Resultado incierto: verifica el efecto con el proveedor antes de reintentar.</div>}
+              {String(task!.status) === "outcome_unknown" && <div role="alert" className="chat-error">{txt("Resultado incierto: verifica el efecto con el proveedor antes de reintentar.")}</div>}
               {/* WIRE_TASKDETAIL_TIMELINE_V1 */}
               <TaskTimeline plan={task!.plan} />
               <div className="control-row">
-                <button className="ctrl-btn" onClick={() => control("pause")}>Pausar</button>
-                <button className="ctrl-btn" onClick={() => control("resume")}>Reanudar</button>
-                <button className="ctrl-btn danger" onClick={() => control("cancel")}>Cancelar</button>
-                {String(task!.status) !== "outcome_unknown" && <button className="ctrl-btn" onClick={() => control("retry")}>Reintentar</button>}
+                <button className="ctrl-btn" onClick={() => control("pause")}>{txt("Pausar")}</button>
+                <button className="ctrl-btn" onClick={() => control("resume")}>{txt("Reanudar")}</button>
+                <button className="ctrl-btn danger" onClick={() => control("cancel")}>{txt("Cancelar")}</button>
+                {String(task!.status) !== "outcome_unknown" && <button className="ctrl-btn" onClick={() => control("retry")}>{txt("Reintentar")}</button>}
               </div>
               {task!.status === "waiting_input" && (
                 <div className="answer-box">
-                  <label>Respuesta</label>
+                  <label>{txt("Respuesta")}</label>
                   <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} rows={3} />
                   <button className="primary-btn" style={{ marginTop: 8 }} onClick={submitAnswer}>
-                    Enviar respuesta
-                  </button>
+                    {txt("Enviar respuesta")}</button>
                 </div>
               )}
             </div>
@@ -139,7 +139,7 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
                   <span><b>{ev.title}</b>{ev.detail ? ` — ${ev.detail}` : ""}</span>
                 </div>
               ))}
-              {detail.events.length === 0 && <div className="muted">Sin eventos</div>}
+              {detail.events.length === 0 && <div className="muted">{txt("Sin eventos")}</div>}
             </div>
           )}
 
@@ -152,7 +152,7 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
                   <span className="plan-check">{a.kind}</span>
                 </div>
               ))}
-              {detail.artifacts.length === 0 && <div className="muted">Sin artifacts</div>}
+              {detail.artifacts.length === 0 && <div className="muted">{txt("Sin artifacts")}</div>}
             </div>
           )}
         </div>

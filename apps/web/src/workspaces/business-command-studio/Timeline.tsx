@@ -13,6 +13,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { txt, txtDato } from "../../i18n";
 import { useState, type Dispatch, type ReactNode } from "react";
 import {
   DAY_END,
@@ -61,7 +62,7 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
       }}
       onClick={() => dispatch({ type: "select", selection: b.selection })}
       title={`${b.label} · ${timeLabel(b.start)}–${timeLabel(b.end)}`}
-      aria-label={`${b.label}, ${timeLabel(b.start)} a ${timeLabel(b.end)}`}
+      aria-label={txt("{label}, de {inicio} a {fin}", { label: b.label, inicio: timeLabel(b.start), fin: timeLabel(b.end) })}
     >
       <span>{b.label}</span>
     </button>
@@ -88,30 +89,30 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
   const activityBlock = (id: string, tone: string): Block | undefined => {
     const a = state.activities.find((item) => item.id === id);
     return (
-      a && { id: a.id, label: a.title, start: a.start, end: a.end, selection: { kind: "activity", id: a.id }, tone }
+      a && { id: a.id, label: txtDato(a.title), start: a.start, end: a.end, selection: { kind: "activity", id: a.id }, tone }
     );
   };
   const blocksFor = (ids: string[], tone: string) =>
     ids.map((id) => activityBlock(id, tone)).filter((b): b is Block => !!b);
   return (
-    <section className="bcs-timeline bcs-panel" aria-label="Timeline multicapa">
+    <section className="bcs-timeline bcs-panel" aria-label={txt("Timeline multicapa")}>
       <header className="bcs-timeline-header">
         <div>
-          <span className="bcs-eyebrow">EL TIEMPO, EN CONTEXTO</span>
-          <h2>La jornada, conectada.</h2>
+          <span className="bcs-eyebrow">{txt("EL TIEMPO, EN CONTEXTO")}</span>
+          <h2>{txt("La jornada, conectada.")}</h2>
         </div>
         <div className="bcs-timeline-actions">
           <span className="bcs-badge bcs-clock-label">
             {timeLabel(state.clock)}{" "}
-            <span>· {state.clock < PRESENT ? "Pasado" : state.clock > PRESENT ? "Previsto" : "Presente"}</span>
+            <span>· {state.clock < PRESENT ? txt("Pasado") : state.clock > PRESENT ? txt("Previsto") : txt("Presente")}</span>
           </span>
           <button className="bcs-button" onClick={() => dispatch({ type: "present" })}>
             <RotateCcw size={14} />
-            <span>Volver a ahora</span>
+            <span>{txt("Volver a ahora")}</span>
           </button>
           <button
             className="bcs-icon-button"
-            aria-label={zoom ? "Reducir timeline" : "Ampliar timeline"}
+            aria-label={zoom ? txt("Reducir timeline") : txt("Ampliar timeline")}
             onClick={() => setZoom((v) => !v)}
           >
             {zoom ? <ZoomOut size={17} /> : <ZoomIn size={17} />}
@@ -121,11 +122,11 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
       <div
         className="bcs-time-scroll"
         tabIndex={0}
-        aria-label="Pistas de la jornada; desplazamiento horizontal disponible"
+        aria-label={txt("Pistas de la jornada; desplazamiento horizontal disponible")}
       >
         <div className="bcs-time-canvas" style={{ minWidth: zoom ? 1500 : 840 }}>
           <div className="bcs-time-ruler">
-            <span>Dom, 22 nov · Demo</span>
+            <span>{txt("Dom, 22 nov · Demo")}</span>
             <div
               onClick={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect();
@@ -144,7 +145,7 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
           </div>
           <div className="bcs-tracks">
             {group(
-              "Personas y agentes",
+              txt("Personas y agentes"),
               <Users size={14} />,
               actors.map((actor) =>
                 lane(
@@ -152,13 +153,13 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
                   <button onClick={() => dispatch({ type: "select", selection: { kind: "actor", id: actor.id } })}>
                     <Avatar actor={actor} small />
                     <strong>{actor.name}</strong>
-                    <small>{actor.kind}</small>
+                    <small>{txtDato(actor.kind)}</small>
                   </button>,
                   state.activities
                     .filter((a) => a.actor === actor.id)
                     .map((a) => ({
                       id: a.id,
-                      label: a.title,
+                      label: txtDato(a.title),
                       start: a.start,
                       end: a.end,
                       selection: { kind: "activity", id: a.id },
@@ -168,29 +169,29 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
               ),
             )}
             {group(
-              "Procesos de negocio",
+              txt("Procesos de negocio"),
               <GitBranch size={14} />,
               lane(
                 "process",
-                "Captación · Entrega",
+                txt("Captación · Entrega"),
                 blocksFor(["demo-brief", "demo-campaign", "demo-proposal", "demo-meeting"], "neutral"),
               ),
             )}
             {group(
-              "Proyectos y clientes",
+              txt("Proyectos y clientes"),
               <Layers3 size={14} />,
               projects.map((project) => {
                 const activities = state.activities.filter((a) => a.project === project.id);
                 return lane(
                   project.id,
                   <button onClick={() => dispatch({ type: "select", selection: { kind: "project", id: project.id } })}>
-                    {project.name}
+                    {txtDato(project.name)}
                   </button>,
                   activities.length
                     ? [
                         {
                           id: project.id,
-                          label: `${project.name} · ${project.client}`,
+                          label: `${txtDato(project.name)} · ${project.client}`,
                           start: Math.min(...activities.map((a) => a.start)),
                           end: Math.max(...activities.map((a) => a.end)),
                           selection: { kind: "project", id: project.id },
@@ -207,7 +208,7 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
               lane("data", "Entradas previstas", [
                 {
                   id: "in-brief",
-                  label: "Brief del cliente",
+                  label: txt("Brief del cliente"),
                   start: 480,
                   end: 595,
                   selection: { kind: "activity", id: "demo-brief" },
@@ -215,7 +216,7 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
                 },
                 {
                   id: "in-crm",
-                  label: "CRM · Contactos",
+                  label: txt("CRM · Contactos"),
                   start: 780,
                   end: 890,
                   selection: { kind: "activity", id: "demo-crm" },
@@ -223,7 +224,7 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
                 },
                 {
                   id: "in-client",
-                  label: "Feedback del cliente",
+                  label: txt("Feedback del cliente"),
                   start: 960,
                   end: 1080,
                   selection: { kind: "client", id: "Estudio Norte" },
@@ -232,16 +233,16 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
               ]),
             )}
             {group(
-              "Riesgos y aprobaciones",
+              txt("Riesgos y aprobaciones"),
               <Flag size={14} />,
               lane(
                 "risks",
-                "Puntos de decisión",
+                txt("Puntos de decisión"),
                 state.activities
                   .filter((a) => a.stage === "Aprobación")
                   .map((a) => ({
                     id: `risk-${a.id}`,
-                    label: a.title,
+                    label: txtDato(a.title),
                     start: a.start,
                     end: a.end,
                     selection: { kind: "activity", id: a.id },
@@ -260,14 +261,14 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
       <footer className="bcs-transport">
         <button
           className="bcs-play-button"
-          aria-label={state.playing ? "Pausar jornada" : "Reproducir jornada"}
+          aria-label={state.playing ? txt("Pausar jornada") : txt("Reproducir jornada")}
           onClick={() => dispatch({ type: "play" })}
         >
           {state.playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
         </button>
-        <span>Recorrer jornada</span>
+        <span>{txt("Recorrer jornada")}</span>
         <input
-          aria-label="Reloj compartido de la jornada"
+          aria-label={txt("Reloj compartido de la jornada")}
           type="range"
           min={DAY_START}
           max={DAY_END}
@@ -277,8 +278,7 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
         <output>{timeLabel(state.clock)}</output>
         <span className="bcs-transport-note">
           <Clock3 size={13} />
-          Tiempo simulado
-        </span>
+          {txt("Tiempo simulado")}</span>
       </footer>
     </section>
   );

@@ -1,6 +1,7 @@
 // C1_TASKTIMELINE_V1 - timeline vertical del plan de la tarea.
 import type { TaskStep } from "../types/api";
 
+import { txt, txtDato } from "../i18n";
 interface Props {
   plan: TaskStep[];
 }
@@ -26,7 +27,7 @@ const LABEL: Record<TaskStep["status"], string> = {
 export default function TaskTimeline({ plan }: Props) {
   if (plan.length === 0) return null;
   return (
-    <ol className="tl" aria-label="Plan de la tarea">
+    <ol className="tl" aria-label={txt("Plan de la tarea")}>
       {plan.map((s) => (
         <li
           key={s.id}
@@ -40,7 +41,7 @@ export default function TaskTimeline({ plan }: Props) {
           <div className="tl__body">
             <b className="tl__title">{s.title}</b>
             <small className="tl__meta">
-              {LABEL[s.status]}
+              {txtDato(LABEL[s.status])}
               {s.durationMs != null && ` · ${(s.durationMs / 1000).toFixed(1)}s`}
               {s.detail && ` · ${s.detail.slice(0, 80)}`}
             </small>

@@ -1,4 +1,5 @@
 import ResponseHistory from "../chat/ResponseHistory";
+import { txt } from "../../i18n";
 import type { ResponseRevisionSeries } from "../../api/threads";
 import type { ResponseEdit } from "../chat/InlineResponseEditor";
 import InlineResponseEditor from "../chat/InlineResponseEditor";
@@ -77,7 +78,7 @@ function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live
       data-enter={enter && !live ? "true" : undefined}
     >
       <div className="v2-assistant-avatar cux-avatar" aria-hidden="true">
-        {message.author ? message.author.trim().slice(0, 1).toUpperCase() : "IA"}
+        {message.author ? message.author.trim().slice(0, 1).toUpperCase() : txt("IA")}
       </div>
       <div className="v2-assistant-body cux-assistant-body">
         {message.author && <div style={{ fontSize: 12, fontWeight: 600, color: "var(--v2-text-3)", marginBottom: 2 }}>{message.author}</div>}
@@ -87,7 +88,7 @@ function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live
         </div>
 
         {!inking && message.partial && (
-          <p className="cux-partial">{message.partial === "stopped" ? "Respuesta detenida. Esto es lo que había llegado; no queda guardado." : "La respuesta se cortó. Esto es lo que había llegado; no queda guardado."}</p>
+          <p className="cux-partial">{message.partial === "stopped" ? txt("Respuesta detenida. Esto es lo que había llegado; no queda guardado.") : txt("La respuesta se cortó. Esto es lo que había llegado; no queda guardado.")}</p>
         )}
         {!inking && revision && <ResponseHistory series={revision} onRestore={onEdit} />}
         {!inking && message.content && (
@@ -95,8 +96,8 @@ function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live
             <button
               type="button"
               onClick={copy}
-              title={copied ? "Copiado" : "Copiar"}
-              aria-label={copied ? "Copiado" : "Copiar mensaje"}
+              title={copied ? txt("Copiado") : txt("Copiar")}
+              aria-label={copied ? txt("Copiado") : txt("Copiar mensaje")}
               className="cux-icon-action"
               data-copied={copied ? "true" : undefined}
             >
@@ -110,22 +111,19 @@ function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live
                   className="v2-tag cux-tag"
                   onClick={() => onQuickAction("responder", displayed)}
                 >
-                  Responder
-                </button>
+                  {txt("Responder")}</button>
                 <button
                   type="button"
                   className="v2-tag cux-tag"
                   onClick={() => onQuickAction("resumir", displayed)}
                 >
-                  Resumir
-                </button>
+                  {txt("Resumir")}</button>
                 <button
                   type="button"
                   className="v2-tag cux-tag"
                   onClick={() => onQuickAction("traducir", displayed)}
                 >
-                  Traducir
-                </button>
+                  {txt("Traducir")}</button>
               </>
             )}
           </div>

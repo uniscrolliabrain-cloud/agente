@@ -1,4 +1,5 @@
 // La cortina que sale de abajo al 60%: enseña un bloque entero y deja pasar al siguiente sin cerrarla.
+import { txt } from "../../i18n";
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight, X } from "lucide-react";
@@ -30,7 +31,7 @@ export function Cortina({ titulo, mazo, onClose }: { titulo: string; mazo: Baraj
   return createPortal(
     <div className="pz-scrim bl-velo" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="bl-cortina" data-alto={alto || undefined} ref={panel} role="dialog" aria-modal="true" aria-label={titulo} tabIndex={-1}>
-        <header><div className="bl-asa" {...asa} aria-hidden="true"><i /></div><h2>{titulo}{varias && <small>{mazo.at + 1} de {mazo.total}</small>}</h2><button type="button" className="pz-round" onClick={onClose} aria-label="Cerrar"><X size={20} /></button></header>
+        <header><div className="bl-asa" {...asa} aria-hidden="true"><i /></div><h2>{titulo}{varias && <small>{mazo.at + 1}{" "}{txt("de")}{" "}{mazo.total}</small>}</h2><button type="button" className="pz-round" onClick={onClose} aria-label={txt("Cerrar")}><X size={20} /></button></header>
         <div className="bl-cuerpo" ref={cuerpo} {...tira} onClick={(e) => { if (varias && !fueTiron() && !(e.target as Element).closest("button, a, input, summary, label") && !getSelection()?.toString()) mazo.siguiente(); }}>
           <div key={c.id} ref={pieza} className="bl-dentro">
             <div className="bl-cara">{(c.foto || Icono) && <i aria-hidden="true">{c.foto ?? (Icono && <Icono size={23} />)}</i>}<div><h3>{c.titulo}</h3>{(c.marca || c.cuando) && <small>{c.marca && <em data-tono={c.tono}>{c.marca}</em>}{c.cuando}</small>}</div></div>
@@ -39,10 +40,10 @@ export function Cortina({ titulo, mazo, onClose }: { titulo: string; mazo: Baraj
           </div>
         </div>
         <footer>
-          {varias && <button type="button" className="pz-second" onClick={mazo.menos}>Menos</button>}
+          {varias && <button type="button" className="pz-second" onClick={mazo.menos}>{txt("Menos")}</button>}
           {c.otra && <button type="button" className="pz-second" onClick={() => ir(c.otra!.abre)}>{c.otra.texto}</button>}
           {c.hacer && <button type="button" className="pz-main" onClick={() => ir(c.hacer!.abre)}>{c.hacer.texto}</button>}
-          {varias && <button type="button" className="pz-round" onClick={mazo.siguiente} aria-label="Siguiente"><ChevronRight size={22} /></button>}
+          {varias && <button type="button" className="pz-round" onClick={mazo.siguiente} aria-label={txt("Siguiente")}><ChevronRight size={22} /></button>}
         </footer>
       </div>
     </div>, document.body);

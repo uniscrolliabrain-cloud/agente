@@ -1,6 +1,7 @@
 // Hoja inferior para móvil: mismo contenido que el detalle de escritorio, con
 // foco inicial, Escape, cierre por fondo y devolución del foco al disparador.
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { txt } from "../../../i18n";
 import { useSheetSpring } from "../editorial-motion";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
@@ -87,7 +88,7 @@ export function EditorialSheet({
             type="button"
             className="cce-icon-btn"
             onClick={close}
-            aria-label="Cerrar detalle"
+            aria-label={txt("Cerrar detalle")}
             ref={closeRef}
           >
             <X size={16} aria-hidden="true" />

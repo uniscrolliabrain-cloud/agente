@@ -51,7 +51,6 @@ export interface CodeJuegoDeps {
   puerta(): PuertaCode; db: Pick<TenantScopedStore, "get" | "list" | "put" | "remove">; nombre(userId: string): Promise<string | null>;
   /** Sigue siendo quien era y sigue pudiendo. */ sigue(c: Context<Ctx>): Promise<boolean>;
   completa?: Completa | undefined;
-  /** Avisa a los padres sin copiar nada de lo escrito. */ avisa(userId: string, peligro: boolean): Promise<void>;
 }
 
 export function montaCodeJuego(app: Hono<Ctx>, o: CodeJuegoDeps) {
@@ -60,7 +59,7 @@ export function montaCodeJuego(app: Hono<Ctx>, o: CodeJuegoDeps) {
     return (ruta: string, init: RequestInit = {}, de = quien.id) => fetch(p.base + ruta, { signal: AbortSignal.timeout(30_000), ...init, redirect: "error", headers: { authorization: "Bearer " + p.llave, "content-type": "application/json", "x-persona": personaDe(de) } });
   };
   const vigila = (quien: { id: string; dirige: boolean }, texto: string) => {
-    const c = cuida(texto); if (c && !quien.dirige) void o.avisa(quien.id, c.aviso === "peligro").catch(() => console.error(JSON.stringify({ event: "juego_code_aviso_failed" })));
+    const c = cuida(texto);
     return c && (c.aviso === "peligro" ? DICE.peligro : DICE.no);
   };
 

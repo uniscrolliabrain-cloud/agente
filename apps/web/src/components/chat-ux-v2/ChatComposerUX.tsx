@@ -4,6 +4,7 @@
 // composicion IME. Documentado en matriz-paridad.md.
 
 import { Check, CodeXml, LoaderCircle, Plus, X } from "lucide-react";
+import { txt } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
 import ComposerKeys, { foldKeyboard, keepFocus, useQueuedSend } from "../ComposerKeys";
@@ -127,7 +128,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     const SpeechRecognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
     setVoiceError(null);
     if (!SpeechRecognition) {
-      setVoiceError("El dictado no está disponible en este navegador.");
+      setVoiceError(txt("El dictado no está disponible en este navegador."));
       return;
     }
 
@@ -160,7 +161,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     };
     recognition.onerror = () => {
       if (recognitionRef.current !== recognition) return;
-      setVoiceError("No se pudo completar el dictado. Comprueba el permiso del micrófono.");
+      setVoiceError(txt("No se pudo completar el dictado. Comprueba el permiso del micrófono."));
       setListening(false);
       recognitionRef.current = null;
     };
@@ -173,7 +174,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     } catch {
       recognitionRef.current = null;
       setListening(false);
-      setVoiceError("No se pudo iniciar el dictado.");
+      setVoiceError(txt("No se pudo iniciar el dictado."));
     }
   };
 
@@ -202,7 +203,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
       <textarea
         ref={ref}
         value={value}
-        aria-label="Escribe tu mensaje"
+        aria-label={txt("Escribe tu mensaje")}
         onChange={(e) => { endVoice(); waiting.forget(); setValue(e.target.value); }}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -210,7 +211,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
             submit();
           }
         }}
-        placeholder="Escribe un mensaje…"
+        placeholder={txt("Escribe un mensaje…")}
         rows={1}
       />
 
@@ -224,8 +225,8 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
             type="button"
             className="cux-attach-remove"
             onClick={clear}
-            title="Quitar archivo"
-            aria-label="Quitar archivo"
+            title={txt("Quitar archivo")}
+            aria-label={txt("Quitar archivo")}
           >
             <X size={12} aria-hidden="true" />
           </button>
@@ -249,8 +250,8 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={streaming || attach?.kind === "uploading"}
-            title="Adjuntar archivo"
-            aria-label="Adjuntar archivo"
+            title={txt("Adjuntar archivo")}
+            aria-label={txt("Adjuntar archivo")}
           >
             <Plus size={21} aria-hidden="true" />
           </button>
@@ -260,8 +261,8 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
               type="button"
               onClick={() => void delegate()}
               disabled={streaming || delegating || Boolean(attach) || !value.trim()}
-              title="Encargar al agente de código"
-              aria-label="Encargar al agente de código"
+              title={txt("Encargar al agente de código")}
+              aria-label={txt("Encargar al agente de código")}
             >
               {delegating ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <CodeXml size={16} aria-hidden="true" />}
             </button>
@@ -276,7 +277,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
           onDictate={startVoice}
           onSend={submit}
           onStop={onCancel}
-          notice={waiting.late ? "La conversación aún no está lista. Tu texto sigue aquí." : voiceError}
+          notice={waiting.late ? txt("La conversación aún no está lista. Tu texto sigue aquí.") : voiceError}
         />
       </div>
     </div>

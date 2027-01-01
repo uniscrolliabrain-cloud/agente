@@ -16,7 +16,7 @@ En **Ajustes › Espacio de juegos**, solo el fundador y desde Agntia. Por dentr
 
 Quien dirige, dentro del espacio, en **Mi perfil › Mi cuenta › Añadir a alguien**. Se escribe su nombre y su dirección, se dice quién es (mamá, papá, hija o hijo) y sale un enlace de un solo uso, que caduca en 3 días, para que esa persona elija su contraseña. No se recrea nada: el chat, los archivos y los mundos siguen igual. Mayúsculas y minúsculas dan lo mismo en la dirección. Cómo se ve: [captura](ux-estilo/referencias/37-familia-de-tres.jpg).
 
-Mamá y papá dirigen; hija e hijo colaboran. Quienes dirigen cuidan por igual de quien colabora: leen sus chats y archivos, reciben los avisos, cambian a Maya y Gonzo y añaden personas. Entre ellos, cada uno lo suyo: no ven los chats ni los archivos del otro, ni pueden cambiarle la contraseña o quitarle el acceso. Mientras no haya entrado nunca, se le puede dar otro enlace. Si después olvida su contraseña, la app todavía no la recupera.
+Mamá y papá dirigen; hija e hijo colaboran. Quienes dirigen cuidan por igual de quien colabora: leen sus chats y archivos, cambian a Maya y Gonzo y añaden personas. Entre ellos, cada uno lo suyo: no ven los chats ni los archivos del otro, ni pueden cambiarle la contraseña o quitarle el acceso. Mientras no haya entrado nunca, se le puede dar otro enlace. Si después olvida su contraseña, la app todavía no la recupera.
 
 ## Si una contraseña no entra
 
@@ -34,6 +34,10 @@ La portada baja como un muro (`PORTADA_MURO_V1`): entre lo de siempre salen los 
 
 Entre los cursos salen también los mundos de Luau Academy, primero el que toca, y seis carruseles de consejos (`CONSEJOS_MURO_V1`): los personajes de las portadas de los cursos hablan encima de su foto. Los textos se corrigen en `apps/web/src/juego/consejos-datos.ts`; no piden nada al servidor ni usan imágenes nuevas.
 
+Las materias que no son de juegos (ciencias, francés, valores…) van en `packages/domain/src/muro/` (`MURO_TEMAS_V1`): un archivo por materia y una línea en `index.ts`. Hay dos tipos de pieza: un carrusel de consejos, y una entrada corta que se abre en una ventanita, con una pregunta para comprobar si se ha entendido. El botón lleva la pregunta ya escrita al chat de Maya o de Gonzo. Las materias se turnan, así que no hay que tocar `Casa.tsx`. Lo que lleva `reserva: true` está hecho y guardado, pero no sale; quitarlo lo publica. Las fotos, a 840x560, en `apps/web/src/juego/img/muro/<materia>/`.
+
+**Modo Emperador** (`MODO_EMPERADOR_V1`, `packages/domain/src/muro/valores.ts`) son memes propios de valores y habilidades para la vida: Marco Aurelio, mandar en uno mismo, liderar, emociones, cuerpo, pensar creativo, en sistema y con criterio, y cómo funciona la cabeza. Hay dos piezas por tema; una sale y la otra está guardada. El texto del meme es el campo `meme` y lo pone la app encima de la foto, así que se corrige sin hacer otra imagen. No es terapia ni consejo médico. Las frases de Marco Aurelio van contadas con nuestras palabras. Fotos originales: commit `88eb12544`, `assets/generated/emperador/`.
+
 Para jugar juntos se pone el mismo código de sala en todos los aparatos: caben ocho. Entre dos, la voz va directa de un aparato a otro; con más, pasa por el servidor sin guardarse. En Rodaje, «mi compañero» sigue pensado para dos.
 
 El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
@@ -42,7 +46,7 @@ El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps
 
 Maya ayuda con el cole y acompaña; Gonzo enseña a programar. Quien dirige cambia su frase, su carácter y lo que saben en «Cómo son Maya y Gonzo». Detrás van siempre, y no se cambian desde la app, cómo se programa en Roblox y los límites con un menor (`apps/server/src/juego-gonzo.ts`). Por dentro, el chat de Maya es el hilo del agente `laia` y el de Gonzo, el de `lucas`. No es la Elia de Agntia: no lleva su historia ni su motor.
 
-Antes de llamar al modelo se mira lo escrito (`apps/server/src/juego-cuidado.ts`). Si habla de un peligro o de algo sexual, la respuesta es fija, el modelo no interviene y a quien dirige le llega un aviso sin copiar el mensaje. Los personajes del juego contestan igual y también avisan, una vez por hora como mucho; su charla no se guarda, así que el aviso pide hablar con la persona. Lo que contesta el modelo de los personajes pasa por la misma revisión; lo de Maya y Gonzo, todavía no. Entiende español y las frases más claras en francés (`CUIDADO_FRANCES_V1`); la respuesta fija sale siempre en español. Es una lista de palabras: puede saltar jugando o no ver algo escrito de otra forma.
+Antes de llamar al modelo se mira lo escrito (`apps/server/src/juego-cuidado.ts`). Si habla de un peligro o de algo sexual, la respuesta es fija y el modelo no interviene. Los personajes del juego contestan igual; su charla no se guarda. Lo que contesta el modelo de los personajes pasa por la misma revisión; lo de Maya y Gonzo, todavía no. Entiende español y las frases más claras en francés (`CUIDADO_FRANCES_V1`); la respuesta fija sale siempre en español. Es una lista de palabras: puede saltar jugando o no ver algo escrito de otra forma.
 
 Contestan por el chat normal, no por Cognition V2: no hace falta tocar `COGNITION_V2_TENANTS`. Aparte de dibujar, no tienen herramientas de correo, archivos de empresa ni tareas.
 
@@ -73,6 +77,44 @@ En **Academia**, en el menú y en la portada. Es un camino de 14 mundos al estil
 
 Pruebas: `tests/juego-academia.test.ts`.
 
+### Las escuelas de la Academia (`ESCUELAS_V1`)
+
+La Academia tiene pestañas: Luau Academy, con Gonzo, y las materias de Maya. Cada escuela guarda su avance aparte.
+
+- Una escuela nueva es un archivo de datos con los tipos de `juego-academia-tipos.ts` y una línea en `apps/server/src/juego-escuelas.ts`. Las rutas son las mismas con `?escuela=`.
+- `libre` abre todos los mundos desde el principio. `desde` en un mundo lo abre solo ese día; hasta entonces sale como «Próximamente».
+- Cada profe tiene una sola clase abierta por persona y la recibe en su chat.
+- Un mundo sin portada se ve con su color. La portada es `apps/web/src/juego/img/academia/<mundo>.webp`.
+
+### Francés con Maya (`FRANCES_MAYA_V1`)
+
+- Ocho mundos, 32 lecciones y 8 retos. Los cuatro primeros están abiertos; los otros se abren el 7, 14, 21 y 28 de enero de 2027. Contenido: `juego-frances-datos.ts` y `juego-frances-mundos-a.ts` y `-b.ts`.
+- Al escribir en francés no cuentan las mayúsculas ni el punto final; los acentos, sí. Si solo fallan los acentos, lo dice. Hay botones con las letras acentuadas.
+
+### Lo que sabe Maya (`SABER_MAYA_V1`)
+
+- Maya tiene tarjetas de conocimiento por materia, escritas a mano. Al escribirle, el servidor busca las que encajan y se las pone delante, sin gastar en otro modelo. También mira los fallos típicos: «j'ai allé» trae la tarjeta de los verbos con être.
+- Vale para su chat, sus llamadas y la llamada de la familia. Va aparte de «Cómo son Maya y Gonzo»: aunque quien dirige cambie su carácter, lo conserva.
+- Francés: `juego-saber-frances*.ts`, con su forma de enseñar y de corregir. Una materia nueva es su archivo y una línea en `MATERIAS`, en `juego-saber.ts`.
+- Ciencias: en el muro, `packages/domain/src/muro/ciencias.ts`; las entradas «Encuentra el fallo» hablan de un error de su propia foto, así que foto y texto van juntos. Las tarjetas, en `juego-saber-ciencias.ts`, con la física como fuerte y algo de química, biología y geología. En los problemas va paso a paso y no da la solución.
+- Valores y habilidades: `juego-saber-valores.ts`, nueve tarjetas con los temas de Modo Emperador.
+
+Pruebas: `tests/juego-frances.test.ts` y `tests/juego-ciencias.test.ts`.
+
+### Taller de manga (`TALLER_MANGA_V1`)
+
+«Crear manga», en el menú; también en el muro y al final de **Cursos**. Lo lleva Maya.
+
+- Son ocho prompts: dónde, quién, por qué, con quién, qué pasa, cómo se ve, cómo suena y con qué tinta. En cada uno se elige (o se escribe «La mía»), se juega un duelo de prompts, se dibuja a mano y se ve crecer el prompt entero. Suena la música de siempre.
+- Lo elegido es de cada persona: `GET` y `PUT /api/juego/casa/manga` (`apps/server/src/juego-manga.ts`). Lo escrito con sus palabras pasa por el mismo cuidado que el chat antes de guardarse.
+- Maya recibe la historia y el paso en su chat durante las seis horas siguientes a tocar el taller; después vuelve a ser la del cole.
+- «Pedírselo a Maya» abre su chat con el prompt escrito y no lo envía. Los dibujos gastan los ocho al día de siempre. `GET /api/juego/casa/manga/dibujos` trae los ya hechos para ponerlos en la página.
+- A mano, cada prompt trae un reto (`mano`) y casi todos un calentamiento más fácil (`calienta`); cuatro enseñan además la ficha del personaje a color. En «Tu cuaderno» están las quince láminas.
+- El cuaderno y la página se guardan solo en ese aparato, separados por persona (`apps/web/src/juego/manga/guarda.ts`). Para llevárselos: descargar o guardar en Drive.
+- Contenido: `packages/domain/src/manga/taller.ts`. Pantallas: `apps/web/src/juego/manga/`. Fotos: `apps/web/src/juego/img/manga/`; si falta una, el taller funciona igual sin ella.
+
+Pruebas: `tests/juego-manga.test.ts`.
+
 ### Llamarles (`LLAMADA_JUEGO_V1`)
 
 En el chat de cada uno hay un botón de llamada y otro de videollamada. Es la misma llamada de Agntia (`apps/web/src/components/LiveCall.tsx`) sobre el mismo hilo: lo hablado queda escrito, quien dirige lo puede leer y pasa por el mismo cuidado que lo tecleado.
@@ -80,8 +122,6 @@ En el chat de cada uno hay un botón de llamada y otro de videollamada. Es la mi
 No cuesta dinero de voz ni de cara; el modelo que contesta es el del chat. En este espacio solo hay voces de este servidor (Eve para Maya, Marius para Gonzo), el dictado es el propio y, si falla, la llamada lo dice: la voz de un menor no va a ElevenLabs, Anam ni Simli. Tampoco se piensa por adelantado, porque se saltaría el cuidado. De `/api/calls` solo se abre lo justo (`LLAMAR` en `apps/server/src/juego.ts`).
 
 La cara es un retrato que dibuja el propio aparato (`CARA_VIVA_V1`, `apps/web/src/lib/cara-viva.ts`): abre la boca con el sonido, parpadea y se mueve un poco. Para cambiarlo, otra foto cuadrada en `apps/web/src/juego/img/` y sus medidas en `apps/web/src/juego/caras.ts`. Los retratos de la familia no se guardan aquí: el repositorio es público.
-
-Los avisos salen en la campana de la portada y en «Los chats de todos», solo a quien dirige. Tocar uno abre su chat y lo da por leído (`POST /api/juego/casa/avisos/:id/leido`).
 
 ## Agntia Code (`CODE_JUEGO_V2`)
 
@@ -102,7 +142,7 @@ Los botones: «Probar», «Volver atrás», «Hacer público». Mientras constru
 
 **Scripts de Roblox (`SCRIPTS_ROBLOX_V1`).** Si el encargo es para Roblox, los escribe en `roblox/server`, `roblox/client` y `roblox/shared` y salen en «Scripts de Roblox», bajo el chat, para copiarlos. No se ejecutan ni se publican. Si uno descarga código, habla con internet, pide Robux o usa módulos ajenos, lo dice antes de copiarlo.
 
-Ante un peligro contesta el servidor y avisa en la campana de quien dirige, sin copiar lo escrito.
+Ante un peligro contesta el servidor con un texto fijo.
 
 Necesita **su propio contenedor**, con la misma imagen que Agntia Code (`apps/computer/Dockerfile.code-service`), otro disco, otra llave y el programa `/usr/local/bin/coder-juego`. Nunca se usa el del fundador como reserva: sin estas dos variables en la app, responde 503, el botón dice «Todavía no conectado» y Gonzo sigue escribiendo los scripts como antes.
 
@@ -159,15 +199,29 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - En el chat y en las llamadas suena `apps/web/src/juego/musica-fondo.ts`: una sola música aunque haya dos botones. La mezcla el DJ de la casa con la misma mesa del juego; sigue al pasar del chat a la llamada y se apaga al salir de Maya y Gonzo.
 - En el juego los mandos mueven la banda sonora de siempre (`apps/web/src/dj/banda.ts`). «Movida» hace que pida canciones con energía en cualquier sitio, menos si se habla con calma. Con el juego abierto, la música de la llamada se calla.
 - Los estilos de la casa son House, Pop, Tambores y Ambiente. Los de las canciones propias salen de lo que diga cada una (`apps/web/src/dj/estilos.ts`).
-- Con seis canciones propias o más, las de la casa dejan de sonar solas; siguen en la lista. Con menos, se mezclan unas con otras.
+- Con dos canciones del Estudio, o seis propias de cualquier sitio, las de la casa dejan de sonar solas; siguen en la lista. Con menos, se mezclan unas con otras.
 - Al preparar una canción se limpia (`packages/domain/src/dj/limpia.ts`): chasquidos, zumbido por debajo de 20 Hz, soplido entre notas, silencios del principio y del final, y volumen igualado sin que sature. No arregla una grabación ya rota.
 - El DJ sabe mezclar temas cortos: los de unos 40 segundos suenan casi enteros antes de pasar al siguiente.
 - En las llamadas, la voz de Maya y Gonzo lleva un eco de habitación pequeña (`miniEco`, en `apps/web/src/voz-fx/cadena.ts`). Con una cara de Anam o Simli hay música, pero no eco: su voz llega ya montada en el vídeo.
 
 ### De dónde salen las canciones
 
-- Hoy, de la casa y de lo que cada persona sube en su aparato. Traerlas del servidor es un trabajo aparte.
+- De **Estudio › Clips de sonido**: suena lo que lleva puesto «Canción» y, para El Mundo, también la bola del mundo. Al subir, las dos cosas se ponen solas si dura 30 segundos o más (la bola, siempre que la casilla siga marcada). De ahí salen la música del chat, la de las llamadas, la del juego 3D y las dos que trae la mesa al abrirse (`SesionDJ.estrena`).
+- También cuenta lo que cada persona sube en su aparato. Las de la casa quedan para cuando no hay otra cosa o no baja ninguna.
+- Las prácticas del curso usan dos del Estudio si llevan ritmo claro y van casi al mismo paso; si no, dos de la casa, porque con otras el ejercicio no sale.
 - El enchufe es `Canciones` (`apps/web/src/dj/canciones.ts`): `lista()` dice qué hay y `abre(id)` trae el sonido. Lo que entre por ahí queda limpio y analizado, y sirve igual para la mesa, el DJ, la música de fondo y el curso.
+
+## Ajedrez
+
+- Se abre con «Ajedrez» desde el menú, el muro o un chat vacío de Maya o Gonzo. Es una ventanita encima de lo que haya (`apps/web/src/juego/Ajedrez.tsx`).
+- De entrada enseña Maya y Gonzo juega en contra; se cambia en los ajustes de la ventanita, con el color y el nivel.
+- Las reglas (`packages/domain/src/ajedrez/reglas.ts`) y el cálculo (`motor.ts`) son propios, sin librerías. El cálculo corre en el aparato, en un hilo aparte (`ajedrez.worker.ts`).
+- `lee.ts` entiende la jugada escrita. `temas.ts` pone nombre a lo que pasa en el tablero y a las aperturas. `tutor.ts` decide cuándo avisar y escribe los textos: ahí se corrigen.
+- Un fallo gordo se avisa siempre. Uno mediano, una vez sí y otra no; el que se deja pasar se explica después.
+- La pista dice la pieza, luego la idea y luego el lado del tablero, nunca la jugada. A la IA tampoco se le da, y si aun así la dice, el aparato lo cambia por una pista.
+- Lo que no es una jugada lo contesta la IA con la partida delante: `POST /api/juego/casa/ajedrez/habla` (`apps/server/src/juego-ajedrez.ts`). No se guarda y pasa por el cuidado del menor.
+- En el muro tiene su tarjeta y un carrusel de consejos (`packages/domain/src/muro/ajedrez.ts`), con fotos hechas por el responsable. El destino `ajedrez` abre la ventanita.
+- La partida es de cada persona: `GET` y `PUT /api/juego/casa/ajedrez`. El servidor la vuelve a jugar entera antes de guardarla.
 
 ## Curso de DJ
 
@@ -177,4 +231,28 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - Cada clase se cuenta, se enseña y se hace. «Enséñame» mueve los mandos de verdad y los ilumina. «Me toca» deja la mesa preparada, y solo se da por hecha si la mesa mide que ha salido (`apps/web/src/dj/clases.ts` y `coach.ts`).
 - Al profe se le habla o se le escribe. Recibe cómo está la mesa y la clase abierta; puede mover mandos solo con órdenes de una lista cerrada (`packages/domain/src/dj/ordenes.ts`), y las hace el aparato. Lo hablado no se guarda y pasa por el cuidado del menor. Contestar gasta modelo.
 - El avance es de cada persona: `GET` y `PUT /api/juego/casa/dj`. Hablar: `POST /api/juego/casa/dj/habla` (`apps/server/src/juego-dj.ts`).
-- Las nueve ilustraciones están en `apps/web/src/dj/img/`; los originales, en la historia del repositorio (commit `eef3d7a90`).
+- Cada clase puede llevar su foto en `apps/web/src/dj/img/`, con el mismo nombre que la clase (`cue.webp`) y a 720 × 480. Las hizo la persona. Faltan `completa`, `bucle`, `eco` y `sesion`: al dejar el archivo ahí, sale sola.
+- El tono es de adolescente: directo, con humor seco y sin diminutivos ni aplausos. El aire de las fotos es ciudad de noche y neón.
+
+## Conócete
+
+- Seis cuestionarios de seis preguntas, en el menú y en el muro (`CONOCETE_V1`). Son un juego: ni notas, ni salud, ni diagnósticos. Se abren en una ventanita (`apps/web/src/juego/Conocete.tsx`).
+- El contenido se corrige en `apps/server/src/juego-conocete-datos.ts`. Se guarda solo el último resultado, no las respuestas, y no hay ruta para que lo lea otra persona.
+- «Seguir con Maya» lleva al chat una pregunta general. Nunca lo que ha salido, porque ese chat lo puede leer quien dirige.
+
+## Mi diario
+
+- Se cuenta el día hablando o escribiendo y contesta Maya o Gonzo (`DIARIO_JUEGO_V1`, `apps/server/src/juego-diario.ts`). El oído y la voz son los de las llamadas; el sonido no se guarda.
+- Es solo de quien lo escribe: no hay ruta ni pantalla para nadie más, tampoco para quien dirige. No llega a los chats ni al correo de la semana. Contestar sí manda esa página al modelo del chat.
+- «Quitar de mi diario» la esconde. La fila sigue en la base de datos, con la fecha en que se quitó (tipo `juego-diario`). Es decisión del responsable, y también que la app y Maya no hablen de ello: se habla en casa. No escribir en la app que nadie más puede leerlo ni que se borra para siempre.
+- Ante un peligro, la respuesta es fija. Ante algo que duele sin ser un peligro claro, las instrucciones piden tomarlo en serio y proponer un adulto de confianza.
+
+## El correo de la semana
+
+- `INFORME_JUEGO_V1` (`apps/server/src/juego-informe.ts`). Domingos, de seis a diez de la tarde en la hora de quien lo recibe. Uno por semana; si no hay nada nuevo, no sale.
+- Lo enciende cada persona que dirige, para sí, en «Los chats de todos»: escribe su correo y el código que le llega. El correo se guarda en la base de datos, nunca en el repositorio.
+- Sale de cuentas: pasitos de cursos, lecciones de la Academia, clases de DJ y cuántos cuestionarios. No lee el diario, los chats ni los resultados. El modelo no recibe el nombre.
+- La prompt se cambia ahí mismo y se puede ver cómo quedaría sin enviarlo. Las reglas de detrás no se cambian. Si el modelo falla, van las cuentas tal cual.
+- Necesita `RESEND_API_KEY` y `EMAIL_FROM`. En la antesala no sale.
+
+Prueba de los tres: `tests/juego-conocete.test.ts`.

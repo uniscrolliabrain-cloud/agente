@@ -100,17 +100,17 @@ Rutas dentro de `apps/web/src`. El tamaño son los textos que contó el inventar
 
 | Nº | Qué | Dónde | Tamaño | Estado |
 |---|---|---|---|---|
-| 1 | **Encender la base.** Que `main.tsx` cargue el idioma antes que la app | `main.tsx` | — | Pendiente |
-| 2 | **Piloto: el menú y la Agenda** enteros en inglés | `components/SidebarV2.tsx`, `MobileNav.tsx`, `TopBarV2.tsx`, `AppShell.tsx`, `CommandPalette.tsx` y `workspaces/agenda-v1` | 177 la Agenda | Pendiente |
-| 3 | Ajustes, avisos, aprobaciones y lo demás de uso común | Archivos sueltos de `components/`, menos los del chat; `components/command-center`, `components/team`, `lib` | Unos 500 | Pendiente |
-| 4 | Chat, llamadas y asistente (solo los textos) | `components/Chat*`, `MobileChat*`, `Message*`, `LiveCall.tsx`, `components/chat`, `components/chat-ux-v2`, `asistente` | Unos 350 | Pendiente |
-| 5 | Correo y WhatsApp | `workspaces/correo-v1`, `comunicacion-v1`, `comunicaciones` | 428 | Pendiente |
-| 6 | Archivos y hojas | `workspaces/drive-v1`, `hojas-v1`, `documents-explorer` | 346 | Pendiente |
-| 7 | **Fichas** y cartera. Aquí está la trampa de los datos | `workspaces/fichas-v1`, `cartera-v1` | 442 | Pendiente |
-| 8 | Patrimonio, perfil, permisos, libro (los botones, no el texto del libro), Elia, modelos y escritorio | `workspaces/patrimonio-v1`, `perfil-v1`, `permisos-v1`, `libro-v1`, `elia-v1`, `modelos-v1`, `escritorio-v1` | 597 | Pendiente |
-| 9 | Conocimiento, tareas, equipo, analítica y Centro de mando | `workspaces/knowledge-v1`, `tasks-automations-v1`, `team-v1`, `analytics-v1`, `command-center-*`, `product` | Unos 740 | Pendiente |
-| 10 | Entrada, regalo y **errores que manda el servidor** | `components/login-v3`, `gift`, `api` | 244, más 694 errores | Pendiente |
-| 11 | **El botón de idioma** en Ajustes | `components/SettingsMenu.tsx` | — | Necesita el «sí» del fundador |
+| 1 | **Encender la base.** Que `main.tsx` cargue el idioma antes que la app | `main.tsx` | — | Hecha |
+| 2 | **Piloto: el menú y la Agenda** enteros en inglés | `components/SidebarV2.tsx`, `MobileNav.tsx`, `TopBarV2.tsx`, `AppShell.tsx`, `CommandPalette.tsx` y `workspaces/agenda-v1` | 177 la Agenda | Hecha |
+| 3 | Ajustes, avisos, aprobaciones y lo demás de uso común | Archivos sueltos de `components/`, menos los del chat; `components/command-center`, `components/team`, `lib` | Unos 500 | Hecha |
+| 4 | Chat, llamadas y asistente (solo los textos) | `components/Chat*`, `MobileChat*`, `Message*`, `LiveCall.tsx`, `components/chat`, `components/chat-ux-v2`, `asistente` | Unos 350 | Hecha |
+| 5 | Correo y WhatsApp | `workspaces/correo-v1`, `comunicacion-v1`, `comunicaciones` | 428 | Hecha |
+| 6 | Archivos y hojas | `workspaces/drive-v1`, `hojas-v1`, `documents-explorer` | 346 | Hecha |
+| 7 | **Fichas** y cartera. Aquí está la trampa de los datos | `workspaces/fichas-v1`, `cartera-v1` | 442 | Hecha |
+| 8 | Patrimonio, perfil, permisos, libro (los botones, no el texto del libro), Elia, modelos y escritorio | `workspaces/patrimonio-v1`, `perfil-v1`, `permisos-v1`, `libro-v1`, `elia-v1`, `modelos-v1`, `escritorio-v1` | 597 | Hecha |
+| 9 | Conocimiento, tareas, equipo, analítica y Centro de mando | `workspaces/knowledge-v1`, `tasks-automations-v1`, `team-v1`, `analytics-v1`, `command-center-*`, `product` | Unos 740 | Hecha |
+| 10 | Entrada, regalo y **errores que manda el servidor** | `components/login-v3`, `gift`, `api` | 244, más 694 errores | Hecha |
+| 11 | **El botón de idioma** en Ajustes | `components/SettingsMenu.tsx` | — | Hecha |
 
 Si una tarea se hace larga, pártela por carpetas y entrega cada una con su puerta.
 
@@ -141,11 +141,31 @@ Cuidado: `gift/GiftEntry.tsx` y `workspaces/world-studio-v1/live/coop.ts` miran 
 
 Una fila «Idioma» en Ajustes, hecha con las piezas que ya hay allí, que llame a `cambiaIdioma(…)`. Se guarda en ese navegador. Va la última para que nadie elija inglés con media app en español. Antes de hacerla, capturas de cómo quedaría y el «sí» del fundador.
 
+## Repaso del 31 de diciembre
+
+Ramas `traduccion/arreglos` y `traduccion/frances`, unidas con `main` en `traduccion/final`.
+
+- El español vuelve a ser el de antes: se habían perdido espacios en unas diez pantallas.
+- Lo que lee un cliente (recordatorio de pago, posventa, candidatura, reenvío de correo) y lo que dice la voz salen siempre en español. No dependen del idioma de quien usa la app.
+- Unas 250 frases que se habían quedado sin traducir, casi todas de una sola palabra, y las fechas y cifras.
+- Los errores del servidor también se traducen al entrar, en las llamadas, el correo, los archivos y los modelos.
+- El botón de idioma pasa por todos los que haya en `IDIOMAS`.
+- La comprobación avisa si a un idioma le falta un `dato|…` que otro tiene.
+- **La app del hijo** (`juego/`) ya se puede traducir. Sus frases llevan la nota `juego`, así que tienen su propia traducción y su propia voz: `txt("Jugar", undefined, "juego")`.
+- **Francés** entero, con su [léxico](TRADUCCION-FRANCES.md): voz de empresa en la app y voz de niños en la del hijo.
+- Lo nuevo de `main` (menú de abajo, Pulgar, Proyectos, Academia, consejos, Render 3D y Formación) está en inglés y en francés.
+- Lo que se guarda vuelve a guardarse en español aunque la app esté en otro idioma: el parentesco de una persona nueva y el «sí» a un trabajo de código.
+- La comprobación avisa si a una frase no se le da su variable: en pantalla salía «{tiempo}» tal cual.
+
+Los textos largos de la app del hijo también están en inglés y en francés: los 27 cursos, Luau Academy, el muro con el Modo Emperador, «Conócete» y el taller de manga. No van en los catálogos: están en `apps/web/src/juego/textos/` (`cursos-*.json` y `casa-*.json`), con la frase española como clave, y se cargan al abrir cada parte (`textos.ts`). El servidor sigue en español: las respuestas de la Academia vuelven a su frase española antes de mandarlas. Si se cambia o se añade un texto en el contenido español, `apps/web/tests/textos-juego.test.ts` avisa de la traducción que falta.
+
+Queda en español: lo que dicen los tutores de ajedrez, la escuela de Francés, lo que contestan Maya y Gonzo, la mesa de DJ por dentro; el juego (El Mundo) y Sol World; y los datos de ejemplo de la demostración.
+
 ## Lo que no entra ahora
 
 Cada cosa necesita que el fundador la decida aparte:
 
-- El juego, Sol World y Agntia Code (unos 2.700 textos).
+- El juego (El Mundo), Sol World y Agntia Code (unos 2.500 textos).
 - En qué idioma contestan los agentes. Algunos ya usan el de quien escribe; otros llevan «en español» en sus instrucciones. Cambiarlo obliga a probar con modelos de pago.
 - Voz y teléfono.
 - Correos automáticos y páginas que ve un cliente: hay que saber en qué idioma lee cada uno.
@@ -154,4 +174,5 @@ Cada cosa necesita que el fundador la decida aparte:
 
 ## Añadir otro idioma
 
-Cuando el inglés esté entero: una línea en `IDIOMAS` (`i18n/index.ts`), un archivo nuevo en `catalogos/` y la puerta. Orden previsto: francés e italiano, griego, alemán y portugués. Árabe y hebreo se leen de derecha a izquierda y piden una campaña propia.
+Una línea en `IDIOMAS` (`i18n/index.ts`), un archivo nuevo en `catalogos/` y la puerta. Inglés y francés ya están. Orden previsto: italiano, griego, alemán y portugués. Árabe y hebreo se leen de derecha a izquierda y piden una campaña propia.
+

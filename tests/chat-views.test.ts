@@ -143,7 +143,7 @@ test("el recibo dice lo que contestó la herramienta, no lo que se pidió", () =
   assert.equal(de("patrimonio_hacer", { operacion: "proyecto_terminar" }, { error: "Para terminar hace falta que la persona toque «Sí». Ya se lo has pedido: lo tiene en Proyectos. No se ha hecho nada." })[0], "espera_si");
   assert.deepEqual(de("patrimonio_hacer", { operacion: "proyecto_mover" }, `<<<INFO\n{"id":"1","hecho":"«A» está en «En revisión», NO en «Hecho»"}\n>>>`), ["hecho", "«A» está en «En revisión», NO en «Hecho»"]);
   assert.equal(de("agenda_apuntar", { que: "X" }, { ya_estaba: {} })[0], "ya_estaba"); assert.equal(de("correo_preparar", { asunto: "Hola" }, { estado: "por aprobar" })[0], "preparado");
-  assert.equal(de("run_computer_command", { command: "false" }, { exitCode: 1 })[0], "no_hecho"); assert.deepEqual(de("algo_nuevo", {}, {}), ["hecho", "Usó «algo_nuevo»"]);
+  assert.equal(de("run_computer_command", { command: "false" }, { exitCode: 1 })[0], "a_medias"); assert.deepEqual(de("algo_nuevo", {}, {}), ["hecho", "Usó «algo_nuevo»"]);
 });
 test("la pantalla pone el recibo en su sitio y avisa solo si dice que lo ha hecho", () => {
   const ms = [{ id: "1", role: "user" }, { id: "2", role: "assistant" }, { id: "3", role: "user" }], r = [{ messageId: "1" }, { messageId: "3" }];
@@ -182,7 +182,7 @@ test("en el chat de verdad: LAIA y un profesional dejan recibo, repetir no dupli
     const tres = await habla(hilo, "m3", state, hoja, hoja, hoja, "Hecho."); assert.deepEqual(tres.map((x) => x.estado), ["hecho"], quien);
     const cuatro = await habla(hilo, "m4", state, hoja, "Hecho."); assert.ok(cuatro[0]!.igualQue, "en otro mensaje se hace, y el recibo avisa de que es igual");
     assert.deepEqual(await habla(hilo, "m5", state, "Ya lo he hecho."), [], "decirlo no deja recibo"); assert.deepEqual(await habla(hilo, "m6", state, { name: "agenda_ver", args: {} }, "Mira."), [], "mirar no deja recibo");
-    const mal = await habla(hilo, "m7", state, { name: "hoja_cambiar", args: { id: randomUUID(), celdas: { A1: "x" } } }, "Hecho."); assert.deepEqual([mal[0]!.estado, mal[0]!.que], ["no_hecho", "Cambió la hoja"]); assert.ok(mal[0]!.motivo);
+    const mal = await habla(hilo, "m7", state, { name: "hoja_cambiar", args: { id: randomUUID(), celdas: { A1: "x" } } }, "Hecho."); assert.deepEqual([mal[0]!.estado, mal[0]!.que], ["no_hecho", "Cambiar la hoja"]); assert.ok(mal[0]!.motivo);
   }
   const hojas = await dentro(() => h.db.rawQuery<{ n: number }>("SELECT count(*)::int AS n FROM records WHERE data->>'title'='Gastos'")); assert.equal(hojas[0]!.n, 4, "dos por agente: una por mensaje, nunca tres");
 

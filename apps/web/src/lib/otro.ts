@@ -1,6 +1,7 @@
 // Cualquier bloque de la app se aparta con el dedo y sale otro en su sitio. Reconoce los bloques por su forma, así que vale también para las pantallas nuevas.
 //
 // OTRO_V1 - no toca datos ni borra: solo cambia el orden en pantalla. Los mazos (`Mazo`) y lo que ya tiene su propio gesto se quedan como están.
+import { txt } from "../i18n";
 import { captureSession } from "../api/client";
 import { aparta, type Menos } from "./mazo";
 
@@ -72,7 +73,7 @@ export function enciendeOtro(): () => void {
   const dice = (el: HTMLElement | null, dx = 0) => {
     if (!el || Math.abs(dx) < ROCE) { rotulo?.remove(); rotulo = null; return; }
     if (!rotulo) { rotulo = document.createElement("div"); rotulo.className = "bl-otro"; rotulo.setAttribute("aria-hidden", "true"); document.body.append(rotulo); }
-    const r = el.getBoundingClientRect(), der = dx > 0; rotulo.textContent = der ? "Otro" : "Me importa menos";
+    const r = el.getBoundingClientRect(), der = dx > 0; rotulo.textContent = der ? txt("Otro") : txt("Me importa menos");
     rotulo.style.cssText = `top:${Math.min(innerHeight - 120, Math.max(70, r.top + Math.min(r.height, 260) / 2))}px;${der ? "left:18px" : "right:18px"};opacity:${Math.min(1, Math.abs(dx) / LEJOS)}`;
   };
   const pon = (el: HTMLElement, dx: number) => { el.style.translate = dx ? `${dx}px` : ""; el.style.rotate = dx ? `${dx / 30}deg` : ""; };

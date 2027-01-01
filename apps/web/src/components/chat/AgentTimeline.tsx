@@ -3,6 +3,7 @@
 // CHAT_NUEVO_V1 - sale plegado: un chat nuevo está limpio y lo anterior se abre con un toque.
 // UN_CHAT_POR_AGENTE_V1 - solo lee. Renombrar, mover o borrar actúa sobre la conversación entera, como siempre.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { txt, local } from "../../i18n";
 import { ChevronDown, History } from "lucide-react";
 import { piecesOf, type ChatAgent, type Piece } from "../../../../../packages/domain/src/agent-timeline";
 import { captureSession } from "../../api/client";
@@ -21,10 +22,10 @@ export interface TimelineActions {
 const SHOWN = 3;
 export function dayOf(iso: string, now = new Date()): string {
   const at = new Date(iso), start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), days = Math.round((start(now) - start(at)) / 86_400_000);
-  const hour = at.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-  if (days === 0) return `Hoy, ${hour}`;
-  if (days === 1) return `Ayer, ${hour}`;
-  return at.toLocaleDateString("es-ES", { day: "numeric", month: "long", ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+  const hour = at.toLocaleTimeString(local(), { hour: "2-digit", minute: "2-digit" });
+  if (days === 0) return txt("Hoy, {hora}", { hora: hour });
+  if (days === 1) return txt("Ayer, {hora}", { hora: hour });
+  return at.toLocaleDateString(local(), { day: "numeric", month: "long", ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
 }
 
 function Reading({ piece }: { piece: Piece }) {
@@ -38,7 +39,7 @@ function Reading({ piece }: { piece: Piece }) {
   // Al abrirse queda a la vista desde su título, también cuando llega el texto.
   useLayoutEffect(() => { const el = own.current?.parentElement?.previousElementSibling ?? own.current; el?.scrollIntoView({ block: "start" }); }, [said]);
   return <div ref={own} className="at-said" role="region" aria-label={piece.title}>
-    {failed ? <p role="alert">No se ha podido abrir. Toca otra vez para volver a probar.</p> : !said ? <p role="status">Abriendo…</p>
+    {failed ? <p role="alert">{txt("No se ha podido abrir. Toca otra vez para volver a probar.")}</p> : !said ? <p role="status">{txt("Abriendo…")}</p>
       : said.map((m) => <MessageBubbleUX key={m.id} message={m} />)}
   </div>;
 }
@@ -60,13 +61,13 @@ export function AgentTimeline({ agent, threadId, actions }: { agent: ChatAgent |
   // En la portada tiene su propio hueco: se ve primero lo último que hablasteis.
   useLayoutEffect(() => { if (own.current && !all) own.current.scrollTop = own.current.scrollHeight; }, [count, all, vista]);
   if (!count) return null;
-  const puerta = <button type="button" className="at-puerta" aria-expanded={vista} onClick={() => setVista(!vista)}><History size={16} aria-hidden="true" /> Lo que habéis hablado <ChevronDown size={16} aria-hidden="true" /></button>;
+  const puerta = <button type="button" className="at-puerta" aria-expanded={vista} onClick={() => setVista(!vista)}><History size={16} aria-hidden="true" /> {" "}{txt("Lo que habéis hablado")}{" "}<ChevronDown size={16} aria-hidden="true" /></button>;
   if (!vista) return <div className="at-cerrada">{puerta}</div>;
   const shown = all ? before : before.slice(-SHOWN), find = (id: string) => before.find((p) => p.id === id)!, thread = (id: string) => actions?.threads.find((t) => t.id === find(id).threadId);
   const row = (p: Piece): Thread => ({ createdAt: p.at, messageCount: p.to - p.from, ...thread(p.id), id: p.id, title: p.title, updatedAt: p.until });
-  return <section ref={own} className="agent-timeline" data-open={open ? "true" : undefined} aria-label="Lo que habéis hablado antes">
+  return <section ref={own} className="agent-timeline" data-open={open ? "true" : undefined} aria-label={txt("Lo que habéis hablado antes")}>
     {puerta}
-    {before.length > shown.length && <button type="button" className="v2-pill" onClick={() => setAll(true)}>Ver {before.length - shown.length} anteriores</button>}
+    {before.length > shown.length && <button type="button" className="v2-pill" onClick={() => setAll(true)}>{txt("Ver")}{" "}{before.length - shown.length} {" "}{txt("anteriores")}</button>}
     <SidebarThreads threads={shown.map(row)} activeThreadId={open} onSelect={(id) => setOpen((now) => (now === id ? null : id))}
       onRename={(id, title) => actions?.rename(find(id).threadId, title)} onPatch={(id, patch) => actions?.patch(find(id).threadId, patch)}
       {...(actions ? { onDelete: (id: string) => actions.remove(find(id).threadId) } : {})}

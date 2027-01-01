@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import { txt } from "../../i18n";
 import { ApiError, apiFetch } from "../../api/client";
 type Phase = { sequence: string; eventId: string; jobId: string; at: string; receiptId: string; state: "queued" | "running" | "completed" | "failed" | "cancelled" };
 type Journey = { phases: Phase[]; nextCursor: string };
-const labels: Record<Phase["state"], string> = { queued: "Análisis en cola", running: "Análisis iniciado", completed: "Análisis guardado", failed: "Análisis fallido", cancelled: "Análisis cancelado" };
+const labels: Record<Phase["state"], string> = { queued: txt("Análisis en cola"), running: txt("Análisis iniciado"), completed: txt("Análisis guardado"), failed: txt("Análisis fallido"), cancelled: txt("Análisis cancelado") };
 export function CognitionTimeline({ refreshKey }: { refreshKey: string }) {
   const [phases, setPhases] = useState<Phase[]>([]);
   const [stale, setStale] = useState(false);
@@ -23,8 +24,8 @@ export function CognitionTimeline({ refreshKey }: { refreshKey: string }) {
         for (let page = 0; page < 4 && !controller.signal.aborted; page++) {
           const result = await apiFetch<Journey>(`/api/cognition-v2/journey?after=${cursor}`, { signal: controller.signal });
           if (controller.signal.aborted) return;
-          if (!/^\d{1,20}$/.test(result.nextCursor) || BigInt(result.nextCursor) < BigInt(cursor)) throw Error("Invalid journey cursor");
-          if (result.phases.length && result.nextCursor === cursor) throw Error("Journey cursor did not advance");
+          if (!/^\d{1,20}$/.test(result.nextCursor) || BigInt(result.nextCursor) < BigInt(cursor)) throw Error(txt("Invalid journey cursor"));
+          if (result.phases.length && result.nextCursor === cursor) throw Error(txt("Journey cursor did not advance"));
           cursor = result.nextCursor;
           setPhases((previous) => {
             const entries = new Map(previous.map((phase) => [phase.eventId, phase]));
@@ -56,8 +57,8 @@ export function CognitionTimeline({ refreshKey }: { refreshKey: string }) {
   }, [refreshKey]);
   if (!phases.length) return null;
   return <details className="cognition-journey">
-    <summary>Tus análisis recientes</summary>
-    {stale && <p role="status">Actualización pendiente de conexión.</p>}
+    <summary>{txt("Tus análisis recientes")}</summary>
+    {stale && <p role="status">{txt("Actualización pendiente de conexión.")}</p>}
     <ol>{phases.slice(-8).map((phase) => <li key={phase.eventId}>
       <span>{labels[phase.state]}</span>{" "}<time dateTime={phase.at}>{new Date(phase.at).toLocaleTimeString()}</time>
     </li>)}</ol>

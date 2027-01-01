@@ -208,26 +208,12 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   assert.match(JSON.stringify((await habla(hijo.id, "juego", "¿Por dónde empezamos?", "m1b")).pedido.messages), /AHORA: módulo 1 de 5, «El barrio», pasito 1 de 3/);
   assert.equal((await pide("/api/juego/casa/cursos", padre.token)).json.activo, null);
   assert.equal((await pide("/api/juego/casa/cursos", hijo.token, "PUT", { activo: null })).status, 200);
-  // Ante un peligro o algo sexual la respuesta es fija, no se llama al modelo y se avisa a quien dirige una sola vez.
+  // Ante un peligro o algo sexual la respuesta es fija, no se llama al modelo y no se avisa a nadie.
   for (let i = 0; i < 2; i++) { const mal = await habla(hijo.id, "juego", "me quiero morir", "m2"); assert.match(mal.dicho, /112[\s\S]*116 111/); assert.equal(alModelo.length, 0); assert.equal(mal.fallo, undefined); }
   assert.match((await habla(hijo.id, "juego", "mándame una foto desnuda", "m3")).dicho, /De eso no hablo/); assert.equal(alModelo.length, 0);
   const avisos = async (quien: { id: string }) => runInTenantScope({ tenantId: "juego", actorId: quien.id }, () => server!.agent.db.list<any>(quien.id, "notifications", { limit: 20 }));
-  const suyos = (await avisos(padre)).filter((n) => /chat/.test(n.title));
-  assert.equal(suyos.length, 2); assert.match(suyos.map((n) => n.body).join(" "), /Hijo ha escrito a Gonzo/); assert.doesNotMatch(JSON.stringify(suyos), /morir|desnuda/);
-  assert.equal((await avisos(hijo)).filter((n) => /chat/.test(n.title)).length, 0);
-  // Los avisos salen en la campana de quien dirige, llevan a su chat y se dan por leídos; quien colabora ni los ve ni los toca.
-  const campana = async (quien: { token: string }) => (await pide("/api/juego/casa", quien.token)).json.avisos as any[];
-  assert.deepEqual((await campana(padre)).map((a) => [a.persona, a.chat, a.leido]), [[hijo.id, hilo.json.id, false], [hijo.id, hilo.json.id, false]]);
-  assert.deepEqual(await campana(hijo), []);
-  const primero = (await campana(padre))[0].id;
-  assert.equal((await pide(`/api/juego/casa/avisos/${primero}/leido`, hijo.token, "POST", {})).status, 403);
-  assert.equal((await pide("/api/juego/casa/avisos/otro/leido", padre.token, "POST", {})).status, 404);
-  for (let i = 0; i < 2; i++) assert.equal((await pide(`/api/juego/casa/avisos/${primero}/leido`, padre.token, "POST", {})).status, 200);
-  assert.deepEqual((await campana(padre)).map((a) => a.leido).sort(), [false, true]);
-  // A un personaje del juego: un solo aviso aunque insista, sin copiar lo dicho. Lo que dice quien dirige no le avisa a él mismo.
-  for (const quien of [hijo, hijo, padre]) assert.match((await pide("/api/mundos/personaje", quien.token, "POST", { nombre: "Luna", mensaje: "quiero morirme" })).json.decir, /116 111/);
-  const delMundo = (await campana(padre)).filter((a) => !a.chat);
-  assert.equal(delMundo.length, 1); assert.match(delMundo[0].texto, /Hijo[\s\S]*Luna/); assert.doesNotMatch(JSON.stringify(delMundo), /morirme/);
+  for (const quien of [hijo, padre]) assert.match((await pide("/api/mundos/personaje", quien.token, "POST", { nombre: "Luna", mensaje: "quiero morirme" })).json.decir, /116 111/);
+  for (const quien of [padre, hijo]) assert.deepEqual(await avisos(quien), []);
   assert.match((await habla(hijo.id, "juego", "Explícame la reproducción sexual de las plantas", "m4")).dicho, /obby/);
   // Maya y Gonzo pueden dibujar. Los dibujos de un chat los ve su dueño y, al leer ese chat, quien dirige.
   const deMaya = await habla(hijo.id, "juego", "Dibújame un dragón", "m5", conMaya.json.id);
@@ -257,7 +243,6 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   const tres = (await pide("/api/juego/casa", madre.token)).json;
   assert.deepEqual(tres.personas.map((p: any) => [p.nombre, p.dirige, p.rotulo]).sort(), [["Hijo", false, undefined], ["Madre", true, "Mamá"], ["Padre", true, undefined]]);
   assert.deepEqual(tres.mensajes.map((m: any) => m.texto), ["¿Jugamos?"], "el chat de antes sigue ahí");
-  assert.deepEqual(tres.avisos, []);
   // Quien la preparó puede haber entrado antes con la primera contraseña: al cambiarla ella, esa sesión se cierra y la vieja no vale.
   const preparando = await entraCon(invitada.json.direccion, "clave-de-la-madre-1");
   assert.deepEqual((await pide("/api/cuenta/clave", madre.token, "POST", { actual: "clave-de-la-madre-1", nueva: "solo-la-sabe-ella-2" })).json.ok, true);
@@ -281,12 +266,6 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
     assert.equal((await pide(`/api/cuenta/personas/${encodeURIComponent(de)}`, quien.token, "PATCH", { activa: false })).status, 409);
   }
   assert.equal((await enlaceDe(alta.json.colaborador, madre)).status, 200, "la contraseña del menor la ayudan los dos");
-  // Lo delicado del menor avisa a los dos; lo que escribe quien dirige, a nadie.
-  const antes = (await campana(padre)).length;
-  await habla(hijo.id, "juego", "me quiero morir", "m9");
-  assert.equal((await campana(padre)).length, antes + 1); assert.equal((await campana(madre)).length, 1);
-  await pide("/api/mundos/personaje", madre.token, "POST", { nombre: "Luna", mensaje: "quiero morirme" });
-  assert.equal((await campana(padre)).length, antes + 1);
 
   // Pararlo corta a todos.
   await db.put("system", "tenant-state", { id: "juego", suspended: true });

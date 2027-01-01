@@ -1,3 +1,4 @@
+import { txt } from "../../i18n";
 import {
   Fragment,
   useEffect,
@@ -296,7 +297,7 @@ export default function MetaDock<T extends string>({entries, activeView, onSelec
   const dragging = drag ? entries.find((entry) => entry.id === drag.id) : undefined;
 
   return (
-    <aside className="shell__dock" data-orient={horizontal ? "row" : "col"} aria-label="Accesos rápidos">
+    <aside className="shell__dock" data-orient={horizontal ? "row" : "col"} aria-label={txt("Accesos rápidos")}>
       <div className="dock">
         <div className="dock-pin" data-empty={divider === 0}>
           {displayed.slice(0, divider).map((id, index) => {
@@ -336,8 +337,7 @@ export default function MetaDock<T extends string>({entries, activeView, onSelec
         </span>
       )}
       <span  className="sr-only">
-        Pulsa para abrir; pulsa dos veces para fijar o desfijar. Mantén pulsado y arrastra para reordenar; con teclado,
-        Alt y flechas arriba o abajo.
+        {txt("Pulsa para abrir; pulsa dos veces para fijar o desfijar. Mantén pulsado y arrastra para reordenar; con teclado, Alt y flechas arriba o abajo.")}
       </span>
     </aside>
   );

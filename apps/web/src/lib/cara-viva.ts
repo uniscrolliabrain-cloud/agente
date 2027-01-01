@@ -1,5 +1,6 @@
 // CARA_VIVA_V1 - hace hablar a un retrato en el propio aparato: abre la boca con la voz, parpadea y mueve la cabeza.
 // No sale nada fuera ni cuesta dinero. Solo mueve lo dibujado; no cambia quién es.
+import { txt } from "../i18n/index.ts";
 
 type Punto = readonly [number, number];
 /** Dónde está cada cosa, de 0 a 1 desde arriba a la izquierda. El retrato es cuadrado. */
@@ -96,11 +97,11 @@ export interface Lienzo { dibuja(gesto: Gesto): void; cierra(): void }
 /** Prepara el retrato en un lienzo. `mira`: el trozo que se ve, de 0 a 1 [x, y, ancho, alto]. */
 export function lienzo(canvas: HTMLCanvasElement, foto: TexImageSource, r: Rasgos, mira: readonly [number, number, number, number] = [0, 0, 1, 1]): Lienzo {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, preserveDrawingBuffer: true });
-  if (!gl) throw new Error("Este aparato no puede mover su cara. Sigue con la voz.");
+  if (!gl) throw new Error(txt("Este aparato no puede mover su cara. Sigue con la voz."));
   const programa = gl.createProgram()!;
   for (const [tipo, texto] of [[gl.VERTEX_SHADER, PUNTOS], [gl.FRAGMENT_SHADER, PINTA]] as const) {
     const s = gl.createShader(tipo)!; gl.shaderSource(s, texto); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || "No se pudo preparar su cara.");
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || txt("No se pudo preparar su cara."));
     gl.attachShader(programa, s);
   }
   gl.linkProgram(programa); gl.useProgram(programa);

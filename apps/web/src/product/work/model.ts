@@ -1,4 +1,5 @@
 import {refKey,type Ref,type Intent} from "../base/contracts";
+import { txt } from "../../i18n";
 export type Stage = "pending"|"running"|"review"|"done"|"interrupted"|"unknown";
 export type WorkItem = Readonly<{
  ref:Ref;title:string;sourceKind:"runtime"|"planning";
@@ -9,8 +10,8 @@ export type WorkItem = Readonly<{
  allowedMoves:readonly Stage[];
 }>;
 export const stages:readonly Stage[]=["pending","running","review","done","interrupted","unknown"];
-export const stageLabels:Record<Stage,string>={pending:"Pendiente",running:"En curso",review:"En espera",done:"Finalizado",interrupted:"Interrumpido",unknown:"Sin estado confirmado"};
-const statusLabels:Record<string,string>={queued:"En cola",scheduled:"Programado",running:"En curso",waiting_input:"Necesita información",waiting_approval:"Necesita aprobación",paused:"En pausa",succeeded:"Finalizado",failed:"Con incidencias",cancelled:"Cancelado"};
+export const stageLabels:Record<Stage,string>={pending:txt("Pendiente"),running:txt("En curso"),review:txt("En espera"),done:txt("Finalizado"),interrupted:txt("Interrumpido"),unknown:txt("Sin estado confirmado")};
+const statusLabels:Record<string,string>={queued:txt("En cola"),scheduled:txt("Programado"),running:txt("En curso"),waiting_input:txt("Necesita información"),waiting_approval:txt("Necesita aprobación"),paused:txt("En pausa"),succeeded:txt("Finalizado"),failed:txt("Con incidencias"),cancelled:txt("Cancelado")};
 export function classifyRuntimeStatus(status:string|undefined):Stage {
  switch(status){
  case "queued":case "scheduled":return "pending";
@@ -25,7 +26,7 @@ export function stageOf(item:WorkItem):Stage{
  return item.sourceKind==="runtime"?classifyRuntimeStatus(item.executionStatus):item.planningStage??"unknown";
 }
 export function workStatusLabel(item:WorkItem):string{
- return item.sourceKind==="runtime"?(item.executionStatus&&Object.hasOwn(statusLabels,item.executionStatus)?statusLabels[item.executionStatus]:"Sin estado confirmado"):stageLabels[stageOf(item)];
+ return item.sourceKind==="runtime"?(item.executionStatus&&Object.hasOwn(statusLabels,item.executionStatus)?statusLabels[item.executionStatus]:txt("Sin estado confirmado")):stageLabels[stageOf(item)];
 }
 const normalize=(s:string)=>s.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLocaleLowerCase("es").trim();
 export type WorkFilter={query?:string;assignee?:Ref;project?:Ref};
@@ -40,7 +41,7 @@ export function sortWork(items:readonly WorkItem[]):WorkItem[]{
 export function groupWork(items:readonly WorkItem[]):Record<Stage,WorkItem[]>{
  const result:Record<Stage,WorkItem[]>={pending:[],running:[],review:[],done:[],interrupted:[],unknown:[]};
  const seen=new Set<string>();
- for(const i of sortWork(items)){const key=refKey(i.ref);if(seen.has(key))throw Error("Duplicate work reference");seen.add(key);result[stageOf(i)].push(i);}
+ for(const i of sortWork(items)){const key=refKey(i.ref);if(seen.has(key))throw Error(txt("Duplicate work reference"));seen.add(key);result[stageOf(i)].push(i);}
  return result;
 }
 export type MoveInput={destination:Stage};

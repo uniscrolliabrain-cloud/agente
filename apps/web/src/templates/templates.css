@@ -101,13 +101,15 @@
 }
 @media (prefers-reduced-motion: no-preference) { .vw-card[data-enter] { animation: mo-settle-in 460ms var(--mo-out) backwards; } }
 /* RECIBOS_DEL_CHAT_V1 */
-.vw-recibo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.vw-recibo li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: start; }
-.vw-recibo li > svg { margin-top: 3px; }
-.vw-recibo p { margin: 0; overflow-wrap: anywhere; }
-.vw-recibo li:is([data-estado="no_hecho"], [data-estado="espera_si"]) p { text-decoration: line-through; color: var(--cv3-muted); }
-.vw-recibo small { display: block; color: var(--cv3-muted); font-size: 13px; overflow-wrap: anywhere; }
-.vw-recibo li button { background: var(--cv3-card); box-shadow: var(--cv3-lift); }
-.vw-recibo li:is([data-estado="no_hecho"], [data-estado="no_se_sabe"], [data-estado="a_medias"]) > svg, .vw-sin-recibo svg { color: #b3261e; }
-.vw-sin-recibo { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; font-size: 14px; }
-.vw-sin-recibo svg { flex: none; }
+.vw-recibo { width: 100%; box-sizing: border-box; }
+.ag-card.vw-recibo ul { gap: 0; }
+.vw-recibo li { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 0; border-top: 1px solid var(--cv3-line); }
+.vw-recibo li:last-child { padding-bottom: 0; }
+.vw-recibo-icono { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--cv3-fill); color: var(--cv3-accent); }
+.vw-recibo li strong { display: block; font-size: 15px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.vw-recibo li p { margin-top: 3px; color: var(--cv3-muted); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.vw-recibo-estado i { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #2fb36a; }
+.vw-recibo li:is([data-estado="encargado"], [data-estado="preparado"], [data-estado="espera_si"]) i { background: #c9982a; }
+.vw-recibo li:is([data-estado="no_hecho"], [data-estado="no_se_sabe"], [data-estado="a_medias"]) i { background: #d0455f; }
+.vw-sin-recibo { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; box-sizing: border-box; max-width: 680px; margin: 10px 0 8px; padding: 12px 16px 12px 12px; border: 1px solid var(--rel-borde); border-radius: 20px; background: var(--rel-carta); box-shadow: var(--rel); color: var(--cv3-ink); font-size: 14px; line-height: 1.35; }
+.vw-sin-recibo > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--cv3-fill); color: #d0455f; }
