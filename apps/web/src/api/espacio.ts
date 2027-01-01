@@ -1,7 +1,7 @@
 // ESPACIO_V1 - cliente de Drive, documentos, PDF, perfil y cuenta. La guía está en docs/manual/ESPACIO.md.
 import type { JSONContent } from "@tiptap/react";
 import { apiFetch, ApiError, captureSession, handleUnauthorized, isSyntheticWorkspace } from "./client";
-import { txt } from "../i18n";
+import { txt, type Idioma } from "../i18n";
 
 // ---------------------------------------------------------------- Drive
 export interface DriveShare { quien: "nadie" | "empresa" | "personas"; personas: string[]; editar: boolean }
@@ -111,8 +111,8 @@ export const removeComment = (id: string, comment: string) => apiFetch<WallPost>
 export const removePost = (id: string) => apiFetch<{ ok: boolean }>(`${who}/muro/${id}`, { method: "DELETE" });
 
 // ---------------------------------------------------------------- cuenta
-export interface Account { dominio: string; direccion: string | null; nombre: string; lista: boolean; reciente: boolean; sesiones: number; dirige: boolean; /** Un espacio de familia: se dice quién es cada persona y puede dirigir más de una. */ familia?: boolean }
-export interface Member { direccion: string; nombre: string; activa: boolean; lista: boolean; pendiente: boolean; yo: boolean; dirige?: boolean; rotulo?: string }
+export interface Account { dominio: string; direccion: string | null; nombre: string; lista: boolean; reciente: boolean; sesiones: number; dirige: boolean; /** Un espacio de familia: se dice quién es cada persona y puede dirigir más de una. */ familia?: boolean; idioma?: Idioma | null }
+export interface Member { direccion: string; nombre: string; activa: boolean; lista: boolean; pendiente: boolean; yo: boolean; dirige?: boolean; rotulo?: string; idioma?: Idioma | null }
 const me = "/api/cuenta";
 export const myAccount = (signal?: AbortSignal) => apiFetch<Account>(me, { signal });
 export const chooseAddress = (direccion: string) => post<{ direccion: string }>(`${me}/direccion`, { direccion });
@@ -122,3 +122,6 @@ export const members = (signal?: AbortSignal) => apiFetch<{ items: Member[] }>(`
 export const addMember = (nombre: string, direccion: string, familia?: { dirige: boolean; rotulo: string }) => post<{ direccion: string; enlace: string }>(`${me}/personas`, { nombre, direccion, ...(familia ? { familia } : {}) });
 export const memberLink = (direccion: string) => post<{ direccion: string; enlace: string }>(`${me}/personas/${encodeURIComponent(direccion)}/enlace`);
 export const setMember = (direccion: string, activa: boolean) => apiFetch<{ ok: boolean }>(`${me}/personas/${encodeURIComponent(direccion)}`, { method: "PATCH", body: { activa } });
+/** IDIOMA_CUENTA_V1 - el idioma propio, o el de otra persona si quien mira dirige. */
+export const myLanguage = (idioma: Idioma) => apiFetch<{ idioma: Idioma }>(`${me}/idioma`, { method: "PUT", body: { idioma } });
+export const memberLanguage = (direccion: string, idioma: Idioma | null) => apiFetch<{ ok: boolean }>(`${me}/personas/${encodeURIComponent(direccion)}`, { method: "PATCH", body: { idioma } });

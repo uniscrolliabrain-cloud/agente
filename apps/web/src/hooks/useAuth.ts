@@ -1,4 +1,4 @@
-import { txt } from "../i18n";
+import { aplicaIdiomaDeCuenta, txt } from "../i18n";
 import {useCallback,useEffect,useState,useSyncExternalStore} from "react";
 import {loginDemo as loginDemoTenant,loginWithAgntia,loginWithCredentials,logoutServer,me,openPersonalSession,isPersonalEntry,type AuthUser} from "../api/auth";
 import {captureSession,getSessionRevision,subscribeToSessionChanges} from "../api/client";
@@ -31,6 +31,7 @@ export function useAuth(){
     void me().then(fresh=>{
       if(cancelled||!pending.isCurrent())return;
       localStorage.setItem("agente_user",JSON.stringify(fresh));
+      if(aplicaIdiomaDeCuenta(fresh.idioma)){location.reload();return;}
       setState({revision,auth:{isAuthenticated:true,mode:session.mode,user:fresh},booting:false});
     }).catch(()=>{
       if(!cancelled&&pending.isCurrent())setState({revision,auth:signedOut,booting:false});

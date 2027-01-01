@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### El idioma viaja con la cuenta (sin probar en un móvil real)
+
+- El idioma elegido se guarda en la cuenta y se aplica al entrar desde cualquier aparato. Quien dirige elige el de cada persona en «Mi cuenta»; la persona lo cambia con la bandera de Ajustes.
+- Maya y Gonzo contestan siempre en el idioma de esa cuenta, también si es lo primero que se escribe y en las respuestas fijas. Los avisos del servidor en El Mundo salen en francés y en inglés.
+
 ### Música al abrir El Mundo (sin probar en un móvil real)
 
 - La música del DJ empieza al abrir la app, con el primer toque si el navegador no la deja antes. La nota de arriba abre el volumen, parar y otra canción.
