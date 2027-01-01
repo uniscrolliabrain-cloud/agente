@@ -118,3 +118,22 @@ test("Elia clean-room conserva filtros de seguridad sin inyectar contexto al mod
     assert.equal((await elia.contesta("ana", "una más")).lineas[1]!.texto, "Prefiero responder sin insultos ni humillaciones.");
   });
 });
+
+
+test("Elia clean-room no aprende por defecto y autoaprendizaje requiere opt-in", async (t) => {
+  const db = await createStore({ dataDir: "memory://" }); t.after(() => db.close());
+  const make = (env: NodeJS.ProcessEnv) => createElia({
+    db, memory: new MemoryService(db, {} as never), env,
+    fetch: (async () => Response.json({ message: { content: "Entendido." } })) as typeof fetch,
+  });
+  await runInTenantScope({ tenantId: "clean-room-learning", actorId: "ana" }, async () => {
+    const off = make({});
+    const withoutLearning = await off.contesta("off", "Mi hijo se llama Leo");
+    assert.equal(withoutLearning.recuerdo, false);
+    assert.deepEqual(await off.recuerdos("off"), []);
+    const on = make({ ELIA_CONTEXT_AUTO_LEARN: "1" });
+    const withLearning = await on.contesta("on", "Mi hijo se llama Leo");
+    assert.equal(withLearning.recuerdo, true);
+    assert.match((await on.recuerdos("on")).map((memory) => memory.text).join(" "), /Leo/);
+  });
+});
