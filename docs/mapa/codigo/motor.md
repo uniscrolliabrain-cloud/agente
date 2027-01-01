@@ -41,7 +41,7 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [service.ts](../../../apps/server/src/engine/service.ts) · 3590 líneas · lo usan 29 · 8 pruebas — Servicio principal del runtime: crea tareas, las mantiene, avisa, reacciona y ejecuta decisiones. El archivo más grande. Dentro: `isBulkMail`, `AgentService`, `BusinessOsServices`.
 - [sop-executor.ts](../../../apps/server/src/engine/sop-executor.ts) · 1531 líneas · lo usa service.ts · 6 pruebas — Ejecuta un procedimiento paso a paso: modelo, herramientas, cálculos y aprobaciones. Pieza central. Dentro: `SOPExecutor`, `assertSopResumeBinding`, `communicationProposalKey`.
 - [sop-triggers.ts](../../../apps/server/src/engine/sop-triggers.ts) · 302 líneas · lo usan 3 · 7 pruebas — Decide cuándo salta un procedimiento: por hora, correo o aviso. Dentro: `parseCron`, `lastDue`, `EMAIL_HAYSTACK_MAX`, `compileEmailMatcher`, `validateSopTrigger`.
-- [spoken.ts](../../../apps/server/src/engine/spoken.ts) · 42 líneas · lo usan 8 · 5 pruebas — En una llamada la respuesta se escucha: cambia la forma, no lo que se puede hacer. Dentro: `isCall`, `spokenStyle`, `clockText`, `ANSWER_FIRST`, `localTime`.
+- [spoken.ts](../../../apps/server/src/engine/spoken.ts) · 42 líneas · lo usan 9 · 5 pruebas — En una llamada la respuesta se escucha: cambia la forma, no lo que se puede hacer. Dentro: `isCall`, `spokenStyle`, `clockText`, `ANSWER_FIRST`, `localTime`.
 - [state-machines.ts](../../../apps/server/src/engine/state-machines.ts) · 59 líneas · lo usan 5 — Guarda las reglas de estados de cada empresa. Dentro: `StateMachineRegistry`.
 - [task-board-read.ts](../../../apps/server/src/engine/task-board-read.ts) · 56 líneas · lo usa routes.ts · 1 prueba — Lista de tareas para el tablero, por páginas y con permiso. Dentro: `readTaskBoard`.
 - [task-plans.ts](../../../apps/server/src/engine/task-plans.ts) · 52 líneas · lo usa service.ts · 1 prueba — Pasos previstos para cada tipo de tarea. Dentro: `DEFAULT_PLANS`, `planForKind`, `TaskKind`.
@@ -142,7 +142,7 @@ Cuando pasa algo, proponer el siguiente paso.
 
 Buscador general.
 
-- [analyzer.ts](../../../apps/server/src/engine/search/analyzer.ts) · 114 líneas · lo usan 14 · 1 prueba — Analizador de texto para español (y términos ingleses habituales). Dentro: `fold`, `words`, `stem`, `terms`, `editDistance`.
+- [analyzer.ts](../../../apps/server/src/engine/search/analyzer.ts) · 114 líneas · lo usan 15 · 1 prueba — Analizador de texto para español (y términos ingleses habituales). Dentro: `fold`, `words`, `stem`, `terms`, `editDistance`.
 - [engine.ts](../../../apps/server/src/engine/search/engine.ts) · 311 líneas · lo usan 4 · 1 prueba — Motor de búsqueda del patrimonio de información (archivos de los repositorios y chats). Dentro: `passages`, `SearchIndex`, `snippet`, `SearchDocKind`, `SearchDoc`.
 - [store.ts](../../../apps/server/src/engine/search/store.ts) · 57 líneas · lo usan 4 · 1 prueba — Persistencia del índice en disco (JSON comprimido). El índice invertido se reconstruye al cargar: es rápido y evita guardar estructuras frágiles. Dentro: `searchDir`, `indexPath`, `readSnapshot`, `writeSnapshot`, `LiveSearchIndex`.
 
