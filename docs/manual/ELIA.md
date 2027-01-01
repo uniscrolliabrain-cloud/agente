@@ -80,3 +80,30 @@ Sin Ollama la pantalla se abre y dice que está dormida. Contesta a una persona 
 ## Todavía no
 
 Su voz, su retrato, contextos de 10.000 tokens y el entrenamiento propio. Pruebas: `tests/elia.test.ts` y `tests/elia-mente.test.ts`.
+
+
+## Modo modelo original (clean room)
+
+Por defecto, Elia funciona en **clean room**: el modelo seleccionado recibe únicamente el mensaje actual del usuario. No se inyectan identidad/personaje, instrucciones propias, ejemplos, RAG, recuerdos, lecciones, historial, contexto de pantalla ni notas cognitivas. Tampoco se guardan recuerdos nuevos. La conversación se conserva para mostrarla en la interfaz, pero no se envía al modelo.
+
+El modo se puede desactivar con `ELIA_CLEAN_ROOM=0`; eso devuelve el flujo legado completo. No se borran fichas, recuerdos, lecciones ni conversaciones.
+
+Cada fuente está separada y permanece apagada salvo activación explícita:
+
+| Variable | Fuente | Valor inicial |
+|---|---|---|
+| `ELIA_CONTEXT_IDENTITY` | Identidad, biografía y personalidad añadidas | OFF |
+| `ELIA_CONTEXT_EXAMPLES` | Ejemplos de conversación | OFF |
+| `ELIA_CONTEXT_RAG` | Fichas y recuperación documental | OFF |
+| `ELIA_CONTEXT_MEMORY` | Recuerdos privados recuperados | OFF |
+| `ELIA_CONTEXT_LESSONS` | Lecciones enseñadas | OFF |
+| `ELIA_CONTEXT_HISTORY` | Historial de conversación enviado al modelo | OFF |
+| `ELIA_CONTEXT_COGNITION` | Notas del módulo cognitivo | OFF |
+| `ELIA_CONTEXT_USER` | Nombre, lugar y pantalla | OFF |
+| `ELIA_CONTEXT_AUTO_LEARN` | Guardar recuerdos nuevos | OFF |
+
+Para activar una fuente concreta, establece su variable en `1`. Los cambios de entorno requieren reiniciar el proceso servidor. Las capas apagadas siguen almacenadas y se pueden reactivar sin reconstruirlas.
+
+El modo clean room no altera los pesos, el tokenizer ni el modelo seleccionado. Tampoco elimina el alineamiento o las instrucciones que ya formen parte del propio checkpoint o del proveedor. Para certificar que se está usando el modelo español original, hay que comprobar el identificador y el hash de los pesos descargados: este cambio aísla el contexto de Agntia, no sustituye ni deshace un fine-tuning previo.
+
+La seguridad del proveedor/modelo y los controles de infraestructura (autenticación, límites de petición, rate limiting y validación de entrada) permanecen activos. Se omiten los límites de personaje propios de la antigua Elia.
