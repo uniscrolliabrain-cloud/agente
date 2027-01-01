@@ -75,3 +75,10 @@ Primero CAP-01/02 (el agente no comprende el contrato); después CAP-03 (comando
 ## Estado de ejecución
 
 Todos los casos CAT-01 a CAT-22 son escenarios propuestos, no resultados PASS. No se han ejecutado tests, typecheck, builds ni llamadas a proveedores en esta ampliación. La prueba `capacidades-vivas.test.ts` y `viva-pattern-integrity.test.ts` se han leído como fuentes, no ejecutado.
+
+
+| CAT-23 | Capacidad bootstrap con adapter Zod pero contrato inputs/outputs vacío | Planner recibe contrato suficiente y la validación del adapter coincide con él |
+| CAT-24 | code_run registrado sin codeBridge | Estado routeReady=false con motivo; el runner rechaza antes del dispatch |
+| CAT-25 | Paquete hijo instalado pero ausente del bundle tenant | Estado installed=true, tenantEnabled=false; no se presenta como invocable |
+| CAT-26 | Cinco composites marcados POR_OTRA_VIA | Cada uno muestra routeOwner y superficie real; no se cuentan como SOP tool genérica |
+| CAT-27 | Efecto send_email/send_whatsapp/calendar aprobado | Se prueba preparación, aprobación vinculada, dispatch proveedor, receipt y reconciliación por separado |
