@@ -185,6 +185,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Repaso del inglés: en español vuelve a salir igual que antes, los mensajes para clientes van siempre en español y la app del hijo también se puede traducir, con su propia voz.
 - Campaña de idiomas: plantilla para traducir un idioma entero (voz de empresa y voz de niños) y lista ordenada de idiomas de Europa, África y el resto del mundo en [TRADUCCION-IDIOMAS.md](docs/pendientes/TRADUCCION-IDIOMAS.md).
 - Tarea diaria de traducción en GitHub (`.github/workflows/traduccion-diaria.yml`): cada día mira el código nuevo y crea o actualiza un issue con las frases que faltan en cada idioma; lo cierra cuando está todo traducido. Empieza a correr cuando la rama esté en `main`.
+- `pnpm test:web` reconoce sola los idiomas nuevos y ya no falla con un catálogo a medias: solo avisa de errores. Que no falte ninguna frase lo sigue comprobando `comprueba.ts <código>`.
 
 ### El juego abre siempre tu mundo
 

@@ -90,6 +90,8 @@ corepack pnpm test:arquitectura
 
 Si falla algo, se arregla; no se quitan pruebas ni se salta la comprobación.
 
+`pnpm test:web` reconoce sola cualquier catálogo nuevo de `apps/web/src/i18n/catalogos/` y solo mira que lo que ya hay esté bien: un idioma a medias no hace fallar las pruebas. Que no falte nada lo dice `comprueba.ts <código>`.
+
 Para ver con qué faltan o han cambiado frases nuevas:
 
 ```bash
