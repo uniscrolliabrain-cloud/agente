@@ -4,6 +4,13 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Taller de manga con Maya en El Mundo (sin probar en un móvil real ni con la IA real)
+
+- «Crear manga», en el menú, en el muro y en los cursos: ocho prompts seguidos para elegir sitio, personajes, historia, página y estilo. Siempre se puede escribir «La mía».
+- En cada uno hay un duelo de prompts, una lámina en cuatro pasos y un cuaderno para dibujar con el dedo.
+- «Tu página»: cuatro plantillas de viñetas con dibujos, bocadillos y sonidos. Se descarga o se guarda en Drive.
+- Maya sigue la historia en su chat. Los dibujos con IA gastan los ocho al día que ya había; no se abre ningún gasto nuevo.
+
 ### Conócete, Mi diario y el correo de la semana en El Mundo (sin probar en un móvil real ni con la IA y la voz reales)
 
 - «Conócete»: seis cuestionarios con humor, en el menú y en el muro. Se guarda solo el resultado, para quien lo hace.
@@ -14,6 +21,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - El muro admite otras materias, además de los juegos: carruseles de consejos y entradas cortas que se abren en una ventanita, con una pregunta para comprobar. Se turnan solas.
 - Puede haber contenido hecho y guardado que todavía no sale.
+- Primera materia: manga, con dos carruseles de trucos y dos entradas cortas con pregunta.
 
 ### Ajedrez con Maya y Gonzo en El Mundo (sin probar en un móvil real ni con la IA real)
 

@@ -1,7 +1,9 @@
 // MURO_TEMAS_V1 - las materias del muro. Una nueva es un archivo con su lista de piezas y una línea en TEMAS.
+import { MANGA } from "./manga.ts";
 import type { Pieza } from "./tipos.ts";
 
 export const TEMAS: Readonly<Record<string, readonly Pieza[]>> = {
+  manga: MANGA,
 };
 
 /** Lo que sale hoy: sin lo guardado y por turnos, una pieza de cada materia. */

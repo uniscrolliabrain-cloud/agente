@@ -1,11 +1,13 @@
 // Los cursos de Gonzo: la portada de cada juego, su camino de módulos y pasitos, y la tira del curso abierto encima del chat.
 //
 // CURSOS_JUEGO_V1 - cada persona lleva su camino. Gonzo solo recibe el pasito de ahora; «Logrado» abre el siguiente.
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ArrowLeft, Check, Play, X } from "lucide-react";
+import portadaManga from "./img/manga/portada.webp";
 import pinchar from "../dj/img/portada.webp";
 import { leeCurso, leeCursos, mueveCurso, type Curso, type CursoActivo, type CursoEnLista, type Cursos as Lista } from "../api/juego";
 
+const TallerManga = lazy(() => import("./manga/Taller"));
 const PORTADAS = import.meta.glob<{ default: string }>("./img/cursos/*.webp", { eager: true, query: "?url" });
 export const portada = (slug: string) => PORTADAS[`./img/cursos/${slug}.webp`]?.default;
 const dicho = (e: unknown) => e instanceof Error ? e.message : "No ha salido. Prueba otra vez.";
@@ -24,9 +26,10 @@ export function TarjetaCurso({ c, abierto, abrir }: { c: CursoEnLista; abierto: 
     </button>);
 }
 
-export default function Cursos({ abre = null, hablar, dj }: { /** Abre la mesa con el curso de DJ. */ dj: () => void; /** Entrar directo en uno. */ abre?: number | null; hablar: (texto: string) => void }) {
-  const [lista, setLista] = useState<Lista | null>(null), [n, setN] = useState<number | null>(abre), [mal, setMal] = useState("");
+export default function Cursos({ abre = null, hablar, maya, dj, yo }: { /** Abre la mesa con el curso de DJ. */ dj: () => void; /** Entrar directo en uno. */ abre?: number | "manga" | null; hablar: (texto: string) => void; /** Lleva un texto al chat de Maya. */ maya: (texto: string) => void; yo: string }) {
+  const [lista, setLista] = useState<Lista | null>(null), [n, setN] = useState<number | "manga" | null>(abre), [mal, setMal] = useState("");
   useEffect(() => { if (n !== null) return; let vivo = true; leeCursos().then((l) => { if (vivo) { setLista(l); setMal(""); } }, (e) => { if (vivo) setMal(dicho(e)); }); return () => { vivo = false; }; }, [n]);
+  if (n === "manga") return <Suspense fallback={<p className="jg-suave" role="status">Un momento…</p>}><TallerManga yo={yo} atras={() => setN(null)} maya={maya} /></Suspense>;
   if (n !== null) return <Uno key={n} n={n} atras={() => setN(null)} hablar={hablar} />;
   if (mal) return <p className="jg-fallo" role="alert">{mal}</p>;
   if (!lista) return <p className="jg-suave" role="status">Un momento…</p>;
@@ -38,7 +41,8 @@ export default function Cursos({ abre = null, hablar, dj }: { /** Abre la mesa c
         <b>{c.n}. {c.titulo}</b><small>{comoVa(c, lista.activo?.n === c.n)}</small>
         {c.hechos > 0 && <Avance hechos={c.hechos} total={c.total} />}
       </button></li>)}
-        <li><button type="button" onClick={dj}><img src={pinchar} alt="" loading="lazy" width={840} height={560} /><b>Aprende a pinchar</b><small>Curso de DJ desde cero, en la mesa</small></button></li></ul>
+        <li><button type="button" onClick={dj}><img src={pinchar} alt="" loading="lazy" width={840} height={560} /><b>Aprende a pinchar</b><small>Curso de DJ desde cero, en la mesa</small></button></li>
+        <li><button type="button" onClick={() => setN("manga")}><img src={portadaManga} alt="" loading="lazy" width={840} height={560} /><b>Crea tu manga</b><small>Con Maya: ocho prompts, dibujar a mano y tu página</small></button></li></ul>
     </div>
   );
 }

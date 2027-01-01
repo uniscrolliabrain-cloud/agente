@@ -60,7 +60,7 @@ export interface JuegoDeps {
   /** INFORME_JUEGO_V1 - con qué se envía el correo de la semana. Sin esto, no sale ninguno. */
   envia?: InformePuertos["envia"];
   /** Los dibujos que Maya o Gonzo han hecho en un chat de esa persona. */
-  dibujos(userId: string, hilo: string): Promise<CreacionServida[]>;
+  dibujos(userId: string, hilo?: string): Promise<CreacionServida[]>;
 }
 const persona = z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal, clave: password });
 const alta = z.strictObject({ nombre: z.string().trim().min(1, "Escribe el nombre del espacio").max(80), dueno: persona, colaborador: persona });
