@@ -4,6 +4,20 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Mi Empresa, voces, biblioteca, centro de mando y Observabilidad en español, inglés y francés
+
+- Las 64 guías de Mi Empresa, los mandos de la voz, las voces en directo, la biblioteca y la filmoteca salen en el idioma elegido. Los libros siguen en español, y se avisa.
+- El centro de mando editorial y los paneles de Observabilidad, también.
+- Siguen en español los textos legales, el portal público, los datos de ejemplo de la demostración y los avisos que escribe el servidor.
+
+
+### El Mundo se ve bien en el navegador del móvil (sin probar en un móvil real)
+
+- La franja vacía de arriba y la de abajo salen del hueco de zona segura: ahora solo se reserva dentro de la app instalada. En el navegador el menú de abajo queda pegado al borde.
+- En el móvil estrecho la primera tarjeta del carrusel de juegos cabe con su nombre entero al abrir.
+- La mancha de la foto del Lago está en la imagen; la tarjeta encuadra la parte limpia.
+
+
 ### El Mundo se ve bien en el navegador del móvil (sin probar en un móvil real)
 
 - La franja vacía de arriba y la de abajo salen del hueco de zona segura: ahora solo se reserva dentro de la app instalada. En el navegador el menú de abajo queda pegado al borde.
