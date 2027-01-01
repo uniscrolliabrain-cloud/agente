@@ -1,4 +1,5 @@
 // TELETRANSPORTE_V1 - a dónde se puede saltar desde el mapa del mundo. Solo datos y matemáticas, sin motor.
+import { txt } from "../../../i18n";
 import { BOCA, CLAROS_BOSQUE, LLEGADA_BOSQUE, RAICES } from "./bosque";
 import { CIUDAD } from "./campus/ciudad-datos";
 import { dentroCampus, ORIGEN, ZONAS } from "./campus/plano";
@@ -13,16 +14,16 @@ export const VISTA = { x0: -1300, z0: -1350, lado: 2400 } as const;
 export function sitiosDelMundo(seed: number, conCampus: boolean, conCiudad = false): Sitio[] {
   const muelle = dockOf(seed), playa = islandLanding(seed), zip = zipLineOf(seed), entrada = ZONAS[0]!.llegada;
   return [
-    { id: "prado", nombre: "Prado", ...SPAWN, color: "#4c9a3f" },
-    ...(conCampus ? [{ id: "campus", nombre: "Campus", x: entrada.x + ORIGEN.x, z: entrada.z + ORIGEN.z, ry: entrada.ry, color: "#7a3fd0" }] : []),
-    ...(conCiudad ? [{ id: "ciudad", nombre: "Ciudad", x: CIUDAD.x + 66, z: CIUDAD.z + 1, ry: -90, color: "#2fa38f" }] : []),
-    { id: "tirolina", nombre: "Tirolina", x: zip.a.x - 4, z: zip.a.z, ry: 90, color: "#e0803c" },
-    { id: "muelle", nombre: "Muelle", x: muelle.x - 4, z: muelle.z, ry: 90, color: "#1f6f8f" },
-    { id: "isla", nombre: "Isla", ...playa, ry: 90, color: "#b8862a" },
-    { id: "patio", nombre: "Patio del bosque", ...LLEGADA_BOSQUE, ry: 90, color: "#2e7d5b" },
+    { id: "prado", nombre: txt("Prado"), ...SPAWN, color: "#4c9a3f" },
+    ...(conCampus ? [{ id: "campus", nombre: txt("Campus"), x: entrada.x + ORIGEN.x, z: entrada.z + ORIGEN.z, ry: entrada.ry, color: "#7a3fd0" }] : []),
+    ...(conCiudad ? [{ id: "ciudad", nombre: txt("Ciudad"), x: CIUDAD.x + 66, z: CIUDAD.z + 1, ry: -90, color: "#2fa38f" }] : []),
+    { id: "tirolina", nombre: txt("Tirolina"), x: zip.a.x - 4, z: zip.a.z, ry: 90, color: "#e0803c" },
+    { id: "muelle", nombre: txt("Muelle"), x: muelle.x - 4, z: muelle.z, ry: 90, color: "#1f6f8f" },
+    { id: "isla", nombre: txt("Isla"), ...playa, ry: 90, color: "#b8862a" },
+    { id: "patio", nombre: txt("Patio del bosque"), ...LLEGADA_BOSQUE, ry: 90, color: "#2e7d5b" },
     ...CLAROS_BOSQUE.filter((c) => c.capa === "isla" && c.id !== "umbral" && c.id !== "boca").map((c) => ({ id: c.id, nombre: c.nombre, x: c.x, z: c.z, color: "#2e7d5b" })),
-    { id: "boca", nombre: "La boca del bosque", ...BOCA, color: "#c4566f" },
-    { id: "raices", nombre: "Las raíces", ...RAICES, ry: 90, color: "#6a5acd" },
+    { id: "boca", nombre: txt("La boca del bosque"), ...BOCA, color: "#c4566f" },
+    { id: "raices", nombre: txt("Las raíces"), ...RAICES, ry: 90, color: "#6a5acd" },
   ];
 }
 const llano = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ").trim();

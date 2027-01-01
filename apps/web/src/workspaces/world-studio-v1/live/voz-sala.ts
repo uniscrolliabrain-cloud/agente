@@ -1,5 +1,6 @@
 // VOZ_SALA_V1 - la voz de la sala por el servidor, para cuando los dos móviles no consiguen hablarse directos o hay más de dos.
 // Solo sale cuando hablas. El servidor la pasa a los demás y no la guarda.
+import { txt } from "../../../i18n";
 import { captureSession } from "../../../api/client";
 import { loudspeaker, openMic, type Mic } from "../../../lib/call-audio";
 import { muestras } from "../../../lib/pcm";
@@ -53,7 +54,7 @@ export class VozSala {
   async presta(de: string, pcm: Uint8Array, hz: number): Promise<void> {
     for (let i = 0; i < pcm.length && !this.ctrl.signal.aborted; i += hz * 2) {
       const headers = cabeceras(); if (!headers) return; const res = await fetch(`/api/mundos/sala/${this.code}/voz?de=${de}&hz=${hz}`, { method: "POST", headers: { ...headers, "Content-Type": "application/octet-stream" }, body: pcm.slice(i, i + hz * 2).buffer, signal: AbortSignal.any([this.ctrl.signal, AbortSignal.timeout(8000)]), redirect: "error" });
-      if (!res.ok) throw new Error("No se le oye ahora mismo.");
+      if (!res.ok) throw new Error(txt("No se le oye ahora mismo."));
     }
   }
   mute(muted: boolean): void { this.muted = muted; this.mic?.mute(muted); }

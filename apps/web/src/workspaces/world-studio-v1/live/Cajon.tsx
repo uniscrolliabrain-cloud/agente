@@ -1,6 +1,7 @@
 // CHARLA_V3 - la charla del juego, a la izquierda: los globos que van saliendo mientras se habla y la conversación entera dentro de la cortina.
 //
 // Nadie lleva ya un bocadillo encima de la cabeza. Los globos se escriben al ritmo de la voz, con la misma técnica que el chat.
+import { txt } from "../../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Mic, SendHorizontal } from "lucide-react";
 import { useTypewriter } from "../../../hooks/useTypewriter";
@@ -30,7 +31,7 @@ function UnGlobo({ g, onAbre }: { g: Globo; onAbre: () => void }) {
   // Lo largo se va corriendo: siempre se lee lo último que se está diciendo.
   useEffect(() => { const el = cuerpo.current; if (el && typing) el.scrollTop = el.scrollHeight; }, [typed, typing]);
   return (
-    <button type="button" className="gm-globo" data-mio={g.mio || undefined} aria-label={`${g.name}: ${g.text}. Abrir la charla`} onClick={onAbre}>
+    <button type="button" className="gm-globo" data-mio={g.mio || undefined} aria-label={txt("{name}: {text}. Abrir la charla", { name: g.name, text: g.text })} onClick={onAbre}>
       {!g.mio && <Rostro name={g.name} agente={g.agente} size={28} />}
       <span aria-hidden="true">{!g.mio && <b>{g.name}</b>}<span ref={cuerpo} className="gm-globo-texto">{g.text === "…" ? <i className="gm-piensa"><i /><i /><i /></i> : typed}{typing && g.text !== "…" && <span className="stream-cursor" />}</span></span>
     </button>
@@ -38,7 +39,7 @@ function UnGlobo({ g, onAbre }: { g: Globo; onAbre: () => void }) {
 }
 /** Los últimos globos, sobre el mundo. Tocarlos abre la charla. */
 export function Globos({ globos, onAbre }: { globos: readonly Globo[]; onAbre: () => void }) {
-  return <div className="gm-globos" role="log" aria-label="Lo que se dice">{globos.slice(-3).map((g) => <UnGlobo key={g.key} g={g} onAbre={onAbre} />)}</div>;
+  return <div className="gm-globos" role="log" aria-label={txt("Lo que se dice")}>{globos.slice(-3).map((g) => <UnGlobo key={g.key} g={g} onAbre={onAbre} />)}</div>;
 }
 
 export interface Conversa { id: string; nombre: string; agente?: string; /** Le hablas esté donde esté. */ lejos?: boolean }
@@ -50,18 +51,18 @@ export function Charla({ gente, con, onCon, dichos, viva, piensa, listening, onV
   const [text, setText] = useState(""), list = useRef<HTMLDivElement>(null), quien = gente.find((g) => g.id === con) ?? gente[0];
   useEffect(() => { const el = list.current; if (el) el.scrollTop = el.scrollHeight; }, [dichos.length, viva, piensa]);
   return (
-    <section className="gm-charla" aria-label="Charla">
-      <div className="gm-charla-gente" role="group" aria-label="Con quién hablas">{gente.map((g) => <button key={g.id} type="button" aria-pressed={g === quien} onClick={() => onCon(g.lejos ? g.id : null)}><Rostro name={g.nombre} agente={g.agente} size={26} /><span>{g.nombre}</span></button>)}</div>
-      <div className="gm-charla-list" ref={list} role="log" aria-label="Conversación">
-        {!dichos.length && !viva && <p>Aquí queda escrito lo que habláis. Dile algo a {quien?.nombre ?? "quien tengas cerca"}.</p>}
+    <section className="gm-charla" aria-label={txt("Charla")}>
+      <div className="gm-charla-gente" role="group" aria-label={txt("Con quién hablas")}>{gente.map((g) => <button key={g.id} type="button" aria-pressed={g === quien} onClick={() => onCon(g.lejos ? g.id : null)}><Rostro name={g.nombre} agente={g.agente} size={26} /><span>{g.nombre}</span></button>)}</div>
+      <div className="gm-charla-list" ref={list} role="log" aria-label={txt("Conversación")}>
+        {!dichos.length && !viva && <p>{txt("Aquí queda escrito lo que habláis. Dile algo a")}{" "}{quien?.nombre ?? "quien tengas cerca"}.</p>}
         {dichos.map((d) => <div key={d.n} data-mio={d.mio}>{!d.mio && <Rostro name={d.quien} agente={d.agente} size={26} />}<span>{!d.mio && <b>{d.quien}</b>}{d.texto}</span></div>)}
         {viva && <div data-mio="true" data-viva="true"><span>{viva}<span className="stream-cursor" aria-hidden="true" /></span></div>}
-        {piensa && !viva && <div data-mio="false"><Rostro name={piensa} agente={gente.find((g) => g.nombre === piensa)?.agente} size={26} /><span role="status" aria-label={`${piensa} está pensando`}><i className="gm-piensa"><i /><i /><i /></i></span></div>}
+        {piensa && !viva && <div data-mio="false"><Rostro name={piensa} agente={gente.find((g) => g.nombre === piensa)?.agente} size={26} /><span role="status" aria-label={txt("{piensa} está pensando", { piensa })}><i className="gm-piensa"><i /><i /><i /></i></span></div>}
       </div>
       <form onSubmit={(ev) => { ev.preventDefault(); const t = text.trim(); if (!t) return; onSay(t); setText(""); }}>
-        <input value={text} maxLength={1500} aria-label={`Escribe a ${quien?.nombre ?? "quien tienes cerca"}`} placeholder={quien ? `Dile a ${quien.nombre}…` : "Escribe aquí…"} enterKeyHint="send" onChange={(ev) => setText(ev.target.value)} />
-        <button type="button" aria-label={listening ? "Cerrar el micrófono" : "Hablar con la voz"} aria-pressed={listening} onClick={onVoice}><Mic size={18} /></button>
-        <button type="submit" aria-label="Enviar" disabled={!text.trim()}><SendHorizontal size={18} /></button>
+        <input value={text} maxLength={1500} aria-label={txt("Escribe a {cerca}", { cerca: quien?.nombre ?? "quien tienes cerca" })} placeholder={quien ? txt("Dile a {nombre}…", { nombre: quien.nombre }) : txt("Escribe aquí…")} enterKeyHint="send" onChange={(ev) => setText(ev.target.value)} />
+        <button type="button" aria-label={listening ? txt("Cerrar el micrófono") : txt("Hablar con la voz")} aria-pressed={listening} onClick={onVoice}><Mic size={18} /></button>
+        <button type="submit" aria-label={txt("Enviar")} disabled={!text.trim()}><SendHorizontal size={18} /></button>
       </form>
     </section>
   );
