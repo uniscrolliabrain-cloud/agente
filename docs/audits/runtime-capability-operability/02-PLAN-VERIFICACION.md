@@ -85,7 +85,7 @@ Todos los casos CAT-01 a CAT-22 son escenarios propuestos, no resultados PASS. N
 
 | CAT-28 | investigar-leads en legacy/tenant/published | Legacy ejecuta; tenant/published bloquea antes del worker si no hay adaptador; UI explica el motivo |
 | CAT-29 | investigar-leads con adaptador gobernado futuro | Claim/fence, procedencia de fichas, artifact receipt y replay sin duplicado |
-| CAT-30 | Composite send_email/send_whatsapp/create_calendar_event | Confirmar cada binding de los cinco composites hacia OperationExecutor; no inferirlo por nombre o por pertenecer a POR_OTRA_VIA |
+| CAT-30 | Cinco composites bootstrap | Confirmar cada binding hacia OperationExecutor; no inferirlo por nombre o por pertenecer a POR_OTRA_VIA |
 
 
 ### Casos de efectos externos y autorización
@@ -98,8 +98,10 @@ Todos los casos CAT-01 a CAT-22 son escenarios propuestos, no resultados PASS. N
 | CAT-34 | WhatsApp Meta/Evolution por ruta especializada | Flag/conexión/allowlist, revisión, ledger, attemptId, providerId, replay y conciliación verificados con transporte simulado |
 
 
-CAT-01 a CAT-34 son escenarios propuestos, no resultados PASS. No se han ejecutado tests ni llamadas a proveedores.
+### Casos específicos de los composites de orquestación
 
+| ID | Escenario | Resultado exigido |
+|---|---|---|
 | CAT-35 | Target capability `run_sop` frente a reacción `run_sop` | Distinguir target compuesto de la ruta que crea una tarea `kind: sop`; sin adapter, denegar antes de encolar |
 | CAT-36 | Target capability `investigar-leads` frente a `LEAD_INVESTIGATION_SOP` | No confundir el composite del catálogo con el worker SOP especializado; probar cada ruta y su perfil por separado |
 
