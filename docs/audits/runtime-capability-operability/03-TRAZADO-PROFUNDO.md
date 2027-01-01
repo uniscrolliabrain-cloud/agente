@@ -160,3 +160,17 @@ La ruta `POST /drafts/:id/send` llama a `WhatsAppOutbound.approve()` sin comprob
 - `accepted` no significa delivered.
 - No hay evidencia aquí de envío exactly-once distribuido; sí hay mecanismos de claim/ledger y de no reenvío ante incertidumbre.
 - No se ejecutaron pruebas ni se realizaron llamadas reales a proveedores.
+
+
+### 10.7 Pruebas existentes leídas: qué acreditan y qué no
+
+| Prueba | Cobertura que se ve en el fuente | Límite |
+|---|---|---|
+| `tests/trans01-dispatch-outbox.test.ts` | Acción + intención durable en una transacción; rollback sin efecto; recuperación de intención pendiente a `outcome_unknown`; no retry ciego; receipt tardío puede cerrar el mismo intento | Prueba ActionService, no el composite `send_email` ni OperationExecutor |
+| `tests/actions/approval-integrity.test.ts` | Revisión exacta, edición versionada, revocación del aprobador antes del efecto y revalidación en dispatch diferido | No prueba WhatsAppOutbound |
+| `tests/actions/resend-workspace.test.ts` | Resend ejecuta una vez tras aprobación; typed effectReceipt accepted; separación de entrega por webhook; grant y aprobador revocados bloquean; unknown no se reintenta | No prueba Gmail ni adapter composite `send_email` |
+| `tests/vertical-slice-calendar.test.ts` | Calendar create aprobado; tenant isolation; evento/link receipt; dos aprobaciones simultáneas no duplican; timeout deja unknown y el evento se concilia leyéndolo, sin reenvío | Prueba ActionService/WorkspaceService, no `create_calendar_event` por OperationExecutor |
+| `tests/trans01-effect-receipt.test.ts` | Recibo tipado conserva aceptación; recibo no tipado o familia incorrecta produce unknown y no retry | Fixture de ActionService, no binding composite |
+| `tests/whatsapp-outbound.test.ts` | Doble aprobación solo una llamada; scope/tenant; rotación y allowlist; incertidumbre sin reenvío; reconcile manual; acceptance no se equipara a delivery | No contiene caso de miembro sin `actions.approve`; no enlaza el servicio con `send_whatsapp` composite |
+
+**Conclusión de cobertura:** los servicios de salida tienen una base de pruebas real y específica. La brecha CAP-12 es integración entre el catálogo/Kernel/OperationExecutor y esos servicios, no ausencia total de implementación. CAP-13 sigue pendiente de una prueba HTTP con actor autenticado de rol sin permiso. Todas las pruebas de esta tabla se leyeron estáticamente; ninguna se ejecutó en esta auditoría.
