@@ -222,7 +222,7 @@ Drive propio.
 - [editor.ts](../../../apps/web/src/workspaces/drive-v1/editor.ts) · 21 líneas · lo usa Documento.tsx · 1 prueba — Qué sabe hacer el editor (Tiptap, MIT). Es lo mismo que el servidor acepta guardar. Dentro: `extensions`, `tidy`, `webLink`.
 - [enviar.ts](../../../apps/web/src/workspaces/drive-v1/enviar.ts) · 20 líneas · lo usan 2 · 1 prueba — Prepara un archivo o un documento de Drive para mandarlo a un agente, a redes o a la mediateca. Dentro: `escritoDe`, `envioDe`.
 - [hojas.tsx](../../../apps/web/src/workspaces/drive-v1/hojas.tsx) · 55 líneas · lo usan 3 — Hojas de compartir, elegir y mover. Dentro: `Compartir`, `Mover`, `Elegir`.
-- [miniaturas.ts](../../../apps/web/src/workspaces/drive-v1/miniaturas.ts) · 83 líneas · lo usa Cara.tsx — Hace la foto pequeña de una foto, un vídeo o un PDF en el propio navegador. Nada sale a otras webs. Dentro: `conMini`, `miniDe`.
+- [miniaturas.ts](../../../apps/web/src/workspaces/drive-v1/miniaturas.ts) · 83 líneas · lo usan 2 — Hace la foto pequeña de una foto, un vídeo o un PDF en el propio navegador. Nada sale a otras webs. Dentro: `conMini`, `miniDe`.
 - [modelo.ts](../../../apps/web/src/workspaces/drive-v1/modelo.ts) · 21 líneas · lo usan 13 · 1 prueba — Lo que no depende de la pantalla. Dentro: `lookOf`, `sizeOf`, `dayOf`, `lineOf`, `sorted`.
 - [temas.ts](../../../apps/web/src/workspaces/drive-v1/temas.ts) · 64 líneas · lo usa Cara.tsx · 1 prueba — De qué tema es un archivo que no se puede enseñar en pequeño, por su nombre y su tipo. Dentro: `temasDe`, `fotoDe`, `porTemas`.
 

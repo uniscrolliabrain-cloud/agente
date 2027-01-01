@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-863 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+865 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -111,6 +111,7 @@
 - [espacio.test.ts](../../../apps/web/tests/espacio.test.ts) · 6 — los archivos se nombran, miden y ordenan como los contaría una persona
 - [fichas.test.ts](../../../apps/web/tests/fichas.test.ts) · 7 — los números se escriben como en España
 - [formato-chat.test.ts](../../../apps/web/tests/formato-chat.test.ts) · 2 — pasos separados por líneas en blanco son una lista; una sublista no reinicia los números
+- [galeria.test.ts](../../../apps/web/tests/galeria.test.ts) · 1 — el texto sale sin la marca y la imagen, con su id
 - [gran-mundo-ia.test.ts](../../../apps/web/tests/gran-mundo-ia.test.ts) · 11 — construir en el gran mundo: el catálogo tiene formas propias y se guarda delante del…
 - [gran-mundo.test.ts](../../../apps/web/tests/gran-mundo.test.ts) · 17 — la misma semilla da siempre el mismo mundo y otra semilla da otro
 - [hojas.test.ts](../../../apps/web/tests/hojas.test.ts) · 3 — los números se leen y se escriben en español
@@ -368,6 +369,7 @@
 - [juego-cursos.test.ts](../../../tests/juego-cursos.test.ts) · 3 — los 27 cursos están enteros, con su portada y sin nombres de nadie
 - [juego-dj.test.ts](../../../tests/juego-dj.test.ts) · 5 — el curso está entero: ocho partes con sus fotos, y cada clase con quien la mide y sus…
 - [juego-frances.test.ts](../../../tests/juego-frances.test.ts) · 7 — ninguna escuela pisa los identificadores de otra
+- [juego-galeria.test.ts](../../../tests/juego-galeria.test.ts) · 3 — lo de cada uno es suyo hasta que su dueño lo pone para todos
 - [juego-grupo.test.ts](../../../tests/juego-grupo.test.ts) · 6 — cada uno pone su cara; un regalo no se ve hasta que se conecta
 - [juego-imagen.test.ts](../../../tests/juego-imagen.test.ts) · 2 — qué se puede dibujar
 - [juego-manga.test.ts](../../../tests/juego-manga.test.ts) · 7 — ocho prompts enteros: cada duelo tiene un ganador, cada lámina sus cuatro pasos y nada…

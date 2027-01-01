@@ -10,7 +10,7 @@ import { ownVoices, own, withVoiceTurn, type OwnService } from "./own-speech.ts"
 const RUTA = /^(?:\/(?:latido|control(?:\/buscar)?|proyectos(?:\/[a-f0-9]{32}(?:\/(?:mando|deshacer|rehacer|nombre|versiones|pantalla))?)?|medios(?:\/[a-f0-9]{32})?|trabajos\/[a-f0-9]{32}\/parar))?$/;
 const SUBE = 60 * 1024 * 1024;
 interface Encargo { id: string; tipo: "voz" | "imagen" | "clip" | "guardar" | "nano"; nano?: EncargoNano; voz?: string; texto?: string; descripcion?: string; modelo?: string; forma?: Forma; segundos?: number; foto?: string; archivo?: string; medio?: string; donde?: "drive" | "mediateca"; nombre?: string }
-export type PideImagen = Pick<Encargo, "descripcion" | "modelo" | "forma">;
+export type PideImagen = Pick<Encargo, "descripcion" | "modelo" | "forma"> & { /** La imagen de la que se parte, como `data:`. Solo con un modelo que las admita. */ parte?: string };
 export type PideVideo = PideImagen & Pick<Encargo, "segundos" | "foto">;
 /** Lo mismo que usa el Estudio, con su mismo tope del día, para el chat de los agentes. */
 export interface CreaConIa { dibuja: (e: PideImagen) => Promise<Uint8Array>; filma: (e: PideVideo) => Promise<Uint8Array> }
@@ -47,7 +47,7 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp): (CreaConIa & Comp
   const porQue = (s: number) => new NoSale(s === 402 ? "Se ha acabado el saldo de OpenRouter." : s === 400 || s === 403 ? "La IA no ha aceptado esa descripción. Prueba con otras palabras." : s === 429 ? "Está lleno ahora mismo. Prueba en un rato." : "La IA no ha contestado bien. Prueba otra vez.");
   async function dibuja(e: PideImagen, llave: string): Promise<Uint8Array> {
     const m = IMAGENES_IA.find((x) => x.id === e.modelo); if (!m) throw new NoSale("Ese modelo no existe."); await cobra(m.precio);
-    const r = await router("/images", llave, { model: m.modelo, prompt: e.descripcion, aspect_ratio: e.forma ?? "1:1", provider: { data_collection: "deny" }, ...(m.id === "gpt" ? { quality: "medium" } : { resolution: "1K" }) }, 170_000);
+    const r = await router("/images", llave, { model: m.modelo, prompt: e.descripcion, aspect_ratio: e.forma ?? "1:1", provider: { data_collection: "deny" }, ...(e.parte ? { input_references: [{ type: "image_url", image_url: { url: e.parte } }] } : {}), ...(m.id === "gpt" ? { quality: "medium" } : { resolution: "1K" }) }, 170_000);
     if (!r.ok) { await devuelve(m.precio); throw porQue(r.status); }
     const b = Buffer.from((await r.json() as { data?: { b64_json?: string }[] }).data?.[0]?.b64_json ?? "", "base64"); if (!b.length) throw new NoSale("La IA no ha dado ninguna imagen."); return b;
   }

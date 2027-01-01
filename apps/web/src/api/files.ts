@@ -32,7 +32,7 @@ export async function uploadFile(file: File): Promise<UploadedFile> {
   form.append("file", file);
   const res = await fetch("/api/files", {
     method: "POST",
-    headers: { Authorization: `Bearer ${session.token}` },
+    headers: { Authorization: `Bearer ${session.token}`, ...(session.tenantId ? { "X-Tenant-Id": session.tenantId } : {}) },
     body: form,
   }).catch((error) => { assertCurrent(); throw error; });
   assertCurrent();
