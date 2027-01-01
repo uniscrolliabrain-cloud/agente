@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Maya, maestra de ciencias en El Mundo (sin probar con la IA real)
+
+- Tiene 29 tarjetas de ciencias, sobre todo de física, que le llegan según lo que se le pregunta. Con los problemas va paso a paso, sin dar la solución.
+
 ### Francés con Maya en El Mundo (sin probar con la IA real ni en un móvil real)
 
 - La Academia tiene pestañas: Luau Academy, con Gonzo, y Francés con Maya. Cada una con su avance.
