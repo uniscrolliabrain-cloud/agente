@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 305 archivos, 27.673 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 305 archivos, 27.682 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -258,12 +258,12 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/juego/manga
 
-- [Cuaderno.tsx](../../../apps/web/src/juego/manga/Cuaderno.tsx) · 67 líneas · lo usa Taller.tsx — El cuaderno del taller de manga: se dibuja con el dedo o el lápiz, con la lámina debajo para calcar si se quiere. Dentro: `Cuaderno`.
+- [Cuaderno.tsx](../../../apps/web/src/juego/manga/Cuaderno.tsx) · 72 líneas · lo usa Taller.tsx — El cuaderno del taller de manga: se dibuja con el dedo o el lápiz, con la lámina debajo para calcar si se quiere. Dentro: `Cuaderno`.
 - [Pagina.tsx](../../../apps/web/src/juego/manga/Pagina.tsx) · 85 líneas · lo usa Taller.tsx — «Tu página»: se parte en viñetas, se le ponen los dibujos de Maya, los del cuaderno o los del aparato, y encima los bocadillos y los sonidos. Dentro: `TuPagina`.
-- [Taller.tsx](../../../apps/web/src/juego/manga/Taller.tsx) · 119 líneas · lo usa Cursos.tsx — El taller de manga de Maya: ocho prompts seguidos en los que se elige, se juega un duelo de prompts, se dibuja a mano y crece el prompt entero. Dentro: `Taller`.
+- [Taller.tsx](../../../apps/web/src/juego/manga/Taller.tsx) · 121 líneas · lo usa Cursos.tsx — El taller de manga de Maya: ocho prompts seguidos en los que se elige, se juega un duelo de prompts, se dibuja a mano y crece el prompt entero. Dentro: `Taller`.
 - [fotos.tsx](../../../apps/web/src/juego/manga/fotos.tsx) · 13 líneas · lo usan 2 — Las fotos del taller de manga: los sitios, las hojas de personajes y las láminas para dibujar. Dentro: `foto`, `Recorte`.
 - [guarda.ts](../../../apps/web/src/juego/manga/guarda.ts) · 27 líneas · lo usan 2 — Guarda en este aparato los dibujos a mano y la página de manga de cada persona. No salen de aquí si no los lleva a su Drive. Dentro: `leeMisDibujos`, `guardaMisDibujos`, `leePagina`, `guardaPagina`, `encoge`.
-- [manga.css](../../../apps/web/src/juego/manga/manga.css) · 32 líneas · lo usa Taller.tsx — El taller de manga. Todo cuelga de .mg, dentro de la piel del espacio de juegos.
+- [manga.css](../../../apps/web/src/juego/manga/manga.css) · 34 líneas · lo usa Taller.tsx — El taller de manga. Todo cuelga de .mg, dentro de la piel del espacio de juegos.
 - [pinta.ts](../../../apps/web/src/juego/manga/pinta.ts) · 61 líneas · lo usa Pagina.tsx · 1 prueba — Dibuja la página de manga entera: viñetas, dibujos, bocadillos y onomatopeyas. Vale para la pantalla y para la imagen que se guarda. Dentro: `VACIA`, `ANCHO`, `cajaDe`, `enQue`, `renglones`.
 
 ## apps/web/src/landing

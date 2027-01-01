@@ -1,5 +1,6 @@
 // TALLER_MANGA_V1 - el taller de manga: el contenido está entero, cada persona lleva el suyo y Maya solo sabe de él mientras está reciente.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { Hono } from "hono";
 import { ALTO, ANCHO, enQue, nueva, renglones } from "../apps/web/src/juego/manga/pinta.ts";
@@ -23,9 +24,9 @@ function casa() {
 test("ocho prompts enteros: cada duelo tiene un ganador, cada lámina sus cuatro pasos y nada salta el cuidado", () => {
   assert.equal(TALLER.length, 8); assert.equal(ELECCIONES.size, TALLER.flatMap((p) => p.elige).length);
   for (const p of TALLER) {
-    assert.equal(p.duelo.prompts.length, 3); assert.equal(p.duelo.prompts.filter((x) => x.bien).length, 1, p.id); assert.equal(p.mano.pasos.length, 4);
+    assert.equal(p.duelo.prompts.length, 3); assert.equal(p.duelo.prompts.filter((x) => x.bien).length, 1, p.id); for (const m of [p.mano, ...(p.calienta ? [p.calienta] : [])]) { assert.equal(m.pasos.length, 4); for (const f of [m.lamina, ...(m.ficha ? [m.ficha] : [])]) assert.ok(existsSync(new URL(`../apps/web/src/juego/img/manga/${f}.webp`, import.meta.url)), f); }
     for (const e of p.elige) { assert.equal(new Set(e.opciones.map((x) => x.id)).size, e.opciones.length); assert.ok(e.opciones.length >= 3); }
-    const textos = [p.dice, p.duelo.pregunta, p.duelo.truco, ...p.duelo.prompts.flatMap((x) => [x.texto, x.dice]), ...p.mano.pasos, ...p.elige.flatMap((e) => [e.pregunta, e.mia, ...e.opciones.flatMap((x) => [x.texto, x.pide, x.dice])])];
+    const textos = [p.dice, p.duelo.pregunta, p.duelo.truco, ...p.duelo.prompts.flatMap((x) => [x.texto, x.dice]), ...p.mano.pasos, ...(p.calienta ? [p.calienta.titulo, ...p.calienta.pasos] : []), ...p.elige.flatMap((e) => [e.pregunta, e.mia, ...e.opciones.flatMap((x) => [x.texto, x.pide, x.dice])])];
     for (const t of textos) { assert.equal(cuida(t), null, t); assert.doesNotMatch(t, /\bSol\b|—/, t); }
   }
   // Que el bueno no esté siempre en el mismo sitio.

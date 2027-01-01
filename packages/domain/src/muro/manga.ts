@@ -25,4 +25,10 @@ export const MANGA: readonly Pieza[] = [
     "Prueba: 1, un chico espera el autobús. 2, el autobús no llega. 3, giro: lo conduce su abuela. 4, final: «Sube, que te has dejado el bocadillo».",
     "Fíjate en que nadie se ha peleado con nadie. Para que haya historia no hace falta un malo. Basta con algo que no te esperabas.",
   ], prueba: { pregunta: "¿Dónde va la sorpresa?", opciones: ["En la primera viñeta", "En la tercera", "Da igual"], buena: 1, porque: "Las dos primeras te hacen esperar una cosa. La tercera te la cambia. Sin esa espera no hay sorpresa." }, va: "maya", pregunta: "Vamos a hacer una historia de manga en cuatro viñetas. Empieza tú con tres ideas." },
+  { tipo: "consejos", id: "manga-tinta", tema: "DIBUJAR A MANO", titulo: "Lo que separa un garabato de una viñeta", boton: "Ir al taller de manga", va: "cursos", consejos: [
+    { foto: "manga/villana", quien: "La villana", x: 42, dice: "Media cara en negro del todo. Sin sombrear, sin pedir perdón. Da el doble de respeto." },
+    { foto: "manga/corre", quien: "El que llega tarde", x: 45, dice: "No corren las piernas: corre la espalda. Inclina el cuerpo y el resto va detrás." },
+    { foto: "manga/ojo", quien: "El ojo", x: 52, dice: "La ceja es la que actúa. Yo solo pongo el brillo y me llevo el mérito." },
+    { foto: "manga/capa", quien: "El gato", x: 50, dice: "Una capa negra, una luna blanca y nada en medio. El contraste trabaja; yo poso." },
+  ] },
 ];

@@ -4,8 +4,8 @@ export interface Foto { hoja: string; casilla?: number }
 export interface Opcion { id: string; texto: string; /** Lo que pasa al prompt. */ pide: string; /** Lo que suelta Maya al elegirla. */ dice: string; foto?: Foto }
 export interface Eleccion { id: string; pregunta: string; /** El ejemplo de «La mía». */ mia: string; opciones: readonly Opcion[] }
 export interface Duelo { pregunta: string; prompts: readonly { texto: string; bien?: true; dice: string }[]; truco: string }
-export interface Mano { titulo: string; lamina: string; /** Una frase por casilla de la lámina. */ pasos: readonly [string, string, string, string]; /** Son cuatro ejemplos, no cuatro fases. */ sueltas?: true }
-export interface PasoManga { id: string; pieza: string; titulo: string; dice: string; elige: readonly Eleccion[]; duelo: Duelo; mano: Mano }
+export interface Mano { titulo: string; lamina: string; /** Una frase por casilla de la lámina. */ pasos: readonly [string, string, string, string]; /** Son cuatro ejemplos, no cuatro fases. */ sueltas?: true; /** La hoja del personaje a color. */ ficha?: string }
+export interface PasoManga { id: string; pieza: string; titulo: string; dice: string; elige: readonly Eleccion[]; duelo: Duelo; /** El reto. */ mano: Mano; /** Algo más fácil para soltar la mano. */ calienta?: Mano }
 
 const o = (id: string, texto: string, pide: string, dice: string, foto?: Foto): Opcion => ({ id, texto, pide, dice, ...(foto ? { foto } : {}) });
 const hoja = (nombre: string, casilla: number): Foto => ({ hoja: nombre, casilla });
@@ -33,7 +33,8 @@ export const TALLER: readonly PasoManga[] = [
       { texto: "Azotea de noche, llueve. Neones rosas en los charcos. Al fondo, una sola ventana encendida.", bien: true, dice: "Eso es. Dónde, qué tiempo hace y un detalle que da curiosidad. Ya quiero saber quién vive en esa ventana." },
       { texto: "Una ciudad con dragones, naves, un volcán, tres lunas, ninjas, un río, una boda y mi primo.", dice: "Con ocho cosas a la vez no manda ninguna. Deja dos. Tu primo puede salir en el tomo dos." },
     ] },
-    mano: { titulo: "Una calle con profundidad", lamina: "g1", pasos: ["Pinta el horizonte, una raya de lado a lado. Pon un punto en medio y saca rayas suaves desde él.", "Las casas son cajas: lo que se aleja sigue esas rayas y encoge. Lo de arriba también.", "Puertas, ventanas y farolas, más pequeñas cuanto más cerca del punto.", "Repasa en negro y oscurece un solo lado de la calle. Acabas de dibujar en 3D sin ordenador."] } },
+    mano: { titulo: "Una calle con profundidad", lamina: "g1", pasos: ["Pinta el horizonte, una raya de lado a lado. Pon un punto en medio y saca rayas suaves desde él.", "Las casas son cajas: lo que se aleja sigue esas rayas y encoge. Lo de arriba también.", "Puertas, ventanas y farolas, más pequeñas cuanto más cerca del punto.", "Repasa en negro y mancha sin miedo árboles, farolas y ventanas. Acabas de dibujar en 3D sin ordenador."] },
+    calienta: { titulo: "Una casa en tres líneas", lamina: "f1", pasos: ["Un rectángulo. Ya está. No hay truco.", "Un triángulo encima que sobresalga por los lados. Busca primero la punta, justo en el medio.", "Puerta y ventana descolocadas, cada una a una altura. Si las pones simétricas, le sale cara.", "Cielo, nube y hierba en cuatro trazos. Tus fondos de viñeta empiezan así."] } },
 
   { id: "prota", pieza: "Quién", titulo: "Un personaje que se reconozca de lejos", dice: "Prueba de fuego: si a tu personaje le quitas el color y solo queda la sombra, ¿se sabe quién es? Pues elige a alguien con una silueta rara y dale una manía. La gente perfecta es un muermo.",
     elige: [
@@ -57,7 +58,8 @@ export const TALLER: readonly PasoManga[] = [
       { texto: "Una chica valiente que lo pasó mal de pequeña pero nunca se rinde.", dice: "Bonito, y útil para la historia. Pero el pasado no se ve en un dibujo. ¿Qué lleva puesto?" },
       { texto: "Una chica con flequillo negro recto, chubasquero amarillo dos tallas grande y una bota de cada color.", bien: true, dice: "Tres rasgos y ya la reconozco de espaldas, de lejos y resfriada." },
     ] },
-    mano: { titulo: "Una cara de frente", lamina: "g2", pasos: ["Un círculo y, debajo, la barbilla. Una raya vertical por el medio y otra para los ojos, hacia la mitad de la cabeza. Sí, tan abajo.", "Los ojos encima de la raya, con el hueco de otro ojo entre los dos. Nariz mínima, boca corta.", "El pelo va en mechones gordos que salen del mismo sitio. No pintes pelos uno a uno, que se hace de noche.", "Pasa a tinta y borra las guías. ¿Un ojo más alto que otro? Bienvenido al club, somos muchísimos."] } },
+    mano: { titulo: "Una cara de frente", lamina: "g2", pasos: ["Un huevo con la barbilla abajo. Una raya vertical por el medio y otra para los ojos, hacia la mitad de la cabeza. Sí, tan abajo.", "Los ojos sobre la raya, con el hueco de otro ojo entre los dos. Orejas a su altura, nariz mínima y boca corta.", "El pelo va en mechones gordos que salen del mismo sitio. No pintes pelos uno a uno, que se hace de noche.", "Pasa a tinta y borra las guías. ¿Un ojo más alto que otro? Bienvenido al club, somos muchísimos."] },
+    calienta: { titulo: "Un gato de frente", lamina: "f2", pasos: ["Un círculo aplastado, con la cruz dentro, y dos orejas en las esquinas.", "Repasa por fuera y mete otra oreja dentro de cada oreja.", "Ojos sobre la raya, muy separados, con su brillo. La nariz, justo debajo del cruce.", "Tres bigotes por lado que se salgan de la cara. Un gato sin bigotes es una patata con orejas."] } },
 
   { id: "deseo", pieza: "Por qué", titulo: "Que quiera algo y le salga fatal", dice: "Un personaje mola cuando quiere algo muchísimo y él mismo es el problema. Quiere hacerse amigo de alguien, pero no sabe callarse. Ahí ya hay manga. Y risa. Y pena, que también vende.",
     elige: [
@@ -79,7 +81,8 @@ export const TALLER: readonly PasoManga[] = [
       { texto: "Un chico muy, muy, muy triste.", dice: "Más «muy» no da más pena. Te saldrá uno con una lágrima de catálogo." },
       { texto: "Un chico triste por todo lo que le pasó con su mejor amigo en verano.", dice: "La IA no estuvo en ese verano. Enséñale lo que se ve hoy." },
     ] },
-    mano: { titulo: "Un ojo que diga algo", lamina: "g3", pasos: ["El párpado de arriba es un arco gordo. Abajo, solo una rayita. Nadie necesita más.", "El iris es un óvalo alto y el párpado le tapa un trozo. Si lo dejas entero, parece asustado. A veces te conviene.", "Dos brillos blancos, la ceja y tres pestañas. La ceja es la que manda: súbela y bájala, a ver qué pasa.", "Oscurece la parte de arriba del iris y deja la de abajo más clara. Ya te está mirando. De nada."] } },
+    mano: { titulo: "Un ojo que diga algo", lamina: "g3", pasos: ["Dos curvas que se juntan en punta por fuera. La de arriba manda: es más alta y luego irá más gorda.", "El iris es un óvalo alto y el párpado le tapa un trozo. Si lo dejas entero, parece asustado. A veces te conviene.", "Pupila, dos brillos blancos, pestañas hacia fuera y la ceja. La ceja es la que actúa: súbela y bájala, a ver qué pasa.", "Oscurece la parte de arriba del iris, aclara la de abajo y pon sombra bajo la ceja. Ya te está mirando. De nada."] },
+    calienta: { titulo: "El brote: todo ojos", lamina: "f3", ficha: "color3", pasos: ["Una bola, una cruz un poco curvada y dos hojas arriba. Marca solo dónde van los ojos.", "Un círculo dentro de otro. Cuanto más separados, más despistado parece.", "Mira cómo cambia si mueves las pupilas al mismo lado. Ya está pensando en algo.", "Negro dentro, brillo blanco y boca diminuta. Cuando el ojo es grande, la boca sobra."] } },
 
   { id: "otro", pieza: "Con quién", titulo: "Alguien que le lleve la contraria", dice: "Un prota solo habla con la pared, y la pared no tiene buenos diálogos. Necesitas a alguien que quiera otra cosa. No hace falta que sea malo: basta con que tenga razón a ratos. Eso fastidia muchísimo más.",
     elige: [
@@ -102,7 +105,8 @@ export const TALLER: readonly PasoManga[] = [
       { texto: "Delante y de espaldas, la repartidora aprieta los puños. Al fondo, pequeño, el pato con corbata la espera sentado.", bien: true, dice: "Delante, detrás, y qué hace cada cual. Y da miedo un pato, que ya es nivel." },
       { texto: "Una pelea épica con muchos personajes, todos importantes.", dice: "Si todos son importantes, sale una foto de fin de curso con golpes." },
     ] },
-    mano: { titulo: "Cara de villana", lamina: "g4", pasos: ["Gira el círculo: la raya del medio se curva hacia donde mira. Eso son los tres cuartos.", "Cejas en pico hacia dentro, ojos finos y la sonrisa solo de un lado. Ensáyala en el espejo, nadie te ve.", "Pelo y un cuello de abrigo enorme. Los malos siempre tienen frío.", "Media cara en negro macizo. No la sombrees: píntala entera. Media cara tapada, el doble de mala."] } },
+    mano: { titulo: "Cara de villana", lamina: "g4", pasos: ["Gira el círculo: la raya del medio se curva hacia donde mira. Eso son los tres cuartos.", "Cejas en pico hacia dentro, ojos finos y la sonrisa solo de un lado. Ensáyala en el espejo, nadie te ve.", "Pelo y un cuello de abrigo enorme. Los malos siempre tienen frío.", "Media cara en negro macizo. No la sombrees: píntala entera. Media cara tapada, el doble de mala."] },
+    calienta: { titulo: "El murciélago: lindo con colmillo", lamina: "f4", ficha: "color4", pasos: ["Un huevo, orejas más grandes de lo razonable y dos alitas a los lados.", "Repasa la silueta. Si solo con ella ya se sabe qué es, vas bien.", "La cara, y un solo colmillo. Uno. Con dos es vampiro; con uno, es alguien que trama algo.", "Borra las guías y afina las alas. Ahora prueba a bajarle las cejas: villano de bolsillo."] } },
 
   { id: "golpes", pieza: "Qué pasa", titulo: "Una historia en cuatro golpes", dice: "En Japón hay un truco viejísimo para contar algo corto. Cuatro golpes: empieza, sigue, ¡giro! y final. El giro no hace falta que sea una explosión. Vale con una puerta que no debería estar abierta.",
     elige: [
@@ -127,7 +131,8 @@ export const TALLER: readonly PasoManga[] = [
       { texto: "En el aire, a medio tropezón: un pie fuera del suelo, la mano a un palmo del pomo.", bien: true, dice: "El instante justo antes. El lector pone el batacazo gratis." },
       { texto: "Una escena de acción muy emocionante.", dice: "¿Qué acción? Emocionante me lo tiene que parecer a mí, no lo pongas tú." },
     ] },
-    mano: { titulo: "Un cuerpo corriendo", lamina: "g5", pasos: ["Una sola curva de la cabeza al pie de atrás: la línea de acción. Encima, un monigote.", "Rellena el monigote con latas y cajas. Brazo de un lado, pierna del otro. Compruébalo andando por el pasillo.", "La ropa y el pelo se van hacia atrás. Eso es lo que hace que corra, no las piernas.", "Tinta. Si parece tieso, exagera la curva del principio. En manga, pasarse es quedarse corto."] } },
+    mano: { titulo: "Un cuerpo corriendo", lamina: "g5", pasos: ["Un monigote echado hacia delante: de la cabeza al pie de atrás, una sola línea. Si está recto, no corre: espera el bus.", "Rellena el monigote con latas y cajas. Brazo de un lado, pierna del otro. Compruébalo andando por el pasillo.", "La ropa y el pelo se van hacia atrás. Eso es lo que hace que corra, no las piernas.", "Tinta. Si parece tieso, inclina más la línea del principio. En manga, pasarse es quedarse corto."] },
+    calienta: { titulo: "El pollo de fuego", lamina: "f5", ficha: "color5", pasos: ["Un círculo para la cabeza dentro de otro más gordo para el cuerpo. La llama sale del centro.", "Repasa el cuerpo de un tirón. La llama, con curvas que acaban en punta, cada una a su altura.", "Ojos, pico y patas. Las patas, cortas y abiertas: así pesa.", "Sombra debajo para que pise el suelo. Ahora dibújalo inclinado hacia delante y ya corre."] } },
 
   { id: "pagina", pieza: "Cómo se ve", titulo: "Coloca la cámara y parte la página", dice: "Un manga se lee al revés que un cómic de aquí: de derecha a izquierda. La viñeta grande es la que grita. Y la cámara eres tú: cerca para lo que se siente, lejos para lo solo que está.",
     elige: [
@@ -171,7 +176,8 @@ export const TALLER: readonly PasoManga[] = [
       { texto: "Un cartel oxidado y vacío, sin letras. PELIGRO lo escribo yo en mi página.", bien: true, dice: "Te queda bien escrito y puedes cambiarlo por «CUIDADO CON EL PATO»." },
       { texto: "Todo el diálogo entero dentro del dibujo, para ir más rápido.", dice: "Más rápido, sí: más rápido a volver a empezar." },
     ] },
-    mano: { titulo: "Un puñetazo que se oye", lamina: "g7", pasos: ["Dibuja el guante grande, casi tapándolo todo. Marca un punto en el centro.", "Con regla, rayas desde el borde hacia ese punto, sin llegar. Unas largas, otras cortas.", "Un estallido de picos desiguales alrededor. Si te salen iguales, parece una margarita.", "Engorda las rayas por fuera y afílalas por dentro. Dale un golpe seco de muñeca y suelta."] } },
+    mano: { titulo: "Un puñetazo que se oye", lamina: "g7", pasos: ["Dibuja el guante grande, casi tapándolo todo. Marca un punto en el centro.", "Con regla, rayas desde el borde hacia ese punto, sin llegar. Unas largas, otras cortas.", "Un estallido de picos desiguales alrededor. Si te salen iguales, parece una margarita.", "Tinta: picos con golpe seco de muñeca y negro debajo de cada nudillo. El negro es lo que pesa."] },
+    calienta: { titulo: "Un cohete que despega", lamina: "f7", pasos: ["Una bala, una ventana redonda y dos aletas. La raya del medio hace que los lados salgan iguales.", "Dibújalo con lápiz y ponle la tobera abajo, como un tapón.", "Una llama dentro de otra. La de fuera tiembla; la de dentro, menos.", "Tinta y estrellas de distinto tamaño. ¿Qué ruido hace? Escríbelo en grande al lado."] } },
 
   { id: "estilo", pieza: "Con qué tinta", titulo: "Tu estilo y el prompt entero", dice: "Última pieza. Tu estilo no es copiar a tu autor favorito: es lo que te sale cuando mezclas cinco cosas que te gustan y la lías un poco. Elige la tinta y te enseño tu prompt terminado. Yo ya estoy orgullosa, pero no lo digas.",
     elige: [
@@ -187,7 +193,8 @@ export const TALLER: readonly PasoManga[] = [
       { texto: "Igual que antes, con las mismas palabras. Solo cambia esto: mira a la izquierda, hacia la puerta.", bien: true, dice: "Una cosa cada vez. Esto vale para dibujos, para juegos y para recetas de croquetas." },
       { texto: "Hazlo clavado a mi serie favorita.", dice: "Entonces es de ellos, no tuyo. Di qué te gusta: ¿la línea gorda, los fondos vacíos, los ojos cansados? Eso sí puedes pedirlo." },
     ] },
-    mano: { titulo: "Del lápiz a la tinta", lamina: "g8", pasos: ["Lápiz suelto, sin apretar. Aquí se puede liar todo lo que quieras.", "Repasa con tinta: línea gorda por fuera y fina por dentro. El gato se despega del fondo él solo.", "Busca dónde poner negro del todo. Un dibujo sin negros es una ensalada.", "Puntitos para el gris y un par de brillos blancos. Fírmalo. En serio, fírmalo."] } },
+    mano: { titulo: "Del lápiz a la tinta, con gato y capa", lamina: "g8", pasos: ["Lápiz suelto, sin apretar. Aquí se puede liar todo lo que quieras.", "Repasa con tinta: línea gorda por fuera y fina por dentro. El gato se despega del tejado él solo.", "Busca dónde va el negro del todo: aquí, la capa y el tejado. Un dibujo sin negros es una ensalada.", "Puntitos para el gris de la noche y la luna en blanco, sin tocar. Fírmalo. En serio, fírmalo."] },
+    calienta: { titulo: "El zorro de agua", lamina: "f8", ficha: "color8", pasos: ["Una gota para el cuerpo, orejas en pico y una cola que es una ola.", "Repasa solo lo de fuera. Una línea segura y torcida queda mejor que veinte temblando.", "La cara muy abajo y pequeña. Deja mucha frente vacía.", "Sombra suave en la cola, las orejas y las patas. El resto, blanco: el blanco también es color."] } },
 ];
 
 /** Las páginas: cada viñeta es un polígono en tantos por ciento y van en orden de lectura, de derecha a izquierda. `golpe`: qué parte de la historia le toca. */
