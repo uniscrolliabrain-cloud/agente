@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-873 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+874 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -105,6 +105,7 @@
 - [correo.test.ts](../../../apps/web/tests/correo.test.ts) · 3 — el correo ajeno se enseña sin programas y sin imágenes que delatan la apertura
 - [cortinas-juego.test.ts](../../../apps/web/tests/cortinas-juego.test.ts) · 6 — la cortina no tiene paradas: cualquier apertura de 0 a 100 se conserva
 - [cultura.test.ts](../../../apps/web/tests/cultura.test.ts) · 2 — cada libro tiene su texto, con capítulos y con los acentos bien
+- [descargar-aviso.test.ts](../../../apps/web/tests/descargar-aviso.test.ts) · 3 — El Mundo muestra el aviso de descarga con InstallAppNotice y una X
 - [dj-limpia.test.ts](../../../apps/web/tests/dj-limpia.test.ts) · 9 — una floja y una fuerte acaban a la misma altura, y ninguna satura
 - [entrada-mundo.test.ts](../../../apps/web/tests/entrada-mundo.test.ts) · 7 — un corte corto del servidor se espera y se abre el mundo de siempre
 - [escritorio.test.ts](../../../apps/web/tests/escritorio.test.ts) · 6 — cada aplicación abre algo que funciona o dice qué falta, y ninguna se queda fuera

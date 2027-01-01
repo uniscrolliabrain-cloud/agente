@@ -2,6 +2,11 @@
 .jg { --f: #0b0614; --t: #140b24; --l: rgba(160, 110, 255, .32); --s: #b3a3d6; --v: #a46bff; --c: #38c6f4; --o: #ffc75a;
   position: fixed; inset: 0; display: flex; color: #fff; font-family: Manrope, system-ui, sans-serif; color-scheme: dark;
   background: radial-gradient(60% 40% at 100% 0, #2a1160 0, transparent 70%), radial-gradient(60% 45% at 0 70%, #1b0c44 0, transparent 70%), var(--f); }
+/* DESCARGAR_MUNDO_V1 - barra de arriba, en su sitio: ocupa su alto y no tapa lo de debajo. */
+.jg .app-install-notice--bar { position: static; inset: auto; z-index: auto; flex: none; width: 100%; max-width: none; margin: 0; padding: 8px 12px; gap: 8px; border: 0; border-bottom: 1px solid var(--l); border-radius: 0; background: var(--t); box-shadow: none; }
+.jg .app-install-notice--bar button { min-height: 44px; padding: 0 16px; border-radius: 99px; color: #fff; font: 700 15px/1.2 Manrope, system-ui, sans-serif; }
+.jg .app-install-notice--bar button:first-child { flex: 1; background: linear-gradient(95deg, #8a35ff, #5b5cf5 55%, #1d8fc4); color: #fff; }
+.jg .app-install-notice--bar .app-install-notice-x { flex: none; width: 44px; padding: 0; display: grid; place-items: center; background: rgba(160, 110, 255, .12); }
 /* SOLO_APP_INSTALADA_V1 - en el navegador el móvil ya aparta sus barras; el hueco de la zona segura solo se reserva dentro de la app instalada. */
 .jg { --jg-sup: 0px; --jg-inf: 0px; }
 @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { .jg { --jg-sup: env(safe-area-inset-top, 0px); --jg-inf: env(safe-area-inset-bottom, 0px); } }

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 167 archivos, 21.820 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 167 archivos, 21.829 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -56,7 +56,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [FloatingDictation.tsx](../../../apps/web/src/components/FloatingDictation.tsx) · 154 líneas · lo usa CompanyNotebook.tsx — Botón flotante para dictar sobre un bloque. Dentro: `FloatingDictation`, `FloatingDictationProps`.
 - [GastoSheet.tsx](../../../apps/web/src/components/GastoSheet.tsx) · 46 líneas · lo usa ModelsPage.tsx — Lo gastado hoy, esta semana y este mes, por agente y por modelo. Sale encima de Ajustes › Modelos. Dentro: `GastoSheet`.
 - [InkTitle.tsx](../../../apps/web/src/components/InkTitle.tsx) · 22 líneas · lo usan 12 — Título que aparece palabra a palabra. Dentro: `InkTitle`.
-- [InstallAppNotice.tsx](../../../apps/web/src/components/InstallAppNotice.tsx) · 17 líneas · lo usa App.tsx — Ofrece instalar AgntiaPro al abrir el espacio desde el navegador del móvil. Dentro: `InstallAppNotice`.
+- [InstallAppNotice.tsx](../../../apps/web/src/components/InstallAppNotice.tsx) · 26 líneas · lo usan 2 — Ofrece instalar AgntiaPro al abrir el espacio desde el navegador del móvil. Dentro: `InstallAppNotice`.
 - [JuegoSettings.tsx](../../../apps/web/src/components/JuegoSettings.tsx) · 56 líneas · lo usa SettingsMenu.tsx — Ajustes › Espacio de juegos: el fundador crea las dos primeras cuentas del espacio de Gonzo, el juego y Agntia Code. Dentro: `JuegoSettings`.
 - [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 275 líneas · lo usan 2 — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`, `CaptureDialog`.
 - [LearningReview.tsx](../../../apps/web/src/components/LearningReview.tsx) · 74 líneas · lo usa SettingsMenu.tsx — Muestra las recetas observadas y permite revisar un borrador de forma explícita. Dentro: `LearningReview`.
