@@ -79,9 +79,10 @@ test("cada fuente de contexto se activa de forma independiente", () => {
     const messages = cleanRoomMessages("CURRENT_USER_MESSAGE", { switches, ...fixtures[key] });
     assert.equal(messages.at(-1)?.content, "CURRENT_USER_MESSAGE", key);
     if (key === "examples") {
-      assert.ok(messages.length > 1, "examples inject sample turns only when enabled");
+      assert.ok(messages.some((m) => m.content.includes("Te he guardado la silla de la ventana")), "examples inject known sample turns only when enabled");
     } else if (key === "identity") {
       assert.equal(messages.filter((m) => m.role === "system").length, 1);
+      assert.match(messages[0]!.content, /Eres Elia, un personaje de Agntia World/);
     } else {
       assert.ok(messages.some((m) => m.content.includes(markers[key]!)), key);
     }
