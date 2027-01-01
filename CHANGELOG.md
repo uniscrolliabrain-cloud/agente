@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Cursos, Academia, muro, «Conócete» y taller de manga en inglés y francés (sin probar en un móvil real)
+
+- Los 27 cursos, las lecciones de Luau Academy, el muro con el Modo Emperador, los seis cuestionarios y los ocho prompts del taller de manga salen en el idioma elegido. En español no cambia nada.
+- Las respuestas de la Academia se corrigen igual en los tres idiomas. El prompt de manga se monta en el idioma de quien lo usa.
+- Siguen en español los tutores de ajedrez, la escuela de Francés y la mesa de DJ por dentro.
+
 ### El espacio de juegos ya no manda avisos a quien dirige
 
 - Se quitan los avisos por lo que alguien escribe a Maya, a Gonzo, a los personajes, en el diario o en Agntia Code, y su sitio en la campana y en «Los chats de todos».

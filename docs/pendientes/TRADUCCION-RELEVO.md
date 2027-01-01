@@ -157,7 +157,9 @@ Ramas `traduccion/arreglos` y `traduccion/frances`, unidas con `main` en `traduc
 - Lo que se guarda vuelve a guardarse en español aunque la app esté en otro idioma: el parentesco de una persona nueva y el «sí» a un trabajo de código.
 - La comprobación avisa si a una frase no se le da su variable: en pantalla salía «{tiempo}» tal cual.
 
-Queda en español: el texto de los 27 cursos y de la Academia, las frases de Maya y Gonzo, que manda el servidor; el juego (El Mundo); y los datos de ejemplo de la demostración.
+Los textos largos de la app del hijo también están en inglés y en francés: los 27 cursos, Luau Academy, el muro con el Modo Emperador, «Conócete» y el taller de manga. No van en los catálogos: están en `apps/web/src/juego/textos/` (`cursos-*.json` y `casa-*.json`), con la frase española como clave, y se cargan al abrir cada parte (`textos.ts`). El servidor sigue en español: las respuestas de la Academia vuelven a su frase española antes de mandarlas. Si se cambia o se añade un texto en el contenido español, `apps/web/tests/textos-juego.test.ts` avisa de la traducción que falta.
+
+Queda en español: lo que dicen los tutores de ajedrez, la escuela de Francés, lo que contestan Maya y Gonzo, la mesa de DJ por dentro; el juego (El Mundo) y Sol World; y los datos de ejemplo de la demostración.
 
 ## Lo que no entra ahora
 
