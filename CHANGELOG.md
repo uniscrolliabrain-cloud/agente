@@ -8,6 +8,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - Tiene 29 tarjetas de ciencias, sobre todo de física, que le llegan según lo que se le pregunta. Con los problemas va paso a paso, sin dar la solución.
 
+### Modo Emperador en el muro del espacio de juegos (sin probar en un móvil real)
+
+- Memes propios de valores y habilidades para la vida, con Marco Aurelio, Maya y Gonzo. Al tocarlos se abre una historia corta con un reto, una pregunta y un botón para hablarlo con Maya.
+- Salen nueve, uno por tema. Otros nueve están hechos y guardados.
+- Maya tiene apuntes de esos nueve temas y los usa cuando se habla de ellos.
+
 ### Francés con Maya en El Mundo (sin probar con la IA real ni en un móvil real)
 
 - La Academia tiene pestañas: Luau Academy, con Gonzo, y Francés con Maya. Cada una con su avance.

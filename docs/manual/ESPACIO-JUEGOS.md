@@ -36,6 +36,8 @@ Entre los cursos salen también los mundos de Luau Academy, primero el que toca,
 
 Las materias que no son de juegos (ciencias, francés, valores…) van en `packages/domain/src/muro/` (`MURO_TEMAS_V1`): un archivo por materia y una línea en `index.ts`. Hay dos tipos de pieza: un carrusel de consejos, y una entrada corta que se abre en una ventanita, con una pregunta para comprobar si se ha entendido. El botón lleva la pregunta ya escrita al chat de Maya o de Gonzo. Las materias se turnan, así que no hay que tocar `Casa.tsx`. Lo que lleva `reserva: true` está hecho y guardado, pero no sale; quitarlo lo publica. Las fotos, a 840x560, en `apps/web/src/juego/img/muro/<materia>/`.
 
+**Modo Emperador** (`MODO_EMPERADOR_V1`, `packages/domain/src/muro/valores.ts`) son memes propios de valores y habilidades para la vida: Marco Aurelio, mandar en uno mismo, liderar, emociones, cuerpo, pensar creativo, en sistema y con criterio, y cómo funciona la cabeza. Hay dos piezas por tema; una sale y la otra está guardada. El texto del meme es el campo `meme` y lo pone la app encima de la foto, así que se corrige sin hacer otra imagen. No es terapia ni consejo médico. Las frases de Marco Aurelio van contadas con nuestras palabras. Fotos originales: commit `88eb12544`, `assets/generated/emperador/`.
+
 Para jugar juntos se pone el mismo código de sala en todos los aparatos: caben ocho. Entre dos, la voz va directa de un aparato a otro; con más, pasa por el servidor sin guardarse. En Rodaje, «mi compañero» sigue pensado para dos.
 
 El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
@@ -95,6 +97,7 @@ La Academia tiene pestañas: Luau Academy, con Gonzo, y las materias de Maya. Ca
 - Vale para su chat, sus llamadas y la llamada de la familia. Va aparte de «Cómo son Maya y Gonzo»: aunque quien dirige cambie su carácter, lo conserva.
 - Francés: `juego-saber-frances*.ts`, con su forma de enseñar y de corregir. Una materia nueva es su archivo y una línea en `MATERIAS`, en `juego-saber.ts`.
 - Ciencias: `juego-saber-ciencias.ts`, con la física como fuerte y algo de química, biología y geología. En los problemas va paso a paso y no da la solución.
+- Valores y habilidades: `juego-saber-valores.ts`, nueve tarjetas con los temas de Modo Emperador.
 
 Pruebas: `tests/juego-frances.test.ts` y `tests/juego-ciencias.test.ts`.
 
