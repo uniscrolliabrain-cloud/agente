@@ -111,9 +111,11 @@ Esto demuestra que existe un camino gobernado para operaciones/procedimientos de
 ### 10.1 Frontera común de OperationExecutor
 
 - `AgentService` construye `OperationExecutor` con el `CapabilityRunner`.
+- `createGatePorts.slowTargets()` devuelve todos los contratos del bundle como targets `capability`; el filtro de catálogo es por `role.allowedTools` y política, no por executor instalado.
+- `enqueue()` convierte un target `capability` en `singleStep(target.id)`. No hay preflight que compruebe `toolExecutors.has(target.id)` antes de autorizar/encolar.
 - Las tareas `kind: "operation"` se despachan a `this.operations.execute()`.
 - Cada paso de efecto usa `runner.runWithResult()`; el ejecutor exige digest de contrato y `claimId` en la proyección final.
-- El mapa construido por `buildToolExecutors()` no contiene `send_email`, `send_whatsapp` ni `create_calendar_event`. Sus declaraciones bootstrap no constituyen un adapter.
+- El mapa construido por `buildToolExecutors()` no contiene ninguno de los cinco composites. `run_sop` e `investigar-leads` se clasifican como lecturas por `sideEffects: []` y `requiresApproval: false`; los otros tres son efectos aprobados. Ninguno de esos caminos resuelve un adapter específico.
 
 ### 10.2 Correo: ruta real de ActionService
 
@@ -149,6 +151,15 @@ Condiciones de disponibilidad: `config.mode === "live"`, `WHATSAPP_OUTBOUND_ENAB
 
 Conclusión: WhatsApp sí tiene un servicio de salida funcional por su ruta especializada, pero no está enlazado al composite `send_whatsapp` ni a OperationExecutor en el código inspeccionado.
 
+### 10.5.1 Los dos composites de orquestación tampoco están enlazados
+
+- `run_sop` y `investigar-leads` tienen `sideEffects: []` y `requiresApproval: false`. `isRead()` considera verdaderas las capacidades sin efectos porque `every()` sobre la lista vacía devuelve true; por eso `OperationExecutor` las envía a `readWithResult()`.
+- El runner sigue buscando `toolExecutors.get(capability.id)` y devuelve `No executor for capability <id>` si no existe. Ambos IDs están ausentes del mapa genérico.
+- Existe una ruta distinta para `run_sop`: `engine/reactions/executor.ts` transforma la reacción en propuesta SOP y `AgentService.createTask(kind: "sop")`. No es el handler del target `capability: run_sop` que la puerta crea como `kind: "operation"`.
+- Existe una ruta distinta para investigación: `AgentService.execute()` reconoce `LEAD_INVESTIGATION_SOP` y deriva a `executeLeadInvestigation` solo para tareas SOP; en modos tenant/published aplica `LEAD_GOVERNED_ADAPTER_REQUIRED`. No es un adapter para el composite `investigar-leads` enviado como operación de un paso.
+
+Esto explica por qué CAP-11 (ruta SOP especializada bloqueada en perfiles gobernados) no sustituye CAP-12 (composite del catálogo sin adapter).
+
 ### 10.5 Hallazgo de autorización específico de WhatsApp
 
 La ruta `POST /drafts/:id/send` llama a `WhatsAppOutbound.approve()` sin comprobar localmente `actions.approve` ni rol owner. El PEP global valida el principal actual, pero `authzMiddleware` solo llama a `pdp.currentContext()`; no evalúa un permiso de acción por endpoint. La ruta común de acciones sí llama a `requireCompanyAccess(ctx, "actions.approve")`. Se registra CAP-13 como brecha de autorización que requiere prueba con un miembro sin permiso: no se afirma que pueda aprobar borradores de otros owners, porque el ledger y los drafts están owner-scoped.
@@ -173,4 +184,4 @@ La ruta `POST /drafts/:id/send` llama a `WhatsAppOutbound.approve()` sin comprob
 | `tests/trans01-effect-receipt.test.ts` | Recibo tipado conserva aceptación; recibo no tipado o familia incorrecta produce unknown y no retry | Fixture de ActionService, no binding composite |
 | `tests/whatsapp-outbound.test.ts` | Doble aprobación solo una llamada; scope/tenant; rotación y allowlist; incertidumbre sin reenvío; reconcile manual; acceptance no se equipara a delivery | No contiene caso de miembro sin `actions.approve`; no enlaza el servicio con `send_whatsapp` composite |
 
-**Conclusión de cobertura:** los servicios de salida tienen una base de pruebas real y específica. La brecha CAP-12 es integración entre el catálogo/Kernel/OperationExecutor y esos servicios, no ausencia total de implementación. CAP-13 sigue pendiente de una prueba HTTP con actor autenticado de rol sin permiso. Todas las pruebas de esta tabla se leyeron estáticamente; ninguna se ejecutó en esta auditoría.
+**Conclusión de cobertura:** los servicios de salida tienen una base de pruebas real y específica. La brecha CAP-12 es integración entre el catálogo/Kernel/OperationExecutor y los cinco servicios/rutas propietarios, no ausencia total de implementación. CAP-13 sigue pendiente de una prueba HTTP con actor autenticado de rol sin permiso. Todas las pruebas de esta tabla se leyeron estáticamente; ninguna se ejecutó en esta auditoría.
