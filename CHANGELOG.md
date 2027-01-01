@@ -100,7 +100,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ### Los modelos leen y escriben en GitHub (sin probar con un modelo de pago)
 
-- En las apps de Modelos IA, cada modelo puede leer los repositorios de quien conectó su GitHub, guardar en ramas con su nombre y abrir pull requests.
+- En las apps de Modelos IA, dentro del «+», el botón Coding (apagado de fábrica) deja al modelo leer los repositorios de quien conectó su GitHub, guardar en ramas con su nombre y abrir pull requests.
 - No pueden escribir en la rama principal, fusionar, borrar ni cambiar `.github`. Al final se ve lo que GitHub ha confirmado.
 
 ### El Mundo en español, inglés y francés (sin probar con la IA real ni en un móvil real)

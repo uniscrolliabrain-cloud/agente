@@ -11947,5 +11947,9 @@
   "dato|Escribe su nombre": "Write their name",
   "dato|Escribe el nombre del espacio": "Write the name of the space",
   "dato|Es muy largo. Cuéntalo más corto.": "It's too long. Tell it shorter",
-  "dato|Todavía no ha elegido nada.": "They haven't chosen anything yet"
+  "dato|Todavía no ha elegido nada.": "They haven't chosen anything yet",
+  "Añadir. Coding está encendido": "Add. Coding is on",
+  "Lee tus repos de GitHub, guarda en su rama y abre pull requests. Gasta más.": "Reads your GitHub repos, saves to its own branch and opens pull requests. Costs more.",
+  "dato|Conecta tu GitHub en Ajustes › GitHub para usar Coding.": "Connect your GitHub in Settings › GitHub to use Coding.",
+  "dato|Salamandra no sabe usar GitHub. Apaga Coding o usa otro modelo.": "Salamandra can't use GitHub. Turn Coding off or use another model."
 }

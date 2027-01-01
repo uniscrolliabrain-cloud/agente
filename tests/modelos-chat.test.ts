@@ -100,7 +100,7 @@ test("MODELOS_GITHUB_V1: lee, guarda, abre el PR y cuenta solo lo que GitHub con
     if (n === 1) return sse(habla("Miro."), { choices: [{ delta: { reasoning_details: [{ type: "x", data: "firma" }] } }] }, ...enTrozos(llama("github_read", { repo: "o/r" })), ...enTrozos(llama("github_write_file", { repo: "o/r", branch: "claude/a", path: "a.md" }, 1), 1), coste);
     if (n === 2) return sse(...enTrozos(llama("github_write_file", { repo: "o/r", branch: "claude/a", path: "mal.md" })), ...enTrozos(llama("github_open_pr", { repo: "o/r", branch: "claude/a" }, 0, "otra")), coste);
     return sse(habla("Listo."), coste); }, env, gh);
-  const r = await m.dice("m-claude", { texto: "Cambia a.md" }), fin = r.sale.at(-1).acaba;
+  const r = await m.dice("m-claude", { texto: "Cambia a.md", coding: true }), fin = r.sale.at(-1).acaba;
   assert.deepEqual(gh.hechos.map((h) => h.name), ["github_read", "github_write_file", "github_write_file", "github_open_pr"]);
   assert.deepEqual(gh.ramas, ["claude"]); assert.deepEqual(gh.quien, [{ tenantId: "t", actorId: "ana" }]);
   assert.equal(fin.mensaje.texto, "Miro.\n\nListo.\n\n**Guardado en GitHub:**\n- o/r · claude/a · a.md\n- https://github.com/o/r/pull/7"); assert.equal(fin.fallo, undefined);
@@ -111,11 +111,21 @@ test("MODELOS_GITHUB_V1: lee, guarda, abre el PR y cuenta solo lo que GitHub con
 
 test("MODELOS_GITHUB_V1: el que no maneja herramientas contesta sin ellas, el de casa no las recibe y nadie da vueltas sin fin", async () => {
   const gh = falsoGitHub();
-  const sin = await monta((b) => b.tools ? new Response("no tools", { status: 404 }) : sse(habla("Hola")), env, gh), uno = await sin.dice("m-flint", { texto: "Hola" });
+  const sin = await monta((b) => b.tools ? new Response("no tools", { status: 404 }) : sse(habla("Hola")), env, gh), uno = await sin.dice("m-flint", { texto: "Hola", coding: true });
   assert.equal(uno.sale.at(-1).acaba.mensaje.texto, "Hola"); assert.match(sin.pedidos[1]!.body.messages[0].content, /ni herramientas/); assert.doesNotMatch(sin.pedidos[1]!.body.messages[0].content, /GitHub/);
-  const casa = await monta(() => sse(habla("Hola")), env, gh); await casa.dice("m-salamandra", { texto: "Hola" }); assert.ok(!("tools" in casa.pedidos[0]!.body));
+  const casa = await monta(() => sse(habla("Hola")), env, gh); assert.equal((await casa.dice("m-salamandra", { texto: "Hola", coding: true })).status, 422); assert.equal(casa.pedidos.length, 0);
   const sinFin = await monta((b) => b.tool_choice === "none" ? sse(habla("Hasta aquí.")) : sse(...enTrozos(llama("github_read", { repo: "o/r" }))), env, gh);
-  assert.equal((await sinFin.dice("m-gpt", { texto: "Lee" })).sale.at(-1).acaba.mensaje.texto, "Hasta aquí."); assert.equal(sinFin.pedidos.length, 13);
+  assert.equal((await sinFin.dice("m-gpt", { texto: "Lee", coding: true })).sale.at(-1).acaba.mensaje.texto, "Hasta aquí."); assert.equal(sinFin.pedidos.length, 13);
   const caro = await monta((b) => b.tool_choice === "none" ? sse(habla("Paro.")) : sse(...enTrozos(llama("github_read", { repo: "o/r" })), { choices: [], usage: { cost: 0.3 } }), env, gh);
-  await caro.dice("m-gpt", { texto: "Lee" }); assert.equal(caro.pedidos.length, 3, "al pasar de medio dólar ya no pide más");
+  await caro.dice("m-gpt", { texto: "Lee", coding: true }); assert.equal(caro.pedidos.length, 3, "al pasar de medio dólar ya no pide más");
+});
+
+test("CODING_V1: sin el botón no lleva GitHub; cada chat recuerda si está encendido", async () => {
+  const gh = falsoGitHub(), m = await monta(() => sse(habla("vale")), env, gh);
+  await m.dice("m-gpt", { texto: "Hola" }); assert.ok(!("tools" in m.pedidos[0]!.body)); assert.match(m.pedidos[0]!.body.messages[0].content, /ni herramientas/); assert.equal(gh.ramas.length, 0);
+  const chat = (await m.dice("m-gpt", { texto: "Mira el repo", coding: true })).sale[0].empieza.chat; assert.equal(chat.coding, true); assert.equal(m.pedidos[1]!.body.tools.length, 3);
+  await m.dice("m-gpt", { chat: chat.id, texto: "Sigue" }); assert.ok("tools" in m.pedidos[2]!.body, "lo recuerda");
+  await m.dice("m-gpt", { chat: chat.id, texto: "Ya está", coding: false }); assert.ok(!("tools" in m.pedidos[3]!.body));
+  const sin = await monta(() => sse(habla("vale")), env, { toolset: async () => null }), r = await sin.dice("m-gpt", { texto: "Mira", coding: true });
+  assert.equal(r.status, 409); assert.equal(sin.pedidos.length, 0, "sin GitHub conectado avisa y no gasta");
 });

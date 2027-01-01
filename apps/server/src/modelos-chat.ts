@@ -1,5 +1,5 @@
 // MODELOS_CHAT_V1 - hablar directamente con cada modelo, tal como sale de fábrica: sin conectores ni datos de la empresa.
-// Si la persona ha conectado su GitHub, el modelo puede leerlo y escribir solo en ramas con su nombre (MODELOS_GITHUB_V1).
+// Con «Coding» encendido en ese chat, el modelo puede leer el GitHub de la persona y escribir solo en ramas con su nombre (MODELOS_GITHUB_V1).
 //
 // Solo llama a un modelo cuando una persona envía un mensaje. Contesta el modelo elegido o se dice que ha fallado: nunca otro
 // en su lugar. Cada persona ve solo sus chats. Las llaves salen de motores.ts.
@@ -159,7 +159,7 @@ export function modelosChatRoutes({ github, db, files, dirige, env = process.env
   /** Quitar un proyecto no borra sus chats: quedan sueltos. */
   app.delete("/:app/proyectos/:id", async (c) => { const a = cual(c), owner = c.get("owner"), one = await proyecto(owner, a, c.req.param("id")); for (const x of await suyos<ChatModelo>(owner, CHATS, a)) if (x.proyecto === one.id) await db.put(owner, CHATS, { ...x, proyecto: null }); await db.remove(owner, PROYECTOS, one.id); return c.json({ ok: true }); });
 
-  const decir = z.strictObject({ chat: uuid.optional(), proyecto: uuid.optional(), texto: z.string().trim().max(60_000), foto: uuid.optional(), /** Repetir o corregir: se quita desde ese mensaje y se sigue de ahí. */ desde: uuid.optional() });
+  const decir = z.strictObject({ chat: uuid.optional(), proyecto: uuid.optional(), texto: z.string().trim().max(60_000), foto: uuid.optional(), /** Repetir o corregir: se quita desde ese mensaje y se sigue de ahí. */ desde: uuid.optional(), /** Botón «Coding»: solo entonces lleva las herramientas de GitHub. */ coding: z.boolean().optional() });
   app.post("/:app/decir", async (c) => {
     const a = cual(c), owner = c.get("owner"), input = await lee1(c, decir), modelos = await hay(c, a), mios = await ajustes(owner, a, modelos), modelo = modelos.find((m) => m.id === mios.modelo), perfil = modelo && perfilDe(modelo.id, env);
     if (!modelo || !perfil) throw new AppError(`Falta la llave de ${a.nombre} en el servidor`, 503);
@@ -175,12 +175,14 @@ export function modelosChatRoutes({ github, db, files, dirige, env = process.env
     if (foto && !modelo.fotos) throw new AppError(`${modelo.nombre} no ve fotos. Elige otro modelo en Ajustes.`, 422);
     const now = new Date().toISOString(), mio: MensajeChat = { id: randomUUID(), de: "persona", texto: input.texto, at: now, ...(foto ? { foto: { id: foto.id, nombre: "name" in foto ? foto.name : foto.nombre } } : {}) };
     const hilo = [...before.slice(0, at), mio].slice(-MAX_MENSAJES), este: ChatModelo = old ? { ...old, at: now, ...(at === 0 ? { titulo: tituloDe(input.texto) } : {}) } : { id: randomUUID(), app: a.id, titulo: tituloDe(input.texto || "Una foto"), proyecto: suyo, fijado: false, at: now };
+    if (input.coding !== undefined) este.coding = input.coding;
+    if (este.coding && esDeCasa(modelo.id)) throw new AppError(`${modelo.nombre} no sabe usar GitHub. Apaga Coding o usa otro modelo.`, 422);
     if (hablando.has(este.id)) throw new AppError("Espera a que acabe de contestar", 409);
     hablando.add(este.id);
     const turnos: Turno[] = [], corte = new AbortController(); let set: ChatToolset | null = null, sistema = (_: string | undefined): Turno => ({ role: "system", content: "" });
     try {
-      // El de casa es pequeño y no maneja herramientas.
-      set = esDeCasa(modelo.id) ? null : await github?.toolset({ tenantId: c.get("ctx").tenantId, actorId: owner }, owner, corte.signal, { soloRama: ramaDe(a) }) ?? null;
+      set = !este.coding ? null : await github?.toolset({ tenantId: c.get("ctx").tenantId, actorId: owner }, owner, corte.signal, { soloRama: ramaDe(a) }) ?? null;
+      if (este.coding && !set) throw new AppError("Conecta tu GitHub en Ajustes › GitHub para usar Coding.", 409);
       const zona = await zonaDe(db as Store, owner); sistema = (herramientas) => ({ role: "system", content: deFabrica(a, modelo, mios, proj, new Date(), zona, herramientas) });
       turnos.push(sistema(set?.instructions));
       const cabe = loQueCabe(hilo, esDeCasa(modelo.id) ? 7000 : 160_000), conFoto = new Set(cabe.filter((x) => x.foto && modelo.fotos).slice(-4).map((x) => x.id));

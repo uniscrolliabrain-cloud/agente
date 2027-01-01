@@ -1,7 +1,7 @@
 // MODELOS_CHAT_V1 - la aplicación de un modelo: se habla con él directamente, con sus chats, sus proyectos y sus ajustes.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { local, txt } from "../../i18n";
-import { ArrowUp, Copy, ImagePlus, Menu, Mic, Pencil, RefreshCw, Settings2, Square, SquarePen, X } from "lucide-react";
+import { ArrowUp, CodeXml, Copy, ImagePlus, Menu, Mic, Pencil, Plus, RefreshCw, Settings2, Square, SquarePen, X } from "lucide-react";
 import { type AjustesModelo, APP_MODELO, type ChatModelo, type MensajeChat, type ModeloAppId, NIVELES, type VistaModelo } from "@agente/domain/modelos-chat";
 import { decir, type Envio, readChat, readModelo, setAjustes } from "../../api/modelos";
 import ResponseActions from "../../components/chat/ResponseActions";
@@ -12,7 +12,7 @@ import { useAppBridge } from "../../lib/app-bridge";
 import { uploadForChat } from "../../lib/chat-photo";
 import { collectSpeech, speechRecognitionConstructor, type SpeechRecognitionLike } from "../../ux/speech-recognition";
 import { said } from "../piel-v1/Pedir";
-import { Cabecera, Pantalla } from "../piel-v1/Piel";
+import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
 import { Ajustes, Lista } from "./Hojas";
 import "../piel-v1/espacio.css";
 import "./modelos.css";
@@ -23,7 +23,7 @@ interface Vivo { texto: string; piensa: boolean; acaba: boolean }
 export default function Modelo({ app: id }: { app: ModeloAppId }) {
   const app = APP_MODELO[id], bridge = useAppBridge();
   const [vista, setVista] = useState<VistaModelo | null>(null), [chat, setChat] = useState<ChatModelo | null>(null), [mensajes, setMensajes] = useState<MensajeChat[]>([]), [proyecto, setProyecto] = useState<string | null>(null);
-  const [vivo, setVivo] = useState<Vivo | null>(null), [bad, setBad] = useState(""), [hoja, setHoja] = useState<"lista" | "ajustes" | null>(null);
+  const [vivo, setVivo] = useState<Vivo | null>(null), [bad, setBad] = useState(""), [hoja, setHoja] = useState<"lista" | "ajustes" | "mas" | null>(null), [coding, setCoding] = useState(false);
   const [texto, setTexto] = useState(""), [foto, setFoto] = useState<{ id: string; nombre: string } | null>(null), [subiendo, setSubiendo] = useState(false), [desde, setDesde] = useState<string | null>(null), [copiado, setCopiado] = useState<string | null>(null);
   const corte = useRef<AbortController | null>(null), abre = useRef<AbortController | null>(null), fin = useRef<HTMLDivElement>(null), charla = useRef<HTMLDivElement>(null), caja = useRef<HTMLTextAreaElement>(null), pegado = useRef(true);
 
@@ -40,10 +40,10 @@ export default function Modelo({ app: id }: { app: ModeloAppId }) {
 
   const para = () => { corte.current?.abort(); corte.current = null; };
   const limpia = () => { para(); abre.current?.abort(); setVivo(null); setBad(""); setDesde(null); setTexto(""); setFoto(null); };
-  const nuevo = (p: string | null = null) => { limpia(); setChat(null); setMensajes([]); setProyecto(p); setHoja(null); };
+  const nuevo = (p: string | null = null) => { limpia(); setChat(null); setMensajes([]); setProyecto(p); setHoja(null); setCoding(false); };
   const abrir = async (c: ChatModelo) => {
     limpia(); setHoja(null); const a = new AbortController(); abre.current = a;
-    try { const r = await readChat(id, c.id, a.signal); if (a.signal.aborted) return; pegado.current = true; setChat(r.chat); setProyecto(r.chat.proyecto); setMensajes(r.mensajes); } catch (e) { if (!a.signal.aborted) setBad(said(e)); }
+    try { const r = await readChat(id, c.id, a.signal); if (a.signal.aborted) return; pegado.current = true; setChat(r.chat); setProyecto(r.chat.proyecto); setCoding(Boolean(r.chat.coding)); setMensajes(r.mensajes); } catch (e) { if (!a.signal.aborted) setBad(said(e)); }
   };
   const envia = async (input: Envio) => {
     if (corte.current) return;
@@ -54,7 +54,7 @@ export default function Modelo({ app: id }: { app: ModeloAppId }) {
     const guarda = (m: MensajeChat) => { setMensajes((all) => [...all, m]); setVivo(null); };
     let empezado = false;
     try {
-      await decir(id, input, (p) => {
+      await decir(id, { ...input, coding }, (p) => {
         if (c.signal.aborted) return;
         if (p.empieza) { empezado = true; este = p.empieza.chat; setChat(este); setProyecto(este.proyecto); setMensajes((all) => all.map((m) => m.id === "mio" ? p.empieza!.mensaje : m)); }
         if (p.piensa) setVivo((v) => v && { ...v, piensa: true });
@@ -112,7 +112,7 @@ export default function Modelo({ app: id }: { app: ModeloAppId }) {
             {vacio && !texto && !sin && <div className="es-chips">{(vista?.modelos.length ?? 0) > 1 ? vista!.modelos.map((m) => <button key={m.id} type="button" aria-pressed={m.id === modelo?.id} onClick={() => void ajusta({ modelo: m.id })}>{m.nombre}<small>{NIVELES[m.nivel]}</small></button>) : IDEAS.map((x) => <button key={x} type="button" onClick={() => { setTexto(`${x}: `); caja.current?.focus(); }}>{x}</button>)}</div>}
             {(foto || subiendo || desde) && <div className="mc-with">{desde ? txt("Corrigiendo un mensaje. Se quita lo que venía después.") : subiendo ? txt("Subiendo la foto…") : foto!.nombre}{!subiendo && <button type="button" className="mc-act" aria-label={desde ? txt("Dejar de corregir") : txt("Quitar la foto")} onClick={() => { if (desde) { setDesde(null); setTexto(""); } else setFoto(null); }}><X size={16} /></button>}</div>}
             <form onSubmit={(e) => { e.preventDefault(); manda(); }}>
-              {modelo?.fotos && !desde && <label className="es-go mc-pick" title={txt("Añadir una foto")}><ImagePlus size={19} aria-hidden="true" /><input type="file" accept="image/*" aria-label={txt("Añadir una foto")} disabled={Boolean(vivo) || subiendo} onChange={(e) => { void pon(e.target.files?.[0]); e.target.value = ""; }} /></label>}
+              <button type="button" className="es-go" data-on={coding || undefined} disabled={Boolean(vivo) || Boolean(sin)} aria-haspopup="dialog" aria-label={coding ? txt("Añadir. Coding está encendido") : txt("Añadir")} title={txt("Añadir")} onClick={() => setHoja("mas")}>{coding ? <CodeXml size={19} /> : <Plus size={20} />}</button>
               <textarea ref={caja} rows={1} value={texto} maxLength={60_000} disabled={Boolean(sin)} placeholder={oye ? txt("Te escucho…") : txt("Escribe a {app}", { app: app.nombre })} aria-label={txt("Escribe a {app}", { app: app.nombre })} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); manda(); } }} />
               {vivo ? <button type="button" className="es-go" data-on onClick={para} aria-label={txt("Parar")}><Square size={16} /></button>
                 : (texto.trim() || foto) && !oye ? <button type="submit" className="es-go" aria-label={txt("Enviar")} disabled={subiendo}><ArrowUp size={20} /></button>
@@ -122,6 +122,12 @@ export default function Modelo({ app: id }: { app: ModeloAppId }) {
         </div>
       </div>
       {hoja === "ajustes" && vista && <Ajustes app={app} vista={vista} onAjusta={ajusta} onClose={() => setHoja(null)} onVacio={() => { nuevo(); void relee(); }} />}
+      {hoja === "mas" && <Hoja title={txt("Añadir")} onClose={() => setHoja(null)}>
+        <div>
+          {modelo?.fotos && !desde && <label className="mc-model mc-pick"><ImagePlus size={20} aria-hidden="true" /><span><b>{txt("Foto")}</b></span><input type="file" accept="image/*" aria-label={txt("Añadir una foto")} disabled={subiendo} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setHoja(null); void pon(f); } }} /></label>}
+          <button type="button" role="switch" aria-checked={coding} className="mc-model" onClick={() => { setCoding(!coding); setHoja(null); }}><CodeXml size={20} aria-hidden="true" /><span><b>Coding</b><small>{txt("Lee tus repos de GitHub, guarda en su rama y abre pull requests. Gasta más.")}</small></span><i /></button>
+        </div>
+      </Hoja>}
       {hoja === "lista" && vista && <Lista enHoja onClose={() => setHoja(null)} {...lista!.props} />}
     </Pantalla>
   );
