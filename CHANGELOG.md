@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### El Mundo abre solo con tu perfil (sin probar en un móvil real)
+
+- Fuera de la portada las caras con corona, el cartel de la llamada y las frases de «todos juntos». Arriba queda el perfil de cada uno.
+- La llamada se hace desde el chat, con el botón del teléfono, como en cualquier chat. Si alguien ya está dentro, sale un punto en el chat y «Toca para entrar».
+
 ### Menos cortes al publicar
 
 - La app se para al momento. Antes esperaba 10 segundos en cuanto había una pestaña abierta, y mientras tanto Cloudflare daba error.

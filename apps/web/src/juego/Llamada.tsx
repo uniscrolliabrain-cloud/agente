@@ -1,4 +1,4 @@
-// LLAMADA_GRUPO_V1 - la pantalla de la llamada de la familia. En pequeño se queda arriba mientras se juega.
+// LLAMADA_GRUPO_V1 - la pantalla de la llamada del chat. En pequeño se queda arriba mientras se juega.
 import { txt } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Maximize2, Mic, MicOff, Minimize2, PhoneOff } from "lucide-react";
@@ -32,8 +32,8 @@ export default function Llamada({ casa, jugando, cierra }: { casa: Casa; /** El 
     <li key={de} data-de={de}><span>{cara ? <CaraViva {...cara} nombre={nombre} onda={(papel) => grupo.current?.onda(de, papel) ?? null} /> : foto ? <img src={foto} alt={nombre} /> : <b aria-hidden="true">{nombre.trim()[0]?.toUpperCase() ?? "·"}</b>}</span><p>{nombre}{nota && <small>{nota}</small>}</p></li>);
   const total = vista.gente.length + vista.agentes.length;
   return (
-    <section ref={raiz} className="jg-llamada" data-chica={chica || undefined} role="dialog" aria-label={txt("Llamada de la familia", undefined, "juego")}>
-      <header><h2>{txt("Llamada de la familia", undefined, "juego")}</h2><p role="status">{vista.fallo || (vista.pensando ? txt("{nombre} está pensando…", { nombre: AGENTES[vista.pensando] }, "juego") : total < 2 ? txt("Esperando a que entre alguien", undefined, "juego") : txt("{n} en la llamada", { n: total }, "juego"))}</p></header>
+    <section ref={raiz} className="jg-llamada" data-chica={chica || undefined} role="dialog" aria-label={txt("Llamada", undefined, "juego")}>
+      <header><h2>{txt("Llamada", undefined, "juego")}</h2><p role="status">{vista.fallo || (vista.pensando ? txt("{nombre} está pensando…", { nombre: AGENTES[vista.pensando] }, "juego") : total < 2 ? txt("Esperando a que entre alguien", undefined, "juego") : txt("{n} en la llamada", { n: total }, "juego"))}</p></header>
       <ul data-n={Math.min(total, 6)}>
         {vista.gente.map((g) => { const p = casa.personas.find((x) => x.id === g.persona), r = retratos.find((x) => x.id === g.persona && !x.regalo); return ficha(g.de, g.persona === casa.yo ? txt("Tú", undefined, "juego") : p?.nombre.split(" ")[0] ?? txt("Alguien", undefined, "juego"), r, p?.foto ?? null, g.callado ? txt("Sin micro", undefined, "juego") : ""); })}
         {vista.agentes.map((q) => ficha(AGENTE_VOZ[q], AGENTES[q], RETRATOS[q], CARAS[q], "IA"))}

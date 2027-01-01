@@ -54,7 +54,7 @@ Las materias que no son de juegos (ciencias, francés, valores…) van en `packa
 
 Para jugar juntos se pone el mismo código de sala en todos los aparatos: caben ocho. Entre dos, la voz va directa de un aparato a otro; con más, pasa por el servidor sin guardarse. En Rodaje, «mi compañero» sigue pensado para dos.
 
-El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
+El chat de todos y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
 
 ## Maya y Gonzo
 
@@ -122,7 +122,7 @@ La Academia tiene pestañas: Luau Academy, con Gonzo, y las materias de Maya. Ca
 ### Lo que sabe Maya (`SABER_MAYA_V1`)
 
 - Maya tiene tarjetas de conocimiento por materia, escritas a mano. Al escribirle, el servidor busca las que encajan y se las pone delante, sin gastar en otro modelo. También mira los fallos típicos: «j'ai allé» trae la tarjeta de los verbos con être.
-- Vale para su chat, sus llamadas y la llamada de la familia. Va aparte de «Cómo son Maya y Gonzo»: aunque quien dirige cambie su carácter, lo conserva.
+- Vale para su chat, sus llamadas y la llamada de grupo. Va aparte de «Cómo son Maya y Gonzo»: aunque quien dirige cambie su carácter, lo conserva.
 - Francés: `juego-saber-frances*.ts`, con su forma de enseñar y de corregir. Una materia nueva es su archivo y una línea en `MATERIAS`, en `juego-saber.ts`.
 - Ciencias: en el muro, `packages/domain/src/muro/ciencias.ts`; las entradas «Encuentra el fallo» hablan de un error de su propia foto, así que foto y texto van juntos. Las tarjetas, en `juego-saber-ciencias.ts`, con la física como fuerte y algo de química, biología y geología. En los problemas va paso a paso y no da la solución.
 - Valores y habilidades: `juego-saber-valores.ts`, nueve tarjetas con los temas de Modo Emperador.
@@ -204,8 +204,10 @@ Prueba: `tests/juego.test.ts`.
 
 Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 
-## Llamada de la familia
+## Llamada de grupo
 
+- Es un chat normal: se llama con el teléfono de arriba en **Chat**. La portada no la anuncia ni enseña quién está; arriba solo sale el perfil de cada uno.
+- Si alguien está ya en la llamada, el chat y la campana llevan un punto, y dentro del chat sale «Toca para entrar».
 - La voz usa la sala del juego (`/api/mundos/sala/FAMILIA`): pasa por el servidor sin guardarse y no sale fuera. Código: `apps/web/src/juego/grupo.ts` y `Llamada.tsx`; servidor, `apps/server/src/juego-grupo.ts`.
 - No hay cámara. El retrato se mueve en cada aparato con el sonido que llega.
 - Maya y Gonzo solo entran si se les trae. Mientras están, lo que dice cada uno se pasa a texto con el oído propio. Sin ellos no se transcribe nada. Contestar gasta modelo.

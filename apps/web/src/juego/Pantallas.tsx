@@ -1,9 +1,9 @@
-// Las pantallas propias del espacio de juegos: chat de la familia, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige.
+// Las pantallas propias del espacio de juegos: el chat, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige.
 import { txt } from "../i18n";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, ChevronRight, ImagePlus, Images, Lightbulb, SendHorizontal, Square } from "lucide-react";
+import { ArrowLeft, ChevronRight, ImagePlus, Images, Lightbulb, Phone, SendHorizontal, Square } from "lucide-react";
 import { apiFetch } from "../api/client";
-import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, leeDibujos, leeJuegos, type Agente, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
+import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, leeDibujos, leeJuegos, nombres, type Agente, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
 import type { Creacion } from "../api/chat-views";
 import Markdown from "../components/chat-ux-v2/Markdown";
 import { uploadFile } from "../api/files";
@@ -31,15 +31,17 @@ function Escribir({ pista, texto, cambia, envia, parado, para, cabe = CABE, ante
 /** Baja al final cuando llega algo nuevo. */
 function useFinal(cambia: unknown) { const fin = useRef<HTMLDivElement>(null); useEffect(() => { fin.current?.scrollIntoView({ block: "end" }); }, [cambia]); return fin; }
 
-export function Familia({ casa, fallo, anotar }: { casa: Casa | null; fallo: string; anotar: (m: Mensaje) => void }) {
+export function Familia({ casa, fallo, anotar, entrar }: { casa: Casa | null; fallo: string; anotar: (m: Mensaje) => void; /** Solo cuando alguien está ya en la llamada. */ entrar: (() => void) | null }) {
   const [texto, setTexto] = useState(""), [mal, setMal] = useState(""), [enviando, setEnviando] = useState(false), id = useRef(crypto.randomUUID()), fin = useFinal(casa?.mensajes.length);
   const envia = async () => {
     setEnviando(true); setMal("");
     // Si falla, se repite con el mismo número: no puede salir dos veces.
     try { anotar(await enviaMensaje(id.current, texto.trim())); id.current = crypto.randomUUID(); setTexto(""); } catch (e) { setMal(dicho(e)); } finally { setEnviando(false); }
   };
+  const dentro = casa?.personas.filter((p) => p.id !== casa.yo && casa.enLlamada.includes(p.id)) ?? [];
   return <>
-    <div className="jg-hilo" role="log" aria-label="Chat">{casa && !casa.mensajes.length && <p className="jg-suave">{txt("Este chat es solo vuestro. Escribe el primero.", undefined, "juego")}</p>}{casa?.mensajes.map((m) => <Globo key={m.id} m={m} casa={casa} />)}<div ref={fin} /></div>
+    {entrar && <button type="button" className="jg-aviso-llamada jg-entrar" data-viva onClick={entrar}><Phone size={20} aria-hidden="true" /><span><b>{dentro.length > 1 ? txt("{nombres} están en la llamada", { nombres: nombres(dentro) }, "juego") : txt("{nombres} está en la llamada", { nombres: nombres(dentro) }, "juego")}</b><small>{txt("Toca para entrar", undefined, "juego")}</small></span><ChevronRight size={18} aria-hidden="true" /></button>}
+    <div className="jg-hilo" role="log" aria-label="Chat">{casa && !casa.mensajes.length && <p className="jg-suave">{txt("Todavía no hay mensajes. Escribe el primero.", undefined, "juego")}</p>}{casa?.mensajes.map((m) => <Globo key={m.id} m={m} casa={casa} />)}<div ref={fin} /></div>
     {(mal || fallo) && <p className="jg-fallo" role="alert">{mal || fallo}</p>}
     <Escribir pista={txt("Escribe un mensaje", undefined, "juego")} texto={texto} cabe={CABE_FAMILIA} cambia={setTexto} envia={() => void envia()} parado={enviando || !casa} />
   </>;
