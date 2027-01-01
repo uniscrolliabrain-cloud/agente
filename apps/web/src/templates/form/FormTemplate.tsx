@@ -1,3 +1,4 @@
+import { txt } from "../../i18n";
 import type { RuntimeViewSpec } from "@agente/domain/views";
 
 type FormSpec = Extract<RuntimeViewSpec, { kind: "form" }>;
@@ -11,7 +12,7 @@ export default function FormTemplate({ spec }: { spec: FormSpec }) {
     <section className="tpl tpl--form">
       <h3 className="tpl__title">{spec.title}</h3>
       {spec.fields.length === 0 ? (
-        <div className="tpl-empty">No hay campos para mostrar.</div>
+        <div className="tpl-empty">{txt("No hay campos para mostrar.")}</div>
       ) : (
         <div className="tpl-form">
           {spec.fields.map((field) => (
@@ -24,7 +25,7 @@ export default function FormTemplate({ spec }: { spec: FormSpec }) {
                 <textarea defaultValue={defaultValue(field.value)} rows={3} />
               ) : field.type === "select" ? (
                 <select defaultValue={defaultValue(field.value)}>
-                  <option value="">Selecciona</option>
+                  <option value="">{txt("Selecciona")}</option>
                   {(field.options ?? []).map((option) => (
                     <option key={option} value={option}>
                       {option}
@@ -42,7 +43,7 @@ export default function FormTemplate({ spec }: { spec: FormSpec }) {
             </label>
           ))}
           <p className="tpl-form__note">
-            Borrador de solo lectura. Las acciones de escritura se conectan cuando el workspace declare su comando.
+            {txt("Borrador de solo lectura. Las acciones de escritura se conectan cuando el workspace declare su comando.")}
           </p>
         </div>
       )}

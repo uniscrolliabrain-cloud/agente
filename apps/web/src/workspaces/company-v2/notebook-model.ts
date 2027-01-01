@@ -1,4 +1,5 @@
 // Editorial data only. No runtime effects or executable instructions.
+import { txt } from "../../i18n";
 import {reorderBlocks as reorder,insertText} from "../../product/editor/blocks.ts";
 import {createHistory as create,commit,undo,redo,type History} from "../../product/editor/history.ts";
 export type BlockKind = "text" | "heading" | "list" | "quote" | "link";
@@ -6,7 +7,7 @@ export type NotebookBlock = { id: string; kind: BlockKind; text: string };
 export type NotebookPage = { blocks: NotebookBlock[] };
 export type DictationTarget = { pageId: string; blockId: string; start: number; end: number; original: string };
 export const blockKinds: readonly {id:BlockKind;label:string}[] = [
-  {id:"text",label:"Texto"},{id:"heading",label:"Título"},{id:"list",label:"Lista"},{id:"quote",label:"Cita"},{id:"link",label:"Enlace"},
+  {id:"text",label:txt("Texto")},{id:"heading",label:txt("Título")},{id:"list",label:txt("Lista")},{id:"quote",label:txt("Cita")},{id:"link",label:txt("Enlace")},
 ];
 export function newBlock(kind:BlockKind="text",text=""):NotebookBlock {
   return {id:crypto.randomUUID(),kind,text};

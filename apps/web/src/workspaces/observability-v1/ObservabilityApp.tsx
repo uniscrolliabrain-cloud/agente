@@ -8,6 +8,7 @@
 //
 // Qué NO hace: no consulta el backend, no pide métricas, no ejecuta ningún
 // comando y no presenta los textos de relleno como datos medidos.
+import { txt } from "../../i18n";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {captureSession,getSessionRevision,isDemoSession,subscribeToSessionChanges} from "../../api/client";
 import RealObservability from "./RealObservability";
@@ -97,43 +98,43 @@ type Section = {
   lead: string;
 };
 
-const GROUPS = ["Hoy", "Trazas", "Cognición", "Plataforma", "Seguridad"] as const;
+const GROUPS = [txt("Hoy"), txt("Trazas"), txt("Cognición"), txt("Plataforma"), txt("Seguridad")] as const;
 
 // 30 workspaces = puntos de impresión del runtime. Los ids siguen el orden
 // en que se leen en una traza: entrada -> contexto -> motores -> plataforma ->
 // seguridad.
 const SECTIONS: Section[] = [
-  { id: "informe", label: "Informe", icon: Activity, group: "Hoy", title: "Informe inteligente", lead: "Lo que pasa ahora, con evidencia y sin autoridad operativa. Hallazgos, estado de fuentes, conexiones y los 30 espacios de diagnóstico." },
-  { id: "trazas", label: "Traza completa", icon: Route, group: "Trazas", title: "Una traza, de la entrada al recibo", lead: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aquí se imprimirá la cadena completa de un turno con una sola clave de correlación." },
-  { id: "thoughts", label: "Thoughts", icon: Brain, group: "Trazas", title: "Thoughts con su atención", lead: "Sed do eiusmod tempor incididunt ut labore. Cada pensamiento mostrará rol, actor, vector de atención, aristas y procedencia." },
-  { id: "contexto", label: "Contexto y snapshots", icon: Layers, group: "Trazas", title: "Qué vio el modelo, literalmente", lead: "Ut enim ad minim veniam, quis nostrud exercitation. Segmentos, tokens, marcas de agua y por qué entró o quedó fuera cada referencia." },
-  { id: "entregas", label: "Entregas y recibos", icon: FileCheck2, group: "Trazas", title: "Reserva, render y ack", lead: "Duis aute irure dolor in reprehenderit. Lease, fence y recibo por tarjeta entregada, con la diferencia entre «consumido» y «recibido»." },
-  { id: "panorama", label: "Panorama cognitivo", icon: Activity, group: "Cognición", title: "Censo real de la empresa", lead: "Circuito Slow → Kernel → Runtime → Fast, tarjetas, memoria, grafo multicapa, atención y diario: lo que el sistema ha registrado de verdad." },
-  { id: "agentes", label: "Agentes", icon: Brain, group: "Cognición", title: "Empleados digitales y su personalidad", lead: "Identidad, tono, objetivo, memorias propias, SOPs, herramientas y permisos de cada agente, y cuántas veces ha cambiado su personalidad en los chats." },
-  { id: "informes", label: "Informes", icon: ClipboardCheck, group: "Cognición", title: "Informes a demanda", lead: "Preguntas sobre lo que el sistema ha registrado: circuito, inteligencia distribuida, conocimiento y dogfooding. Se generan, se guardan y se leen cuando hacen falta." },
-  { id: "cuaderno", label: "Cuaderno y métodos", icon: IdCard, group: "Cognición", title: "Cómo se está compilando la empresa", lead: "Avance de los 64 ejercicios de Mi Empresa, versiones, últimas ediciones y los métodos que has confirmado o retirado." },
-  { id: "evolucion", label: "Empresa en el tiempo", icon: Activity, group: "Cognición", title: "Cómo se recompila la empresa", lead: "Una foto diaria de la empresa compilada y lo que cambió: ejercicios, métodos, SOPs, publicación y capacidades." },
-  { id: "entrenamiento", label: "Entrenamiento", icon: Brain, group: "Cognición", title: "¿Aprenden de ti?", lead: "Qué métodos confirmados usan los agentes, con qué revisión, cuáles están obsoletos y cuánto consumimos." },
-  { id: "efectos", label: "Efectos y recibos", icon: FileCheck2, group: "Plataforma", title: "Qué se ha hecho de verdad fuera", lead: "Recibos de negocio por capacidad: confirmados, sin confirmar, pendientes o inciertos, y qué reconciliar." },
-  { id: "capacidades", label: "Capacidades", icon: Layers, group: "Plataforma", title: "Qué puede hacer de verdad el runtime", lead: "Contratos registrados con riesgo, efectos y aprobación, ejecutores, y lo instalado desde los repos hijos." },
-  { id: "procedimientos", label: "SOPs y workflows", icon: ClipboardCheck, group: "Cognición", title: "Qué procedimientos se ejecutan", lead: "SOPs ejecutados y cómo terminaron, disparadores que saltaron, runs por rol con su duración y las operaciones del kernel que los autorizaron." },
-  { id: "consumo", label: "Consumo de modelos", icon: Activity, group: "Cognición", title: "Cuánto pensamos", lead: "Llamadas a modelos por carril y día, tokens estimados, coste si hay precios definidos y el trabajo de Slow que generan." },
-  { id: "fast", label: "Fast", icon: Zap, group: "Cognición", title: "El prompt que recibió Fast", lead: "Excepteur sint occaecat cupidatat non proident. Prompt registrado, mensajes enviados, latencia, presupuesto y eventos públicos emitidos." },
-  { id: "slow", label: "Slow", icon: Hourglass, group: "Cognición", title: "Trabajo durable, paso a paso", lead: "Sunt in culpa qui officia deserunt. Cola, fence, intentos, presupuesto de contexto y de salida, y por qué un job terminó en fallo." },
-  { id: "jev", label: "JEV", icon: ScanSearch, group: "Cognición", title: "Las siete preguntas del clasificador", lead: "Mollit anim id est laborum. Respuestas con sus probabilidades, modelo reportado, uso y recibo de salida (egress)." },
-  { id: "tarjetas", label: "Tarjetas", icon: IdCard, group: "Cognición", title: "De pensamiento a tarjeta", lead: "At vero eos et accusamus. Tarjeta, evidencia, epistemia, familia ontológica y revisión propuesta frente a aprobada." },
-  { id: "rag", label: "RAG", icon: Library, group: "Cognición", title: "Qué se recuperó y qué se descartó", lead: "Nam libero tempore, cum soluta nobis. Consulta, aciertos, revisiones obsoletas y estado degradado de la fuente." },
-  { id: "grafo", label: "Grafo", icon: Network, group: "Cognición", title: "Aristas y su procedencia", lead: "Temporibus autem quibusdam et aut officiis. Vecinos, profundidad, revisiones enlazadas y aristas rechazadas por cambio." },
-  { id: "memoria", label: "Memoria longitudinal", icon: Brain, group: "Cognición", title: "Segmentos, retención y borrado", lead: "Itaque earum rerum hic tenetur. Segmentos por evento, contexto narrativo empaquetado y ejecuciones de purga por antigüedad." },
-  { id: "codigo", label: "Código", icon: Route, group: "Plataforma", title: "Desarrollo del código", lead: "Informe diario de main y de las ramas activas, generado por GitHub Actions." },
-  { id: "integraciones", label: "Fábrica de integraciones", icon: Layers, group: "Plataforma", title: "Del proveedor a la capacidad", lead: "Almacén de lo que llega de APIs, SDK, Composio, MCP y webhooks, y su embudo hasta capacidad publicada." },
-  { id: "kernel", label: "Kernel", icon: Cpu, group: "Plataforma", title: "Turnos, hijos y cierre", lead: "Quis autem vel eum iure reprehenderit. Árbol de turnos, quién abrió y cerró, con qué motivo y qué auditoría dejó cada paso." },
-  { id: "bus", label: "Bus de eventos", icon: Radio, group: "Plataforma", title: "Log durable y cursores", lead: "Nemo enim ipsam voluptatem. Secuencia por tenant, causalidad, deduplicación y retraso de cada consumidor." },
-  { id: "metricas", label: "Métricas y SLO", icon: Activity, group: "Plataforma", title: "Series, cuantiles y huecos", lead: "Neque porro quisquam est. Latencia por etapa, saturación de carriles y la diferencia entre «cero medido» y «no disparó»." },
-  { id: "alertas", label: "Alertas y readiness", icon: Siren, group: "Plataforma", title: "Qué está listo y qué no", lead: "Qui dolorem ipsum quia dolor. Preflight de secretos, estado de workers y alertas que distinguen silencio de avería." },
-  { id: "rls", label: "Aislamiento y RLS", icon: ShieldCheck, group: "Seguridad", title: "Quién puede ver qué", lead: "Ut enim ad minima veniam. Identidad, política vigente, aislamiento por tenant y pruebas de fuga entre cuentas." },
-  { id: "egress", label: "Secretos y egress", icon: KeyRound, group: "Seguridad", title: "Qué sale y con qué permiso", lead: "Quis nostrum exercitationem. Nombres de variables, nunca valores; permisos de salida, cuotas y caducidad de cada concesión." },
-  { id: "auditoria", label: "Auditoría y cumplimiento", icon: ClipboardCheck, group: "Seguridad", title: "La cadena que se puede verificar", lead: "At vero eos et accusamus et iusto. Entradas de auditoría con hash, verificación de cadena y límites declarados del sistema." },
+  { id: "informe", label: txt("Informe"), icon: Activity, group: txt("Hoy"), title: txt("Informe inteligente"), lead: txt("Lo que pasa ahora, con evidencia y sin autoridad operativa. Hallazgos, estado de fuentes, conexiones y los 30 espacios de diagnóstico.") },
+  { id: "trazas", label: txt("Traza completa"), icon: Route, group: txt("Trazas"), title: txt("Una traza, de la entrada al recibo"), lead: txt("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aquí se imprimirá la cadena completa de un turno con una sola clave de correlación.") },
+  { id: "thoughts", label: txt("Thoughts"), icon: Brain, group: txt("Trazas"), title: txt("Thoughts con su atención"), lead: txt("Sed do eiusmod tempor incididunt ut labore. Cada pensamiento mostrará rol, actor, vector de atención, aristas y procedencia.") },
+  { id: "contexto", label: txt("Contexto y snapshots"), icon: Layers, group: txt("Trazas"), title: txt("Qué vio el modelo, literalmente"), lead: txt("Ut enim ad minim veniam, quis nostrud exercitation. Segmentos, tokens, marcas de agua y por qué entró o quedó fuera cada referencia.") },
+  { id: "entregas", label: txt("Entregas y recibos"), icon: FileCheck2, group: txt("Trazas"), title: txt("Reserva, render y ack"), lead: txt("Duis aute irure dolor in reprehenderit. Lease, fence y recibo por tarjeta entregada, con la diferencia entre «consumido» y «recibido».") },
+  { id: "panorama", label: txt("Panorama cognitivo"), icon: Activity, group: txt("Cognición"), title: txt("Censo real de la empresa"), lead: txt("Circuito Slow → Kernel → Runtime → Fast, tarjetas, memoria, grafo multicapa, atención y diario: lo que el sistema ha registrado de verdad.") },
+  { id: "agentes", label: txt("Agentes"), icon: Brain, group: txt("Cognición"), title: txt("Empleados digitales y su personalidad"), lead: txt("Identidad, tono, objetivo, memorias propias, SOPs, herramientas y permisos de cada agente, y cuántas veces ha cambiado su personalidad en los chats.") },
+  { id: "informes", label: txt("Informes"), icon: ClipboardCheck, group: txt("Cognición"), title: txt("Informes a demanda"), lead: txt("Preguntas sobre lo que el sistema ha registrado: circuito, inteligencia distribuida, conocimiento y dogfooding. Se generan, se guardan y se leen cuando hacen falta.") },
+  { id: "cuaderno", label: txt("Cuaderno y métodos"), icon: IdCard, group: txt("Cognición"), title: txt("Cómo se está compilando la empresa"), lead: txt("Avance de los 64 ejercicios de Mi Empresa, versiones, últimas ediciones y los métodos que has confirmado o retirado.") },
+  { id: "evolucion", label: txt("Empresa en el tiempo"), icon: Activity, group: txt("Cognición"), title: txt("Cómo se recompila la empresa"), lead: txt("Una foto diaria de la empresa compilada y lo que cambió: ejercicios, métodos, SOPs, publicación y capacidades.") },
+  { id: "entrenamiento", label: txt("Entrenamiento"), icon: Brain, group: txt("Cognición"), title: txt("¿Aprenden de ti?"), lead: txt("Qué métodos confirmados usan los agentes, con qué revisión, cuáles están obsoletos y cuánto consumimos.") },
+  { id: "efectos", label: txt("Efectos y recibos"), icon: FileCheck2, group: txt("Plataforma"), title: txt("Qué se ha hecho de verdad fuera"), lead: txt("Recibos de negocio por capacidad: confirmados, sin confirmar, pendientes o inciertos, y qué reconciliar.") },
+  { id: "capacidades", label: txt("Capacidades"), icon: Layers, group: txt("Plataforma"), title: txt("Qué puede hacer de verdad el runtime"), lead: txt("Contratos registrados con riesgo, efectos y aprobación, ejecutores, y lo instalado desde los repos hijos.") },
+  { id: "procedimientos", label: txt("SOPs y workflows"), icon: ClipboardCheck, group: txt("Cognición"), title: txt("Qué procedimientos se ejecutan"), lead: txt("SOPs ejecutados y cómo terminaron, disparadores que saltaron, runs por rol con su duración y las operaciones del kernel que los autorizaron.") },
+  { id: "consumo", label: txt("Consumo de modelos"), icon: Activity, group: txt("Cognición"), title: txt("Cuánto pensamos"), lead: txt("Llamadas a modelos por carril y día, tokens estimados, coste si hay precios definidos y el trabajo de Slow que generan.") },
+  { id: "fast", label: txt("Fast"), icon: Zap, group: txt("Cognición"), title: txt("El prompt que recibió Fast"), lead: txt("Excepteur sint occaecat cupidatat non proident. Prompt registrado, mensajes enviados, latencia, presupuesto y eventos públicos emitidos.") },
+  { id: "slow", label: txt("Slow"), icon: Hourglass, group: txt("Cognición"), title: txt("Trabajo durable, paso a paso"), lead: txt("Sunt in culpa qui officia deserunt. Cola, fence, intentos, presupuesto de contexto y de salida, y por qué un job terminó en fallo.") },
+  { id: "jev", label: "JEV", icon: ScanSearch, group: txt("Cognición"), title: txt("Las siete preguntas del clasificador"), lead: txt("Mollit anim id est laborum. Respuestas con sus probabilidades, modelo reportado, uso y recibo de salida (egress).") },
+  { id: "tarjetas", label: txt("Tarjetas"), icon: IdCard, group: txt("Cognición"), title: txt("De pensamiento a tarjeta"), lead: txt("At vero eos et accusamus. Tarjeta, evidencia, epistemia, familia ontológica y revisión propuesta frente a aprobada.") },
+  { id: "rag", label: "RAG", icon: Library, group: txt("Cognición"), title: txt("Qué se recuperó y qué se descartó"), lead: txt("Nam libero tempore, cum soluta nobis. Consulta, aciertos, revisiones obsoletas y estado degradado de la fuente.") },
+  { id: "grafo", label: txt("Grafo"), icon: Network, group: txt("Cognición"), title: txt("Aristas y su procedencia"), lead: txt("Temporibus autem quibusdam et aut officiis. Vecinos, profundidad, revisiones enlazadas y aristas rechazadas por cambio.") },
+  { id: "memoria", label: txt("Memoria longitudinal"), icon: Brain, group: txt("Cognición"), title: txt("Segmentos, retención y borrado"), lead: txt("Itaque earum rerum hic tenetur. Segmentos por evento, contexto narrativo empaquetado y ejecuciones de purga por antigüedad.") },
+  { id: "codigo", label: txt("Código"), icon: Route, group: txt("Plataforma"), title: txt("Desarrollo del código"), lead: txt("Informe diario de main y de las ramas activas, generado por GitHub Actions.") },
+  { id: "integraciones", label: txt("Fábrica de integraciones"), icon: Layers, group: txt("Plataforma"), title: txt("Del proveedor a la capacidad"), lead: txt("Almacén de lo que llega de APIs, SDK, Composio, MCP y webhooks, y su embudo hasta capacidad publicada.") },
+  { id: "kernel", label: txt("Kernel"), icon: Cpu, group: txt("Plataforma"), title: txt("Turnos, hijos y cierre"), lead: txt("Quis autem vel eum iure reprehenderit. Árbol de turnos, quién abrió y cerró, con qué motivo y qué auditoría dejó cada paso.") },
+  { id: "bus", label: txt("Bus de eventos"), icon: Radio, group: txt("Plataforma"), title: txt("Log durable y cursores"), lead: txt("Nemo enim ipsam voluptatem. Secuencia por tenant, causalidad, deduplicación y retraso de cada consumidor.") },
+  { id: "metricas", label: txt("Métricas y SLO"), icon: Activity, group: txt("Plataforma"), title: txt("Series, cuantiles y huecos"), lead: txt("Neque porro quisquam est. Latencia por etapa, saturación de carriles y la diferencia entre «cero medido» y «no disparó».") },
+  { id: "alertas", label: txt("Alertas y readiness"), icon: Siren, group: txt("Plataforma"), title: txt("Qué está listo y qué no"), lead: txt("Qui dolorem ipsum quia dolor. Preflight de secretos, estado de workers y alertas que distinguen silencio de avería.") },
+  { id: "rls", label: txt("Aislamiento y RLS"), icon: ShieldCheck, group: txt("Seguridad"), title: txt("Quién puede ver qué"), lead: txt("Ut enim ad minima veniam. Identidad, política vigente, aislamiento por tenant y pruebas de fuga entre cuentas.") },
+  { id: "egress", label: txt("Secretos y egress"), icon: KeyRound, group: txt("Seguridad"), title: txt("Qué sale y con qué permiso"), lead: txt("Quis nostrum exercitationem. Nombres de variables, nunca valores; permisos de salida, cuotas y caducidad de cada concesión.") },
+  { id: "auditoria", label: txt("Auditoría y cumplimiento"), icon: ClipboardCheck, group: txt("Seguridad"), title: txt("La cadena que se puede verificar"), lead: txt("At vero eos et accusamus et iusto. Entradas de auditoría con hash, verificación de cadena y límites declarados del sistema.") },
 ];
 
 const SECTION_IDS = SECTIONS.map((section) => section.id);
@@ -145,18 +146,18 @@ const SECTION_IDS = SECTIONS.map((section) => section.id);
 type ObsChat = { id: string; title: string; preview: string };
 
 const SEED_CHATS: ObsChat[] = [
-  { id: "q1", title: "Por qué el turno 4182 tardó 9 s", preview: "Sospecha del carril Fast, sin confirmar." },
-  { id: "q2", title: "JEV rechazó tres tarjetas seguidas", preview: "Comparar respuesta del clasificador con el recibo." },
-  { id: "q3", title: "Lectura cruzada entre dos tenants", preview: "Solo estructura: ninguna consulta real de datos." },
+  { id: "q1", title: txt("Por qué el turno 4182 tardó 9 s"), preview: txt("Sospecha del carril Fast, sin confirmar.") },
+  { id: "q2", title: txt("JEV rechazó tres tarjetas seguidas"), preview: txt("Comparar respuesta del clasificador con el recibo.") },
+  { id: "q3", title: txt("Lectura cruzada entre dos tenants"), preview: txt("Solo estructura: ninguna consulta real de datos.") },
 ];
 
 const LOREM_ROWS = [
-  "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
-  "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
-  "Ut enim ad minim veniam, quis nostrud exercitation ullamco.",
-  "Duis aute irure dolor in reprehenderit in voluptate velit esse.",
-  "Excepteur sint occaecat cupidatat non proident, sunt in culpa.",
-  "Mollit anim id est laborum, sed ut perspiciatis unde omnis.",
+  txt("Lorem ipsum dolor sit amet, consectetur adipiscing elit."),
+  txt("Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."),
+  txt("Ut enim ad minim veniam, quis nostrud exercitation ullamco."),
+  txt("Duis aute irure dolor in reprehenderit in voluptate velit esse."),
+  txt("Excepteur sint occaecat cupidatat non proident, sunt in culpa."),
+  txt("Mollit anim id est laborum, sed ut perspiciatis unde omnis."),
 ];
 
 const LOREM_STATS = ["00", "—", "0 ms", "n/d"];
@@ -173,7 +174,7 @@ function Block({ title, hint }: { title: string; hint: string }) {
           <li key={row}>
             <span className="ob-dot" aria-hidden="true" data-i={index} />
             <span>{row}</span>
-            <em>lorem</em>
+            <em>{txt("lorem")}</em>
           </li>
         ))}
       </ul>
@@ -189,30 +190,30 @@ function Workspace({ section, demo, onNavigate }: { section: Section; demo:boole
     <>
       <article className="ob-hero">
         <span className="ob-kicker">
-          {section.group} · workspace {String(SECTION_IDS.indexOf(section.id) + 1).padStart(2, "0")} de {SECTION_IDS.length}
+          {section.group}{" "}{txt("· workspace")}{" "}{String(SECTION_IDS.indexOf(section.id) + 1).padStart(2, "0")}{" "}{txt("de")}{" "}{SECTION_IDS.length}
         </span>
         <h1>{section.title}</h1>
         <p>{section.lead}</p>
         <div className="ob-hero-tags">
-          <span>Sin backend</span>
-          <span>Texto de relleno</span>
-          <span>Estructura validada</span>
+          <span>{txt("Sin backend")}</span>
+          <span>{txt("Texto de relleno")}</span>
+          <span>{txt("Estructura validada")}</span>
         </div>
       </article>
 
-      <div className="ob-stats" aria-label="Indicadores de relleno">
-        {["Eventos", "Traza media", "Latencia p99", "Incidencias"].map((label, index) => (
+      <div className="ob-stats" aria-label={txt("Indicadores de relleno")}>
+        {[txt("Eventos"), txt("Traza media"), txt("Latencia p99"), txt("Incidencias")].map((label, index) => (
           <div className="ob-stat" key={label}>
             <small>{label}</small>
             <b>{LOREM_STATS[index]}</b>
-            <em>lorem ipsum</em>
+            <em>{txt("lorem ipsum")}</em>
           </div>
         ))}
       </div>
 
       <div className="ob-grid">
-        <Block title="Qué se imprimirá aquí" hint="Contrato de datos previsto" />
-        <Block title="Estado del contrato" hint="Lo que tiene que existir antes de conectar" />
+        <Block title={txt("Qué se imprimirá aquí")} hint={txt("Contrato de datos previsto")} />
+        <Block title={txt("Estado del contrato")} hint={txt("Lo que tiene que existir antes de conectar")} />
       </div>
     </>
   );
@@ -307,7 +308,7 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
       SECTIONS.map((entry) => ({
         id: entry.id,
         label: entry.label,
-        group: "Ir a",
+        group: txt("Ir a"),
         hint: entry.group,
         keywords: entry.title,
         canPin: true,
@@ -320,13 +321,13 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
   );
 
   const shortcuts: SmartShortcut[] = [
-    { keys: "⌘K", label: "Buscar workspace o acción", group: "Navegación" },
-    { keys: "/", label: "Abrir la búsqueda", group: "Navegación" },
-    { keys: "⌘B", label: "Plegar o expandir el menú", group: "Navegación" },
-    { keys: "?", label: "Ver todos los atajos", group: "Navegación" },
-    { keys: "esc", label: "Cerrar capas y volver a la app", group: "Navegación" },
-    { keys: "doble clic", label: "Fijar o desfijar un acceso", group: "Accesos" },
-    { keys: "alt + ↑↓", label: "Mover un acceso fijado", group: "Accesos" },
+    { keys: "⌘K", label: txt("Buscar workspace o acción"), group: txt("Navegación") },
+    { keys: "/", label: txt("Abrir la búsqueda"), group: txt("Navegación") },
+    { keys: "⌘B", label: txt("Plegar o expandir el menú"), group: txt("Navegación") },
+    { keys: "?", label: txt("Ver todos los atajos"), group: txt("Navegación") },
+    { keys: "esc", label: txt("Cerrar capas y volver a la app"), group: txt("Navegación") },
+    { keys: "doble clic", label: txt("Fijar o desfijar un acceso"), group: txt("Accesos") },
+    { keys: "alt + ↑↓", label: txt("Mover un acceso fijado"), group: txt("Accesos") },
   ];
 
   if(!session.isCurrent())return null;
@@ -335,7 +336,7 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
       className={"ob-root meta-dock-root" + (collapsed ? " is-collapsed" : "")}
       role="dialog"
       aria-modal="true"
-      aria-label={demo?"Observabilidad y Ciberseguridad · meta-app de laboratorio":"Observabilidad y Ciberseguridad · piloto"}
+      aria-label={demo?txt("Observabilidad y Ciberseguridad · meta-app de laboratorio"):txt("Observabilidad y Ciberseguridad · piloto")}
     >
       <MetaDock entries={SECTIONS} activeView={section.id} onSelectView={go} namespace="agntia_obs" />
       <OrderGhost drag={orderDrag} />
@@ -344,7 +345,7 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
       <button
         type="button"
         className={"ob-scrim" + (drawer ? " is-on" : "")}
-        aria-label="Cerrar menú"
+        aria-label={txt("Cerrar menú")}
         onClick={() => setDrawer(false)}
       />
 
@@ -355,10 +356,10 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
           </div>
           <div className="ob-brand-text">
             <small>AgntiaPro</small>
-            <strong>Observabilidad</strong>
-            <em>y Ciberseguridad</em>
+            <strong>{txt("Observabilidad")}</strong>
+            <em>{txt("y Ciberseguridad")}</em>
           </div>
-          <button type="button" className="ob-rail-close" aria-label="Cerrar menú" onClick={() => setDrawer(false)}>
+          <button type="button" className="ob-rail-close" aria-label={txt("Cerrar menú")} onClick={() => setDrawer(false)}>
             <X size={16} />
           </button>
         </div>
@@ -376,19 +377,19 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
             setChats((list) => [
               {
                 id: `q${Date.now()}`,
-                title: "Nueva investigación",
-                preview: "Solo interfaz: aquí se abrirá una traza concreta.",
+                title: txt("Nueva investigación"),
+                preview: txt("Solo interfaz: aquí se abrirá una traza concreta."),
               },
               ...list,
             ])
           }
         />}
 
-        <nav className="ob-nav" aria-label="Workspaces de observabilidad">
+        <nav className="ob-nav" aria-label={txt("Workspaces de observabilidad")}>
           {pins.length > 0 && (
             <div className="ob-nav-group">
               <small>
-                <Pin size={10} aria-hidden="true" /> Fijados
+                <Pin size={10} aria-hidden="true" />{" "}{txt("Fijados")}
               </small>
               {pins.map((id) => {
                 const pinned = SECTIONS.find((entry) => entry.id === id);
@@ -441,23 +442,23 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
         <div className="ob-rail-foot">
           <div className="ob-progress">
             <div>
-              <span>Workspaces</span>
+              <span>{txt("Workspaces")}</span>
               <b>{demo ? SECTIONS.length : WORKSPACE_TOTALS.ready} / {demo ? SECTIONS.length : WORKSPACE_TOTALS.total}</b>
             </div>
             <span className="ob-track">
               <i style={{ width: demo ? "100%" : `${Math.round((WORKSPACE_TOTALS.ready / WORKSPACE_TOTALS.total) * 100)}%` }} />
             </span>
-            <small>{demo?"Estructura lista · contenido lorem ipsum":`${WORKSPACE_TOTALS.ready} listos · ${WORKSPACE_TOTALS.partial} parciales · ${WORKSPACE_TOTALS.noSource} sin fuente`}</small>
+            <small>{demo?txt("Estructura lista · contenido lorem ipsum"):txt("{ready} listos · {partial} parciales · {nosource} sin fuente", { ready: WORKSPACE_TOTALS.ready, partial: WORKSPACE_TOTALS.partial, nosource: WORKSPACE_TOTALS.noSource })}</small>
           </div>
           <button type="button" className="ob-back" onClick={onClose}>
             <ArrowLeft size={15} />
-            <span>Volver a la app</span>
+            <span>{txt("Volver a la app")}</span>
           </button>
           <div className="ob-user">
-            <span className="ob-avatar">OW</span>
+            <span className="ob-avatar">{txt("OW")}</span>
             <div>
-              <b>{demo?"Agntia Demo":"Sesión actual"}</b>
-              <small>{demo?"Propietario · demo":"Acceso según servidor"}</small>
+              <b>{demo?txt("Agntia Demo"):txt("Sesión actual")}</b>
+              <small>{demo?txt("Propietario · demo"):txt("Acceso según servidor")}</small>
             </div>
             <PanelLeft size={15} />
           </div>
@@ -467,20 +468,20 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
       <div className="ob-stage">
         <header className="ob-top">
           <div className="ob-top-left">
-            <button type="button" className="ob-icon-btn ob-only-mobile" aria-label="Abrir menú" onClick={() => setDrawer(true)}>
+            <button type="button" className="ob-icon-btn ob-only-mobile" aria-label={txt("Abrir menú")} onClick={() => setDrawer(true)}>
               <Menu size={17} />
             </button>
             <button
               type="button"
               className="ob-icon-btn ob-only-desktop"
-              aria-label={collapsed ? "Expandir menú" : "Plegar menú"}
+              aria-label={collapsed ? txt("Expandir menú") : txt("Plegar menú")}
               onClick={() => setCollapsed((value) => !value)}
             >
               <PanelLeft size={17} />
             </button>
-            <nav className="ob-crumb" aria-label="Ruta">
+            <nav className="ob-crumb" aria-label={txt("Ruta")}>
               <button type="button" className="ob-crumb-root" onClick={() => go("informe")}>
-                Observabilidad
+                {txt("Observabilidad")}
               </button>
               <ChevronRight size={13} />
               <span>{section.group}</span>
@@ -492,14 +493,14 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               className="ob-icon-btn"
-              aria-label="Buscar en observabilidad"
+              aria-label={txt("Buscar en observabilidad")}
               aria-haspopup="dialog"
               onClick={openPalette}
             >
               <Search size={16} />
             </button>
             <span className="ob-demo">
-              <span /> {demo?"Lorem ipsum":"Piloto de diagnóstico"}
+              <span /> {demo?txt("Lorem ipsum"):txt("Piloto de diagnóstico")}
             </span>
             <button
               type="button"
@@ -507,19 +508,19 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
               onClick={openPalette}
               aria-haspopup="dialog"
               aria-keyshortcuts="Meta+K Control+K"
-              title="Buscar workspaces y acciones (⌘K)"
+              title={txt("Buscar workspaces y acciones (⌘K)")}
             >
               <Search size={14} />
-              <span>Buscar en los {SECTIONS.length} workspaces…</span>
+              <span>{txt("Buscar en los")}{" "}{SECTIONS.length}{" "}{txt("workspaces…")}</span>
               <kbd>⌘K</kbd>
             </button>
             <button
               type="button"
               className="ob-btn ob-btn--ghost ob-only-desktop"
               disabled={!demo}
-              onClick={() => setNotice("El dump real llegará cuando el runtime exponga la traza.")}
+              onClick={() => setNotice(txt("El dump real llegará cuando el runtime exponga la traza."))}
             >
-              Exportar traza
+              {txt("Exportar traza")}
             </button>
             <button
               type="button"
@@ -527,7 +528,7 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
               onClick={() => togglePin(section.id)}
               aria-pressed={isPinned(section.id)}
             >
-              <Pin size={14} /> {isPinned(section.id) ? "Fijado" : "Fijar"}
+              <Pin size={14} /> {isPinned(section.id) ? txt("Fijado") : txt("Fijar")}
             </button>
           </div>
         </header>
@@ -542,7 +543,7 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
           </SplitPane>
 
           <footer className="ob-note">
-            {demo?<><b>Contenido de relleno.</b> Este workspace existe para validar navegación, densidad y comportamiento. Ningún texto ni cifra de esta pantalla describe el sistema real.</>:<><b>Diagnóstico parcial.</b> Sin autoridad operativa. No se muestran logs globales ni se ejecutan recuperaciones.</>}
+            {demo?<><b>{txt("Contenido de relleno.")}</b>{" "}{txt("Este workspace existe para validar navegación, densidad y comportamiento. Ningún texto ni cifra de esta pantalla describe el sistema real.")}</>:<><b>{txt("Diagnóstico parcial.")}</b>{" "}{txt("Sin autoridad operativa. No se muestran logs globales ni se ejecutan recuperaciones.")}</>}
           </footer>
         </div>
       </div>
@@ -550,7 +551,7 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
       {notice && (
         <div className="ob-toast" role="status">
           <span>{notice}</span>
-          <button type="button" aria-label="Cerrar aviso" onClick={() => setNotice(null)}>
+          <button type="button" aria-label={txt("Cerrar aviso")} onClick={() => setNotice(null)}>
             <X size={14} />
           </button>
         </div>
@@ -559,9 +560,9 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
       <SmartCommandPalette
         open={nav.paletteOpen}
         tone="code"
-        title="Observabilidad y Ciberseguridad"
+        title={txt("Observabilidad y Ciberseguridad")}
         subtitle={`${SECTIONS.length} workspaces`}
-        placeholder="Buscar workspace o acción…"
+        placeholder={txt("Buscar workspace o acción…")}
         commands={commands}
         recents={nav.recents}
         pins={pins}
@@ -572,7 +573,7 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
       <SmartShortcuts
         open={nav.shortcutsOpen}
         tone="code"
-        title="Atajos · Observabilidad"
+        title={txt("Atajos · Observabilidad")}
         shortcuts={shortcuts}
         onClose={nav.closeShortcuts}
       />

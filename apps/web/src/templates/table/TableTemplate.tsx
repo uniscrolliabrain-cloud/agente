@@ -1,3 +1,4 @@
+import { txt } from "../../i18n";
 import type { RuntimeViewSpec } from "@agente/domain/views";
 import { cellText } from "../format";
 import { Empty, Frame, type TemplateProps } from "../Frame";
@@ -8,7 +9,7 @@ type TableSpec = Extract<RuntimeViewSpec, { kind: "table" }>;
 export default function TableTemplate({ spec, bare, limit }: TemplateProps<TableSpec>) {
   return (
     <Frame spec={spec} bare={bare}>
-      {spec.rows.length === 0 ? <Empty>No hay datos para esta vista.</Empty> : (
+      {spec.rows.length === 0 ? <Empty>{txt("No hay datos para esta vista.")}</Empty> : (
         <div className="vw-table">
           <table role="table">
             <caption className="sr-only">{spec.title}</caption>
