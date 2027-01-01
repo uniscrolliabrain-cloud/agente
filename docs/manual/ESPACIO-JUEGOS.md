@@ -34,6 +34,8 @@ La portada baja como un muro (`PORTADA_MURO_V1`): entre lo de siempre salen los 
 
 Entre los cursos salen también los mundos de Luau Academy, primero el que toca, y seis carruseles de consejos (`CONSEJOS_MURO_V1`): los personajes de las portadas de los cursos hablan encima de su foto. Los textos se corrigen en `apps/web/src/juego/consejos-datos.ts`; no piden nada al servidor ni usan imágenes nuevas.
 
+Las materias que no son de juegos (ciencias, francés, valores…) van en `packages/domain/src/muro/` (`MURO_TEMAS_V1`): un archivo por materia y una línea en `index.ts`. Hay dos tipos de pieza: un carrusel de consejos, y una entrada corta que se abre en una ventanita, con una pregunta para comprobar si se ha entendido. El botón lleva la pregunta ya escrita al chat de Maya o de Gonzo. Las materias se turnan, así que no hay que tocar `Casa.tsx`. Lo que lleva `reserva: true` está hecho y guardado, pero no sale; quitarlo lo publica. Las fotos, a 840x560, en `apps/web/src/juego/img/muro/<materia>/`.
+
 Para jugar juntos se pone el mismo código de sala en todos los aparatos: caben ocho. Entre dos, la voz va directa de un aparato a otro; con más, pasa por el servidor sin guardarse. En Rodaje, «mi compañero» sigue pensado para dos.
 
 El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
