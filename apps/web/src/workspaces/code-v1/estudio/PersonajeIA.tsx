@@ -18,6 +18,7 @@ export function MunecoIA({ p, d, e, puede }: IA) {
   const [pide, setPide] = useState(false), [idea, setIdea] = useState(""), [con, setCon] = useState(MUNECOS_IA[0]!.id), [varios, setVarios] = useState<string[] | null>(null), [cuantos, setCuantos] = useState(20);
   const dibujos = [...(puede.imagenIa ? IMAGENES_IA : []), ...(puede.nanoIa ? DIBUJOS_NANO : [])], [dib, setDib] = useState(""), dibuja = dibujos.find((x) => x.id === dib) ?? dibujos[0], m = MUNECOS_IA.find((x) => x.id === con)!, ref = e.vista?.medios.find((x) => x.id === d.referencia);
   const va = (tipo: string) => e.vista?.trabajos.some((t) => t.proyecto === p.id && t.tipo === tipo && (t.estado === "marcha" || t.estado === "espera")) ?? false, suma = MUNECOS_IA.filter((x) => varios?.includes(x.id)).reduce((a, x) => a + x.precio, 0), pueblo = precioPueblo(cuantos, con, dibuja?.precio ?? DIBUJOS_NANO[0]!.precio);
+  if (e.nano === "juego") return <Preparar p={p} d={d} e={e} puede={puede} va={va("adaptar")}/>;
   return <><div className="agest-caja"><b>1 · El dibujo</b><p className="agest-nota">Una foto o un dibujo de cuerpo entero, de frente y con los brazos separados.</p>
     {ref && <div className="agest-botones"><Mini m={ref}/><span className="agest-nota">{ref.nombre}</span><button type="button" aria-label="Quitar el dibujo" onClick={() => void e.mando("referencia", { medio: null })}><X size={16}/></button></div>}
     <div className="agest-botones"><button type="button" onClick={() => setPide(true)}><Image size={16}/>{ref ? "Cambiar" : "Elegir o subir"}</button></div>

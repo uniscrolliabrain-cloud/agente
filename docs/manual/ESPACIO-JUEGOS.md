@@ -148,7 +148,7 @@ La cara es un retrato que dibuja el propio aparato (`CARA_VIVA_V1`, `apps/web/sr
 
 ## Agntia Code (`CODE_JUEGO_V2`)
 
-Se piensa con Gonzo, se copia su encargo y se pega en «Código». Agntia Code construye el juego y se juega en El Mundo. No sirve para otra cosa.
+Es el Agntia Code de gaming y Roblox. Se abre dentro de su app, con los botones de abajo y la barra lateral a la vista. Se le pide hablando o pegando un encargo de Gonzo. Hace juegos de El Mundo, scripts de Roblox y lo que los acompaña: personajes, objetos, música y tráileres. No sirve para otra cosa.
 
 Es de cada persona, no de la familia: sus chats y sus juegos solo los ve ella, tampoco quien dirige. Un juego lo ven los demás si su dueño pulsa «Hacer público»; entonces sale una copia de esa versión en la portada de quien tenga cuenta aquí.
 
@@ -161,7 +161,14 @@ Es de cada persona, no de la familia: sus chats y sus juegos solo los ve ella, t
 | `apps/server/src/code/juego/carpeta.ts` | Los juegos: un solo `index.html`, con doce versiones guardadas fuera de la caja |
 | `/juego-marco` y `apps/web/src/juego/Jugar.tsx` | Donde se juega: un marco sin sesión, sin internet y sin nada de la app |
 
-Los botones: «Probar», «Volver atrás», «Hacer público». Mientras construye se ve en directo lo que ejecuta. Escribir en un terminal, solo quien dirige y en su propia caja. No hay Estudio, vídeo, fotos, voz ni elección de modelo.
+Los botones: «Probar», «Volver atrás», «Hacer público». Mientras construye se ve en directo lo que ejecuta. Arriba están «Estudio», «Vídeo» y «Terminal» (`apps/web/src/juego/CodeGaming.tsx`), de uno en uno. El terminal es para todos: está en la caja de cada persona, sin red ni llaves. No hay fotos, voz ni elección de modelo.
+
+El Estudio y el vídeo (`JUEGO_ESTUDIO_V1`) son los de Agntia Code, cada persona con los suyos:
+
+- Agntia Code los maneja desde la caja por el mismo enchufe que usa para el modelo. Por ahí solo pasan `/engine-tools/estudio-mcp` y `/engine-tools/video-mcp`, con la llave de esa ejecución.
+- Lo de pago con IA está apagado y el navegador del Estudio, también. Los dibujos se piden a Maya.
+- El motor de vídeo es otro contenedor, solo de este espacio: nunca el del fundador. Lo usan todas las personas, pero cada puente solo enseña y toca los montajes que ha hecho esa persona (`Propios`, en `video-control.ts`). Lo único común es la marca.
+- Se encienden en el contenedor con `ESTUDIO_ENABLED=1`, `CODE_VIDEO_URL` y `CODE_VIDEO_TOKEN`. Sin ellas, los botones no salen.
 
 **Scripts de Roblox (`SCRIPTS_ROBLOX_V1`).** Si el encargo es para Roblox, los escribe en `roblox/server`, `roblox/client` y `roblox/shared` y salen en «Scripts de Roblox», bajo el chat, para copiarlos. No se ejecutan ni se publican. Si uno descarga código, habla con internet, pide Robux o usa módulos ajenos, lo dice antes de copiarlo.
 

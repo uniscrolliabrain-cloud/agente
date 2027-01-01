@@ -22,9 +22,11 @@ export const REPO = "juegos";
 const MAX_CAJAS = 12, OCIOSA_MS = 30 * 60_000;
 const LEE = /^\/(?:health|model-catalog|chats|tools|controls|loop|terminals|terminals\/t-[a-f0-9]{8}\/(?:stream|events)|sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
 const MANDA = /^\/(?:runs|terminals|terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close)|sessions\/[a-zA-Z0-9_-]{1,80}\/cancel)$/;
+/** JUEGO_ESTUDIO_V1 - el Estudio y el vídeo de cada persona. Sin puntos seguidos: no se sale de esas dos rutas. */
+const TALLER = /^\/(?:video|estudio)(?:\/(?!\.)[a-zA-Z0-9_.-]+)*$/, PESA = 62 * 1024 * 1024;
 const igual = (a: string, b: string) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 
-export interface CajasOpciones { raiz: string; lanzador: string; app: string; llave: string; modelos: readonly string[]; tope: number; cable?: string; pide?: typeof fetch }
+export interface CajasOpciones { raiz: string; lanzador: string; app: string; llave: string; modelos: readonly string[]; tope: number; cable?: string; /** Lo que enciende el Estudio y el vídeo, tal cual lo lee el puente. */ taller?: Record<string, string>; pide?: typeof fetch }
 /** Lo que se puede mirar de una persona sin encender su caja. */
 interface Sitio { carpeta: string; gasto: Gasto; versiones: Versiones }
 interface Caja extends Sitio { base: string; llave: string; hijo: ChildProcess; modelo: Server; terminal?: ChildProcess; usada: number }
@@ -75,14 +77,15 @@ export class Cajas {
     for (const d of ["", "estado", REPO, "motor", "casa", "terminal", "modelo"]) await mkdir(join(carpeta, d), { recursive: true, mode: 0o700 });
     // Si se apagó a medias queda un cerrojo de un proceso que ya no existe: esta caja la abre solo este reparto.
     const estado = join(carpeta, "estado"); for (const f of await readdir(estado)) if (f.endsWith(".lock")) await rm(join(estado, f), { recursive: true, force: true });
-    const { gasto, versiones } = this.sitioEn(carpeta), modelo = await abreModelo({ socket: enchufe(carpeta), gasto, llave: this.o.llave, modelos: this.o.modelos, ...(this.o.pide ? { pide: this.o.pide } : {}) });
+    let base: string | undefined;
+    const { gasto, versiones } = this.sitioEn(carpeta), modelo = await abreModelo({ socket: enchufe(carpeta), gasto, llave: this.o.llave, modelos: this.o.modelos, puente: () => base, ...(this.o.pide ? { pide: this.o.pide } : {}) });
     try {
-      const puerto = await puertoLibre(), llave = randomBytes(32).toString("hex"), base = `http://127.0.0.1:${puerto}`;
+      const puerto = await puertoLibre(), llave = randomBytes(32).toString("hex"); base = `http://127.0.0.1:${puerto}`;
       const hijo = spawn(process.execPath, ["--import", "tsx", join(this.o.app, "apps/server/src/code/bridge.ts")], { cwd: this.o.app, stdio: ["ignore", "inherit", "inherit"], env: this.entorno(carpeta, {
         CODE_JUEGO: "1", CODE_STATE_ROOT: estado, CODE_REPOS_ROOT: join(carpeta, REPO), CODE_ALLOWED_CHECKOUT: REPO, CODE_BRIDGE_HOST: "127.0.0.1", CODE_BRIDGE_PORT: String(puerto), CODE_BRIDGE_TOKEN: llave,
         // El puente pide una llave para arrancar; la de verdad se queda aquí.
         AGNTIA_CODE: "dentro-de-la-caja", CODE_CODEX_MODEL: this.o.modelos[0], CODE_OPENROUTER_MODELS: this.o.modelos.join(","), CODE_RUN_MAX_MS: String(15 * 60_000),
-        CODE_SANDBOX_REQUIRED: "1", CODE_SANDBOX_LAUNCHER: this.o.lanzador, CODE_TERMINAL_ENABLED: "1", CODE_TERMINAL_SOCKET: join(carpeta, "terminal", "host.sock") }) });
+        CODE_SANDBOX_REQUIRED: "1", CODE_SANDBOX_LAUNCHER: this.o.lanzador, CODE_TERMINAL_ENABLED: "1", CODE_TERMINAL_SOCKET: join(carpeta, "terminal", "host.sock"), ...this.o.taller }) });
       let muerto = false; hijo.once("exit", () => { muerto = true; }); hijo.once("error", () => { muerto = true; });
       for (let i = 0; ; i++) {
         if (muerto || i > 150) { hijo.kill("SIGKILL"); throw Error("CAJA_NO_ARRANCA"); }
@@ -125,7 +128,8 @@ export class Cajas {
 export function creaReparto(token: string, cajas: Cajas) {
   if (token.length < 32) throw Error("CODE_BRIDGE_CONFIG_REQUIRED");
   const app = new Hono<{ Variables: { persona: string } }>();
-  app.use("*", bodyLimit({ maxSize: 160_000, onError: (c) => c.json({ error: "body_too_large" }, 413) }));
+  const tope = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json({ error: "body_too_large" }, 413) }), poco = tope(160_000), mucho = tope(PESA);
+  app.use("*", (c, next) => (TALLER.test(c.req.path) ? mucho : poco)(c, next));
   app.use("*", async (c, next) => {
     if (!igual(c.req.header("authorization") ?? "", "Bearer " + token)) return c.json({ error: "unauthorized" }, 401);
     const persona = c.req.header("x-persona") ?? ""; if (!PERSONA.test(persona)) return c.json({ error: "persona" }, 400);
@@ -156,6 +160,14 @@ export function creaReparto(token: string, cajas: Cajas) {
     const { publico } = z.strictObject({ publico: z.boolean() }).parse(await c.req.json()), s = await cajas.sitio(c.get("persona")), sesion = c.req.param("sesion"); if (!s || !SESION.test(sesion)) return c.json({ error: "not_found" }, 404);
     const titulo = await s.versiones.publica(sesion, publico); return publico && titulo === null ? c.json({ error: "not_found" }, 404) : c.json({ titulo });
   });
+  app.on(["GET", "POST", "PUT", "PATCH", "DELETE"], ["/video", "/video/*", "/estudio", "/estudio/*"], async (c) => {
+    const ruta = c.req.path, sin = c.req.method === "GET" || c.req.method === "DELETE"; if (!TALLER.test(ruta)) return c.json({ error: "code_route_denied" }, 404);
+    const k = await cajas.abre(c.get("persona")), headers: Record<string, string> = {}, after = c.req.query("after");
+    for (const n of ["content-type", "range", "x-nombre", "x-licencia", "x-origen"]) { const v = c.req.header(n); if (v) headers[n] = v; }
+    const r = await cajas.pide(k, ruta + (after && /^\d{1,12}$/.test(after) ? "?after=" + after : ""), { method: c.req.method, headers, signal: c.req.raw.signal, ...(sin || !c.req.raw.body ? {} : { body: c.req.raw.body, duplex: "half" }) } as RequestInit);
+    const sale = new Headers({ "cache-control": "no-store", "x-content-type-options": "nosniff" }); for (const n of ["content-type", "content-length", "content-range", "accept-ranges", "cache-control"]) { const v = r.headers.get(n); if (v) sale.set(n, v); }
+    return new Response(r.body, { status: r.status, headers: sale });
+  });
   app.all("*", async (c) => {
     const get = c.req.method === "GET", ruta = c.req.path;
     if (!(get ? LEE : c.req.method === "POST" ? MANDA : /^$/).test(ruta)) return c.json({ error: "code_route_denied" }, 404);
@@ -174,7 +186,8 @@ export function creaReparto(token: string, cajas: Cajas) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.getuid?.() === 0) throw Error("CODE_REQUIRES_UNPRIVILEGED_USER");
   const e = process.env, cajas = new Cajas({ raiz: e.CODE_JUEGO_RAIZ ?? "/workspace/personas", lanzador: e.CODE_SANDBOX_LAUNCHER ?? "/usr/local/bin/code-sandbox-juego", app: e.CODE_APP_ROOT ?? "/opt/agntia-code", llave: e.AGNTIA_CODE ?? "",
-    modelos: (e.CODE_OPENROUTER_MODELS ?? "").split(",").map((s) => s.trim()).filter(Boolean), tope: Number(e.CODE_JUEGO_TOPE_USD ?? "2") });
+    modelos: (e.CODE_OPENROUTER_MODELS ?? "").split(",").map((s) => s.trim()).filter(Boolean), tope: Number(e.CODE_JUEGO_TOPE_USD ?? "2"),
+    taller: Object.fromEntries(["ESTUDIO_ENABLED", "CODE_VIDEO_URL", "CODE_VIDEO_TOKEN"].flatMap((n) => e[n] ? [[n, e[n]!]] : [])) });
   setInterval(() => { void cajas.barre(); }, 5 * 60_000).unref();
   for (const s of ["SIGTERM", "SIGINT"] as const) process.once(s, () => { void cajas.cierra().finally(() => process.exit(0)); });
   serve({ fetch: creaReparto(e.CODE_BRIDGE_TOKEN ?? "", cajas).fetch, hostname: e.CODE_BRIDGE_HOST ?? "127.0.0.1", port: Number(e.CODE_BRIDGE_PORT ?? "8789") });

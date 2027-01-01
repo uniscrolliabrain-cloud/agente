@@ -38,7 +38,9 @@ export function abiertoEnJuego(metodo: string, ruta: string, dirige: boolean): b
   return dirige || !(metodo === "DELETE" && /^\/api\/threads(?:\/|$)/.test(ruta));
 }
 
-export type PuertaCode = { base: string; llave: string; /** Sin dibujo ni vídeo por IA en el Estudio. */ sinIa?: true } | "cerrada" | "sin_puente";
+export type PuertaCode = { base: string; llave: string; /** Sin dibujo ni vídeo por IA en el Estudio. */ sinIa?: true; /** Para qué persona es, cuando el puente reparte entre varias. */ persona?: string } | "cerrada" | "sin_puente";
+/** Lo que identifica a la app, y a la persona, ante el puente. */
+export const llavePuente = (p: Exclude<PuertaCode, string>): Record<string, string> => ({ authorization: "Bearer " + p.llave, ...(p.persona ? { "x-persona": p.persona } : {}) });
 /**
  * CODE_JUEGO_V1 - el puente de Agntia Code de este espacio. Tiene su propio proceso, su carpeta y su llave: el del
  * fundador incluye una terminal con el código y las claves de Agntia, así que nunca se usa como reserva.

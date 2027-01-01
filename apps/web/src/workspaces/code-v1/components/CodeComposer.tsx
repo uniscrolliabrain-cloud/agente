@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Square, Paperclip, X, LoaderCircle, Check, Plus, Mic, Server, SquareTerminal, Clapperboard, Shapes } from "lucide-react";
 import { useAttachments, type AttachmentItem } from "../../../shared/attachments/useAttachments";
 import type { ChatAttachment } from "../../../types/api";
+import { txt } from "../../../i18n";
 const unavailableUpload = async (_file: File): Promise<ChatAttachment> => { throw new Error("Adjuntos no habilitados"); };
 export type CodeEngine="codex";
 export type CodeModel={id:string;label:string;provider:"openrouter";engines:readonly CodeEngine[];configured:boolean;/** Ve fotos. */ve?:boolean;/** Dólares por millón: lo que lee y lo que escribe. */entra?:number;sale?:number};
@@ -35,7 +36,7 @@ function AttachmentChip({item,remove,busy}:{item:AttachmentItem;remove:()=>void;
 }
 export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,upload,multipleAttachments=false,attachmentsExecutable=true,onTerminal,onServer,onVideo,onEstudio,voice,soloJuegos=false}:{
  draft:string;onDraft:(value:string)=>void;state:CodeRunState;canSend:boolean;canStop:boolean;onSend:(attachments:readonly ChatAttachment[])=>void;onStop:()=>void;upload?:(file:File)=>Promise<ChatAttachment>;multipleAttachments?:boolean;attachmentsExecutable?:boolean;
- onTerminal?:()=>void;onServer?:()=>void;onVideo?:()=>void;onEstudio?:()=>void;voice?:{on:boolean;toggle:()=>void};/** En El Mundo solo se pega texto. */soloJuegos?:boolean;
+ onTerminal?:()=>void;onServer?:()=>void;onVideo?:()=>void;onEstudio?:()=>void;voice?:{on:boolean;toggle:()=>void};/** En El Mundo solo se escribe: los paneles tienen sus botones arriba. */soloJuegos?:boolean;
 }){
  const [menu,setMenu]=useState(false);
  const plus=useRef<HTMLDivElement>(null);
@@ -76,17 +77,17 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
   {attachmentError&&<div role="alert" className="agcode-attachment">{attachmentError}</div>}
   <form className="agcode-composer" data-busy={busy} onSubmit={event=>{event.preventDefault();send()}}>
   <input ref={fileRef} type="file" multiple={multipleAttachments} hidden onChange={event=>{const files=Array.from(event.target.files??[]);event.target.value="";if(files.length&&upload&&!busy)pickFiles(files);}}/>
-  {(!soloJuegos||onTerminal)&&<div ref={plus}>
+  {!soloJuegos&&<div ref={plus}>
    <button type="button" className="agcode-icon" aria-label="Añadir" aria-haspopup="menu" aria-expanded={menu} onClick={()=>setMenu(value=>!value)}><Plus size={21}/></button>
    {menu&&<div className="agcode-plus-menu" role="menu">
-    {!soloJuegos&&<button type="button" role="menuitem" disabled={!upload||busy||items.length>=limit} onClick={()=>{setMenu(false);fileRef.current?.click();}}><Paperclip size={19}/> Archivos</button>}
+    <button type="button" role="menuitem" disabled={!upload||busy||items.length>=limit} onClick={()=>{setMenu(false);fileRef.current?.click();}}><Paperclip size={19}/> Archivos</button>
     <button type="button" role="menuitem" disabled={!onTerminal} onClick={()=>{setMenu(false);onTerminal?.();}}><SquareTerminal size={19}/><span>Terminal{!onTerminal&&<small>Aún sin activar</small>}</span></button>
     {onServer&&<button type="button" role="menuitem" onClick={()=>{setMenu(false);onServer();}}><Server size={19}/> Servidor</button>}
     {onVideo&&<button type="button" role="menuitem" onClick={()=>{setMenu(false);onVideo();}}><Clapperboard size={19}/> Vídeo</button>}
     {onEstudio&&<button type="button" role="menuitem" onClick={()=>{setMenu(false);onEstudio();}}><Shapes size={19}/> Estudio</button>}
    </div>}
   </div>}
-  <textarea ref={field} rows={1} maxLength={32000} aria-label="Instrucción" placeholder={soloJuegos?"Pega aquí el encargo de Gonzo":"Escribe un mensaje…"}
+  <textarea ref={field} rows={1} maxLength={32000} aria-label="Instrucción" placeholder={soloJuegos?txt("¿Qué hacemos en tu juego?",undefined,"juego"):"Escribe un mensaje…"}
    onPaste={event=>{
     const files=Array.from(event.clipboardData.files);
     if(upload&&!busy&&files.length){event.preventDefault();pickFiles(files);}
