@@ -10,6 +10,8 @@ import type { SesionDJ } from "./sesion";
 import "./clips.css";
 
 const pesa = (n: number) => n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1).replace(".", ",")} MB`;
+/** Hay móviles que no dicen cuánto dura: entonces decide lo que pesa. */
+const esCancion = (dura: number, peso: number) => dura ? dura >= 30 : peso > 450_000;
 const dicho = (e: unknown) => e instanceof Error ? e.message : txt("No ha podido ser.");
 export default function Clips({ s, cierra }: { s?: SesionDJ; /** Al poner uno en un plato. */ cierra?: () => void }) {
   const [clips, setClips] = useState<Clip[] | null>(null), [puede, setPuede] = useState(false), [limpia, setLimpia] = useState(false), [parte, setParte] = useState(true), [lava, setLava] = useState(true), [va, setVa] = useState(""), [marcha, setMarcha] = useState(""), [mal, setMal] = useState(""), [suena, setSuena] = useState<string | null>(null), [borra, setBorra] = useState<string | null>(null), [nombra, setNombra] = useState<string | null>(null);
@@ -20,7 +22,7 @@ export default function Clips({ s, cierra }: { s?: SesionDJ; /** Al poner uno en
   const trae = (c: Clip) => { if (s) return s.canciones.sonido(c); let f = guardados.current.get(c.id); if (!f) { f = sonidoDe(c); f.catch(() => guardados.current.delete(c.id)); guardados.current.set(c.id, f); } return f; };
   const mete = async (fs: FileList | null) => {
     const v = [...(fs ?? [])]; setMal(""); let fallo = "";
-    for (const [i, f] of v.entries()) { setVa("sube"); setMarcha(txt("Subiendo {n} de {total}…", { n: i + 1, total: v.length })); try { const c = await subeClip(f, puede && parte, await duraDe(f) >= 30); if (limpia && lava) { setMarcha(txt("Limpiando {n} de {total}…", { n: i + 1, total: v.length })); await cambiaClip(c.id, { limpio: true }).catch((e) => { fallo = txt("«{nombre}» está guardado sin limpiar: {fallo}", { nombre: c.nombre, fallo: dicho(e) }); }); } await lee(); } catch (e) { fallo = `«${f.name.slice(0, 40)}»: ${dicho(e)}`; } }
+    for (const [i, f] of v.entries()) { setVa("sube"); setMarcha(txt("Subiendo {n} de {total}…", { n: i + 1, total: v.length })); try { const c = await subeClip(f, puede && parte, esCancion(await duraDe(f), f.size)); if (limpia && lava) { setMarcha(txt("Limpiando {n} de {total}…", { n: i + 1, total: v.length })); await cambiaClip(c.id, { limpio: true }).catch((e) => { fallo = txt("«{nombre}» está guardado sin limpiar: {fallo}", { nombre: c.nombre, fallo: dicho(e) }); }); } await lee(); } catch (e) { fallo = `«${f.name.slice(0, 40)}»: ${dicho(e)}`; } }
     if (vivo.current) { setVa(""); setMal(fallo); } if (entra.current) entra.current.value = "";
   };
   const toca = (c: Clip) => {
