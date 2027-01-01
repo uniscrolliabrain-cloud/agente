@@ -1369,18 +1369,7 @@ export async function createApp(
       chats: (texto) => searchChats(tdb, owner, { texto }),
     }, scope, owner, signal)])).filter((set) => set !== null);
   agent.companyTools = companyTools;
-  // CUIDADO_JUEGO_V1 - se avisa a quien dirige sin copiar lo escrito: lo de Maya y Gonzo lo lee en los chats.
-  const avisaDeCuidado = async (tenantId: string, owner: string, peligro: boolean, a: { quien: string; clave: string; chat?: string; /** Lo de Agntia Code es de cada uno: no se enseña ni se copia. */ privado?: boolean; /** DIARIO_JUEGO_V1 - lo ha contado en su diario. */ diario?: true }) => {
-    // Lo que escribe quien dirige es suyo: no se le cuenta a nadie.
-    if ((await tenantService.findMembership(owner, tenantId))?.role === "owner") return;
-    const cuentas = (await accounts.all(tenantId)).filter((a) => a.userId !== owner), nombre = (await users.getById(owner))?.name ?? "Alguien";
-    const titulo = a.chat ? peligro ? "Mira este chat cuanto antes" : "Mira este chat" : peligro ? "Habla con esta persona cuanto antes" : "Aviso del juego";
-    const texto = a.chat ? `${nombre} ha escrito a ${a.quien} algo que conviene que leas. Está en sus chats.` : a.diario ? `${nombre} ha contado en su diario algo que preocupa. El diario es suyo y no se copia: pregúntale cómo está.` : a.privado ? `${nombre} ha escrito algo delicado en ${a.quien}. Lo que escribe ahí es privado y no se copia: pregúntale cómo está.` : `${nombre} le ha dicho algo delicado a ${a.quien}, un personaje del juego. Esas charlas no se guardan: pregúntale cómo está.`;
-    for (const c of cuentas) if ((await tenantService.findMembership(c.userId, tenantId))?.role === "owner")
-      await agent.notify(c.userId, titulo, texto, undefined, a.clave, { persona: owner, ...(a.chat ? { chat: a.chat } : {}) });
-  };
-  agent.ownAgent = async (tenantId, owner = "", threadId, dicho) => await esJuego(db, tenantId) ? runInTenantScope({ tenantId, actorId: owner || "juego" }, () => agenteDelChat(tdb, owner, threadId, (que, quien, mensaje) =>
-    avisaDeCuidado(tenantId, owner, que.aviso === "peligro", { quien: quien === "maya" ? "Maya" : "Gonzo", clave: `cuidado:${owner}:${threadId}:${mensaje}`, ...(threadId ? { chat: threadId } : {}) }),
+  agent.ownAgent = async (tenantId, owner = "", threadId, dicho) => await esJuego(db, tenantId) ? runInTenantScope({ tenantId, actorId: owner || "juego" }, () => agenteDelChat(tdb, owner, threadId,
     // MAYA_IMAGEN_V1 - con su tope por persona y día, y nunca en una alarma.
     creaConIa && !enAlarma() ? async (hilo, mensaje, signal) => creaConIa ? imagenesDeMaya({ db: tdb, files, drive }, creaConIa, { tenantId, actorId: owner }, owner, { threadId: hilo, messageId: mensaje }, signal, loHizo(bus, owner), (c) => apuntaCoste(db, tenantId, c)) : null : undefined, typeof puertaDelJuego() !== "string", dicho)) : null;
   agent.agentOfProcedure = (tenantId, sopId) => agentOfProcedure(personaRegistry, tenantId, sopId);
@@ -1455,8 +1444,7 @@ export async function createApp(
   };
   montaCodeJuego(app as never, { quien: (c) => enElJuego(c.get("ctx") as AppCtx), puerta: () => puertaDelJuego(), db: tdb, completa,
     sigue: async (c) => { const [quien, owner] = await Promise.all([enElJuego(c.get("ctx") as AppCtx), auth.owner(c.req.header("authorization"))]); return Boolean(quien && quien !== "cerrada" && quien.dirige && owner === c.get("owner")); },
-    nombre: async (id) => { const [membership, user] = await Promise.all([tenantService.findMembership(id, JUEGO_TENANT), users.getById(id).catch(() => null)]); return membership && user?.active ? user.name : null; },
-    avisa: (id, peligro) => runInTenantScope({ tenantId: JUEGO_TENANT, actorId: id }, () => avisaDeCuidado(JUEGO_TENANT, id, peligro, { quien: "Agntia Code", clave: `cuidado:${id}:code:${peligro}:${new Date().toISOString().slice(0, 13)}`, privado: true })) });
+    nombre: async (id) => { const [membership, user] = await Promise.all([tenantService.findMembership(id, JUEGO_TENANT), users.getById(id).catch(() => null)]); return membership && user?.active ? user.name : null; } });
   // CODE_VIDEO_V1 - cookie de 15 min para el material ligero del panel. Solo fundador.
   app.post("/api/code/video/media-session", async (c) => {
     const principal = c.get("ctx");
@@ -1758,7 +1746,7 @@ app.post("/api/billing/customer", async (c) => {
       if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));
       app.route("/api/cuenta", accountRoutes(accounts));
       if (!config.autonomousTenant) { const juego = juegoRoutes({ db, records: tdb, users, tenants: tenantService, accounts, isFounder: (ctx) => isFounder(ctx as AppCtx),
-        completa, avisa: (owner, que, quien, donde) => runInTenantScope({ tenantId: JUEGO_TENANT, actorId: owner }, () => avisaDeCuidado(JUEGO_TENANT, owner, que.aviso === "peligro", { quien: quien === "maya" ? "Maya" : "Gonzo", ...(donde ? { diario: true as const } : {}), clave: `cuidado:${owner}:${donde ?? "llamada"}:${quien}:${que.aviso}:${new Date().toISOString().slice(0, 13)}` })),
+        completa,
         dibujos: (userId, hilo) => creacionesDe({ db: tdb, files }, { tenantId: JUEGO_TENANT, actorId: userId }, hilo),
         foto: async (viewer, id) => { const f = (await profiles.get(id)).foto; if (!f) return null; const u = new URL(auth.sign(viewer, `/api/perfil/imagen/${f}`)); return u.pathname + u.search; },
         ...(semanalSend ? { envia: (m) => semanalSend({ ...m, from: semanalFrom ?? "chats@localhost.test" }) } : {}) }); app.route("/api/juego", juego.app); informeJuego = juego.informe; }
@@ -1768,8 +1756,6 @@ app.post("/api/billing/customer", async (c) => {
   // MUNDO_3D_V1 - mundos y piezas de Gaming.
   app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}),
     ...(config.ownVoice ? { ownVoice: config.ownVoice } : {}),
-    // Un aviso por personaje, persona y hora: insistir no llena la campana.
-    avisa: async ({ tenantId, owner }, peligro, personaje) => { if (await esJuego(db, tenantId)) await runInTenantScope({ tenantId, actorId: owner }, () => avisaDeCuidado(tenantId, owner, peligro, { quien: personaje, clave: `cuidado:${owner}:mundo:${personaje}:${peligro}:${new Date().toISOString().slice(0, 13)}` })); },
     // Los personajes contestan con el modelo gratis de NVIDIA, que tarda un segundo. Si no está o falla, con el de siempre.
     complete: async (input) => {
       const rapido = options.mailComplete ? undefined : perfilDe(DE_FUERA);

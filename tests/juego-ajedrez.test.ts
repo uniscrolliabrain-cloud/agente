@@ -63,19 +63,19 @@ test("si a la IA se le escapa la jugada buena, se nota", () => {
 });
 
 function casa(contesta = "Mira tu caballo.") {
-  const datos = new Map<string, any>(), pedido: { system: string; user: string }[] = [], avisos: string[] = [], app = new Hono<any>(); app.onError((e, c) => c.json({ error: e.message }, (e as any).statusCode ?? (e as any).status ?? 500));
+  const datos = new Map<string, any>(), pedido: { system: string; user: string }[] = [], app = new Hono<any>(); app.onError((e, c) => c.json({ error: e.message }, (e as any).statusCode ?? (e as any).status ?? 500));
   app.use("*", async (c, next) => { c.set("owner", c.req.header("x-yo")); c.set("ctx", { tenantId: "juego", actor: { kind: "human" } }); await next(); });
-  app.route("/", ajedrezRoutes({ db: { get: async (o: string, k: string, id: string) => structuredClone(datos.get(`${o}/${k}/${id}`) ?? null), put: async (o: string, k: string, v: any) => { datos.set(`${o}/${k}/${v.id}`, structuredClone(v)); return v; } } as never, agente: async (q) => DE_SERIE[q], completa: async (x) => { pedido.push(x); return contesta; }, avisa: async (yo) => { avisos.push(yo); } }) as never);
+  app.route("/", ajedrezRoutes({ db: { get: async (o: string, k: string, id: string) => structuredClone(datos.get(`${o}/${k}/${id}`) ?? null), put: async (o: string, k: string, v: any) => { datos.set(`${o}/${k}/${v.id}`, structuredClone(v)); return v; } } as never, agente: async (q) => DE_SERIE[q], completa: async (x) => { pedido.push(x); return contesta; } }) as never);
   const pide = async (yo: string, metodo: string, ruta: string, body?: unknown) => { const r = await app.request(ruta, { method: metodo, headers: { "x-yo": yo, "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: r.status, json: await r.json() as any }; };
-  return { pide, pedido, avisos };
+  return { pide, pedido };
 }
 test("cada persona guarda su partida, y una partida imposible no entra", async () => {
   const { pide } = casa(), v = { jugadas: ["e2e4", "e7e5"], blancas: true, nivel: "facil", tutor: "maya" }; assert.equal((await pide("hijo", "GET", "/ajedrez")).json.partida, null); assert.equal((await pide("hijo", "PUT", "/ajedrez", v)).status, 200);
   assert.deepEqual((await pide("hijo", "GET", "/ajedrez")).json.partida, v); assert.equal((await pide("padre", "GET", "/ajedrez")).json.partida, null); assert.equal((await pide("hijo", "PUT", "/ajedrez", { ...v, jugadas: ["e2e5"] })).status, 422); assert.equal((await pide("hijo", "PUT", "/ajedrez", { ...v, nivel: "dios" })).status, 422);
 });
 test("el tutor contesta con la partida comprobada delante, y ante algo delicado no se llama al modelo", async () => {
-  const { pide, pedido, avisos } = casa(), v = { quien: "maya", antes: [], jugadas: ["e2e4", "d7d5"], blancas: true }; assert.equal((await pide("hijo", "POST", "/ajedrez/habla", { ...v, dicho: "¿qué hago?" })).json.decir, "Mira tu caballo.");
+  const { pide, pedido } = casa(), v = { quien: "maya", antes: [], jugadas: ["e2e4", "d7d5"], blancas: true }; assert.equal((await pide("hijo", "POST", "/ajedrez/habla", { ...v, dicho: "¿qué hago?" })).json.decir, "Mira tu caballo.");
   assert.match(pedido[0]!.user, /1\. e4 d5/); assert.match(pedido[0]!.user, /En peligro, de quien aprende: el peón de e4/); assert.match(pedido[0]!.system, /Nunca digas qué jugada hacer/); assert.match(pedido[0]!.system, /LÍMITES/); assert.doesNotMatch(pedido[0]!.system, /Aquí no lo ves/);
-  const mal = await pide("hijo", "POST", "/ajedrez/habla", { ...v, dicho: "me quiero morir" }); assert.equal(pedido.length, 1); assert.deepEqual(avisos, ["hijo"]); assert.match(mal.json.decir, /112|adulto|padres/); assert.equal((await pide("hijo", "POST", "/ajedrez/habla", { ...v, jugadas: ["a1a8"], dicho: "hola" })).status, 422);
+  const mal = await pide("hijo", "POST", "/ajedrez/habla", { ...v, dicho: "me quiero morir" }); assert.equal(pedido.length, 1); assert.match(mal.json.decir, /112|adulto|padres/); assert.equal((await pide("hijo", "POST", "/ajedrez/habla", { ...v, jugadas: ["a1a8"], dicho: "hola" })).status, 422);
   assert.match(promptDe(DE_SERIE.maya, "maya", false, undefined, false, true), /«Ajedrez», en el menú[\s\S]*LÍMITES/);
 });

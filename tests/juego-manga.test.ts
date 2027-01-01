@@ -10,14 +10,14 @@ import { ELECCIONES, historia, PAGINAS, piezas, prompt, TALLER, type Elegidas, t
 
 const TODO: Elegidas = Object.fromEntries([...ELECCIONES].map(([id, e]) => [id, { op: e.opciones[0]!.id }]));
 function casa() {
-  const datos = new Map<string, any>(), avisos: string[] = [], reloj = { t: Date.parse("2027-01-01T10:00:00Z") };
+  const datos = new Map<string, any>(), reloj = { t: Date.parse("2027-01-01T10:00:00Z") };
   const db = { get: async (o: string, k: string, id: string) => structuredClone(datos.get(`${o}/${k}/${id}`) ?? null), put: async (o: string, k: string, v: any) => { datos.set(`${o}/${k}/${v.id}`, structuredClone(v)); return v; }, list: async () => [], insertIfAbsent: async () => null, compareAndSwap: async () => null } as never;
   const app = new Hono<any>(); app.onError((e, c) => c.json({ error: e.message }, ((e as any).statusCode ?? (e as any).status ?? 500)));
   app.use("*", async (c, next) => { c.set("owner", c.req.header("x-yo")); c.set("ctx", { tenantId: c.req.header("x-en") ?? "juego", actor: { kind: "human" } }); await next(); });
   const dibujo = (id: string, x = {}) => ({ id, messageId: "m", person: "laia", tipo: "imagen", que: "", estado: "hecho", url: `/x/${id}`, ...x });
-  app.route("/", casaRoutes({ db, ahora: () => reloj.t, dentro: async (t) => t === "juego", personas: async () => [], dibujos: async (yo, hilo) => { assert.equal(hilo, undefined); return yo === "ana" ? [dibujo("a"), dibujo("b", { estado: "marcha", url: undefined }), dibujo("c")] as never : []; }, avisa: async (yo) => { avisos.push(yo); } }) as never);
+  app.route("/", casaRoutes({ db, ahora: () => reloj.t, dentro: async (t) => t === "juego", personas: async () => [], dibujos: async (yo, hilo) => { assert.equal(hilo, undefined); return yo === "ana" ? [dibujo("a"), dibujo("b", { estado: "marcha", url: undefined }), dibujo("c")] as never : []; } }) as never);
   const pide = async (yo: string, metodo: string, ruta: string, body?: unknown, en = "juego") => { const r = await app.request(ruta, { method: metodo, headers: { "x-yo": yo, "x-en": en, "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: r.status, json: await r.json() as any }; };
-  return { pide, avisos, db, datos };
+  return { pide, db, datos };
 }
 
 test("ocho prompts enteros: cada duelo tiene un ganador, cada lámina sus cuatro pasos y nada salta el cuidado", () => {
@@ -52,8 +52,8 @@ test("cada persona lleva su historia; lo que no existe no entra y desde fuera no
 test("los dibujos para la página son los suyos, hechos, y el último primero", async () => {
   const { pide } = casa(); assert.deepEqual((await pide("ana", "GET", "/manga/dibujos")).json.dibujos.map((d: any) => d.id), ["c", "a"]); assert.deepEqual((await pide("luis", "GET", "/manga/dibujos")).json.dibujos, []);
 });
-test("lo escrito con sus palabras pasa por el cuidado: no se guarda y se avisa", async () => {
-  const { pide, avisos } = casa(), r = await pide("ana", "PUT", "/manga", { elige: { id: "quiere", mia: "me quiero morir" } }); assert.match(r.json.decir, /112|adulto|padres/); assert.deepEqual(avisos, ["ana"]); assert.deepEqual((await pide("ana", "GET", "/manga")).json.elegidas, {});
+test("lo escrito con sus palabras pasa por el cuidado: no se guarda", async () => {
+  const { pide } = casa(), r = await pide("ana", "PUT", "/manga", { elige: { id: "quiere", mia: "me quiero morir" } }); assert.match(r.json.decir, /112|adulto|padres/); assert.deepEqual((await pide("ana", "GET", "/manga")).json.elegidas, {});
 });
 test("Maya sabe de la historia un rato; Gonzo no, y los límites van siempre detrás", async () => {
   const { pide, db, datos } = casa(); datos.set("ana/threads/m", { id: "m", agent: "laia" }); datos.set("ana/threads/g", { id: "g", agent: "lucas" });
