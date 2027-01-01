@@ -1,0 +1,135 @@
+{
+  "kind": "campaign-report",
+  "generatedAt": "2027-01-01T11:43:42.793Z",
+  "since": "2026-12-31T11:43:42.424Z",
+  "days": 1,
+  "heads": [
+    {
+      "ref": "informe-diario-2027-01-01",
+      "label": "#366",
+      "filesChanged": 1
+    },
+    {
+      "ref": "claude/recibos-en-el-chat",
+      "label": "#357",
+      "filesChanged": 22
+    },
+    {
+      "ref": "entrada/clave",
+      "label": "#349",
+      "filesChanged": 5
+    },
+    {
+      "ref": "informe-diario-2026-12-31",
+      "label": "#334",
+      "filesChanged": 1
+    },
+    {
+      "ref": "podcast/estudio-de-grabacion",
+      "label": "#332",
+      "filesChanged": 30
+    },
+    {
+      "ref": "claude/enero-2027",
+      "label": "#327",
+      "filesChanged": 5
+    },
+    {
+      "ref": "claude/project-thread-72gimm",
+      "label": "#326",
+      "filesChanged": 31
+    },
+    {
+      "ref": "uniscrolliabrain-cloud-patch-3",
+      "label": "#292",
+      "filesChanged": 2
+    }
+  ],
+  "collisions": [
+    {
+      "file": "apps/server/src/app.ts",
+      "by": [
+        "#357",
+        "#349",
+        "#332"
+      ]
+    }
+  ],
+  "mainDrift": [
+    {
+      "label": "#357",
+      "ref": "claude/recibos-en-el-chat",
+      "behind": 130,
+      "files": [
+        "apps/server/src/app.ts",
+        "apps/server/src/crear-tools.ts",
+        "apps/server/src/engine/conversation.ts",
+        "apps/web/src/components/SidebarChat.tsx",
+        "apps/web/src/components/chat-ux-v2/ChatPanelUX.tsx",
+        "apps/web/src/product/composition/ChatViews.tsx"
+      ]
+    },
+    {
+      "label": "#349",
+      "ref": "entrada/clave",
+      "behind": 136,
+      "files": [
+        "apps/server/src/app.ts",
+        "apps/web/src/components/SettingsMenu.tsx"
+      ]
+    },
+    {
+      "label": "#332",
+      "ref": "podcast/estudio-de-grabacion",
+      "behind": 180,
+      "files": [
+        "apps/server/src/app.ts",
+        "apps/server/src/config.ts",
+        "apps/web/src/App.tsx",
+        "apps/web/src/asistente/nombres.ts",
+        "apps/web/src/components/CommandPalette.tsx",
+        "apps/web/src/components/SidebarV2.tsx",
+        "apps/web/src/config/visual-composition.tsx",
+        "apps/web/src/workspaces/escritorio-v1/catalogo.ts",
+        "packages/domain/src/libro-textos.ts"
+      ]
+    },
+    {
+      "label": "#326",
+      "ref": "claude/project-thread-72gimm",
+      "behind": 225,
+      "files": [
+        "apps/server/src/juego-cuidado.ts",
+        "tests/juego-cuidado.test.ts"
+      ]
+    }
+  ],
+  "stale": [],
+  "agents": [],
+  "convergences": [],
+  "docs": {
+    "areas": {
+      "README.md": 1,
+      "coherencia": 25,
+      "legacy": 5097,
+      "manual": 140,
+      "mapa": 285,
+      "pendientes": 97
+    },
+    "activity": {
+      "manual": {
+        "added": 3,
+        "modified": 27,
+        "deleted": 0,
+        "renamed": 0
+      },
+      "(estructura antigua)": {
+        "added": 256,
+        "modified": 12,
+        "deleted": 0,
+        "renamed": 0
+      }
+    },
+    "catalogs": []
+  }
+}
