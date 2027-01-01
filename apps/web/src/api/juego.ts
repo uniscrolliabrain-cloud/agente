@@ -5,6 +5,7 @@ import type { Rasgos } from "../lib/cara-viva";
 import type { Creacion } from "./chat-views";
 import { apiFetch } from "./client";
 import { local, txt, txtDato } from "../i18n";
+import { enEspanol, enIdioma, recuerda } from "../juego/textos";
 
 export type Quien = "maya" | "gonzo";
 export interface Persona { id: string; nombre: string; dirige: boolean; /** Lo que se dijo al darle de alta: «Mamá», «Hija»… */ rotulo?: string; foto: string | null; enLinea: boolean }
@@ -52,9 +53,9 @@ export interface CursoEnLista { n: number; slug: string; titulo: string; lema: s
 export interface CursoActivo { n: number; titulo: string; hechos: number; total: number; modulo?: number; paso?: number; pasito?: string }
 export interface Cursos { activo: CursoActivo | null; cursos: CursoEnLista[] }
 export interface Curso extends CursoEnLista { reglas: string[]; rack: string[][]; modulos: { titulo: string; pasos: { titulo: string; hace: string; logrado: string }[] }[]; /** Solo le llega a quien dirige. */ aprende?: string }
-export const leeCursos = () => apiFetch<Cursos>("/api/juego/casa/cursos");
-export const leeCurso = (n: number) => apiFetch<Curso>(`/api/juego/casa/cursos/${n}`);
-export const mueveCurso = (activo: number | null, hechos?: number) => apiFetch<Cursos>("/api/juego/casa/cursos", { method: "PUT", body: { activo, ...(hechos === undefined ? {} : { hechos }) } });
+export const leeCursos = () => enIdioma(apiFetch<Cursos>("/api/juego/casa/cursos"), "cursos");
+export const leeCurso = (n: number) => enIdioma(apiFetch<Curso>(`/api/juego/casa/cursos/${n}`), "cursos");
+export const mueveCurso = (activo: number | null, hechos?: number) => enIdioma(apiFetch<Cursos>("/api/juego/casa/cursos", { method: "PUT", body: { activo, ...(hechos === undefined ? {} : { hechos }) } }), "cursos");
 
 /** LUAU_ACADEMIA_V1 - el mapa de Luau Academy, ejercicios y progreso. El servidor corrige y guarda. */
 export type EstadoAcademia = "introducida" | "practicando" | "consolidando" | "dominada" | "necesita_repaso";
@@ -70,9 +71,15 @@ export interface Academia { escuela: EscuelaAcademia & { lema: string }; escuela
 export interface FinAcademia { nodo: string; tipo: string; titulo: string; xpGanado: number; aciertos: number; total: number; errores: number; pistas: number; competencias: { id: string; nombre: string; estado: EstadoAcademia }[]; siguiente: { id: string; titulo: string } | null }
 export interface RespuestaAcademia { correcto: boolean; feedback: string; explicacion: string; xpGanado: number; nuevasInsignias: InsigniaAcademia[]; fin: FinAcademia | null; vista: Academia }
 const deEscuela = (id: string) => id === "luau" ? "" : `?escuela=${encodeURIComponent(id)}`;
-export const leeAcademia = (escuela = "luau") => apiFetch<Academia>(`/api/juego/casa/academia${deEscuela(escuela)}`);
-export const abreAcademia = (escuela: string, nodo: string) => apiFetch<Academia>(`/api/juego/casa/academia/abrir${deEscuela(escuela)}`, { method: "POST", body: { nodo } });
-export const respondeAcademia = (escuela: string, ejercicio: string, respuesta: unknown, pista: number) => apiFetch<RespuestaAcademia>(`/api/juego/casa/academia/responder${deEscuela(escuela)}`, { method: "POST", body: { ejercicio, respuesta, pista } });
+/** Solo la escuela de Luau tiene textos en otros idiomas; las demás enseñan un idioma y se dejan como están. */
+async function enClase<T>(escuela: string, lo: Promise<T>, vista: (x: T) => Academia): Promise<T> {
+  if (escuela !== "luau") return lo;
+  const x = await lo, dicho = await enIdioma(Promise.resolve(x), "cursos"), e = vista(x).sesion?.ejercicio;
+  recuerda(e ? [...(e.opciones ?? []), ...(e.piezas ?? []), ...(e.izquierda ?? []), ...(e.derecha ?? [])] : []); return dicho;
+}
+export const leeAcademia = (escuela = "luau") => enClase(escuela, apiFetch<Academia>(`/api/juego/casa/academia${deEscuela(escuela)}`), (x) => x);
+export const abreAcademia = (escuela: string, nodo: string) => enClase(escuela, apiFetch<Academia>(`/api/juego/casa/academia/abrir${deEscuela(escuela)}`, { method: "POST", body: { nodo } }), (x) => x);
+export const respondeAcademia = (escuela: string, ejercicio: string, respuesta: unknown, pista: number) => enClase(escuela, apiFetch<RespuestaAcademia>(`/api/juego/casa/academia/responder${deEscuela(escuela)}`, { method: "POST", body: { ejercicio, respuesta: escuela === "luau" ? enEspanol(respuesta) : respuesta, pista } }), (x) => x.vista);
 
 /** CURSO_DJ_V1 - por qué clase del curso de DJ va quien mira, y el profe contestando con la mesa delante. */
 export interface CaminoDj { hechas: string[]; profe: Quien; total: number }
@@ -91,8 +98,8 @@ export const leeDibujosManga = async () => (await apiFetch<{ dibujos: Creacion[]
 /** CONOCETE_V1 - los cuestionarios y lo que le ha salido a quien mira. */
 export interface Salio { nombre: string; dice: string; bien: string; ojo: string; prueba: string; segundo: string | null; at: string }
 export interface Cuestionario { id: string; titulo: string; lema: string; quien: Quien; pregunta: string; preguntas: { p: string; r: { n: number; texto: string }[] }[]; resultado: Salio | null }
-export const leeConocete = () => apiFetch<{ cuestionarios: Cuestionario[] }>("/api/juego/casa/conocete");
-export const hazCuestionario = (id: string, respuestas: number[]) => apiFetch<{ resultado: Salio }>(`/api/juego/casa/conocete/${encodeURIComponent(id)}`, { method: "POST", body: { respuestas } });
+export const leeConocete = () => enIdioma(apiFetch<{ cuestionarios: Cuestionario[] }>("/api/juego/casa/conocete"), "casa");
+export const hazCuestionario = (id: string, respuestas: number[]) => enIdioma(apiFetch<{ resultado: Salio }>(`/api/juego/casa/conocete/${encodeURIComponent(id)}`, { method: "POST", body: { respuestas } }), "casa");
 /** DIARIO_JUEGO_V1 - el diario de quien mira, y de nadie más. */
 export interface Pagina { id: string; at: string; texto: string; animo: number | null; quien: Quien; respuesta: string | null }
 export const leeDiario = () => apiFetch<{ paginas: Pagina[] }>("/api/juego/casa/diario");

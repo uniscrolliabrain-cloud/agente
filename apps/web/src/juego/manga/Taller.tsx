@@ -10,6 +10,7 @@ import { dictating } from "../../ux/speech-recognition";
 import { Copiar } from "../Copiar";
 import Musica from "../Musica";
 import { CARAS } from "../Piezas";
+import { dicho as enSuIdioma, puesto, trae } from "../textos";
 import Cuaderno from "./Cuaderno";
 import { foto, Recorte } from "./fotos";
 import TuPagina from "./Pagina";
@@ -21,16 +22,16 @@ const Maya = ({ children }: { children: string }) => <div className="ac-gonzo mg
 
 export default function Taller({ yo, atras, maya }: { yo: string; atras: () => void; /** Lleva un texto al chat de Maya, sin mandarlo. */ maya: (texto: string) => void }) {
   const [v, setV] = useState<CaminoManga | null>(null), [mal, setMal] = useState(""), [ve, setVe] = useState<Vista>("camino"), [seguro, setSeguro] = useState(false), arriba = useRef<HTMLDivElement>(null);
-  useEffect(() => { let vivo = true; leeManga().then((x) => { if (vivo) setV(x); }, (e) => { if (vivo) setMal(dichoMal(e)); }); return () => { vivo = false; }; }, []);
+  useEffect(() => { let vivo = true; Promise.all([leeManga(), trae("casa")]).then(([x]) => { if (vivo) setV(x); }, (e) => { if (vivo) setMal(dichoMal(e)); }); return () => { vivo = false; }; }, []);
   const cambia = async (x: Parameters<typeof cambiaManga>[0]) => { setMal(""); try { const r = await cambiaManga(x); setV(r); return r; } catch (e) { setMal(dichoMal(e)); return null; } };
   const va = (x: Vista) => { setVe(x); setMal(""); setSeguro(false); arriba.current?.scrollIntoView({ block: "start" }); };
   const cabeza = <header className="mg-cabeza" ref={arriba}><button type="button" className="jg-accion" onClick={() => ve === "camino" ? atras() : va("camino")}><ArrowLeft size={17} aria-hidden="true" />{ve === "camino" ? txt("Todos los cursos", undefined, "juego") : txt("Taller de manga", undefined, "juego")}</button><Musica donde="chat" habla={() => dictating() || Boolean(window.speechSynthesis?.speaking)} /></header>;
   if (!v || !yo) return <div className="jg-hoja mg">{cabeza}<p className="jg-suave" role="status">{mal || txt("Un momento…", undefined, "juego")}</p></div>;
-  const e = v.elegidas, sigue = TALLER.find((p) => !v.hechos.includes(p.id));
-  if (typeof ve !== "string") { const i = TALLER.indexOf(ve), luego = TALLER[i + 1]; return <div className="jg-hoja mg">{cabeza}<Paso key={ve.id} p={ve} n={i + 1} e={e} yo={yo} mal={mal} cambia={cambia} maya={maya} acaba={async () => { if (await cambia({ hecho: ve.id })) va(luego ?? "pagina"); }} /></div>; }
+  const e = v.elegidas, pasos = puesto(TALLER), sigue = pasos.find((p) => !v.hechos.includes(p.id));
+  if (typeof ve !== "string") { const i = pasos.findIndex((p) => p.id === ve.id), luego = pasos[i + 1]; return <div className="jg-hoja mg">{cabeza}<Paso key={ve.id} p={ve} n={i + 1} e={e} yo={yo} mal={mal} cambia={cambia} maya={maya} acaba={async () => { if (await cambia({ hecho: ve.id })) va(luego ?? "pagina"); }} /></div>; }
   if (ve === "pagina") return <div className="jg-hoja mg">{cabeza}<h2>{txt("Tu página", undefined, "juego")}</h2><TuPagina yo={yo} elegidas={e} maya={maya} /></div>;
   if (ve === "cuaderno") return <div className="jg-hoja mg">{cabeza}<h2>{txt("Tu cuaderno", undefined, "juego")}</h2><p className="jg-suave">{txt("Hoja en blanco. Para calcar, entra en uno de los ocho prompts: cada uno trae su lámina.", undefined, "juego")}</p><Cuaderno yo={yo} /></div>;
-  const cuento = historia(e);
+  const cuento = historia(e, enSuIdioma);
   return (
     <div className="jg-hoja mg">
       {cabeza}
@@ -40,7 +41,7 @@ export default function Taller({ yo, atras, maya }: { yo: string; atras: () => v
       <button type="button" className="jg-boton" onClick={() => va(sigue ?? "pagina")}><Play size={20} fill="currentColor" aria-hidden="true" />{!sigue ? txt("Ir a tu página", undefined, "juego") : v.hechos.length ? txt("Seguir con Maya", undefined, "juego") : txt("Empezar con Maya", undefined, "juego")}</button>
       {mal && <p className="jg-fallo" role="alert">{mal}</p>}
       <div className="mg-atajos"><button type="button" className="jg-accion" onClick={() => va("pagina")}><LayoutPanelLeft size={17} aria-hidden="true" />{txt("Tu página", undefined, "juego")}</button><button type="button" className="jg-accion" onClick={() => va("cuaderno")}><PencilLine size={17} aria-hidden="true" />{txt("Tu cuaderno", undefined, "juego")}</button></div>
-      <section><h2>{txt("Los ocho prompts", undefined, "juego")}</h2><ol className="mg-camino">{TALLER.map((p, i) => { const hecho = v.hechos.includes(p.id); return <li key={p.id}><button type="button" aria-current={p === sigue ? "step" : undefined} data-hecho={hecho || undefined} onClick={() => va(p)}><span aria-hidden="true">{hecho ? <Check size={17} /> : i + 1}</span><div><b>{p.titulo}</b><small>{p.elige.map((x) => dicho(e, x.id)).filter(Boolean).join(" · ") || p.pieza}</small></div></button></li>; })}</ol></section>
+      <section><h2>{txt("Los ocho prompts", undefined, "juego")}</h2><ol className="mg-camino">{pasos.map((p, i) => { const hecho = v.hechos.includes(p.id); return <li key={p.id}><button type="button" aria-current={p === sigue ? "step" : undefined} data-hecho={hecho || undefined} onClick={() => va(p)}><span aria-hidden="true">{hecho ? <Check size={17} /> : i + 1}</span><div><b>{p.titulo}</b><small>{p.elige.map((x) => dicho(e, x.id, enSuIdioma)).filter(Boolean).join(" · ") || p.pieza}</small></div></button></li>; })}</ol></section>
       {cuento && <section><h2>{txt("Tu historia hasta ahora", undefined, "juego")}</h2><p className="mg-cuento">{cuento}</p><div className="mg-atajos"><Copiar texto={cuento}>{txt("Copiar la historia", undefined, "juego")}</Copiar><button type="button" className="jg-copia" onClick={() => maya(txt("Vamos a seguir con mi historia. ¿Qué me propones?", undefined, "juego"))}><Sparkles size={16} aria-hidden="true" />{txt("Contársela a Maya", undefined, "juego")}</button>
         <button type="button" className="jg-copia" onClick={() => { if (seguro) { setSeguro(false); void cambia({ otra: true }); } else setSeguro(true); }}>{seguro ? txt("¿Seguro? Se borra lo elegido", undefined, "juego") : txt("Empezar otra historia", undefined, "juego")}</button></div></section>}
     </div>
@@ -105,12 +106,12 @@ function Duelo({ p }: { p: PasoManga }) {
 
 const GOLPES: Golpe[] = ["empieza", "lio", "giro", "final"];
 function Crece({ e, ultimo, maya }: { e: Elegidas; ultimo: boolean; maya: (texto: string) => void }) {
-  const [golpe, setGolpe] = useState<Golpe>("giro"), entero = prompt(e, golpe);
+  const [golpe, setGolpe] = useState<Golpe>("giro"), entero = prompt(e, golpe, enSuIdioma);
   return (
     <section className="mg-bloque">
       <small className="mg-lema">{txt("Tu prompt", undefined, "juego")}</small><h3>{ultimo ? txt("Ya está entero", undefined, "juego") : txt("Mira cómo crece", undefined, "juego")}</h3>
-      {ultimo && <><p className="jg-suave">{txt("Hay uno para cada parte de tu historia. Elige cuál dibuja Maya primero.", undefined, "juego")}</p><div className="jg-tipos" role="group" aria-label={txt("Qué viñeta", undefined, "juego")}>{GOLPES.map((g) => <button key={g} type="button" aria-pressed={golpe === g} onClick={() => setGolpe(g)}>{NOMBRE_GOLPE[g]}</button>)}</div></>}
-      <dl className="mg-prompt">{piezas(e, golpe).map((x) => <div key={x.pieza} data-falta={!x.texto || undefined}><dt>{x.pieza}</dt><dd>{x.texto || txt("Llega en los siguientes", undefined, "juego")}</dd></div>)}</dl>
+      {ultimo && <><p className="jg-suave">{txt("Hay uno para cada parte de tu historia. Elige cuál dibuja Maya primero.", undefined, "juego")}</p><div className="jg-tipos" role="group" aria-label={txt("Qué viñeta", undefined, "juego")}>{GOLPES.map((g) => <button key={g} type="button" aria-pressed={golpe === g} onClick={() => setGolpe(g)}>{enSuIdioma(NOMBRE_GOLPE[g])}</button>)}</div></>}
+      <dl className="mg-prompt">{piezas(e, golpe, enSuIdioma).map((x) => <div key={x.pieza} data-falta={!x.texto || undefined}><dt>{x.pieza}</dt><dd>{x.texto || txt("Llega en los siguientes", undefined, "juego")}</dd></div>)}</dl>
       <div className="mg-atajos"><button type="button" className="jg-accion" onClick={() => maya(entero)}><Sparkles size={17} aria-hidden="true" />{ultimo ? txt("Que lo dibuje Maya", undefined, "juego") : txt("Probarlo ya con Maya", undefined, "juego")}</button><Copiar texto={entero}>{txt("Copiar el prompt", undefined, "juego")}</Copiar></div>
       <p className="jg-suave">{txt("Se abre su chat con el prompt escrito. Léelo, cambia lo que quieras y envíalo tú. Hay ocho dibujos al día entre Maya y Gonzo.", undefined, "juego")}</p>
     </section>

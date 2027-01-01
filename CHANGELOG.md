@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Cursos, Academia, muro, «Conócete» y taller de manga en inglés y francés (sin probar en un móvil real)
+
+- Los 27 cursos, las lecciones de Luau Academy, el muro con el Modo Emperador, los seis cuestionarios y los ocho prompts del taller de manga salen en el idioma elegido. En español no cambia nada.
+- Las respuestas de la Academia se corrigen igual en los tres idiomas. El prompt de manga se monta en el idioma de quien lo usa.
+- Siguen en español los tutores de ajedrez, la escuela de Francés y la mesa de DJ por dentro.
+
 ### Maya, maestra de ciencias en El Mundo (sin probar con la IA real)
 
 - Tiene 29 tarjetas de ciencias, sobre todo de física, que le llegan según lo que se le pregunta. Con los problemas va paso a paso, sin dar la solución.

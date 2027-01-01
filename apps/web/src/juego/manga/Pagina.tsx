@@ -8,6 +8,7 @@ import { ELECCIONES, NOMBRE_GOLPE, PAGINAS, prompt, type Elegidas } from "../../
 import type { Creacion } from "../../api/chat-views";
 import { leeDibujosManga } from "../../api/juego";
 import { DibujoAcciones } from "../Copiar";
+import { dicho as enSuIdioma } from "../textos";
 import { enBlob, encoge, guardaPagina, leeMisDibujos, leePagina, type MiDibujo } from "./guarda";
 import { ALTO, ANCHO, cajaDe, enQue, nueva, pinta, VACIA, type Dentro, type Globo, type Pagina } from "./pinta";
 
@@ -33,7 +34,7 @@ export default function TuPagina({ yo, elegidas, maya }: { yo: string; elegidas:
   useEffect(() => suelta, []); // eslint-disable-line react-hooks/exhaustive-deps
   const vs = PAGINAS[p?.plantilla ?? "cuatro"]!, d = p?.dentro[cual] ?? VACIA, blobs = p?.dentro.map((x) => x.foto);
   useEffect(() => { if (!blobs) return; const n = ++turno.current; void Promise.all(blobs.map((b) => b ? createImageBitmap(b).catch(() => null) : null)).then((x) => { if (n === turno.current) setFotos(x); }); }, blobs ? [...blobs, ...Array(4 - blobs.length).fill(undefined)] : [undefined, undefined, undefined, undefined]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const c = lienzo.current?.getContext("2d"); if (c && p) pinta(c, vs, p.dentro, fotos, { marca: cual, ayuda: vs.map((v) => NOMBRE_GOLPE[v.golpe]) }); }, [p, fotos, cual, vs]);
+  useEffect(() => { const c = lienzo.current?.getContext("2d"); if (c && p) pinta(c, vs, p.dentro, fotos, { marca: cual, ayuda: vs.map((v) => enSuIdioma(NOMBRE_GOLPE[v.golpe])) }); }, [p, fotos, cual, vs]);
   useEffect(() => () => { if (lista) URL.revokeObjectURL(lista); }, [lista]);
   const urls = useMemo(() => mios.map((m) => ({ ...m, url: URL.createObjectURL(m.foto) })), [mios]);
   useEffect(() => () => { for (const u of urls) URL.revokeObjectURL(u.url); }, [urls]);
@@ -52,15 +53,15 @@ export default function TuPagina({ yo, elegidas, maya }: { yo: string; elegidas:
   return (
     <div className="mg-pagina">
       <p className="jg-suave">{txt("Se lee de derecha a izquierda. Toca una viñeta para llenarla y arrastra para colocar las cosas.", undefined, "juego")}</p>
-      <div className="jg-tipos" role="group" aria-label={txt("Plantilla", undefined, "juego")}>{ELECCIONES.get("pagina")!.opciones.map((x) => <button key={x.id} type="button" aria-pressed={p.plantilla === x.id} onClick={() => { if (x.id !== p.plantilla) cambiaPlantilla(x.id); }}>{x.texto}</button>)}</div>
+      <div className="jg-tipos" role="group" aria-label={txt("Plantilla", undefined, "juego")}>{ELECCIONES.get("pagina")!.opciones.map((x) => <button key={x.id} type="button" aria-pressed={p.plantilla === x.id} onClick={() => { if (x.id !== p.plantilla) cambiaPlantilla(x.id); }}>{enSuIdioma(x.texto)}</button>)}</div>
       <div className="mg-mesa">
-        <canvas ref={lienzo} width={ANCHO} height={ALTO} tabIndex={0} aria-label={txt("Tu página. Viñeta {valor} de {length}: {golpe}", { valor: cual + 1, length: vs.length, golpe: NOMBRE_GOLPE[vs[cual]!.golpe] }, "juego")} onPointerDown={pulsa} onPointerMove={arrastra} onPointerUp={() => { toca.current = null; }} onPointerCancel={() => { toca.current = null; }} onKeyDown={teclas} />
+        <canvas ref={lienzo} width={ANCHO} height={ALTO} tabIndex={0} aria-label={txt("Tu página. Viñeta {valor} de {length}: {golpe}", { valor: cual + 1, length: vs.length, golpe: enSuIdioma(NOMBRE_GOLPE[vs[cual]!.golpe]) }, "juego")} onPointerDown={pulsa} onPointerMove={arrastra} onPointerUp={() => { toca.current = null; }} onPointerCancel={() => { toca.current = null; }} onKeyDown={teclas} />
         <section className="mg-editor" aria-label={txt("Viñeta {valor}", { valor: cual + 1 }, "juego")}>
-          <header><h2>{txt("Viñeta", undefined, "juego")}{" "}{cual + 1}: {NOMBRE_GOLPE[vs[cual]!.golpe]}</h2>{vs.length > 1 && <button type="button" className="jg-accion" onClick={() => setCual((cual + 1) % vs.length)}>{txt("Otra viñeta", undefined, "juego")}</button>}</header>
+          <header><h2>{txt("Viñeta", undefined, "juego")}{" "}{cual + 1}: {enSuIdioma(NOMBRE_GOLPE[vs[cual]!.golpe])}</h2>{vs.length > 1 && <button type="button" className="jg-accion" onClick={() => setCual((cual + 1) % vs.length)}>{txt("Otra viñeta", undefined, "juego")}</button>}</header>
           <h3>{txt("El dibujo", undefined, "juego")}</h3>
           <div className="mg-fotos">
             <label className="mg-sube"><ImagePlus size={22} aria-hidden="true" /><span>{txt("Del aparato", undefined, "juego")}</span><input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void ponFoto(async () => f); }} /></label>
-            <button type="button" className="mg-sube" onClick={() => maya(prompt(elegidas, vs[cual]!.golpe))}><Sparkles size={22} aria-hidden="true" /><span>{txt("Pedírselo a Maya", undefined, "juego")}</span></button>
+            <button type="button" className="mg-sube" onClick={() => maya(prompt(elegidas, vs[cual]!.golpe, enSuIdioma))}><Sparkles size={22} aria-hidden="true" /><span>{txt("Pedírselo a Maya", undefined, "juego")}</span></button>
             {deMaya.map((x) => <button key={x.id} type="button" aria-label={txt("Poner este dibujo de Maya o Gonzo", undefined, "juego")} onClick={() => void ponFoto(() => baja(x.url!))}><img src={x.url} alt="" loading="lazy" /></button>)}
             {urls.map((x) => <button key={x.id} type="button" aria-label={txt("Poner este dibujo mío", undefined, "juego")} onClick={() => void ponFoto(async () => x.foto)}><img src={x.url} alt="" /></button>)}
           </div>
