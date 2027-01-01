@@ -193,11 +193,14 @@ export function createElia({ db, memory, nameOf, dirige = async () => false, url
       if (talking.has(owner)) throw new AppError("Elia todavía te está contestando.", 409);
       talking.add(owner);
       try {
-        const lineas = await chat(owner), known = cleanRoom ? (contextSwitches.memory || contextSwitches.autoLearn ? await recuerdos(owner) : []) : await recuerdos(owner), valen = cleanRoom ? (contextSwitches.memory ? vigentes(known) : []) : vigentes(known), aviso = cleanRoom ? null : revisa(text), asked = new Date().toISOString();
+        const lineas = await chat(owner), known = cleanRoom ? (contextSwitches.memory || contextSwitches.autoLearn ? await recuerdos(owner) : []) : await recuerdos(owner), valen = cleanRoom ? (contextSwitches.memory ? vigentes(known) : []) : vigentes(known), aviso = revisa(text), asked = new Date().toISOString();
         let answer: string, va: string | undefined, con: string | undefined, dentro: PorDentro | undefined, propone: Plan | undefined;
-        if (cleanRoom) {
-          // No Agntia identity, system prompt, examples, RAG, memories, lessons, cognition, or chat history.
-          // The provider receives exactly one user message; the model's own safety/alignment remains its responsibility.
+        if (cleanRoom && aviso) {
+          // Safety decisions are server-side policy, not model conditioning; they remain active in clean-room.
+          answer = RESPUESTAS[aviso];
+        } else if (cleanRoom) {
+          // No Agntia identity, system prompt, examples, RAG, memories, lessons, cognition, or chat history unless opted in.
+          // For an allowed request, the provider receives only the current user message plus explicitly enabled sources.
           const now = await motor();
           const lesson = contextSwitches.lessons ? aprendida(text, await lecciones()) : undefined;
           const selectedMemories = contextSwitches.memory ? eligeRecuerdos(valen, text, 2) : [];
@@ -205,8 +208,11 @@ export function createElia({ db, memory, nameOf, dirige = async () => false, url
           const userContext = contextSwitches.userContext ? [await nameOf?.(owner).catch(() => undefined), lugar, pantalla].filter(Boolean).join(". ") : undefined;
           const messages = cleanRoomMessages(text, { switches: contextSwitches, history: contextSwitches.history ? reciente(lineas) : [], rag: contextSwitches.rag ? busca(text) : [], memories: selectedMemories, lesson, cognition, userContext });
           const said = await motores.di(now, messages, LARGO).catch((e: unknown) => { if (e instanceof AppError) throw e; throw new AppError("El modelo no contesta ahora mismo. Prueba en un momento.", 503); });
-          answer = said.texto.trim();
+          answer = limpia(said.texto);
           if (!answer) throw new AppError("El modelo ha devuelto una respuesta vacía.", 503);
+          if (seSale(answer)) answer = RESPUESTAS.limite;
+          else if (esSecreto(answer)) answer = "No voy a repetir credenciales ni datos sensibles.";
+          else if (esCruel(answer)) answer = "Prefiero responder sin insultos ni humillaciones.";
           con = now;
         } else if (aviso) answer = RESPUESTAS[aviso];
         else if (pensando && /cu[eé]nta|historia|cuento/i.test(text) && UNA_SUYA.test(text) && !lineas.slice(-6).some((l) => l.aviso === "peligro")) {
