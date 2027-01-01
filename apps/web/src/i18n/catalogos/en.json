@@ -11934,5 +11934,16 @@
   "dato|Secretos y egress": "Secrets and egress",
   "dato|Auditoría y cumplimiento": "Audit and compliance",
   "1 registro · orden por última actualización": "1 record · sorted by latest update",
-  "{length} registros · orden por última actualización": "{length} records · sorted by latest update"
+  "{length} registros · orden por última actualización": "{length} records · sorted by latest update",
+  "dato|Esto solo lo cambia quien dirige": "Only the person in charge can change this",
+  "dato|Escribe cómo es": "Write how they are",
+  "dato|Escribe algo": "Write something",
+  "dato|Cuenta algo primero": "Tell something first",
+  "dato|Esa clase no existe": "That class doesn't exist",
+  "dato|Eso no es una imagen": "That's not an image",
+  "dato|Ese enlace no vale": "That link isn't valid",
+  "dato|Escribe su nombre": "Write their name",
+  "dato|Escribe el nombre del espacio": "Write the name of the space",
+  "dato|Es muy largo. Cuéntalo más corto.": "It's too long. Tell it shorter",
+  "dato|Todavía no ha elegido nada.": "They haven't chosen anything yet"
 }
