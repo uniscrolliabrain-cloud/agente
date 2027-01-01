@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 166 archivos, 21.765 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 167 archivos, 21.804 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -37,6 +37,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [ApprovalModal.tsx](../../../apps/web/src/components/ApprovalModal.tsx) · 249 líneas · lo usa App.tsx — Ventana para revisar y decidir aprobaciones. Dentro: `ApprovalModal`.
 - [AttachmentPreview.tsx](../../../apps/web/src/components/AttachmentPreview.tsx) · 42 líneas · ningún archivo lo importa — Vista de un adjunto. Dentro: `AttachmentPreview`.
 - [Avisos.tsx](../../../apps/web/src/components/Avisos.tsx) · 19 líneas · lo usa Pulgar.tsx — Los avisos en una hoja que sube desde abajo: tocar uno lo marca como leído y abre su trabajo. Dentro: `Avisos`.
+- [BotonIdioma.tsx](../../../apps/web/src/components/BotonIdioma.tsx) · 29 líneas · lo usa SettingsMenu.tsx — La bandera de Ajustes, al lado del sol y la luna: se toca o se desliza y cambia el idioma de la app. Dentro: `BotonIdioma`.
 - [BrandMark.tsx](../../../apps/web/src/components/BrandMark.tsx) · 74 líneas · lo usan 24 — Emblema y nombre de la marca. Dentro: `BrandMark`, `BrandLockup`.
 - [BrowserPushSetting.tsx](../../../apps/web/src/components/BrowserPushSetting.tsx) · 64 líneas · lo usa SettingsMenu.tsx — Deja elegir si este navegador muestra avisos al cerrar la aplicación. Dentro: `BrowserPushSetting`.
 - [CallFacesPage.tsx](../../../apps/web/src/components/CallFacesPage.tsx) · 111 líneas · lo usa SettingsMenu.tsx — Ajustes Voces y caras: con qué voz y con qué cara llama cada profesional. Dentro: `CallFacesPage`.
@@ -76,8 +77,8 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [PersonaSelector.tsx](../../../apps/web/src/components/PersonaSelector.tsx) · 101 líneas · lo usan 2 — Elige con qué profesional se habla. Dentro: `PersonaSelector`.
 - [Pulgar.tsx](../../../apps/web/src/components/Pulgar.tsx) · 306 líneas · lo usa App.tsx — Lo de abajo en el móvil: cinco botones con capas, la caja del chat siempre a la vista y la pestaña que sube y baja la pantalla. Dentro: `Pulgar`, `PulgarProps`.
 - [RoleSelector.tsx](../../../apps/web/src/components/RoleSelector.tsx) · 58 líneas · lo usan 2 — Elige el rol del chat. Dentro: `RoleSelector`.
-- [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 128 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
-- [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 443 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
+- [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 137 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
+- [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 444 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
 - [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 240 líneas · lo usan 4 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
 - [SidebarListPanel.tsx](../../../apps/web/src/components/SidebarListPanel.tsx) · 113 líneas · lo usan 2 — Lista de la columna lateral con altura ajustable. Dentro: `SIDEBAR_LIST_MIN_HEIGHT`, `SidebarListPanel`.
 - [SidebarThreads.tsx](../../../apps/web/src/components/SidebarThreads.tsx) · 397 líneas · lo usan 2 — Lista compacta de conversaciones con menu por hilo. Cada fila mide una linea + meta, para que la columna no parezca una pila de tarjetas. Dentro: `SidebarThreads`, `ThreadPatch`.

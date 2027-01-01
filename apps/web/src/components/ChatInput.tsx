@@ -1,5 +1,5 @@
 import { speechRecognitionConstructor,collectSpeech,type SpeechRecognitionLike } from "../ux/speech-recognition";
-import { txt } from "../i18n";
+import { local, txt } from "../i18n";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUp, Check, CodeXml, LoaderCircle, MessageCircle, Mic, Paperclip, Plus, Square, Video, X } from "lucide-react";
 import { uploadForChat } from "../lib/chat-photo";
@@ -116,7 +116,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
     const prefix = value.slice(0, selectionStart);
     const suffix = value.slice(selectionEnd);
     const recognition = new SpeechRecognition();
-    recognition.lang = "es-ES";
+    recognition.lang = local();
     recognition.continuous = true;
     recognition.interimResults = true;
 

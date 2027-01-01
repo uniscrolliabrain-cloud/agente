@@ -40,7 +40,8 @@ if (import.meta.env.PROD && !isLegal && !isPortal && !isObserver) {
   registerInstallation();
 }
 
-void cargaIdioma().then(() => ReactDOM.createRoot(document.getElementById("root")!).render(
+// Lo que lee un cliente (legal y portal) está en español.
+void cargaIdioma(isLegal || isPortal ? "es" : undefined).then(() => ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <React.Suspense fallback={<div style={{ padding: 32 }}>Preparando la aplicación…</div>}>
       {isLegal ? <LegalV1 /> : isPortal ? <Portal /> : isObserver ? <ObserverApp /> : <App />}

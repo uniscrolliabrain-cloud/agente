@@ -173,7 +173,7 @@
 - [taller.test.ts](../../../apps/web/tests/taller.test.ts) · 5 — sin nota, a medias o por debajo de la mínima no pasa
 - [teletransporte.test.ts](../../../apps/web/tests/teletransporte.test.ts) · 4 — todos los sitios con nombre caen en el mapa y en suelo seco
 - [textos-juego.test.ts](../../../apps/web/tests/textos-juego.test.ts) · 6 — …: todo lo que se ve de los cursos está traducido
-- [traduccion.test.ts](../../../apps/web/tests/traduccion.test.ts) · 6 — sin elegir idioma sale el español del código, con sus variables y plurales
+- [traduccion.test.ts](../../../apps/web/tests/traduccion.test.ts) · 8 — sin elegir idioma sale el español del código, con sus variables y plurales
 - [vistas.test.ts](../../../apps/web/tests/vistas.test.ts) · 5 — el IVA cuenta solo facturas con fecha de ese trimestre, y no borradores ni anuladas
 - [viva12-session-boundary.test.ts](../../../apps/web/tests/viva12-session-boundary.test.ts) · 15 — a previous session's 401 cannot close the current session
 - [voz-fx.test.ts](../../../apps/web/tests/voz-fx.test.ts) · 5 — sube y baja la nota lo que se le pide, sin quedarse sin volumen
@@ -365,7 +365,7 @@
 - [juego-code.test.ts](../../../tests/juego-code.test.ts) · 10 — el portero deja pasar juegos y para lo demás antes de gastar
 - [juego-conocete.test.ts](../../../tests/juego-conocete.test.ts) · 8 — los cuestionarios están enteros, con su foto, y ningún texto salta el cuidado
 - [juego-consejos.test.ts](../../../tests/juego-consejos.test.ts) · 2 — los consejos hablan de los tres temas, con fotos de cursos que existen y sin repetir
-- [juego-cuidado.test.ts](../../../tests/juego-cuidado.test.ts) · 4 — el peligro dicho en francés tiene la respuesta fija
+- [juego-cuidado.test.ts](../../../tests/juego-cuidado.test.ts) · 8 — el peligro dicho en francés tiene la respuesta fija
 - [juego-cursos.test.ts](../../../tests/juego-cursos.test.ts) · 3 — los 27 cursos están enteros, con su portada y sin nombres de nadie
 - [juego-dj.test.ts](../../../tests/juego-dj.test.ts) · 5 — el curso está entero: ocho partes con sus fotos, y cada clase con quien la mide y sus…
 - [juego-frances.test.ts](../../../tests/juego-frances.test.ts) · 7 — ninguna escuela pisa los identificadores de otra

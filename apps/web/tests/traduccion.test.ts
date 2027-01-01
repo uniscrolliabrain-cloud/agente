@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mensaje, MODULOS } from "../src/workspaces/fichas-v1/modelo";
-import { cargaIdioma, idioma, local, txt, txtDato, txtN } from "../src/i18n/index.ts";
+import { eligeVoz } from "../src/lib/voz-navegador.ts";
+import { banderaA, cargaIdioma, idioma, idiomaDeLlegada, local, txt, txtDato, txtN } from "../src/i18n/index.ts";
 import { catalogo, catalogos, compara, datosQueFaltan, lee, pedidosDeLaWeb, type Pedido } from "../../../scripts/traduccion/comprueba.ts";
 
 test("sin elegir idioma sale el español del código, con sus variables y plurales", async () => {
@@ -39,4 +40,13 @@ test("lo que lee un cliente sale en español aunque la app esté en inglés", as
   await cargaIdioma("en");
   const ficha = { nombre: "Reforma", estado: "Pendiente", datos: { importe: 1200, vence: "2027-01-15" } } as unknown as Parameters<typeof mensaje>[1];
   assert.match(mensaje(MODULOS.cobros, ficha) ?? "", /^Hola: te recuerdo el pago de «Reforma», 1\.200\s€, para el 15 de enero\. Gracias\.$/);
+});
+test("la primera vez manda el idioma del aparato y, si no lo tenemos, el país", () => {
+  const casos = [[["es-ES", "en"], "Europe/London", "es"], [["fr-CA"], "America/Toronto", "fr"], [["en-US", "es"], "Europe/Madrid", "en"], [["ca"], "Europe/Madrid", "es"], [["de-DE"], "Europe/Paris", "fr"], [["de", "fr"], "Europe/Berlin", "fr"], [["pt-BR"], "Atlantic/Canary", "es"], [["ar"], "Africa/Casablanca", "fr"], [["it"], "America/Argentina/Buenos_Aires", "es"], [["ja"], "Asia/Tokyo", "en"], [[], "", "en"]] as const;
+  for (const [lenguas, zona, sale] of casos) assert.equal(idiomaDeLlegada(lenguas, zona), sale, `${lenguas.join()} ${zona}`);
+});
+test("las banderas dan la vuelta hacia los dos lados y la voz es la del idioma", () => {
+  assert.deepEqual([banderaA(0, 1), banderaA(2, 1), banderaA(0, -1)], [1, 0, 2]);
+  const voces = [{ name: "Mónica", lang: "es-ES" }, { name: "Thomas", lang: "fr-FR" }, { name: "Amélie", lang: "fr-CA" }, { name: "Alex", lang: "en-US" }];
+  assert.equal(eligeVoz(voces, "fr", true)?.name, "Amélie"); assert.equal(eligeVoz(voces, "fr", false)?.name, "Thomas"); assert.equal(eligeVoz(voces, "en", true)?.name, "Alex"); assert.equal(eligeVoz(voces, "de", true), undefined);
 });

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 315 archivos, 28.408 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 316 archivos, 28.449 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -43,7 +43,7 @@ Armazón de la aplicación y arranque.
 
 - [App.tsx](../../../apps/web/src/App.tsx) · 941 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
 - [index.css](../../../apps/web/src/index.css) · 4432 líneas · lo usan 2 · 1 prueba — Hoja de estilos principal de la app.
-- [main.tsx](../../../apps/web/src/main.tsx) · 50 líneas · se arranca aparte — Arranque: decide si se abre la app, el portal, el Observer o una página pública.
+- [main.tsx](../../../apps/web/src/main.tsx) · 51 líneas · se arranca aparte — Arranque: decide si se abre la app, el portal, el Observer o una página pública.
 
 ## apps/web/src/api
 
@@ -223,7 +223,7 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/i18n
 
-- [index.ts](../../../apps/web/src/i18n/index.ts) · 46 líneas · lo usan 349 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`, `idiomaSiguiente`.
+- [index.ts](../../../apps/web/src/i18n/index.ts) · 56 líneas · lo usan 353 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`.
 
 ## apps/web/src/juego
 
@@ -252,7 +252,7 @@ Datos y estado que comparten las pantallas.
 - [ajedrez.worker.ts](../../../apps/web/src/juego/ajedrez.worker.ts) · 11 líneas · lo usa ajedrez-calculo.ts — Calcula el ajedrez en segundo plano, para que la pantalla no se pare mientras se piensa. Dentro: `calcula`, `Encargo`, `Cuenta`.
 - [caras.ts](../../../apps/web/src/juego/caras.ts) · 11 líneas · lo usan 3 — Los retratos que hablan en el espacio de juegos y dónde tienen la boca y los ojos. Dentro: `RETRATOS`.
 - [consejos-datos.ts](../../../apps/web/src/juego/consejos-datos.ts) · 50 líneas · lo usan 2 · 1 prueba — Los carruseles de consejos del muro: qué dice cada personaje de las portadas de los juegos. Dentro: `CARRUSELES`, `Consejo`, `Carrusel`.
-- [diario-voz.ts](../../../apps/web/src/juego/diario-voz.ts) · 32 líneas · lo usa Diario.tsx — El oído y la voz del diario: pasa a texto lo que se cuenta, frase a frase, y lee la respuesta con la voz de siempre de Maya o Gonzo. Dentro: `VozDiario`.
+- [diario-voz.ts](../../../apps/web/src/juego/diario-voz.ts) · 33 líneas · lo usa Diario.tsx — El oído y la voz del diario: pasa a texto lo que se cuenta, frase a frase, y lee la respuesta con la voz de siempre de Maya o Gonzo. Dentro: `VozDiario`.
 - [foto-chat.tsx](../../../apps/web/src/juego/foto-chat.tsx) · 26 líneas · lo usa Pantallas.tsx · 1 prueba — La imagen que acompaña a un mensaje a Maya o a Gonzo: prepararla para enviarla y enseñarla en la charla. Dentro: `paraChat`, `parteAdjunto`, `FotoDicha`.
 - [fotos-app.ts](../../../apps/web/src/juego/fotos-app.ts) · 18 líneas · lo usa Galeria.tsx — Las imágenes que ya trae la app, ordenadas por grupos, para enseñarlas en la galería. Dentro: `fotoApp`, `FOTOS_APP`, `FotoApp`.
 - [fotos-muro.ts](../../../apps/web/src/juego/fotos-muro.ts) · 4 líneas · lo usan 3 — Las fotos de las materias del muro, por «materia/nombre». Dentro: `fotoMuro`.
@@ -300,7 +300,7 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [call-face-simli.ts](../../../apps/web/src/lib/call-face-simli.ts) · 96 líneas · lo usa LiveCall.tsx · 1 prueba — La cara de quien habla, con Simli. Igual que la de Anam: recibe la voz ya hecha y mueve los labios. Dentro: `slower`, `openSimliFace`, `SimliConnection`.
 - [call-face-viva.ts](../../../apps/web/src/lib/call-face-viva.ts) · 27 líneas · lo usa LiveCall.tsx — Una llamada con un retrato que habla, dibujado en este aparato. La voz suena por el altavoz de siempre. Dentro: `openLivingFace`.
 - [call-face.ts](../../../apps/web/src/lib/call-face.ts) · 50 líneas · lo usa LiveCall.tsx — La cara de quien habla, con Anam. Recibe la voz ya hecha y mueve los labios con ella. Dentro: `openFace`.
-- [call-listen.ts](../../../apps/web/src/lib/call-listen.ts) · 132 líneas · lo usan 3 · 3 pruebas — Pasa la voz a texto mientras la persona habla, con el dictado propio o con ElevenLabs Scribe en tiempo real, que hablan el mismo protocolo. Dentro: `base64`, `LiveEar`, `patience`, `ahead`.
+- [call-listen.ts](../../../apps/web/src/lib/call-listen.ts) · 134 líneas · lo usan 3 · 3 pruebas — Pasa la voz a texto mientras la persona habla, con el dictado propio o con ElevenLabs Scribe en tiempo real, que hablan el mismo protocolo. Dentro: `base64`, `LiveEar`, `patience`, `ahead`.
 - [call-timing.ts](../../../apps/web/src/lib/call-timing.ts) · 146 líneas · lo usan 4 · 2 pruebas — Cuánto pasa desde que la persona se calla hasta que oye la respuesta. Dentro: `CallClock`, `seconds`, `stages`, `middle`, `reportText`.
 - [call-voice.ts](../../../apps/web/src/lib/call-voice.ts) · 383 líneas · lo usan 8 · 2 pruebas — Quién habla en una llamada, con qué voz y con qué cara, en orden. Dentro: `FILLERS`, `speakable`, `phrases`, `isEcho`, `isNod`.
 - [call.ts](../../../apps/web/src/lib/call.ts) · 15 líneas · lo usan 9 — Una sola llamada en toda la app: la abre cualquier tecla del chat, la pinta App. Dentro: `startCall`, `openedAlone`, `takeOpening`, `endCall`, `useCall`.
@@ -330,6 +330,7 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [tool-names.ts](../../../apps/web/src/lib/tool-names.ts) · 39 líneas · lo usa ToolCallsGroup.tsx · 1 prueba — Lo que hace un agente mientras trabaja, dicho para la persona. Dentro: `toolName`.
 - [toolsReducer.ts](../../../apps/web/src/lib/toolsReducer.ts) · 44 líneas · lo usan 9 · 2 pruebas — Sigue cada herramienta usada en un turno. Dentro: `toolsReducer`, `toolFailed`, `ToolCall`, `ToolsAction`.
 - [view-presentation.ts](../../../apps/web/src/lib/view-presentation.ts) · 12 líneas · lo usa model.ts — Decide si una vista se puede enseñar. Dentro: `presentationSpec`.
+- [voz-navegador.ts](../../../apps/web/src/lib/voz-navegador.ts) · 27 líneas · lo usan 2 · 1 prueba — La voz del propio móvil u ordenador: la usan los personajes cuando la app no está en español, porque la voz del servidor solo habla español. Dentro: `vozDelAparato`, `eligeVoz`, `diConNavegador`.
 
 ## apps/web/src/observer
 

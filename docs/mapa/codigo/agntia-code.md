@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agntia Code
 
-Programar desde la app: puente, Computer, terminales y vídeo. 127 archivos, 15.238 líneas. [Volver al mapa](../CODIGO.md).
+Programar desde la app: puente, Computer, terminales y vídeo. 127 archivos, 15.240 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/code
 
@@ -78,7 +78,7 @@ Agntia Code de El Mundo: una caja por persona, sus juegos, su salida al modelo y
 
 - [cajas.ts](../../../apps/server/src/code/juego/cajas.ts) · 182 líneas · se arranca aparte — Agntia Code del espacio de juegos: una caja por persona, con su propio puente, sus juegos, su terminal y su tope de gasto. Dentro: `PERSONA`, `REPO`, `Cajas`, `creaReparto`, `CajasOpciones`.
 - [carpeta.ts](../../../apps/server/src/code/juego/carpeta.ts) · 110 líneas · lo usan 2 · 1 prueba — Las carpetas de los juegos de una persona: crear uno, leerlo sin seguir enlaces, guardar versiones y volver atrás. Dentro: `SESION`, `MAX_JUEGO`, `carpetaDelJuego`, `SITIOS_ROBLOX`, `scriptsRoblox`.
-- [instrucciones.ts](../../../apps/server/src/code/juego/instrucciones.ts) · 38 líneas · lo usa providers.ts — Lo que se le dice a Agntia Code cuando trabaja en el espacio de juegos: qué construye, cómo y qué no hace. Dentro: `JUEGO_INSTRUCTIONS`.
+- [instrucciones.ts](../../../apps/server/src/code/juego/instrucciones.ts) · 39 líneas · lo usa providers.ts — Lo que se le dice a Agntia Code cuando trabaja en el espacio de juegos: qué construye, cómo y qué no hace. Dentro: `JUEGO_INSTRUCTIONS`.
 - [modelo.ts](../../../apps/server/src/code/juego/modelo.ts) · 96 líneas · lo usa cajas.ts · 1 prueba — La única salida de la caja: lleva lo que pide Codex al modelo, con la llave puesta fuera, y cuenta lo que gasta cada persona. Dentro: `Gasto`, `costeDe`, `limpia`, `abreModelo`, `enchufe`.
 
 ## apps/server/src/code/juego/plantilla
@@ -175,7 +175,7 @@ Estado en vivo de Agntia Code.
 - [useCodePreview.ts](../../../apps/web/src/workspaces/code-v1/hooks/useCodePreview.ts) · 20 líneas · lo usa CodeChatShell.tsx — Conversación de ejemplo. Dentro: `useCodePreview`, `PreviewConversation`.
 - [useCodeTerminals.ts](../../../apps/web/src/workspaces/code-v1/hooks/useCodeTerminals.ts) · 93 líneas · lo usan 2 — Que terminales hay, cual se ve y cuanto ocupa el panel. Dentro: `terminalError`, `useCodeTerminals`, `CodeTerminals`.
 - [useCodeVideo.ts](../../../apps/web/src/workspaces/code-v1/hooks/useCodeVideo.ts) · 251 líneas · lo usan 2 — Que montaje se ve, que esta haciendo el agente, pasos nuevos y subidas del movil. Dentro: `useCodeVideo`, `CodeVideo`.
-- [useHandsFree.ts](../../../apps/web/src/workspaces/code-v1/hooks/useHandsFree.ts) · 106 líneas · lo usa CodeChatShell.tsx — Dictar y que se envie solo tras una pausa. Usa el mismo reconocimiento que el chat normal. Dentro: `useHandsFree`, `VoiceState`, `HandsFree`.
+- [useHandsFree.ts](../../../apps/web/src/workspaces/code-v1/hooks/useHandsFree.ts) · 107 líneas · lo usa CodeChatShell.tsx — Dictar y que se envie solo tras una pausa. Usa el mismo reconocimiento que el chat normal. Dentro: `useHandsFree`, `VoiceState`, `HandsFree`.
 - [useVideoReplay.ts](../../../apps/web/src/workspaces/code-v1/hooks/useVideoReplay.ts) · 45 líneas · lo usa VideoPanel.tsx — Repite en el panel los pasos del agente, en orden, desde el estado anterior hasta el nuevo. Dentro: `useVideoReplay`.
 
 ## apps/web/src/workspaces/code-v1/styles
