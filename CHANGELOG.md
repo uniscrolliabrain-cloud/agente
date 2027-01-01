@@ -10,20 +10,6 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - El centro de mando editorial y los paneles de Observabilidad, también.
 - Siguen en español los textos legales, el portal público, los datos de ejemplo de la demostración y los avisos que escribe el servidor.
 
-
-### El Mundo se ve bien en el navegador del móvil (sin probar en un móvil real)
-
-- La franja vacía de arriba y la de abajo salen del hueco de zona segura: ahora solo se reserva dentro de la app instalada. En el navegador el menú de abajo queda pegado al borde.
-- En el móvil estrecho la primera tarjeta del carrusel de juegos cabe con su nombre entero al abrir.
-- La mancha de la foto del Lago está en la imagen; la tarjeta encuadra la parte limpia.
-
-
-### El Mundo se ve bien en el navegador del móvil (sin probar en un móvil real)
-
-- La franja vacía de arriba y la de abajo salen del hueco de zona segura: ahora solo se reserva dentro de la app instalada. En el navegador el menú de abajo queda pegado al borde.
-- En el móvil estrecho la primera tarjeta del carrusel de juegos cabe con su nombre entero al abrir.
-- La mancha de la foto del Lago está en la imagen; la tarjeta encuadra la parte limpia.
-
 ### Escuela de francés, mesa de DJ y ajedrez en español, inglés y francés (sin probar con la IA real ni en un móvil real)
 
 - La escuela de francés se explica en español, en inglés o en francés. En francés se convierte en un repaso de ortografía y gramática para quien ya lo habla.
@@ -516,6 +502,13 @@ Unido a `antesala`; todo salvo #244 está también en `main`. Que esté unido no
 
 - Consolidación del manual canónico y archivo histórico sin cambios intencionales en el código funcional.
 - Contratos de autoridad, runtime durable, paquetes de capacidades y contexto cognitivo en desarrollo. Ver los documentos temáticos para las garantías y límites de cada subsistema.
+
+
+### El Mundo se ve bien en el navegador del móvil (sin probar en un móvil real)
+
+- La franja vacía de arriba y la de abajo salen del hueco de zona segura: ahora solo se reserva dentro de la app instalada. En el navegador el menú de abajo queda pegado al borde.
+- En el móvil estrecho la primera tarjeta del carrusel de juegos cabe con su nombre entero al abrir.
+- La mancha de la foto del Lago está en la imagen; la tarjeta encuadra la parte limpia.
 
 ## 0.2.0-beta.1
 
