@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-875 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+876 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -171,6 +171,7 @@
 - [real-session.test.ts](../../../apps/web/tests/real-session.test.ts) · 1 — sesión real
 - [reality-journey-model.test.ts](../../../apps/web/tests/reality-journey-model.test.ts) · 3 — foreign tenant and version rejected
 - [rodaje.test.ts](../../../apps/web/tests/rodaje.test.ts) · 17 — la cámara mira a quien se le dice y el centro del cuadro cae en él
+- [sala-acompanantes.test.ts](../../../apps/web/tests/sala-acompanantes.test.ts) · 1 — los acompañantes del otro jugador no te quitan los tuyos
 - [sala-juntos.test.ts](../../../apps/web/tests/sala-juntos.test.ts) · 1 — tres en la sala: se ven todos y al irse uno los otros dos siguen
 - [semana.test.ts](../../../apps/web/tests/semana.test.ts) · 6 — lee lo que escriben, con acentos, guiones y nombres del juego
 - [seres.test.ts](../../../apps/web/tests/seres.test.ts) · 10 — cada habitante tiene historia, conflicto, motivos, carácter y prompt, y cabe en lo que…

@@ -9,7 +9,10 @@ import { enGrupo } from "../../../lib/en-grupo";
 import { VozSala } from "./voz-sala";
 
 export interface Montura { id: string; x: number; y: number; z: number; ry: number; anda: number; vuela: boolean }
-export interface PeerState { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; name: string; who: CharacterDraft; /** La criatura que monta, para que el otro también la vea. */ cria?: Montura }
+/** ACOMPANANTES_SALA_V1 - quien va contigo en el mundo; el otro jugador también lo ve. */
+export type ModoAcompanante = "sigue" | "quieta" | "vuelve";
+export interface Acompanante { id: string; modo: ModoAcompanante }
+export interface PeerState { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; name: string; who: CharacterDraft; /** La criatura que monta, para que el otro también la vea. */ cria?: Montura; /** Los que vienen con este jugador, para que el otro también los vea. */ acomp?: readonly Acompanante[] }
 export interface IaMessage { charId: string; name: string; decir: string; accion: string | null }
 /** BOCADILLO_V1 - lo que ha dicho en voz alta un jugador humano, para que al otro le salga en la charla. */
 export interface SpeechMessage { name: string; text: string }

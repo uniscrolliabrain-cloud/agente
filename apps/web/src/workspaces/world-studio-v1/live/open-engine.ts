@@ -18,7 +18,7 @@ import { FENOMENOS, momentoFenomeno, type Fenomeno } from "./bosque-fenomenos";
 import { ARBOLEDA, ESTACIONES_BOSQUE, pasoBandada, type EstacionBosque } from "./bosque-estaciones";
 import { dentroExcursion, suelosDeLasCopas, type ExcursionBosque } from "./bosque-excursiones";
 import { TALLAS_ARCHIVO, type GlifoArchivo } from "./bosque-archivo";
-import type { Montura } from "./coop";
+import type { Acompanante, Montura } from "./coop";
 import { Gear, type GearView } from "./gear";
 import { fovOf, lookOf, type ActorNow, type Ground, type Pose } from "./rodaje";
 import { dollKey, makeDoll, type Doll } from "./doll";
@@ -288,7 +288,7 @@ export interface BigHooks {
   /** MISIONES_V1 - al caer sobre una seta que rebota. */ onBounce?(color: string): void;
 }
 export interface BigOptions { seed: number; who: CharacterDraft; cut?: Iterable<string>; built?: readonly BigPiece[]; quality?: Quality | "auto"; hooks: BigHooks; /** CAMPUS_V1 - lo que dice el mundo guardado; sin nada, el campus sale si no hay construcciones en su sitio. */ campus?: { on: boolean; sin: readonly string[] }; settings?: SceneSettings; /** CIUDAD_V1 - igual, con la ciudad. */ ciudad?: boolean }
-export interface PeerView { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; who: CharacterDraft; cria?: Montura }
+export interface PeerView { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; who: CharacterDraft; cria?: Montura; acomp?: readonly Acompanante[] }
 /** RODAJE_V1 - quien rueda decide desde fuera qué cámara se ve y, al repetir una toma, dónde está cada uno. */
 export interface FilmHook { step(dt: number, time: number, actors: ActorNow[], game: Pose, ground: Ground): { pose: Pose | null; actors: ActorNow[] | null; hold: boolean; gear: GearView[] } }
 interface Chunk { key: string; cx: number; cz: number; lod: Lod; entity: pc.Entity; mesh: pc.Mesh; others: (pc.Mesh | pc.VertexBuffer)[]; tris: number; props: Prop[]; minY: number; maxY: number }
@@ -1374,12 +1374,13 @@ export class BigEngine {
   characterGesture(id: string, gesture: string, seconds = 4): void { this.gestures.set(id, { g: gesture, until: this.time + seconds }); }
   /** El otro jugador de la sala: su muñeco con la ropa que trae y su postura al andar. */
   setPeer(id: string, state: PeerView | null): void {
-    if (!state) { const have = this.peers.get(id); if (have) { if (have.m) this.campus?.criaturas.pon(have.m.id, null); have.doll.destroy(); this.peers.delete(id); } return; }
+    const suyos = () => this.campus?.gente.acompanaDe(id, state?.acomp ?? [], (state?.x ?? 0) - ORIGEN.x, state?.y ?? 0, (state?.z ?? 0) - ORIGEN.z);
+    if (!state) { const have = this.peers.get(id); if (have) { if (have.m) this.campus?.criaturas.pon(have.m.id, null); have.doll.destroy(); this.peers.delete(id); } suyos(); return; }
     const have = this.peers.get(id);
-    if (have) { have.p = state; return; }
+    if (have) { have.p = state; suyos(); return; }
     const doll = this.cuerpo(state.who); this.app.root.addChild(doll.root);
     doll.root.setPosition(state.x, state.y, state.z); doll.root.setEulerAngles(0, state.ry, 0);
-    this.peers.set(id, { p: state, doll });
+    this.peers.set(id, { p: state, doll }); suyos();
   }
   /** BOCADILLO_V1 - dónde cae en la pantalla la cabeza de alguien: el jugador, un personaje o el otro jugador. */
   above(kind: "player" | "char" | "peer" | "vecino" | "criatura" | "animal", id?: string): { x: number; y: number; behind: boolean } | null {
