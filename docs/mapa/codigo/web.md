@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 318 archivos, 28.550 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 318 archivos, 28.564 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -236,13 +236,13 @@ Datos y estado que comparten las pantallas.
 - [Copiar.tsx](../../../apps/web/src/juego/Copiar.tsx) · 47 líneas · lo usan 7 · 1 prueba — Copiar un mensaje, una conversación entera o un dibujo del espacio de juegos, y guardar el dibujo en Drive. Dentro: `CARPETA`, `conversacion`, `copiaFoto`, `Copiar`, `DibujoAcciones`.
 - [Cursos.tsx](../../../apps/web/src/juego/Cursos.tsx) · 99 líneas · lo usan 2 — Los cursos de Gonzo: la portada de cada juego, su camino de módulos y pasitos, y la tira del curso abierto encima del chat. Dentro: `portada`, `TarjetaCurso`, `Cursos`, `TiraCurso`.
 - [Diario.tsx](../../../apps/web/src/juego/Diario.tsx) · 53 líneas · lo usa Casa.tsx — «Mi diario»: contar el día hablando o escribiendo, y leer lo de otros días. Contesta Maya o Gonzo. Dentro: `Diario`.
-- [Galeria.tsx](../../../apps/web/src/juego/Galeria.tsx) · 127 líneas · lo usa Casa.tsx — La galería: las imágenes de todos y las de cada uno, en una ventanita. Se tocan y, sin salir, se descargan, se comparten o se crea algo con ellas. Dentro: `Galeria`.
+- [Galeria.tsx](../../../apps/web/src/juego/Galeria.tsx) · 130 líneas · lo usa Casa.tsx — La galería: las imágenes de todos y las de cada uno, en una ventanita. Se tocan y, sin salir, se descargan, se comparten o se crea algo con ellas. Dentro: `Galeria`.
 - [InformeSemana.tsx](../../../apps/web/src/juego/InformeSemana.tsx) · 29 líneas · lo usa Pantallas.tsx — Solo quien dirige: el correo de la semana. Poner el correo, el código que llega, y cambiar cómo se escribe. Dentro: `InformeSemana`.
 - [Jugar.tsx](../../../apps/web/src/juego/Jugar.tsx) · 82 líneas · lo usan 2 — Los juegos hechos con Agntia Code: la ventana cerrada donde se juegan, sus botones y los que salen en la portada. Dentro: `Jugar`, `BarraJuego`, `JuegosDelMundo`.
 - [Llamada.tsx](../../../apps/web/src/juego/Llamada.tsx) · 52 líneas · lo usa Casa.tsx — La pantalla de la llamada de la familia. En pequeño se queda arriba mientras se juega. Dentro: `Llamada`.
 - [Muro.tsx](../../../apps/web/src/juego/Muro.tsx) · 52 líneas · lo usa Casa.tsx — Las piezas de cada materia en el muro: carruseles de consejos y entradas cortas que se abren en una ventanita. Dentro: `PiezaMuro`.
 - [Musica.tsx](../../../apps/web/src/juego/Musica.tsx) · 40 líneas · lo usan 5 — El botón de música y su reproductor pequeño, que se abre encima. Es el mismo en el chat, en las llamadas y en el juego. Dentro: `Mandos`, `Musica`.
-- [Pantallas.tsx](../../../apps/web/src/juego/Pantallas.tsx) · 174 líneas · lo usa Casa.tsx — Las pantallas propias del espacio de juegos: chat de la familia, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige. Dentro: `Familia`, `conDibujos`, `Hablar`, `CrearJuego`, `SinCode`.
+- [Pantallas.tsx](../../../apps/web/src/juego/Pantallas.tsx) · 178 líneas · lo usa Casa.tsx — Las pantallas propias del espacio de juegos: chat de la familia, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige. Dentro: `Familia`, `conDibujos`, `Hablar`, `CrearJuego`, `SinCode`.
 - [Piezas.tsx](../../../apps/web/src/juego/Piezas.tsx) · 22 líneas · lo usan 9 — Piezas que comparten la portada y las pantallas del espacio de juegos: la cara de cada persona, las de los agentes, la hora y un mensaje. Dentro: `CARAS`, `hora`, `Cara`, `Globo`, `Dibujo`.
 - [Retratos.tsx](../../../apps/web/src/juego/Retratos.tsx) · 56 líneas · lo usa Casa.tsx — Poner la cara que habla: se sube un dibujo y se tocan seis sitios. Quien dirige puede dejar una de regalo. Dentro: `deMuestra`, `Retratos`.
 - [Tablero.tsx](../../../apps/web/src/juego/Tablero.tsx) · 28 líneas · lo usa Ajedrez.tsx — El tablero de ajedrez y sus piezas, dibujadas aquí. Se toca una pieza, salen sus casillas y se toca dónde va. Dentro: `Pieza`, `Tablero`, `Marcas`.
@@ -253,13 +253,13 @@ Datos y estado que comparten las pantallas.
 - [caras.ts](../../../apps/web/src/juego/caras.ts) · 11 líneas · lo usan 3 — Los retratos que hablan en el espacio de juegos y dónde tienen la boca y los ojos. Dentro: `RETRATOS`.
 - [consejos-datos.ts](../../../apps/web/src/juego/consejos-datos.ts) · 50 líneas · lo usan 2 · 1 prueba — Los carruseles de consejos del muro: qué dice cada personaje de las portadas de los juegos. Dentro: `CARRUSELES`, `Consejo`, `Carrusel`.
 - [diario-voz.ts](../../../apps/web/src/juego/diario-voz.ts) · 33 líneas · lo usa Diario.tsx — El oído y la voz del diario: pasa a texto lo que se cuenta, frase a frase, y lee la respuesta con la voz de siempre de Maya o Gonzo. Dentro: `VozDiario`.
-- [foto-chat.tsx](../../../apps/web/src/juego/foto-chat.tsx) · 26 líneas · lo usa Pantallas.tsx · 1 prueba — La imagen que acompaña a un mensaje a Maya o a Gonzo: prepararla para enviarla y enseñarla en la charla. Dentro: `paraChat`, `parteAdjunto`, `FotoDicha`.
+- [foto-chat.tsx](../../../apps/web/src/juego/foto-chat.tsx) · 28 líneas · lo usan 2 · 1 prueba — La imagen que acompaña a un mensaje a Maya o a Gonzo: prepararla para enviarla y enseñarla en la charla. Dentro: `ADMITE`, `paraChat`, `parteAdjunto`, `FotoDicha`.
 - [fotos-app.ts](../../../apps/web/src/juego/fotos-app.ts) · 18 líneas · lo usa Galeria.tsx — Las imágenes que ya trae la app, ordenadas por grupos, para enseñarlas en la galería. Dentro: `fotoApp`, `FOTOS_APP`, `FotoApp`.
 - [fotos-muro.ts](../../../apps/web/src/juego/fotos-muro.ts) · 4 líneas · lo usan 3 — Las fotos de las materias del muro, por «materia/nombre». Dentro: `fotoMuro`.
 - [galeria.css](../../../apps/web/src/juego/galeria.css) · 9 líneas · lo usa Galeria.tsx — La ventanita de la galería y la imagen puesta en un chat.
 - [grupo-reglas.ts](../../../apps/web/src/juego/grupo-reglas.ts) · 17 líneas · lo usa grupo.ts · 1 prueba — Las reglas de la llamada de la familia: a qué agente le hablan y quién de ellos está dentro. Dentro: `paraQuien`, `juntaAgentes`.
 - [grupo.ts](../../../apps/web/src/juego/grupo.ts) · 116 líneas · lo usa Llamada.tsx — La llamada de la familia: todos se oyen y cada uno mueve su retrato con su voz. Maya y Gonzo entran si se les invita. Dentro: `AGENTES`, `AGENTE_VOZ`, `Grupo`, `Dentro`, `Vista`.
-- [juego.css](../../../apps/web/src/juego/juego.css) · 181 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
+- [juego.css](../../../apps/web/src/juego/juego.css) · 182 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
 - [jugar.css](../../../apps/web/src/juego/jugar.css) · 14 líneas · lo usa Jugar.tsx — Los juegos hechos con Agntia Code: la ventana donde se juegan y sus botones.
 - [muro.css](../../../apps/web/src/juego/muro.css) · 15 líneas · lo usa Muro.tsx — La ventanita de las entradas cortas del muro y los memes.
 - [musica-fondo.ts](../../../apps/web/src/juego/musica-fondo.ts) · 75 líneas · lo usan 3 · 1 prueba — La música de fondo de El Mundo, en el chat y en las llamadas: una sola para todo, y la mezcla el DJ de la casa con la misma mesa del juego. Dentro: `leeGustos`, `guardaGustos`, `volumen`, `gustoDeFondo`, `musica`.
@@ -314,7 +314,7 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [en-grupo.ts](../../../apps/web/src/lib/en-grupo.ts) · 3 líneas · lo usan 2 — Si la llamada de la familia está abierta en este aparato. Lo mira la partida para no mandar la voz dos veces. Dentro: `enGrupo`.
 - [format.ts](../../../apps/web/src/lib/format.ts) · 17 líneas · lo usan 10 — Formato compartido por el panel lateral, la vista de tareas, documentos y usuarios. Dentro: `formatBytes`, `relativeTime`.
 - [foto-ligera.ts](../../../apps/web/src/lib/foto-ligera.ts) · 14 líneas · lo usan 2 — Una foto del móvil, encogida en el propio navegador. Siempre JPEG: es lo que admite el PDF. Dentro: `lightPhoto`.
-- [fresh-version.ts](../../../apps/web/src/lib/fresh-version.ts) · 22 líneas · lo usa main.tsx · 1 prueba — Una pestaña abierta desde antes de publicar sigue con la app antigua: el servidor ya enseña cosas que ella no sabe pintar. Dentro: `entryOf`, `keepFresh`.
+- [fresh-version.ts](../../../apps/web/src/lib/fresh-version.ts) · 26 líneas · lo usa main.tsx · 1 prueba — Una pestaña abierta desde antes de publicar sigue con la app antigua: el servidor ya enseña cosas que ella no sabe pintar. Dentro: `entryOf`, `keepFresh`.
 - [hoja-calculo.ts](../../../apps/web/src/lib/hoja-calculo.ts) · 3 líneas · lo usa SheetWorkspace.tsx · 1 prueba — El cálculo vive en el dominio: la pantalla y los agentes ven los mismos números.
 - [install-app.ts](../../../apps/web/src/lib/install-app.ts) · 50 líneas · lo usan 3 · 1 prueba — Registra la web instalable y ofrece el diálogo del navegador cuando está disponible. Dentro: `installOffer`, `onInstallOfferChange`, `clearInstallOffer`, `isInstalled`, `isPhone`.
 - [mazo.ts](../../../apps/web/src/lib/mazo.ts) · 15 líneas · lo usan 2 · 1 prueba — El orden de un mazo de bloques: lo que se aparta a la izquierda importa menos y se va al final. Dentro: `baraja`, `sigue`, `aparta`, `Menos`.
