@@ -40,4 +40,9 @@ test("con unas cuantas canciones tuyas, las de la casa dejan de salir solas; y e
   assert.equal(candidatas([...pocas, ...casa], "").length, casa.length + 1); assert.ok(candidatas([...muchas, ...casa], "").every((t) => !t.casa)); assert.deepEqual(candidatas([...pocas, ...casa], "flamenco").map((t) => t.id), ["1"]); assert.equal(candidatas([...muchas, ...casa], "House").length, 4);
   assert.deepEqual(estilosQueHay([...muchas, ...casa]), ["Fiesta", "House", "Rumba"]); assert.ok(estilosQueHay(casa).includes("Pop")); assert.equal(candidatas(casa, "Ya no está").length, casa.length);
 });
+test("la música sale de lo que hay en el servidor: con dos ya no suena la de la casa, ni por un estilo guardado de antes", () => {
+  const casa = MAQUETAS.map((_, i) => ({ id: `casa-${i}`, casa: true, ficha: null })), nube = (id: string, estilo: string) => ({ id: `nube-${id}`, casa: false, nube: true as const, estilo, ficha: null }), dos = [nube("1", "Trap"), nube("2", "")];
+  assert.deepEqual(candidatas([...dos, ...casa], "").map((t) => t.id), ["nube-1", "nube-2"]); assert.deepEqual(candidatas([...dos, ...casa], "House").map((t) => t.id), ["nube-1", "nube-2"], "House solo lo tiene la casa");
+  assert.deepEqual(candidatas([...dos, ...casa], "trap").map((t) => t.id), ["nube-1"], "el estilo se sabe antes de que suene"); assert.deepEqual(estilosQueHay([...dos, ...casa]), ["Trap"]); assert.equal(candidatas([dos[0]!, ...casa], "").length, casa.length + 1);
+});
 test("cada clase del curso tiene quien la mida", () => { for (const c of CLASES) assert.ok(hayReto(c.reto), c.reto); });

@@ -212,14 +212,16 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - En el chat y en las llamadas suena `apps/web/src/juego/musica-fondo.ts`: una sola música aunque haya dos botones. La mezcla el DJ de la casa con la misma mesa del juego; sigue al pasar del chat a la llamada y se apaga al salir de Maya y Gonzo.
 - En el juego los mandos mueven la banda sonora de siempre (`apps/web/src/dj/banda.ts`). «Movida» hace que pida canciones con energía en cualquier sitio, menos si se habla con calma. Con el juego abierto, la música de la llamada se calla.
 - Los estilos de la casa son House, Pop, Tambores y Ambiente. Los de las canciones propias salen de lo que diga cada una (`apps/web/src/dj/estilos.ts`).
-- Con seis canciones propias o más, las de la casa dejan de sonar solas; siguen en la lista. Con menos, se mezclan unas con otras.
+- Con dos canciones del Estudio, o seis propias de cualquier sitio, las de la casa dejan de sonar solas; siguen en la lista. Con menos, se mezclan unas con otras.
 - Al preparar una canción se limpia (`packages/domain/src/dj/limpia.ts`): chasquidos, zumbido por debajo de 20 Hz, soplido entre notas, silencios del principio y del final, y volumen igualado sin que sature. No arregla una grabación ya rota.
 - El DJ sabe mezclar temas cortos: los de unos 40 segundos suenan casi enteros antes de pasar al siguiente.
 - En las llamadas, la voz de Maya y Gonzo lleva un eco de habitación pequeña (`miniEco`, en `apps/web/src/voz-fx/cadena.ts`). Con una cara de Anam o Simli hay música, pero no eco: su voz llega ya montada en el vídeo.
 
 ### De dónde salen las canciones
 
-- Hoy, de la casa y de lo que cada persona sube en su aparato. Traerlas del servidor es un trabajo aparte.
+- De **Estudio › Clips de sonido**: suena lo que lleva puesto «Canción» y, para El Mundo, también la bola del mundo. Al subir, las dos cosas se ponen solas si dura 30 segundos o más (la bola, siempre que la casilla siga marcada). De ahí salen la música del chat, la de las llamadas, la del juego 3D y las dos que trae la mesa al abrirse (`SesionDJ.estrena`).
+- También cuenta lo que cada persona sube en su aparato. Las de la casa quedan para cuando no hay otra cosa o no baja ninguna.
+- Las prácticas del curso usan dos del Estudio si llevan ritmo claro y van casi al mismo paso; si no, dos de la casa, porque con otras el ejercicio no sale.
 - El enchufe es `Canciones` (`apps/web/src/dj/canciones.ts`): `lista()` dice qué hay y `abre(id)` trae el sonido. Lo que entre por ahí queda limpio y analizado, y sirve igual para la mesa, el DJ, la música de fondo y el curso.
 
 ## Ajedrez

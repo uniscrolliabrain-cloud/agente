@@ -11,6 +11,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Maya y Gonzo dibujan a partir de una imagen, dentro de los ocho dibujos al día.
 - Quien dirige puede hacer un enlace privado para que Claude vea las imágenes de todos, y cortarlo cuando quiera.
 
+### La música sale de los clips del Estudio (sin probar en un móvil real)
+
+- Con dos canciones o más en Estudio › Clips de sonido, son las que suenan en el chat y las llamadas de Maya y Gonzo, en el juego y al abrir la mesa de DJ. Las de la casa quedan de reserva.
+- Su estilo se puede elegir desde el principio, sin esperar a que hayan sonado. Si una no se abre, el DJ prueba con otra.
+
 ### Blender en una máquina con GPU, manejado por Agntia Code (sin probar con una GPU de verdad)
 
 - En Render 3D › «Dónde se hacen», el fundador saca una orden, la pega en Kaggle o en una máquina alquilada, y Agntia Code maneja Blender en ella con MCP for Blender.
