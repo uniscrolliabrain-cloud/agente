@@ -17,7 +17,7 @@ test("cada pieza del muro tiene su foto, cabe y no repite nombre", () => {
   assert.equal(new Set(todas.map((p) => p.id)).size, todas.length, "ids repetidos");
   for (const p of todas) {
     assert.equal(p.va === "maya" || p.va === "gonzo", Boolean(p.pregunta), `${p.id}: la pregunta es para Maya o Gonzo`);
-    if (p.tipo === "consejos") for (const k of p.consejos) { assert.ok(foto(k.foto), k.foto); assert.ok(k.quien && k.dice.length <= 110, `${k.foto}: no cabe en la foto (${k.dice.length})`); assert.ok(k.x >= 0 && k.x <= 100); }
-    else { assert.ok(foto(p.foto), p.foto); assert.ok(p.parrafos.length && p.parrafos.join(" ").length <= 900, `${p.id}: es para leer en un minuto`); if (p.prueba) assert.ok(p.prueba.opciones[p.prueba.buena] && new Set(p.prueba.opciones).size === p.prueba.opciones.length, p.id); }
+    if (p.tipo === "consejos") for (const k of p.consejos) { assert.ok(foto(k.foto) || p.reserva, k.foto); assert.ok(k.quien && k.dice.length <= 110, `${k.foto}: no cabe en la foto (${k.dice.length})`); assert.ok(k.x >= 0 && k.x <= 100); }
+    else { assert.ok(foto(p.foto) || p.reserva, p.foto); assert.ok(p.parrafos.length && p.parrafos.join(" ").length <= 900, `${p.id}: es para leer en un minuto`); if (p.prueba) assert.ok(p.prueba.opciones[p.prueba.buena] && new Set(p.prueba.opciones).size === p.prueba.opciones.length, p.id); }
   }
 });

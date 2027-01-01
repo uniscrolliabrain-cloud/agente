@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Ciencias en el muro (sin ver en un móvil real)
+
+- 21 piezas nuevas de Ciencias con Maya, con sus fotos revisadas y textos en español, inglés y francés. Quedan en reserva las dos que esperan foto: `ciencias-casa` (hielo) y `ciencias-iman` (iman).
+- El buscador de Maya reconoce las preguntas nuevas de Ciencias y devuelve sus tarjetas.
+
 ### El idioma viaja con la cuenta (sin probar en un móvil real)
 
 - El idioma elegido se guarda en la cuenta y se aplica al entrar desde cualquier aparato. Quien dirige elige el de cada persona en «Mi cuenta»; la persona lo cambia con la bandera de Ajustes.
