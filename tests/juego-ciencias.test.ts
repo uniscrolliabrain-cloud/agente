@@ -1,6 +1,7 @@
 // SABER_MAYA_V1 - las tarjetas de ciencias de Maya: salen cuando se habla de eso, no salen cuando no, y caben.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { CIENCIAS } from "../packages/domain/src/muro/ciencias.ts";
 import { busca, MATERIAS, saberDe } from "../apps/server/src/juego-saber.ts";
 
 const ids = (t: string, antes = "") => busca(t, antes).flatMap((x) => x.tarjetas.map((c) => c.id));
@@ -15,8 +16,12 @@ test("cada pregunta trae su tarjeta de ciencias", () => {
   assert.ok(ids("y si es negativa?", "no entiendo la aceleración").includes("ci-aceleracion"), "sigue el hilo");
 });
 
+test("lo que el muro le pregunta a Maya trae sus tarjetas", () => {
+  for (const p of CIENCIAS) assert.ok(ids(p.pregunta ?? "").some((i) => i.startsWith("ci-")), p.id);
+});
+
 test("no se mete donde no toca", () => {
-  for (const t of ["hola", "hoy tengo educación física", "me he peleado con un amigo", "me explicas las fracciones", "quiero ver una de ciencia ficción", "tengo examen de ciencias sociales", "corrige mi texto en francés: je suis allé au cinéma avec mon ami"]) assert.doesNotMatch(saberDe(t), /MAESTRA DE CIENCIAS/, t);
+  for (const t of ["hola", "apaga la luz", "se ha ido la luz", "hoy tengo educación física", "me he peleado con un amigo", "me explicas las fracciones", "quiero ver una de ciencia ficción", "tengo examen de ciencias sociales", "corrige mi texto en francés: je suis allé au cinéma avec mon ami"]) assert.doesNotMatch(saberDe(t), /MAESTRA DE CIENCIAS/, t);
 });
 
 test("las tarjetas de ciencias se encuentran por su título y caben", () => {
