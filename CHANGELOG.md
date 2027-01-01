@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Fotos del móvil en El Mundo (sin probar en un móvil real)
+
+- En los chats de Maya y de Gonzo hay un botón para subir una foto directamente del aparato. El de la galería sigue al lado, con su propio icono.
+- En la galería, todos pueden subir sus fotos desde cualquier pestaña. Lo de quien no dirige entra siempre en «Mías».
+- Salir del selector sin elegir ya no cierra la galería, y la app no se recarga sola al volver de elegir una foto.
+
 ### El Mundo en español, inglés y francés (sin probar con la IA real ni en un móvil real)
 
 - Botones, misiones, diálogos, consejos, vida de la ciudad, piezas para construir, personajes y campus salen en el idioma elegido.
