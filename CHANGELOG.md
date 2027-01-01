@@ -9,6 +9,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Chat, terminal, editor de vídeo, permisos y las doce herramientas del Estudio salen en el idioma elegido.
 - Licencias, tipos de plano y lo que se guarda en los proyectos siguen en español por dentro. Los avisos que manda el servidor y el plan de agntia-gaming salen en español.
 
+### Los juegos, en un carrusel y con el móvil tumbado (sin probar en un móvil real)
+
+- La portada de El Mundo enseña los juegos en un carrusel: el Lago del Bosque, Nácar y Aérea, el ajedrez y los hechos aquí. Se pulsa uno y se entra.
+- Jugar y construir solo van con el móvil tumbado. De pie sale un aviso para girarlo; al tumbarlo se sigue donde se estaba. En ordenador no cambia nada.
+- Nácar y Aérea: el mando vuelve a mover al personaje, cada uno entra con el suyo de El Mundo y los habitantes tienen cuerpo y cara de persona.
+
 ### Fotos del móvil en El Mundo (sin probar en un móvil real)
 
 - En los chats de Maya y de Gonzo hay un botón para subir una foto directamente del aparato. El de la galería sigue al lado, con su propio icono.
