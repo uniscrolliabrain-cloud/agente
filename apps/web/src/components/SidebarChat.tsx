@@ -75,12 +75,12 @@ export default function SidebarChat({
   const [selectedCall, setCall] = useState<{ thread: string | null; mode: MobileCallMode; report?: MobileCallReport } | null>(null);
   const [notes, setNotes] = useState<{ thread: string | null; after: number; note: AudioNote }[]>([]);
   const [reports, setReports] = useState<{ thread: string | null; report: MobileCallReport }[]>([]);
-  const views = useChatViews(chat.threadId, chat.streaming, chat.messages);
+  const [seed, setSeed] = useState("");
+  const views = useChatViews(chat.threadId, chat.streaming, chat.messages, setSeed);
   const starts = useMemo(() => pieceStarts(chat.agent ?? null, chat.messages), [chat.agent, chat.messages]);
   const before = <AgentTimeline agent={chat.agent ?? null} threadId={chat.threadId} {...(chat.timeline ? { actions: chat.timeline } : {})} />;
   const suelta = pie !== undefined, nombre = chat.who ?? chat.interlocutor?.name ?? "LAIA";
   // Lo que otra pantalla dejó escrito aparece en la caja, sin enviarse.
-  const [seed, setSeed] = useState("");
   useEffect(() => { if (!suelta) return; const take = () => { const text = takeDraft(); if (text) setSeed(text); }; take(); return onDraft(take); }, [suelta]);
   const mounted = useRef(false);
   const urls = useRef<string[]>([]);
@@ -135,7 +135,7 @@ export default function SidebarChat({
       {chat.interlocutor && <InterlocutorLine interlocutor={chat.interlocutor} streaming={chat.streaming} />}
       <CodeWorkDock items={codeWork.items} busy={codeWork.busy} error={codeWork.error} onDecide={codeWork.decide} />
       <ChatInput
-        {...(suelta ? { seed, onSeedConsumed: () => setSeed(""), placeholder: txt("Escribe a {app}", { app: nombre }) } : {})}
+        seed={seed} onSeedConsumed={() => setSeed("")} {...(suelta ? { placeholder: txt("Escribe a {app}", { app: nombre }) } : {})}
         {...(codeWork.enabled ? { onDelegateCode: codeWork.delegate } : {})}
         multimodal={multimodal}
         onSend={(text, attachment) => {

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 316 archivos, 28.449 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 318 archivos, 28.524 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -58,7 +58,7 @@ Peticiones al servidor, una por tema.
 - [calls.ts](../../../apps/web/src/api/calls.ts) · 85 líneas · lo usan 10 — Llamadas con los profesionales. Las llaves viven en el servidor. Dentro: `callsStatus`, `callOptions`, `saveCallAgent`, `openFaceToken`, `openEar`.
 - [chat-navigation.ts](../../../apps/web/src/api/chat-navigation.ts) · 24 líneas · lo usa chat.ts · 1 prueba — Dice al servidor en qué pantalla está el usuario, como referencia sin autoridad. Dentro: `snapshotChatNavigation`, `ChatNavigationContext`.
 - [chat-stream.ts](../../../apps/web/src/api/chat-stream.ts) · 73 líneas · lo usan 3 · 2 pruebas — Sin resumen. Dentro: `readChatEventStream`, `AgUiEvent`.
-- [chat-views.ts](../../../apps/web/src/api/chat-views.ts) · 16 líneas · lo usan 8 — Cliente de lo que los profesionales han enseñado en una conversación. Dentro: `readChatViews`, `checkWaiting`, `openWaiting`, `ChatView`, `WaitingItem`.
+- [chat-views.ts](../../../apps/web/src/api/chat-views.ts) · 17 líneas · lo usan 8 — Cliente de lo que los profesionales han enseñado en una conversación. Dentro: `readChatViews`, `checkWaiting`, `openWaiting`, `ChatView`, `WaitingItem`.
 - [chat.ts](../../../apps/web/src/api/chat.ts) · 135 líneas · lo usan 3 · 1 prueba — Envía mensajes al agente y recibe su respuesta en directo. Dentro: `streamChat`, `WorkspaceReferenceHint`, `RunInput`.
 - [client.ts](../../../apps/web/src/api/client.ts) · 255 líneas · lo usan 150 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
 - [clips.ts](../../../apps/web/src/api/clips.ts) · 23 líneas · lo usan 2 — Pide al servidor los clips de sonido: la lista, subir, cambiar, borrar y traer el sonido. Dentro: `leeClips`, `cambiaClip`, `borraClip`, `subeClip`, `duraDe`.
@@ -158,7 +158,7 @@ Colores, letras y movimiento de la marca.
 - [motion-director.ts](../../../apps/web/src/design-system/motion-director.ts) · 376 líneas · lo usan 5 — Dirección de escena en dominó. Dentro: `OUT`, `IN`, `withSceneTransition`, `sceneLeaving`, `leaveLayer`.
 - [motion-light.ts](../../../apps/web/src/design-system/motion-light.ts) · 83 líneas · lo usa App.tsx — Efectos de luz y cambio de tema. Dentro: `installPointerLight`, `withThemeTransition`, `installExitGhosts`.
 - [motion-v1.css](../../../apps/web/src/design-system/motion-v1.css) · 153 líneas · lo usan 2 — Capa de movimiento de AgntiaPro (canon agntia-iamotion).
-- [relieve-v1.css](../../../apps/web/src/design-system/relieve-v1.css) · 69 líneas · lo usa App.tsx — Todo blanco y flotando como los botones redondos de abajo; el morado queda solo en iconos y detalles.
+- [relieve-v1.css](../../../apps/web/src/design-system/relieve-v1.css) · 74 líneas · lo usa App.tsx — Todo blanco y flotando como los botones redondos de abajo; el morado queda solo en iconos y detalles.
 - [spatial-shell.css](../../../apps/web/src/design-system/spatial-shell.css) · 92 líneas · lo usa App.tsx — Ajustes del marco que acompañan al Centro de Mando espacial.
 - [visual-composition.css](../../../apps/web/src/design-system/visual-composition.css) · 355 líneas · lo usa App.tsx — Unifica los fondos de todas las pantallas.
 
@@ -223,7 +223,7 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/i18n
 
-- [index.ts](../../../apps/web/src/i18n/index.ts) · 56 líneas · lo usan 353 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`.
+- [index.ts](../../../apps/web/src/i18n/index.ts) · 56 líneas · lo usan 354 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`.
 
 ## apps/web/src/juego
 
@@ -324,6 +324,7 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [pulgar-escena.ts](../../../apps/web/src/lib/pulgar-escena.ts) · 20 líneas · lo usa App.tsx — Cambio de pantalla en el móvil: la que estaba se cierra hacia abajo y la nueva sube por delante. Dentro: `cambiaHoja`.
 - [pulgar-sitio.ts](../../../apps/web/src/lib/pulgar-sitio.ts) · 28 líneas · lo usan 7 — Lo que cada pantalla deja abajo, al alcance del pulgar: su «Volver», sus pestañas, sus botones y su caja de pedir. Dentro: `ponHueco`, `useHueco`, `useVuelve`, `useVolver`, `useSePide`.
 - [pulgar.ts](../../../apps/web/src/lib/pulgar.ts) · 77 líneas · lo usa Pulgar.tsx · 1 prueba — Los botones de abajo: qué enseña cada uno y qué hace cada gesto del dedo. Sin React. Dentro: `QUIETO_MS`, `MAS_MS`, `PASO_PX`, `OTRO_PX`, `ALTO_PX`.
+- [recibos.ts](../../../apps/web/src/lib/recibos.ts) · 16 líneas · lo usa ChatViews.tsx · 1 prueba — Dónde va cada recibo y cuándo se avisa de que falta. Sin efectos. Dentro: `recibosTras`, `diceHecho`.
 - [return-home.ts](../../../apps/web/src/lib/return-home.ts) · 26 líneas · lo usa App.tsx · 1 prueba — Android no cierra la aplicación al salir: al volver seguía el chat de antes. Pasado un rato fuera se vuelve a Inicio, salvo que haya algo a medias. Dentro: `AWAY_MS`, `comesHome`, `useReturnHome`.
 - [thread-list.ts](../../../apps/web/src/lib/thread-list.ts) · 13 líneas · lo usa useThreads.ts · 1 prueba — Concilia la lista del servidor con lo creado mientras llegaba. Dentro: `reconcileThreads`, `retryDelay`.
 - [tira.ts](../../../apps/web/src/lib/tira.ts) · 34 líneas · lo usan 3 — Deslizar una pieza con el dedo hacia los lados: la sigue, y al soltar vuela o vuelve a su sitio. Dentro: `useTira`.
@@ -383,7 +384,8 @@ Directorio de la empresa.
 
 Vistas enviadas por el servidor.
 
-- [ChatViews.tsx](../../../apps/web/src/product/composition/ChatViews.tsx) · 137 líneas · lo usan 3 — Lo que enseña un profesional, dentro de la conversación y en grande. Dentro: `ViewSheet`, `ViewCard`, `talkingTo`, `useChatViews`.
+- [ChatViews.tsx](../../../apps/web/src/product/composition/ChatViews.tsx) · 146 líneas · lo usan 3 — Lo que enseña un profesional, dentro de la conversación y en grande. Dentro: `ViewSheet`, `ViewCard`, `talkingTo`, `useChatViews`.
+- [Recibos.tsx](../../../apps/web/src/product/composition/Recibos.tsx) · 31 líneas · lo usa ChatViews.tsx — El recibo de lo que un agente ha hecho en esta respuesta. Lo escribe el servidor; aquí solo se enseña. Dentro: `ReciboCard`, `SinRecibo`.
 - [ServedView.tsx](../../../apps/web/src/product/composition/ServedView.tsx) · 17 líneas · lo usan 2 — Pinta una vista enviada por el servidor. Dentro: `ServedView`.
 - [WaitingCard.tsx](../../../apps/web/src/product/composition/WaitingCard.tsx) · 65 líneas · lo usa MessageListUX.tsx — Una cosa útil, ya preparada, si la espera se nota. No pide nada al modelo. Dentro: `SHOW_AT`, `WaitingCard`, `WaitingInput`.
 - [chat-views-model.ts](../../../apps/web/src/product/composition/chat-views-model.ts) · 33 líneas · lo usan 2 · 1 prueba — Dónde va cada vista y cuánto se enseña de un vistazo. Sin efectos. Dentro: `viewsAfter`, `glance`, `pickWaiting`, `Waiting`.
@@ -476,7 +478,7 @@ Plantillas de pantalla para las vistas que sirve un agente.
 
 - [Frame.tsx](../../../apps/web/src/templates/Frame.tsx) · 16 líneas · lo usan 6 — Lo común de las plantillas: título, nota y vacío, con el mismo aspecto en toda la app. Dentro: `Frame`, `Empty`, `TemplateProps`.
 - [format.ts](../../../apps/web/src/templates/format.ts) · 21 líneas · lo usan 4 · 1 prueba — Valores tal como se dicen. Nunca se enseña un identificador ni un objeto. Dentro: `ago`, `cellText`.
-- [templates.css](../../../apps/web/src/templates/templates.css) · 103 líneas · lo usan 2 — Las plantillas con el aspecto del centro de control y las hojas: mismos tokens, radios y pesos.
+- [templates.css](../../../apps/web/src/templates/templates.css) · 116 líneas · lo usan 2 — Las plantillas con el aspecto del centro de control y las hojas: mismos tokens, radios y pesos.
 
 ## apps/web/src/templates/board
 

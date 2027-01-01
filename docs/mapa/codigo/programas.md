@@ -200,7 +200,7 @@ Voz y dictado propios.
 - [pin-damask.ts](../../../scripts/pin-damask.ts) · 16 líneas — Imprime el pin C8 del paquete nativo de Agntia Damask. Uso: pnpm exec tsx scripts/pin-damask.ts.
 - [pin-formacion.ts](../../../scripts/pin-formacion.ts) · 13 líneas — Imprime el pin C8 del paquete nativo de Agntia Formacion. Uso: pnpm exec tsx scripts/pin-formacion.ts.
 - [pin-gestoria.ts](../../../scripts/pin-gestoria.ts) · 16 líneas — Imprime el pin C8 del paquete nativo de Agntia Gestoria. Uso: pnpm exec tsx scripts/pin-gestoria.ts.
-- [pmv-agentes.ts](../../../scripts/pmv-agentes.ts) · 485 líneas · 16 pruebas — Prepara y prueba en local a los profesionales digitales. Dentro: `rosterFor`, `preparar`, `publicar`, `simulatedProvider`, `openSession`.
+- [pmv-agentes.ts](../../../scripts/pmv-agentes.ts) · 485 líneas · 17 pruebas — Prepara y prueba en local a los profesionales digitales. Dentro: `rosterFor`, `preparar`, `publicar`, `simulatedProvider`, `openSession`.
 - [professional-corpus.ts](../../../scripts/professional-corpus.ts) · 107 líneas — Revisa, indexa y vincula un documento propio sin arrancar el chat ni los workers.
 - [provision-acme-tenant.ts](../../../scripts/provision-acme-tenant.ts) · 197 líneas — Alta canónica del tenant `acme` (E06).
 - [provision-agntia.ts](../../../scripts/provision-agntia.ts) · 159 líneas — Alta del tenant de la agencia y de su owner.

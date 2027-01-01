@@ -268,7 +268,7 @@
 - [chat-continuidad.test.ts](../../../tests/chat-continuidad.test.ts) · 5 — si no se guarda la respuesta, el aviso pide conservarla y nunca crear otra conversación
 - [chat-fotos.test.ts](../../../tests/chat-fotos.test.ts) · 4 — la foto del mensaje, o la de hace poco, se entrega con su tipo real
 - [chat-por-agente.test.ts](../../../tests/chat-por-agente.test.ts) · 6 — los nombres son los mismos en el servidor y en la web
-- [chat-views.test.ts](../../../tests/chat-views.test.ts) · 3 — cada vista trae datos reales, dice de cuándo son y se calla lo que no sabe
+- [chat-views.test.ts](../../../tests/chat-views.test.ts) · 7 — cada vista trae datos reales, dice de cuándo son y se calla lo que no sabe
 - [chats-semanales.test.ts](../../../tests/chats-semanales.test.ts) · 2 — el correo semanal: a su hora, una vez, sin copiar nada, y con baja de un toque
 - [clips.test.ts](../../../tests/clips.test.ts) · 5 — clips: a El Mundo solo pasa lo compartido, se oye igual y al borrarlo desaparece
 - [code-bridge-url.test.ts](../../../tests/code-bridge-url.test.ts) · 1 — CODE_BRIDGE_URL solo admite el propio servidor y sin ella conserva la direccion de Fly

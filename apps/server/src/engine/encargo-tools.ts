@@ -7,6 +7,7 @@ import type { TenantScopedStore } from "../db-tenant.ts";
 import { AppError } from "../errors.ts";
 import { runInTenantScope } from "../tenant-scope.ts";
 import { digest as canonicalDigest } from "./cognition/v2/storage.ts";
+import { reciboDe } from "../recibos.ts";
 import type { ChatToolset } from "./chat-tool.ts";
 import { governedId, NAMES, PROFESSIONALS, proceduresOf, professionalOf, type Professional } from "./agents/personas/professional-brief.ts";
 import type { PersonaRegistry } from "./agents/personas/registry.ts";
@@ -60,6 +61,7 @@ export async function encargoToolset(service: Work, db: TenantScopedStore, regis
             // El mismo mensaje con los mismos datos es el mismo trabajo, aunque el modelo lo pida dos veces.
             let task = await service.createTask(owner, { kind: "sop", title: titulo, prompt: found.sop.name, ...(named ? { assignedTo: id } : {}), input: { ...datos, sopId: procedimiento, threadId: thread.threadId } },
               `encargo:${thread.messageId}:${canonicalDigest([procedimiento, datos])}`);
+            reciboDe({ trabajo: task.id });
             for (const until = Date.now() + waitMs; !SETTLED.has(task.status) && Date.now() < until;) {
               await new Promise((go) => setTimeout(go, 250));
               if (signal.aborted) break;

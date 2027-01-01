@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 162 archivos, 14.911 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 163 archivos, 14.915 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -19,7 +19,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [actor.ts](../../../packages/domain/src/actor.ts) · 118 líneas · lo usan 17 · 8 pruebas — Quién actúa: persona o agente, con sus roles. Dentro: `actorKindSchema`, `actorRoleSchema`, `actorProfileSchema`, `actorRolesSchema`, `humanActorSchema`.
 - [agent-persona.ts](../../../packages/domain/src/agent-persona.ts) · 185 líneas · lo usan 17 · 13 pruebas — Forma de la ficha de un profesional: carácter, tono, capacidades y avatar. Dentro: `agentArchetypeSchema`, `agentStatusSchema`, `agentGenderSchema`, `agentFormalitySchema`, `agentPersonalitySchema`.
 - [agent-timeline.ts](../../../packages/domain/src/agent-timeline.ts) · 54 líneas · lo usan 22 · 2 pruebas — Un chat por agente: reparte las conversaciones guardadas en trozos con título, fecha y dos líneas. Dentro: `CHAT_AGENTS`, `AGENT_NAMES`, `FULL_MESSAGES`, `piecesOf`, `sentAt`.
-- [agent.ts](../../../packages/domain/src/agent.ts) · 409 líneas · lo usan 51 · 53 pruebas — Forma de una tarea, sus pasos y estados, y del rol de un agente. Dentro: `ALLOWED_TASK_TRANSITIONS`, `LIVE_TASK_STATUSES`, `canTransitionTask`, `agentToneSchema`, `agentAvatarSchema`.
+- [agent.ts](../../../packages/domain/src/agent.ts) · 409 líneas · lo usan 52 · 53 pruebas — Forma de una tarea, sus pasos y estados, y del rol de un agente. Dentro: `ALLOWED_TASK_TRANSITIONS`, `LIVE_TASK_STATUSES`, `canTransitionTask`, `agentToneSchema`, `agentAvatarSchema`.
 - [anonimiza.ts](../../../packages/domain/src/anonimiza.ts) · 47 líneas · lo usa ethical-hacker.ts · 1 prueba — Quita de un texto lo que señala a una persona antes de que salga del espacio de su cliente. Dentro: `anonimiza`, `anonimizaTodo`.
 - [assignment.ts](../../../packages/domain/src/assignment.ts) · 105 líneas · lo usan 14 — Forma común de un encargo. Dentro: `assignmentKindSchema`, `assignmentStatusSchema`, `assignmentPlanStepSchema`, `assignmentPlanSchema`, `assignmentEvidenceSchema`.
 - [business-facts.ts](../../../packages/domain/src/business-facts.ts) · 80 líneas · solo lo usan pruebas · 2 pruebas — Clasifica hechos de la empresa y suma importes exactos. Dentro: `businessFactSchema`, `partitionBusinessFacts`, `calculateMonetaryFacts`, `calculateObservedRatio`, `BusinessFact`.
@@ -54,7 +54,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [goal.ts](../../../packages/domain/src/goal.ts) · 61 líneas · lo usan 3 · 2 pruebas — Forma de un objetivo: estado, prioridad y cuándo se cumple. Dentro: `goalStatusSchema`, `goalPrioritySchema`, `successCriterionSchema`, `goalConstraintSchema`, `goalSchema`.
 - [guion.ts](../../../packages/domain/src/guion.ts) · 40 líneas · lo usan 5 · 1 prueba — El guion de un personaje: sus pistas, en orden, y las etapas de lo que hace en el juego. Dentro: `CUANDOS`, `HACES`, `MAX_ETAPAS`, `etapaSchema`, `pistaSchema`.
 - [hoja-calculo.ts](../../../packages/domain/src/hoja-calculo.ts) · 167 líneas · lo usan 2 — Celdas, números en español y fórmulas. Sin efectos. Dentro: `MAX_ROWS`, `colName`, `nameOf`, `at`, `readNumber`.
-- [index.ts](../../../packages/domain/src/index.ts) · 269 líneas · lo usan 33 · 37 pruebas — Entrada de los contratos. Dentro: `emailDraftSchema`, `eventDraftSchema`, `proposalSchema`, `WorkspaceMode`, `Section`.
+- [index.ts](../../../packages/domain/src/index.ts) · 269 líneas · lo usan 34 · 37 pruebas — Entrada de los contratos. Dentro: `emailDraftSchema`, `eventDraftSchema`, `proposalSchema`, `WorkspaceMode`, `Section`.
 - [jwt.ts](../../../packages/domain/src/jwt.ts) · 48 líneas · lo usan 4 · 1 prueba — Datos que trae una sesión. Dentro: `jwtPayloadSchema`, `tenantClaimOf`, `JwtPayload`.
 - [kernel-contracts.ts](../../../packages/domain/src/kernel-contracts.ts) · 93 líneas · lo usan 10 · 1 prueba — Contratos de la puerta de autoridad y sus procedimientos. Dentro: `templateSchema`, `procedureStepSchema`, `procedureSchema`, `authorityEffectSchema`, `authorityRuleSchema`.
 - [kernel-thought-view.ts](../../../packages/domain/src/kernel-thought-view.ts) · 14 líneas · lo usa kernel.ts — Forma sencilla de un pensamiento. Dentro: `KernelThoughtView`.
@@ -82,6 +82,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [professional-domains.ts](../../../packages/domain/src/professional-domains.ts) · 54 líneas · lo usa viva-domain-plan.ts · 1 prueba — Áreas profesionales. Dentro: `PROFESSIONAL_DOMAIN_CANDIDATES`, `compileProfessionalDomains`.
 - [published-card.ts](../../../packages/domain/src/published-card.ts) · 8 líneas · lo usa published-card.ts — Forma de una tarjeta publicada. Dentro: `PublishedCard`.
 - [reaction.ts](../../../packages/domain/src/reaction.ts) · 33 líneas · lo usan 3 — Regla: cuando pasa esto, proponer aquello. Dentro: `reactionTriggerSchema`, `reactionTargetSchema`, `reactionDefinitionSchema`, `ReactionTrigger`, `ReactionTarget`.
+- [recibo.ts](../../../packages/domain/src/recibo.ts) · 4 líneas · lo usan 5 · 1 prueba — El recibo de algo pedido a un agente en un chat, igual en el servidor y en la pantalla. Dentro: `EstadoRecibo`, `Recibo`.
 - [render.ts](../../../packages/domain/src/render.ts) · 79 líneas · lo usan 7 · 1 prueba — Agntia Render: cómo es una escena 3D y cómo se cambia. Lo usan la pantalla, el servidor y los agentes, así que tocar un botón o pedirlo en el chat hace lo mismo. Dentro: `FORMAS`, `MATERIALES`, `LUCES`, `NOMBRE_LUZ`, `MAX_OBJETOS`.
 - [representation-ontology.ts](../../../packages/domain/src/representation-ontology.ts) · 112 líneas · lo usan 5 · 3 pruebas — Cómo se representa cada cosa en pantalla. Dentro: `representationOntologySchema`, `discoverRepresentations`, `resolveRepresentationNative`, `RepresentationOntology`.
 - [runtime-outcome.ts](../../../packages/domain/src/runtime-outcome.ts) · 12 líneas · lo usan 2 — Resultado de un trabajo del runtime. Dentro: `runtimeOutcomeSchema`, `RuntimeOutcome`.
