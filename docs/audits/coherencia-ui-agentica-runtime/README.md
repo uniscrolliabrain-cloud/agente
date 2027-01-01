@@ -1,21 +1,19 @@
-# Auditoría: coherencia UI agéntica y Runtime
+# README.md — RETIRADO / NO UTILIZAR COMO AUDITORÍA VIGENTE
 
-**Rama:** `audit/coherencia-ui-agentica-runtime`  
-**Base:** `main` en `32e570357beeaf38443f8cabdd5253b46bd529e6`  
-**Alcance:** inspección estática de solo lectura; esta rama añade únicamente documentación de auditoría y propuestas.  
-**No se han modificado** implementaciones, contratos, migraciones, configuración ni pruebas existentes. No se han ejecutado tests, builds, typechecks ni pruebas de navegador.
+Este documento pertenece a una primera auditoría que utilizó un modelo arquitectónico incompleto de AgntiaPro. Sus afirmaciones mezclan observaciones estáticas, riesgos no demostrados y supuestos que no respetan suficientemente la arquitectura de inteligencia distribuida.
 
-## Documentos
+**No utilizar este documento como lista de bugs, backlog, especificación de refactorización ni instrucciones para agentes de código.** Los hallazgos anteriores quedan retirados hasta que se vuelvan a verificar contra el código actual y los contratos aplicables.
 
-- [Auditoría y registro de hallazgos](./01-AUDITORIA.md)
-- [Arquitectura objetivo y plan de corrección](./02-ARQUITECTURA-Y-FIXES.md)
+La revisión corregida está en la rama:
 
-## Tesis
+`audit/coherencia-ui-agentica-runtime-reframed`
 
-La UI, el chat, Cognition V2, ConversationAgent, el orquestador, las capacidades y el Runtime deben ser proyecciones y consumidores de una misma realidad operativa del tenant. No deben convertirse en autoridades paralelas ni inferir estados a partir de texto, eventos incompletos o cachés locales.
+Documentos:
+- `docs/audits/coherencia-ui-agentica-runtime/README.md`
+- `01-MODELO-ARQUITECTONICO.md`
+- `02-RECLASIFICACION-HALLAZGOS.md`
+- `03-METODO-Y-VERIFICACION.md`
 
-**Principio rector:** un tenant, un contexto de ejecución verificable, un modelo canónico de operación/efecto/evidencia y varias vistas autorizadas. La UI presenta y solicita; el Kernel decide; el Runtime ejecuta; los recibos acreditan; la memoria y las proyecciones informan.
+La revisión corregida parte de main en `5cfb4031225fe37275a2e1b1172310ee9a09b7f7` y distingue cognición distribuida, LAIA, agentes efímeros, departamentos como composiciones de SOPs/capacidades, superficies UI, autoridad del Kernel, ejecución del Runtime y fuentes especializadas de evidencia.
 
-## Resultado de la inspección
-
-Se identifican hallazgos de distinta certeza: defectos estáticos, riesgos de integración y brechas de certificación. Cada uno está etiquetado. Los hallazgos históricos solo se reutilizan cuando se han contrastado con el código actual; por ejemplo, el antiguo defecto de coerción del LLM verifier ya tiene una defensa explícita en el código actual y no se registra como bug vigente.
+No se ha cambiado código productivo. No hay autorización para implementar los fixes hipotéticos de la auditoría anterior.
