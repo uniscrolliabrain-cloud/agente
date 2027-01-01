@@ -1,6 +1,7 @@
 // Hablar con un agente desde el juego usando su chat de siempre: abre su conversación, manda lo dicho y devuelve lo que contesta.
 //
 // EQUIPO_EN_JUEGO_V1 - no es otro chat: usa el que ya está abierto en la app, así que todo queda en el mismo historial.
+import { txt } from "../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
 import type { AgenteEnJuego, RespuestaAgente } from "../lib/app-bridge";
@@ -16,13 +17,13 @@ export type Paso = "espera" | "manda" | "reabre" | { ok: string } | { fallo: str
 export function pasoDe(t: Turno, c: Omit<ChatAbierto, "send" | "reopen">): Paso {
   if (!t.enviado) {
     if (c.agent !== t.agente || !c.ready || c.busy) return "espera";
-    if (c.historyBlocked) return t.reabierto ? { fallo: "No he podido abrir su conversación. Prueba otra vez." } : "reabre";
+    if (c.historyBlocked) return t.reabierto ? { fallo: txt("No he podido abrir su conversación. Prueba otra vez.", undefined, "juego") } : "reabre";
     return c.sendDisabled ? "espera" : "manda";
   }
-  if (c.agent !== t.agente) return { fallo: "Se ha abierto otra conversación. Lo que conteste estará en su chat." };
+  if (c.agent !== t.agente) return { fallo: txt("Se ha abierto otra conversación. Lo que conteste estará en su chat.", undefined, "juego") };
   if (c.busy || !t.visto) return "espera";
   const ultimo = c.messages.at(-1);
-  return ultimo?.role === "assistant" && !ultimo.partial && ultimo.content.trim() ? { ok: ultimo.content } : { fallo: c.error ?? "No ha podido contestar. Prueba otra vez." };
+  return ultimo?.role === "assistant" && !ultimo.partial && ultimo.content.trim() ? { ok: ultimo.content } : { fallo: c.error ?? txt("No ha podido contestar. Prueba otra vez.", undefined, "juego") };
 }
 
 const ABRIR_MS = 25_000;
@@ -34,16 +35,16 @@ export function useAgenteJuego({ chat, abre, disponibles }: { chat: ChatAbierto;
     if ("ok" in r) t.ok({ texto: r.ok, ...(t.pasaA ? { pasaA: t.pasaA } : {}) }); else t.ko(new Error(r.fallo));
   };
   const manda = useCallback((agente: ChatAgent, texto: string) => new Promise<RespuestaAgente>((ok, ko) => {
-    if (turno.current || ahora.current.busy) { ko(new Error("Aún se está contestando a lo anterior. Espera un momento.")); return; }
-    const mio = turno.current = { agente, texto, enviado: false, visto: false, reabierto: false, ok, ko, reloj: window.setTimeout(() => { if (turno.current === mio && !mio.enviado) acaba({ fallo: "Su conversación tarda en abrirse. Prueba otra vez." }); }, ABRIR_MS) };
+    if (turno.current || ahora.current.busy) { ko(new Error(txt("Aún se está contestando a lo anterior. Espera un momento.", undefined, "juego"))); return; }
+    const mio = turno.current = { agente, texto, enviado: false, visto: false, reabierto: false, ok, ko, reloj: window.setTimeout(() => { if (turno.current === mio && !mio.enviado) acaba({ fallo: txt("Su conversación tarda en abrirse. Prueba otra vez.", undefined, "juego") }); }, ABRIR_MS) };
     const abierta = ahora.current.agent === agente && ahora.current.ready ? Promise.resolve(true) : abreRef.current(agente);
-    void abierta.then((hay) => { if (turno.current !== mio) return; if (hay) mira((n) => n + 1); else acaba({ fallo: "No he podido abrir su conversación." }); }, () => { if (turno.current === mio) acaba({ fallo: "No he podido abrir su conversación." }); });
+    void abierta.then((hay) => { if (turno.current !== mio) return; if (hay) mira((n) => n + 1); else acaba({ fallo: txt("No he podido abrir su conversación.", undefined, "juego") }); }, () => { if (turno.current === mio) acaba({ fallo: txt("No he podido abrir su conversación.", undefined, "juego") }); });
   }), []);
   useEffect(() => {
     const t = turno.current; if (!t) return; if (t.enviado && chat.busy) t.visto = true;
     const p = pasoDe(t, chat);
     if (p === "espera") return;
-    if (p === "reabre") { t.reabierto = true; if (chat.reopen) chat.reopen(); else acaba({ fallo: "No he podido abrir su conversación. Prueba otra vez." }); return; }
+    if (p === "reabre") { t.reabierto = true; if (chat.reopen) chat.reopen(); else acaba({ fallo: txt("No he podido abrir su conversación. Prueba otra vez.", undefined, "juego") }); return; }
     if (p === "manda") { if (chat.send(t.texto)) { t.enviado = true; mira((n) => n + 1); } return; }
     acaba(p);
   });

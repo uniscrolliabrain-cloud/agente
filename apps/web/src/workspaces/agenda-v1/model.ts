@@ -1,19 +1,20 @@
 // AGENDA_V1 - fechas locales, repeticiones y resumen de la semana. Sin efectos.
 import type { AgendaDraft, AgendaItem, AgendaRoutine, PersonId, Priority } from "../../api/agenda";
+import { local, txt } from "../../i18n";
 
 export interface Person { id: PersonId; name: string; area: string; photo?: string; tone: string }
 export const PEOPLE: readonly Person[] = [
-  { id: "laia", name: "LAIA", area: "Coordinación", photo: "laia", tone: "#8b54c9" },
-  { id: "marcos", name: "Marcos", area: "Ventas", photo: "marcos", tone: "#3d9488" },
-  { id: "carla", name: "Carla", area: "Redes y comunidad", tone: "#cc6f9c" },
-  { id: "ana-publicista", name: "Ana", area: "Publicidad y marketing", photo: "ana", tone: "#b0506f" },
-  { id: "pedro", name: "Pedro", area: "Tecnología", photo: "pedro", tone: "#5574c8" },
-  { id: "antonio", name: "Antonio", area: "Finanzas", tone: "#b58a35" },
-  { id: "juan", name: "Juan", area: "Gestoría", photo: "juan", tone: "#c4764c" },
-  { id: "lucas", name: "Gonzo", area: "Videojuegos", tone: "#5f9e3f" },
+  { id: "laia", name: "LAIA", area: txt("Coordinación"), photo: "laia", tone: "#8b54c9" },
+  { id: "marcos", name: "Marcos", area: txt("Ventas"), photo: "marcos", tone: "#3d9488" },
+  { id: "carla", name: "Carla", area: txt("Redes y comunidad"), tone: "#cc6f9c" },
+  { id: "ana-publicista", name: "Ana", area: txt("Publicidad y marketing"), photo: "ana", tone: "#b0506f" },
+  { id: "pedro", name: "Pedro", area: txt("Tecnología"), photo: "pedro", tone: "#5574c8" },
+  { id: "antonio", name: "Antonio", area: txt("Finanzas"), tone: "#b58a35" },
+  { id: "juan", name: "Juan", area: txt("Gestoría"), photo: "juan", tone: "#c4764c" },
+  { id: "lucas", name: "Gonzo", area: txt("Videojuegos"), tone: "#5f9e3f" },
 ];
 /** Quien dirige la empresa. La foto llega con su agenda. */
-export const ME: Person = { id: "yo", name: "Tú", area: "Tus ideas y tus tareas", tone: "#8b54c9" };
+export const ME: Person = { id: "yo", name: txt("Tú"), area: txt("Tus ideas y tus tareas"), tone: "#8b54c9" };
 export const setMyPhoto = (photo?: string) => { ME.photo = photo; };
 export const personOf = (id: PersonId): Person => id === "yo" ? ME : PEOPLE.find((p) => p.id === id) ?? PEOPLE[0]!;
 /** El mismo profesional tiene identidad publicada («agntia-marcos») y nombre de trabajo («marcos»). */
@@ -27,17 +28,19 @@ export const dateOf = (key: string) => { const [y, m, d] = key.split("-").map(Nu
 export const addDays = (key: string, n: number) => { const d = dateOf(key); d.setDate(d.getDate() + n); return keyOf(d); };
 export const mondayOf = (key: string) => addDays(key, -((dateOf(key).getDay() + 6) % 7));
 export const weekFrom = (monday: string) => Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-export const label = (key: string, options: Intl.DateTimeFormatOptions) => dateOf(key).toLocaleDateString("es-ES", options);
+export const label = (key: string, options: Intl.DateTimeFormatOptions) => dateOf(key).toLocaleDateString(local(), options);
 
 export function weekLabel(monday: string): string {
   const end = addDays(monday, 6);
   const month = (k: string) => label(k, { month: "long" });
   const day = (k: string) => dateOf(k).getDate();
-  return month(monday) === month(end) ? `Del ${day(monday)} al ${day(end)} de ${month(end)}` : `Del ${day(monday)} de ${month(monday)} al ${day(end)} de ${month(end)}`;
+  return month(monday) === month(end)
+    ? txt("Del {inicio} al {fin} de {mes}", { inicio: day(monday), fin: day(end), mes: month(end) })
+    : txt("Del {inicio} de {mesInicio} al {fin} de {mesFin}", { inicio: day(monday), mesInicio: month(monday), fin: day(end), mesFin: month(end) });
 }
 export function span(minutes: number): string {
   const h = Math.floor(minutes / 60), m = minutes % 60;
-  return h ? (m ? `${h} h ${m}` : `${h} h`) : `${m} min`;
+  return h ? (m ? txt("{h} h {m}", { h, m }) : txt("{h} h", { h })) : txt("{m} min", { m });
 }
 
 export interface Entry {
@@ -69,12 +72,12 @@ export function entriesFor(items: readonly AgendaItem[], routines: readonly Agen
   for (const r of routines) {
     if (person && r.person !== person) continue;
     const at = new Date(r.at), date = keyOf(at);
-    if (days.includes(date)) out.push({ key: r.id, person: r.person, title: r.title, date, time: `${pad(at.getHours())}:${pad(at.getMinutes())}`, minutes: 0, category: "Rutina automática", priority: "media", done: false, late: false });
+    if (days.includes(date)) out.push({ key: r.id, person: r.person, title: r.title, date, time: `${pad(at.getHours())}:${pad(at.getMinutes())}`, minutes: 0, category: txt("Rutina automática"), priority: "media", done: false, late: false });
   }
   return out.sort(byTime);
 }
 
-export const COLUMNS = [["alta", "Lo primero"], ["media", "Después"], ["baja", "Más adelante"], ["hecho", "Hecho"]] as const;
+export const COLUMNS = [[ "alta", txt("Lo primero") ], [ "media", txt("Después") ], [ "baja", txt("Más adelante") ], [ "hecho", txt("Hecho") ]] as const;
 export type ColumnId = (typeof COLUMNS)[number][0];
 /** El tablero propio: la prioridad es la columna. Lo que se repite vive en la semana. */
 export function boardOf(items: readonly AgendaItem[]): Record<ColumnId, Entry[]> {
@@ -95,14 +98,14 @@ export function progress(entries: readonly Entry[]) {
 type Slot = [weekday: number, time: string, minutes: number, title: string, category: string, priority?: Priority, repeat?: "laborables"];
 /** Semana tipo de partida, según las responsabilidades de cada perfil. Solo se crea si la persona lo pide. */
 export const ROTA: Record<PersonId, Slot[]> = {
-  laia: [[0, "09:00", 30, "Briefing del día", "Dirección", "media", "laborables"], [0, "12:00", 30, "Decisiones para tu OK", "Dirección", "alta", "laborables"], [2, "16:00", 45, "Repaso de oportunidades", "Seguimiento"], [4, "17:00", 45, "Cierre de semana", "Dirección", "alta"]],
-  marcos: [[0, "10:00", 90, "Buscar oportunidades", "Captación"], [1, "10:00", 120, "Preparar auditorías", "Auditorías", "alta"], [2, "10:00", 60, "Primeros contactos para tu OK", "Captación", "alta"], [3, "10:00", 60, "Seguimiento de propuestas", "Propuestas"], [4, "12:00", 45, "Repaso de cartera", "Cartera"]],
-  carla: [[0, "11:00", 60, "Calendario editorial", "Contenidos", "alta"], [1, "11:00", 90, "Preparar publicaciones", "Contenidos"], [0, "13:00", 30, "Conversar con la comunidad", "Comunidad", "media", "laborables"], [4, "11:00", 45, "Qué ha funcionado", "Resultados"]],
-  "ana-publicista": [[0, "12:00", 60, "Estrategia de campaña", "Campañas", "alta"], [1, "12:30", 45, "Revisar la oferta con Marcos", "Ofertas"], [3, "11:30", 120, "Piezas creativas", "Creatividad"], [4, "13:00", 45, "Resultados de campaña", "Resultados"]],
-  pedro: [[0, "09:30", 120, "Implementaciones en curso", "Proyectos", "alta"], [2, "11:30", 90, "Pruebas de principio a fin", "Calidad"], [3, "09:30", 60, "Accesos y seguridad", "Seguridad"], [4, "10:00", 60, "Manual para el cliente", "Entrega"]],
-  antonio: [[1, "09:00", 45, "Cobros pendientes", "Cobros", "alta"], [2, "09:30", 60, "Precio y margen", "Rentabilidad"], [4, "09:30", 45, "Tesorería de la semana", "Tesorería"]],
-  juan: [[0, "10:30", 60, "Contratos y alcances", "Contratos"], [2, "13:00", 45, "Consentimientos y bajas", "Cumplimiento", "alta"], [3, "12:30", 45, "Archivo de documentos", "Archivo"], [4, "12:30", 60, "Facturas con Antonio", "Facturación"]],
-  lucas: [[4, "17:00", 60, "Tarde de ideas y juego", "Videojuegos", "alta"]],
+  laia: [[0, "09:00", 30, txt("Briefing del día"), txt("Dirección"), "media", "laborables"], [0, "12:00", 30, txt("Decisiones para tu OK"), txt("Dirección"), "alta", "laborables"], [2, "16:00", 45, txt("Repaso de oportunidades"), txt("Seguimiento")], [4, "17:00", 45, txt("Cierre de semana"), txt("Dirección"), "alta"]],
+  marcos: [[0, "10:00", 90, txt("Buscar oportunidades"), txt("Captación")], [1, "10:00", 120, txt("Preparar auditorías"), txt("Auditorías"), "alta"], [2, "10:00", 60, txt("Primeros contactos para tu OK"), txt("Captación"), "alta"], [3, "10:00", 60, txt("Seguimiento de propuestas"), txt("Propuestas")], [4, "12:00", 45, txt("Repaso de cartera"), txt("Cartera")]],
+  carla: [[0, "11:00", 60, txt("Calendario editorial"), txt("Contenidos"), "alta"], [1, "11:00", 90, txt("Preparar publicaciones"), txt("Contenidos")], [0, "13:00", 30, txt("Conversar con la comunidad"), txt("Comunidad"), "media", "laborables"], [4, "11:00", 45, txt("Qué ha funcionado"), txt("Resultados")]],
+  "ana-publicista": [[0, "12:00", 60, txt("Estrategia de campaña"), txt("Campañas"), "alta"], [1, "12:30", 45, txt("Revisar la oferta con Marcos"), txt("Ofertas")], [3, "11:30", 120, txt("Piezas creativas"), txt("Creatividad")], [4, "13:00", 45, txt("Resultados de campaña"), txt("Resultados")]],
+  pedro: [[0, "09:30", 120, txt("Implementaciones en curso"), txt("Proyectos"), "alta"], [2, "11:30", 90, txt("Pruebas de principio a fin"), txt("Calidad")], [3, "09:30", 60, txt("Accesos y seguridad"), txt("Seguridad")], [4, "10:00", 60, txt("Manual para el cliente"), txt("Entrega")]],
+  antonio: [[1, "09:00", 45, txt("Cobros pendientes"), txt("Cobros"), "alta"], [2, "09:30", 60, txt("Precio y margen"), txt("Rentabilidad")], [4, "09:30", 45, txt("Tesorería de la semana"), txt("Tesorería")]],
+  juan: [[0, "10:30", 60, txt("Contratos y alcances"), txt("Contratos")], [2, "13:00", 45, txt("Consentimientos y bajas"), txt("Cumplimiento"), "alta"], [3, "12:30", 45, txt("Archivo de documentos"), txt("Archivo")], [4, "12:30", 60, txt("Facturas con Antonio"), txt("Facturación")]],
+  lucas: [[4, "17:00", 60, txt("Tarde de ideas y juego"), txt("Videojuegos"), "alta"]],
   yo: [],
 };
 export const rotaFor = (person: PersonId, monday: string): Omit<AgendaDraft, "id">[] => ROTA[person].map(([weekday, time, minutes, title, category, priority = "media", repeat = undefined]) =>

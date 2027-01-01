@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { txt } from "../../i18n";
 import type { CompanyOverview } from "../../api/company";
 import { presentationDeadlines, presentationSnapshot, type PresentationSnapshot } from "./presentation-diff";
 
@@ -39,7 +40,7 @@ export function ChangeMark({ observation }: { observation: string }) {
   return (
     <>
       <span className="cce-change-mark" data-visible={changed ? "true" : "false"} aria-hidden="true" />
-      {changed && <span className="cce-visually-hidden"> (dato actualizado)</span>}
+      {changed && <span className="cce-visually-hidden"> {" "}{txt("(dato actualizado)")}</span>}
     </>
   );
 }

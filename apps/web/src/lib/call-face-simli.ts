@@ -1,4 +1,5 @@
 // CALLS_V1 - la cara de quien habla, con Simli. Igual que la de Anam: recibe la voz ya hecha y mueve los labios.
+import { txt } from "../i18n/index.ts";
 import type { Speaker } from "./call-voice.ts";
 import { FACE_RATE } from "./call-face-rate.ts";
 
@@ -64,13 +65,13 @@ export async function openSimliFace(token: string, video: HTMLVideoElement, audi
     signal.throwIfAborted();
     client.on("stop", lost);
     await new Promise<void>((resolve, reject) => {
-      const late = setTimeout(() => settle(() => reject(new Error("Su cara tarda demasiado. Sigue con la voz."))), 15_000);
+      const late = setTimeout(() => settle(() => reject(new Error(txt("Su cara tarda demasiado. Sigue con la voz.")))), 15_000);
       const settle = (work: () => void) => { clearTimeout(late); signal.removeEventListener("abort", stopped); work(); };
       const stopped = () => settle(() => reject(new DOMException("Cancelado", "AbortError")));
       signal.addEventListener("abort", stopped, { once: true });
-      client.start().then(() => settle(resolve), () => settle(() => reject(new Error("No se pudo abrir su cara. Sigue con la voz."))));
+      client.start().then(() => settle(resolve), () => settle(() => reject(new Error(txt("No se pudo abrir su cara. Sigue con la voz.")))));
     });
-    if (closed) throw new Error("No se pudo abrir su cara. Sigue con la voz.");
+    if (closed) throw new Error(txt("No se pudo abrir su cara. Sigue con la voz."));
     ready = true;
   } catch (error) { close(); throw error; }
   return {

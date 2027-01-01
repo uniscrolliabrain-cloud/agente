@@ -1,6 +1,7 @@
 // CODE_WORK_UI_V1 - trabajos de codigo encargados desde el chat.
 import { apiFetch } from "./client";
 import type { AgentTask } from "../types/api";
+import { txt } from "../i18n";
 
 export interface CodeWorkItem {
   taskId: string;
@@ -27,7 +28,7 @@ export function delegateCodeWork(prompt: string, requestKey: string): Promise<Ag
 
 /** La decision viaja ligada a la peticion concreta del coder, no solo como texto. */
 export function decideCodeWork(item: CodeWorkItem, approve: boolean): Promise<AgentTask> {
-  if (!item.approval) return Promise.reject(new Error("Sin petición pendiente"));
+  if (!item.approval) return Promise.reject(new Error(txt("Sin petición pendiente")));
   return apiFetch<AgentTask>(`/api/agent/tasks/${encodeURIComponent(item.taskId)}/input`, {
     method: "POST",
     body: { answer: approve ? "sí" : "no", fields: { requestId: item.approval.requestId, decision: approve ? "approve" : "deny" } },

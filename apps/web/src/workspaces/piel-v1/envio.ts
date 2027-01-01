@@ -1,4 +1,5 @@
 // Lo que se puede enviar y a dónde: redes, zonas de la mediateca y el texto que recibe un agente. Sin pantalla.
+import { txt } from "../../i18n";
 import { COLLECTIONS, type Collection } from "../../api/mediateca";
 
 export interface Envio {
@@ -38,6 +39,6 @@ export async function comoArchivo(e: Envio): Promise<File> {
 }
 /** Baja un archivo ya abierto para poder mandarlo a otro sitio. */
 export const deDireccion = (url: string, nombre: string, mime?: string) => async (): Promise<File> => {
-  const r = await fetch(url); if (!r.ok) throw new Error("No he podido abrir el archivo.");
+  const r = await fetch(url); if (!r.ok) throw new Error(txt("No he podido abrir el archivo."));
   const b = await r.blob(); return new File([b], nombre, { type: mime || b.type || "application/octet-stream" });
 };

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { txt } from "../../i18n";
 import { responseDrafts } from "../../shared/drafts/response-drafts";
 import { formatResponseRange, type ResponseFormat } from "./response-format";
 import { Pencil, Bold, Italic, Heading2, List, Quote, Code } from "lucide-react";
@@ -86,7 +87,7 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
       if (finish) close();
       else setBase(draft);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar la edición");
+      setError(e instanceof Error ? e.message : txt("No se pudo guardar la edición"));
     } finally {
       busy.current = false;
       setSaving(false);
@@ -114,24 +115,23 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
   };
   return <>
     {editing ? <>
-      {!preview && selection && selection.end > selection.start && <div role="group" aria-label="Formato de selección" style={{ display: "flex", flexWrap: "wrap", gap: 4, padding: 4, width: "fit-content", maxWidth: "100%", border: "1px solid var(--v2-border)", borderRadius: 8, marginBottom: 6 }}>
-        {([{format:"bold", label:"Negrita", Icon:Bold}, {format:"italic", label:"Cursiva", Icon:Italic}, {format:"heading", label:"Título", Icon:Heading2}, {format:"bullet", label:"Lista", Icon:List}, {format:"quote", label:"Cita", Icon:Quote}, {format:"code", label:"Código", Icon:Code}] as const).map(({format,label,Icon}) =>
+      {!preview && selection && selection.end > selection.start && <div role="group" aria-label={txt("Formato de selección")} style={{ display: "flex", flexWrap: "wrap", gap: 4, padding: 4, width: "fit-content", maxWidth: "100%", border: "1px solid var(--v2-border)", borderRadius: 8, marginBottom: 6 }}>
+        {([{format:"bold", label:txt("Negrita"), Icon:Bold}, {format:"italic", label:txt("Cursiva"), Icon:Italic}, {format:"heading", label:txt("Título"), Icon:Heading2}, {format:"bullet", label:txt("Lista"), Icon:List}, {format:"quote", label:txt("Cita"), Icon:Quote}, {format:"code", label:txt("Código"), Icon:Code}] as const).map(({format,label,Icon}) =>
           <button key={format} type="button" disabled={saving || disabled || conflict} title={label} aria-label={label} onMouseDown={event => event.preventDefault()} onClick={() => applyFormat(format)} style={{ background:"transparent", border:0, color:"inherit", padding:8, cursor:"pointer" }}><Icon size={15}/></button>)}
       </div>}
       {import.meta.env.VITE_AGNTIA_RESPONSE_SELECTION === "true" && selection && !replacement && draft === base && !conflict &&
         <button type="button" disabled={saving || disabled} onClick={() => {
           const start = originalOffset(draft, selection.start), end = originalOffset(draft, selection.end);
           setReplacement({ start, end, replacement: draft.slice(start, end) });
-        }}>Reemplazar selección</button>}
+        }}>{txt("Reemplazar selección")}</button>}
       {replacement && <div>
-        <label>Texto de sustitución
-          <textarea value={replacement.replacement} maxLength={32000} disabled={saving}
+        <label>{txt("Texto de sustitución")}<textarea value={replacement.replacement} maxLength={32000} disabled={saving}
             onChange={event => setReplacement({ ...replacement, replacement: event.currentTarget.value })} />
         </label>
-        <button type="button" disabled={saving} onClick={() => setReplacement(null)}>Cancelar sustitución</button>
-        <button type="button" disabled={saving || disabled || conflict} onClick={() => void save(true, replacement)}>Guardar solo la selección</button>
+        <button type="button" disabled={saving} onClick={() => setReplacement(null)}>{txt("Cancelar sustitución")}</button>
+        <button type="button" disabled={saving || disabled || conflict} onClick={() => void save(true, replacement)}>{txt("Guardar solo la selección")}</button>
       </div>}
-      {preview ? render(draft) : <textarea ref={input} aria-label="Editar respuesta" value={draft} readOnly={saving || replacement !== null}
+      {preview ? render(draft) : <textarea ref={input} aria-label={txt("Editar respuesta")} value={draft} readOnly={saving || replacement !== null}
         maxLength={32000} onSelect={event => { const {selectionStart:start,selectionEnd:end} = event.currentTarget; setSelection(start === end ? null : {start,end}); }} onChange={event => { setDraft(event.target.value); setSelection(null); setError(""); }}
         onKeyDown={event => {
           if (event.key === "Escape" && !saving && draft === base) { event.preventDefault(); close(); }
@@ -140,15 +140,15 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
         style={{ display: "block", width: "100%", boxSizing: "border-box", font: "inherit", lineHeight: "inherit", color: "inherit", background: "transparent", border: 0, padding: 0, resize: "none", minHeight: "2em" }}
       />}
       <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", alignItems: "center", fontSize: 12 }}>
-        <button type="button" disabled={saving} onClick={() => { setPreview(v => !v); setSelection(null); }}>{preview ? "Editar" : "Vista previa"}</button>
-        <span role="status">{saving ? "Guardando…" : error || conflict ? "Sin guardar" : draft === base ? "Guardado" : "Cambios pendientes"}</span>
-        <button type="button" disabled={saving} onClick={close}>{draft === base ? "Cerrar" : "Descartar borrador"}</button>
-        <button type="button" disabled={disabled || saving || conflict || !draft.trim() || draft === base} onClick={() => void save(true)}>{saving ? "Guardando…" : "Guardar"}</button>
+        <button type="button" disabled={saving} onClick={() => { setPreview(v => !v); setSelection(null); }}>{preview ? txt("Editar") : txt("Vista previa")}</button>
+        <span role="status">{saving ? txt("Guardando…") : error || conflict ? txt("Sin guardar") : draft === base ? txt("Guardado") : txt("Cambios pendientes")}</span>
+        <button type="button" disabled={saving} onClick={close}>{draft === base ? txt("Cerrar") : txt("Descartar borrador")}</button>
+        <button type="button" disabled={disabled || saving || conflict || !draft.trim() || draft === base} onClick={() => void save(true)}>{saving ? txt("Guardando…") : txt("Guardar")}</button>
       </div>
-      {(conflict || error) && <span role="alert">{conflict ? "La respuesta cambió. Cancela y vuelve a abrir la edición." : error}</span>}
+      {(conflict || error) && <span role="alert">{conflict ? txt("La respuesta cambió. Cancela y vuelve a abrir la edición.") : error}</span>}
     </> : <>
       {render(content)}
-      <button ref={trigger} type="button" disabled={disabled} title="Editar respuesta" aria-label="Editar respuesta"
+      <button ref={trigger} type="button" disabled={disabled} title={txt("Editar respuesta")} aria-label={txt("Editar respuesta")}
         onClick={() => { setBase(content); setDraft(content); setError(""); }}
         style={{ border: 0, background: "transparent", color: "var(--v2-text-3)", padding: 6, cursor: "pointer" }}>
         <Pencil size={13} />

@@ -1,4 +1,5 @@
 import { useEffect,useRef,useState,type PointerEvent as ReactPointerEvent,type RefObject,type CSSProperties } from "react";
+import { txt } from "../i18n";
 import { BrandMark } from "./BrandMark";
 import { speechRecognitionConstructor,collectSpeech,type SpeechRecognitionLike } from "../ux/speech-recognition";
 import "./floating-dictation.css";
@@ -48,19 +49,19 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
     if(failed){
       const text=current.preview||current.final;
       if(text)setRecovery(text);
-      setError("El dictado se interrumpió. Revisa el micrófono o la conexión.");
+      setError(txt("El dictado se interrumpió. Revisa el micrófono o la conexión."));
       return;
     }
     if(!current.final.trim()){
-      if(current.preview){setRecovery(current.preview);setError("Revisa la transcripción antes de insertarla.");}
-      else setError("No se recibió texto.");
+      if(current.preview){setRecovery(current.preview);setError(txt("Revisa la transcripción antes de insertarla."));}
+      else setError(txt("No se recibió texto."));
       return;
     }
     if(current.preview.trim()!==current.final.trim()){
-      setRecovery(current.preview);setError("Hay palabras aún sin confirmar. Revisa el texto antes de insertarlo.");return;
+      setRecovery(current.preview);setError(txt("Hay palabras aún sin confirmar. Revisa el texto antes de insertarlo."));return;
     }
     if(!latest.current.onInsert(current.target,current.final)){
-      setRecovery(current.final);setError("El destino cambió. Selecciona dónde insertar el texto.");
+      setRecovery(current.final);setError(txt("El destino cambió. Selecciona dónde insertar el texto."));
     }
   }
   function stop(){
@@ -75,14 +76,14 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
   }
   function toggle(){
     if(run.current){stop();return;}
-    if(recovery){setError("Inserta o descarta primero la transcripción recuperada.");return;}
+    if(recovery){setError(txt("Inserta o descarta primero la transcripción recuperada."));return;}
     const destination=latest.current.target;
-    if(!destination){setError("Selecciona un bloque o arrastra el logo sobre él.");return;}
+    if(!destination){setError(txt("Selecciona un bloque o arrastra el logo sobre él."));return;}
     const Recognition=speechRecognitionConstructor();
-    if(!Recognition){setError("El dictado no está disponible en este navegador.");return;}
+    if(!Recognition){setError(txt("El dictado no está disponible en este navegador."));return;}
     setError("");setPreview("");
     let recognition:SpeechRecognitionLike;
-    try{recognition=new Recognition()}catch{setError("No se pudo iniciar el reconocimiento de voz.");return;}
+    try{recognition=new Recognition()}catch{setError(txt("No se pudo iniciar el reconocimiento de voz."));return;}
     recognition.lang="es-ES";recognition.continuous=true;recognition.interimResults=true;
     const current:Run<T>={recognition,target:destination,final:"",preview:"",stopping:false};
     run.current=current;
@@ -120,7 +121,7 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
       const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
       const destination=host?resolveDrop(x,y):null;
       onTarget(destination);
-      setError(destination?"":"Coloca el logo sobre un bloque de texto.");
+      setError(destination?"":txt("Coloca el logo sobre un bloque de texto."));
     }
   }
   const panelStyle:CSSProperties|undefined=position?{
@@ -134,8 +135,8 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
   return <>
     <button type="button" className="fd-logo" style={position??undefined}
       data-positioned={Boolean(position)} data-listening={status==="listening"} data-dragging={dragging}
-      aria-label={status==="idle"?"Dictar en el bloque seleccionado":"Detener dictado"} aria-pressed={status!=="idle"}
-      title="Arrastra el logo a un bloque. Pulsa para dictar." 
+      aria-label={status==="idle"?txt("Dictar en el bloque seleccionado"):txt("Detener dictado")} aria-pressed={status!=="idle"}
+      title={txt("Arrastra el logo a un bloque. Pulsa para dictar.")} 
       onPointerDown={down} onPointerMove={move} onPointerUp={upEvent=>up(upEvent)}
       onPointerCancel={e=>up(e,true)} onLostPointerCapture={e=>up(e,true)}
       onClick={e=>{if(e.detail&&suppress.current){suppress.current=false;return;}toggle()}}
@@ -143,10 +144,10 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
       <BrandMark size={30}/>
     </button>
     {(status!=="idle"||error||recovery||!supported)&&<div className="fd-status" style={panelStyle}>
-      <span role="status">{status==="listening"?"Escuchando…":status==="stopping"?"Terminando…":error||(!supported?"Dictado no disponible en este navegador.":"")}</span>
-      {status!=="idle"&&<><p>{preview}</p><button type="button" onClick={stop} disabled={status==="stopping"}>Terminar</button><button type="button" onClick={cancel}>Cancelar</button></>}
-      {recovery&&<><textarea aria-label="Transcripción recuperada" value={recovery} onChange={e=>setRecovery(e.target.value)}/><button type="button" disabled={!target||!recovery.trim()} onClick={()=>{if(target&&latest.current.onInsert(target,recovery)){setRecovery("");setError("")}else setError("Selecciona un destino válido.")}}>Insertar aquí</button><button type="button" onClick={()=>{setRecovery("");setError("")}}>Descartar</button></>}
-      {status==="idle"&&!recovery&&error&&<button type="button" onClick={()=>setError("")}>Cerrar</button>}
+      <span role="status">{status==="listening"?txt("Escuchando…"):status==="stopping"?txt("Terminando…"):error||(!supported?txt("Dictado no disponible en este navegador."):"")}</span>
+      {status!=="idle"&&<><p>{preview}</p><button type="button" onClick={stop} disabled={status==="stopping"}>{txt("Terminar")}</button><button type="button" onClick={cancel}>{txt("Cancelar")}</button></>}
+      {recovery&&<><textarea aria-label={txt("Transcripción recuperada")} value={recovery} onChange={e=>setRecovery(e.target.value)}/><button type="button" disabled={!target||!recovery.trim()} onClick={()=>{if(target&&latest.current.onInsert(target,recovery)){setRecovery("");setError("")}else setError(txt("Selecciona un destino válido."))}}>{txt("Insertar aquí")}</button><button type="button" onClick={()=>{setRecovery("");setError("")}}>{txt("Descartar")}</button></>}
+      {status==="idle"&&!recovery&&error&&<button type="button" onClick={()=>setError("")}>{txt("Cerrar")}</button>}
     </div>}
   </>;
 }

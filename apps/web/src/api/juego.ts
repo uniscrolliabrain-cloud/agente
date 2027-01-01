@@ -4,13 +4,14 @@ import type { Orden } from "../../../../packages/domain/src/dj/ordenes";
 import type { Rasgos } from "../lib/cara-viva";
 import type { Creacion } from "./chat-views";
 import { apiFetch } from "./client";
+import { local, txt, txtDato } from "../i18n";
 
 export type Quien = "maya" | "gonzo";
 export interface Persona { id: string; nombre: string; dirige: boolean; /** Lo que se dijo al darle de alta: «Mamá», «Hija»… */ rotulo?: string; foto: string | null; enLinea: boolean }
 /** CORONA_DENTRO_V1 - lo que va bajo cada nombre en la portada. La corona dice quién está dentro ahora, no quién dirige. */
-export const rotulo = (p: Pick<Persona, "dirige" | "enLinea" | "rotulo">) => `${p.rotulo ?? (p.dirige ? "Papá" : "Hijo")}${p.enLinea ? " 👑" : ""}`;
+export const rotulo = (p: Pick<Persona, "dirige" | "enLinea" | "rotulo">) => `${p.rotulo ? txtDato(p.rotulo) : (p.dirige ? txt("Papá", undefined, "juego") : txt("Hijo", undefined, "juego"))}${p.enLinea ? " 👑" : ""}`;
 /** FAMILIA_V1 - los nombres de pila seguidos, sean los que sean: «Ana, Luis y Sol». */
-export const nombres = (gente: readonly Pick<Persona, "nombre">[]) => new Intl.ListFormat("es").format(gente.map((p) => p.nombre.split(" ")[0]!));
+export const nombres = (gente: readonly Pick<Persona, "nombre">[]) => new Intl.ListFormat(local()).format(gente.map((p) => p.nombre.split(" ")[0]!));
 export interface Mensaje { id: string; de: string; texto: string; at: string }
 /** Solo le llegan a quien dirige. */
 export interface Aviso { id: string; titulo: string; texto: string; at: string; leido: boolean; persona?: string; chat?: string }

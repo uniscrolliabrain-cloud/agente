@@ -2,6 +2,7 @@
 import { openMic, type Mic } from "../lib/call-audio";
 import { VOCABULARY, type SpokenWord } from "./nombres";
 
+import { txt } from "../i18n";
 const MODEL = "/modelos-voz/oido-es-0.42.tar.gz";
 interface Answer { result: { partial?: string; text?: string; result?: SpokenWord[] } }
 interface Recognizer { on(event: "result" | "partialresult", listener: (message: Answer) => void): void; setWords(on: boolean): void; acceptWaveformFloat(sound: Float32Array, rate: number): void; retrieveFinalResult(): void; remove(): void }
@@ -14,7 +15,7 @@ export const loadEar = (): Promise<Model> => loading ??= import("vosk-browser").
     model.on("load", (message) => { if (message.event === "load" && message.result) { window.clearTimeout(late); done(model as unknown as Model); } else fail(); });
     model.on("error", fail);
   }))
-  .catch(() => { loading = undefined; throw new Error("No se ha podido preparar la escucha. Revisa la conexión y prueba otra vez."); });
+  .catch(() => { loading = undefined; throw new Error(txt("No se ha podido preparar la escucha. Revisa la conexión y prueba otra vez.")); });
 
 export interface Heard { words: SpokenWord[]; audio: Blob; sound: Float32Array[]; rate: number }
 export interface Ear { close(): void }

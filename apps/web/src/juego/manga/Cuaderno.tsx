@@ -1,6 +1,7 @@
 // El cuaderno del taller de manga: se dibuja con el dedo o el lápiz, con la lámina debajo para calcar si se quiere.
 //
 // TALLER_MANGA_V1 - los trazos se guardan como puntos, así «Deshacer» quita uno entero. Al guardar, el dibujo se queda en este aparato.
+import { txt } from "../../i18n";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Eraser, PenLine, Save, Trash2, Undo2 } from "lucide-react";
 import type { Mano } from "../../../../../packages/domain/src/manga/taller";
@@ -8,7 +9,7 @@ import { DibujoAcciones } from "../Copiar";
 import { foto, Recorte } from "./fotos";
 import { enBlob, guardaMisDibujos, leeMisDibujos, type MiDibujo } from "./guarda";
 
-const LADO = 1000, GROSOR = [["Fino", 4], ["Medio", 9], ["Gordo", 22]] as const, CABEN = 30;
+const LADO = 1000, GROSOR = [[txt("Fino", undefined, "juego"), 4], [txt("Medio", undefined, "juego"), 9], [txt("Gordo", undefined, "juego"), 22]] as const, CABEN = 30;
 interface Trazo { goma: boolean; grosor: number; puntos: [number, number][] }
 function pinta(ctx: CanvasRenderingContext2D, trazos: readonly Trazo[]) {
   ctx.clearRect(0, 0, LADO, LADO); ctx.lineCap = ctx.lineJoin = "round";
@@ -22,7 +23,7 @@ function pinta(ctx: CanvasRenderingContext2D, trazos: readonly Trazo[]) {
   ctx.globalCompositeOperation = "source-over";
 }
 
-export default function Cuaderno({ yo, laminas, puesta = -1 }: { yo: string; /** Las que se pueden poner debajo. */ laminas: readonly { mano: Mano; lema: string }[]; /** La que sale puesta; -1, hoja en blanco. */ puesta?: number }) {
+export default function Cuaderno({ yo, laminas, puesta = -1 }: { yo: string; /** Las que se pueden poner debajo. */ laminas: readonly { mano: Mano; reto: boolean }[]; /** La que sale puesta; -1, hoja en blanco. */ puesta?: number }) {
   const lienzo = useRef<HTMLCanvasElement>(null), trazos = useRef<Trazo[]>([]), dedo = useRef<number | null>(null);
   const [cuantos, setCuantos] = useState(0), [goma, setGoma] = useState(false), [grosor, setGrosor] = useState<number>(9), [casilla, setCasilla] = useState(0), [calca, setCalca] = useState(true), [cual, setCual] = useState(puesta), mano = laminas[cual]?.mano;
   const [mios, setMios] = useState<MiDibujo[]>([]), [abierto, setAbierto] = useState<string | null>(null), [aviso, setAviso] = useState(""), hay = Boolean(mano && foto(mano.lamina));
@@ -35,36 +36,36 @@ export default function Cuaderno({ yo, laminas, puesta = -1 }: { yo: string; /**
   const quita = (todo: boolean) => { trazos.current = todo ? [] : trazos.current.slice(0, -1); setCuantos(trazos.current.length); repinta(); };
   const guarda = async () => {
     const l = document.createElement("canvas"); l.width = l.height = LADO; const c = l.getContext("2d")!; c.fillStyle = "#fff"; c.fillRect(0, 0, LADO, LADO); c.drawImage(lienzo.current!, 0, 0);
-    try { const nuevo = { id: crypto.randomUUID(), foto: await enBlob(l) }, todos = [nuevo, ...mios]; if (todos.length > CABEN) { setAviso(`Caben ${CABEN} dibujos. Borra alguno para guardar este.`); return; } await guardaMisDibujos(yo, todos); setMios(todos); setAviso("Guardado en este aparato. Ya puedes ponerlo en tu página."); } catch { setAviso("No se ha podido guardar en este aparato."); }
+    try { const nuevo = { id: crypto.randomUUID(), foto: await enBlob(l) }, todos = [nuevo, ...mios]; if (todos.length > CABEN) { setAviso(txt("Caben {caben} dibujos. Borra alguno para guardar este.", { caben: CABEN }, "juego")); return; } await guardaMisDibujos(yo, todos); setMios(todos); setAviso(txt("Guardado en este aparato. Ya puedes ponerlo en tu página.", undefined, "juego")); } catch { setAviso(txt("No se ha podido guardar en este aparato.", undefined, "juego")); }
   };
-  const borra = async (id: string) => { const quedan = mios.filter((d) => d.id !== id); try { await guardaMisDibujos(yo, quedan); setMios(quedan); setAbierto(null); } catch { setAviso("No se ha podido borrar."); } };
+  const borra = async (id: string) => { const quedan = mios.filter((d) => d.id !== id); try { await guardaMisDibujos(yo, quedan); setMios(quedan); setAbierto(null); } catch { setAviso(txt("No se ha podido borrar.", undefined, "juego")); } };
   const urls = useMemo(() => new Map(mios.map((d) => [d.id, URL.createObjectURL(d.foto)])), [mios]);
   useEffect(() => () => { for (const u of urls.values()) URL.revokeObjectURL(u); }, [urls]);
   return (
     <div className="mg-cuaderno">
-      <div className="mg-laminas" role="group" aria-label="Qué lámina">
-        {puesta < 0 && <button type="button" aria-pressed={cual < 0} onClick={() => setCual(-1)}><span className="mg-hueco" /><span><small>Sin lámina</small><b>Hoja en blanco</b></span></button>}
-        {laminas.map(({ mano: m, lema }, i) => <button key={m.lamina} type="button" aria-pressed={cual === i} onClick={() => { setCual(i); setCasilla(0); }}><Recorte f={{ hoja: m.lamina, casilla: 3 }} columnas={2} /><span><small>{lema}</small><b>{m.titulo}</b></span></button>)}
+      <div className="mg-laminas" role="group" aria-label={txt("Qué lámina", undefined, "juego")}>
+        {puesta < 0 && <button type="button" aria-pressed={cual < 0} onClick={() => setCual(-1)}><span className="mg-hueco" /><span><small>{txt("Sin lámina", undefined, "juego")}</small><b>{txt("Hoja en blanco", undefined, "juego")}</b></span></button>}
+        {laminas.map(({ mano: m, reto }, i) => <button key={m.lamina} type="button" aria-pressed={cual === i} onClick={() => { setCual(i); setCasilla(0); }}><Recorte f={{ hoja: m.lamina, casilla: 3 }} columnas={2} /><span><small>{reto ? txt("El reto", undefined, "juego") : txt("Calentamiento", undefined, "juego")}</small><b>{m.titulo}</b></span></button>)}
       </div>
-      {mano && <div className="mg-fases" role="group" aria-label="Pasos de la lámina">{mano.pasos.map((t, i) => <button key={t} type="button" aria-pressed={casilla === i} onClick={() => setCasilla(i)}>{hay && <Recorte f={{ hoja: mano.lamina, casilla: i }} columnas={2} />}<b>{i + 1}</b></button>)}</div>}
-      {mano && <p className="mg-fase" role="status"><b>{mano.sueltas ? `Plano ${casilla + 1}.` : `Paso ${casilla + 1}.`}</b> {mano.pasos[casilla]}</p>}
+      {mano && <div className="mg-fases" role="group" aria-label={txt("Pasos de la lámina", undefined, "juego")}>{mano.pasos.map((t, i) => <button key={t} type="button" aria-pressed={casilla === i} onClick={() => setCasilla(i)}>{hay && <Recorte f={{ hoja: mano.lamina, casilla: i }} columnas={2} />}<b>{i + 1}</b></button>)}</div>}
+      {mano && <p className="mg-fase" role="status"><b>{mano.sueltas ? txt("Plano {valor}.", { valor: casilla + 1 }, "juego") : txt("Paso {valor}.", { valor: casilla + 1 }, "juego")}</b> {mano.pasos[casilla]}</p>}
       <div className="mg-papel">
         {hay && calca && <Recorte f={{ hoja: mano!.lamina, casilla }} columnas={2} className="mg-calca" />}
-        <canvas ref={lienzo} width={LADO} height={LADO} aria-label="Papel para dibujar" onPointerDown={baja} onPointerMove={mueve} onPointerUp={sube} onPointerCancel={sube} />
+        <canvas ref={lienzo} width={LADO} height={LADO} aria-label={txt("Papel para dibujar", undefined, "juego")} onPointerDown={baja} onPointerMove={mueve} onPointerUp={sube} onPointerCancel={sube} />
       </div>
       <div className="mg-mandos">
-        <button type="button" aria-pressed={!goma} onClick={() => setGoma(false)}><PenLine size={18} aria-hidden="true" />Tinta</button>
-        <button type="button" aria-pressed={goma} onClick={() => setGoma(true)}><Eraser size={18} aria-hidden="true" />Goma</button>
+        <button type="button" aria-pressed={!goma} onClick={() => setGoma(false)}><PenLine size={18} aria-hidden="true" />{txt("Tinta", undefined, "juego")}</button>
+        <button type="button" aria-pressed={goma} onClick={() => setGoma(true)}><Eraser size={18} aria-hidden="true" />{txt("Goma", undefined, "juego")}</button>
         {GROSOR.map(([n, g]) => <button key={n} type="button" aria-pressed={grosor === g} onClick={() => setGrosor(g)}>{n}</button>)}
-        {hay && <button type="button" aria-pressed={calca} onClick={() => setCalca(!calca)}>Calcar</button>}
-        <button type="button" disabled={!cuantos} onClick={() => quita(false)}><Undo2 size={18} aria-hidden="true" />Deshacer</button>
-        <button type="button" disabled={!cuantos} onClick={() => quita(true)}>Hoja nueva</button>
+        {hay && <button type="button" aria-pressed={calca} onClick={() => setCalca(!calca)}>{txt("Calcar", undefined, "juego")}</button>}
+        <button type="button" disabled={!cuantos} onClick={() => quita(false)}><Undo2 size={18} aria-hidden="true" />{txt("Deshacer", undefined, "juego")}</button>
+        <button type="button" disabled={!cuantos} onClick={() => quita(true)}>{txt("Hoja nueva", undefined, "juego")}</button>
       </div>
-      <button type="button" className="jg-accion" disabled={!cuantos} onClick={() => void guarda()}><Save size={17} aria-hidden="true" />Guardar el dibujo</button>
+      <button type="button" className="jg-accion" disabled={!cuantos} onClick={() => void guarda()}><Save size={17} aria-hidden="true" />{txt("Guardar el dibujo", undefined, "juego")}</button>
       {aviso && <p className="jg-suave" role="status">{aviso}</p>}
-      {mano?.ficha && foto(mano.ficha) && <figure className="mg-ficha"><img src={foto(mano.ficha)} alt="El personaje a color, de frente, de lado, de espaldas y con varias caras" loading="lazy" width={1000} height={1000} /><figcaption><b>Y esto es una ficha de personaje.</b> El mismo bicho de frente, de lado, de espaldas y con todas sus caras. Hazle una a tu prota y te saldrá igual en todas las viñetas.</figcaption></figure>}
-      {mios.length > 0 && <section className="mg-mios"><h2>Mis dibujos</h2><ul>{mios.map((d, i) => <li key={d.id}><button type="button" aria-expanded={abierto === d.id} aria-label={`Dibujo ${mios.length - i}`} onClick={() => setAbierto(abierto === d.id ? null : d.id)}><img src={urls.get(d.id)} alt="" /></button></li>)}</ul>
-        {abierto && urls.has(abierto) && <div className="mg-uno"><img src={urls.get(abierto)} alt="Tu dibujo" /><DibujoAcciones key={abierto} url={urls.get(abierto)!} nombre="Mi dibujo.png" /><button type="button" className="jg-copia" onClick={() => void borra(abierto)}><Trash2 size={16} aria-hidden="true" />Borrar este dibujo</button></div>}</section>}
+      {mano?.ficha && foto(mano.ficha) && <figure className="mg-ficha"><img src={foto(mano.ficha)} alt={txt("El personaje a color, de frente, de lado, de espaldas y con varias caras", undefined, "juego")} loading="lazy" width={1000} height={1000} /><figcaption><b>{txt("Y esto es una ficha de personaje.", undefined, "juego")}</b> {txt("El mismo bicho de frente, de lado, de espaldas y con todas sus caras. Hazle una a tu prota y te saldrá igual en todas las viñetas.", undefined, "juego")}</figcaption></figure>}
+      {mios.length > 0 && <section className="mg-mios"><h2>{txt("Mis dibujos", undefined, "juego")}</h2><ul>{mios.map((d, i) => <li key={d.id}><button type="button" aria-expanded={abierto === d.id} aria-label={txt("Dibujo {i}", { i: mios.length - i }, "juego")} onClick={() => setAbierto(abierto === d.id ? null : d.id)}><img src={urls.get(d.id)} alt="" /></button></li>)}</ul>
+        {abierto && urls.has(abierto) && <div className="mg-uno"><img src={urls.get(abierto)} alt={txt("Tu dibujo", undefined, "juego")} /><DibujoAcciones key={abierto} url={urls.get(abierto)!} nombre="Mi dibujo.png" /><button type="button" className="jg-copia" onClick={() => void borra(abierto)}><Trash2 size={16} aria-hidden="true" />{txt("Borrar este dibujo", undefined, "juego")}</button></div>}</section>}
     </div>
   );
 }

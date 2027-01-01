@@ -1,6 +1,7 @@
 // Las piezas de cada materia en el muro: carruseles de consejos y entradas cortas que se abren en una ventanita.
 //
 // MURO_TEMAS_V1 - los textos están en packages/domain/src/muro/. No pide ni guarda nada en el servidor.
+import { txt } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronRight, X } from "lucide-react";
 import type { Entrada, Pieza } from "../../../../packages/domain/src/muro/tipos";
@@ -35,15 +36,15 @@ function Ventanita({ p, cerrar, abrir }: { p: Entrada; cerrar: () => void; abrir
   return (
     <dialog ref={caja} className="jm" aria-label={p.titulo} onClose={cerrar} onClick={(e) => { if (e.target === caja.current) caja.current?.close(); }}>
       <article>
-        <button type="button" className="jg-icono jm-cierra" aria-label="Cerrar" onClick={() => caja.current?.close()}><X size={22} /></button>
+        <button type="button" className="jg-icono jm-cierra" aria-label={txt("Cerrar", undefined, "juego")} onClick={() => caja.current?.close()}><X size={22} /></button>
         <Foto p={p} />
         <div className="jm-texto">
           <em>{p.tema}</em><h2>{p.titulo}</h2>
           {p.parrafos.map((x) => <p key={x}>{x}</p>)}
           {t && <section><h3>{t.pregunta}</h3>
-            <div>{orden.map(({ o, i }) => <button key={o} type="button" disabled={dicha !== null} data-es={dicha === null ? undefined : i === t.buena ? "bien" : i === dicha ? "mal" : undefined} onClick={() => setDicha(i)}>{o}{dicha !== null && i === t.buena && <Check size={18} aria-label="La buena" />}</button>)}</div>
-            <p role="status">{dicha !== null && <><b>{dicha === t.buena ? "¡Eso es!" : "Casi."}</b> {t.porque}</>}</p></section>}
-          <button type="button" className="jg-boton" onClick={abrir}>{p.va === "maya" ? "Hablarlo con Maya" : p.va === "gonzo" ? "Hablarlo con Gonzo" : p.va === "academia" ? "Ir a la Academia" : "Ver los cursos"}<ChevronRight size={18} aria-hidden="true" /></button>
+            <div>{orden.map(({ o, i }) => <button key={o} type="button" disabled={dicha !== null} data-es={dicha === null ? undefined : i === t.buena ? "bien" : i === dicha ? "mal" : undefined} onClick={() => setDicha(i)}>{o}{dicha !== null && i === t.buena && <Check size={18} aria-label={txt("La buena", undefined, "juego")} />}</button>)}</div>
+            <p role="status">{dicha !== null && <><b>{dicha === t.buena ? txt("¡Eso es!", undefined, "juego") : txt("Casi.", undefined, "juego")}</b> {t.porque}</>}</p></section>}
+          <button type="button" className="jg-boton" onClick={abrir}>{p.va === "maya" ? txt("Hablarlo con Maya", undefined, "juego") : p.va === "gonzo" ? txt("Hablarlo con Gonzo", undefined, "juego") : p.va === "academia" ? txt("Ir a la Academia", undefined, "juego") : txt("Ver los cursos", undefined, "juego")}<ChevronRight size={18} aria-hidden="true" /></button>
         </div>
       </article>
     </dialog>);
