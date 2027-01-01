@@ -23,6 +23,7 @@ export async function demoDecir(id: ModeloAppId, input: Envio, paso: (p: Paso) =
   const c = caja(id), at = new Date().toISOString(), old = c.chats.find((x) => x.id === input.chat), before = old ? c.hojas.get(old.id) ?? [] : [], cut = input.desde ? before.findIndex((x) => x.id === input.desde) : before.length;
   const chat: ChatModelo = old ? { ...old, at } : { id: crypto.randomUUID(), app: id, titulo: tituloDe(input.texto), proyecto: input.proyecto ?? null, fijado: false, at };
   const mensaje: MensajeChat = { id: crypto.randomUUID(), de: "persona", texto: input.texto, at };
+  if (input.coding !== undefined) chat.coding = input.coding;
   c.chats = [chat, ...c.chats.filter((x) => x.id !== chat.id)]; const hoja = [...before.slice(0, cut), mensaje]; c.hojas.set(chat.id, hoja);
   paso({ empieza: { chat, mensaje } });
   const words = `Esto es una demostración: aquí contestaría **${APP_MODELO[id].nombre}** de verdad.\n\n- Entra con tu cuenta para hablar con él.\n- Tus chats se guardan solos.`.split(/(?<= )/); let texto = "";

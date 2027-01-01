@@ -11979,5 +11979,9 @@
   "dato|Escribe su nombre": "Écris son nom",
   "dato|Escribe el nombre del espacio": "Écris le nom de l’espace",
   "dato|Es muy largo. Cuéntalo más corto.": "C’est trop long. Raconte-le plus court",
-  "dato|Todavía no ha elegido nada.": "Ils n’ont encore rien choisi"
+  "dato|Todavía no ha elegido nada.": "Ils n’ont encore rien choisi",
+  "Añadir. Coding está encendido": "Ajouter. Coding est activé",
+  "Lee tus repos de GitHub, guarda en su rama y abre pull requests. Gasta más.": "Lit vos dépôts GitHub, enregistre dans sa branche et ouvre des pull requests. Coûte plus cher.",
+  "dato|Conecta tu GitHub en Ajustes › GitHub para usar Coding.": "Connectez votre GitHub dans Paramètres › GitHub pour utiliser Coding.",
+  "dato|Salamandra no sabe usar GitHub. Apaga Coding o usa otro modelo.": "Salamandra ne sait pas utiliser GitHub. Désactivez Coding ou utilisez un autre modèle."
 }

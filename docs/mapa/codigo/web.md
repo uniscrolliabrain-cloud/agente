@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 325 archivos, 29.219 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 325 archivos, 29.220 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -136,7 +136,7 @@ Datos inventados de la demostración.
 - [hojas.ts](../../../apps/web/src/demo/hojas.ts) · 25 líneas · lo usa router.ts — Hoja de ejemplo, solo en memoria. En una empresa real no aparece. Dentro: `demoSheets`.
 - [interlocutor.ts](../../../apps/web/src/demo/interlocutor.ts) · 47 líneas · lo usan 2 — En la demo también se puede pedir «pásame con…». Imita los avisos del servidor, sin red. Dentro: `demoOwner`, `demoPersonOf`, `demoInterlocutor`, `askedFor`, `demoHandoff`.
 - [libro.ts](../../../apps/web/src/demo/libro.ts) · 29 líneas · lo usa router.ts — El libro del espacio de ejemplo: solo lo escrito a mano y las fichas, sin servidor. Dentro: `demoLibro`.
-- [modelos.ts](../../../apps/web/src/demo/modelos.ts) · 32 líneas · lo usan 2 — Las apps de modelos en la demostración: guardan en memoria y dicen que son de ejemplo. Dentro: `demoModelos`, `demoDecir`.
+- [modelos.ts](../../../apps/web/src/demo/modelos.ts) · 33 líneas · lo usan 2 — Las apps de modelos en la demostración: guardan en memoria y dicen que son de ejemplo. Dentro: `demoModelos`, `demoDecir`.
 - [motores.ts](../../../apps/web/src/demo/motores.ts) · 21 líneas · lo usa router.ts — Los modelos de la demostración: se eligen, pero no se llama a ninguno. Dentro: `demoGasto`, `demoMotores`.
 - [patrimonio.ts](../../../apps/web/src/demo/patrimonio.ts) · 57 líneas · lo usan 3 · 2 pruebas — Patrimonio de ejemplo, solo en memoria. En una empresa real no aparece. Dentro: `demoMedios`, `demoMediosVivos`, `demoPapelera`, `demoMontaje`, `demoPatrimonio`.
 - [professionals.ts](../../../apps/web/src/demo/professionals.ts) · 32 líneas · lo usa router.ts — Fichas de ejemplo, solo en memoria. Dentro: `demoProfessional`.

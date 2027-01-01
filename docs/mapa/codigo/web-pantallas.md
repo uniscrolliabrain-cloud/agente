@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 366 archivos, 38.985 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 366 archivos, 38.993 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -316,8 +316,8 @@ Conocimiento: biblioteca, mediateca, memoria y buscador.
 ## apps/web/src/workspaces/modelos-v1
 
 - [Hojas.tsx](../../../apps/web/src/workspaces/modelos-v1/Hojas.tsx) · 89 líneas · lo usa Modelo.tsx — La lista de chats y proyectos de un modelo, y la ventana de sus ajustes. Dentro: `Lista`, `dinero`, `Ajustes`.
-- [Modelo.tsx](../../../apps/web/src/workspaces/modelos-v1/Modelo.tsx) · 129 líneas · lo usa visual-composition.tsx — La aplicación de un modelo: se habla con él directamente, con sus chats, sus proyectos y sus ajustes. Dentro: `Modelo`.
-- [modelos.css](../../../apps/web/src/workspaces/modelos-v1/modelos.css) · 31 líneas · lo usa Modelo.tsx — Las aplicaciones de cada modelo. Usa los colores de piel.css.
+- [Modelo.tsx](../../../apps/web/src/workspaces/modelos-v1/Modelo.tsx) · 135 líneas · lo usa visual-composition.tsx — La aplicación de un modelo: se habla con él directamente, con sus chats, sus proyectos y sus ajustes. Dentro: `Modelo`.
+- [modelos.css](../../../apps/web/src/workspaces/modelos-v1/modelos.css) · 33 líneas · lo usa Modelo.tsx — Las aplicaciones de cada modelo. Usa los colores de piel.css.
 
 ## apps/web/src/workspaces/observability-v1
 

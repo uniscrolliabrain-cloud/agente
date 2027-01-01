@@ -413,7 +413,7 @@
 - [mixed-organization.test.ts](../../../tests/mixed-organization.test.ts) · 2 — G05.02: mixed organization binds descriptive positions, not grants
 - [model-chain-resilience.test.ts](../../../tests/model-chain-resilience.test.ts) · 7 — normaliza openrouter al proveedor OpenAI-compatible
 - [model-worker.test.ts](../../../tests/model-worker.test.ts) · 1 — CopilotKit model worker executes server tools and persists the confirmed outcome
-- [modelos-chat.test.ts](../../../tests/modelos-chat.test.ts) · 5 — Modelos: cada app tiene modelos con llave y ninguno repetido
+- [modelos-chat.test.ts](../../../tests/modelos-chat.test.ts) · 8 — Modelos: cada app tiene modelos con llave y ninguno repetido
 - [modelos.test.ts](../../../tests/modelos.test.ts) · 7 — the committed table is valid and everyone defaults to Muse Contributor
 - [motores.test.ts](../../../tests/motores.test.ts) · 3 — Modelos: cada motor usa su llave y ninguna prestada
 - [mundos-vida.test.ts](../../../tests/mundos-vida.test.ts) · 11 — los datos cuadran: todo lo que se nombra existe y todo sueño se puede cumplir
@@ -908,7 +908,7 @@
 
 - [alarma.test.ts](../../../tests/github/alarma.test.ts) · 1 — la alarma despierta al agente, que guarda en su rama y en ninguna otra
 - [chat.test.ts](../../../tests/github/chat.test.ts) · 1 — un profesional y LAIA usan el GitHub de quien habla; otra empresa no lo ve
-- [github.test.ts](../../../tests/github/github.test.ts) · 4 — sin llave o sin terminar la autorización no hay herramientas
+- [github.test.ts](../../../tests/github/github.test.ts) · 5 — sin llave o sin terminar la autorización no hay herramientas
 - [personal.test.ts](../../../tests/github/personal.test.ts) · 5 — la cuenta que ya está en Composio queda conectada sin autorizar otra vez
 - [provider-tools.test.ts](../../../tests/github/provider-tools.test.ts) · 6 — usa la herramienta, recibe el resultado y contesta; suma el gasto
 

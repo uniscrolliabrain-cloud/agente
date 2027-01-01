@@ -34,7 +34,7 @@ export type Calor = "preciso" | "normal" | "creativo";
 export interface AjustesModelo { modelo: string; esfuerzo: Esfuerzo; largo: Largo; calor: Calor; /** Lo que debe saber de la persona y cómo quiere que le hable. */ instrucciones: string }
 export interface FotoChat { id: string; nombre: string }
 export interface MensajeChat { id: string; de: "persona" | "modelo"; texto: string; at: string; modelo?: string; foto?: FotoChat; /** Se paró antes de acabar. */ parada?: true }
-export interface ChatModelo { id: string; app: ModeloAppId; titulo: string; proyecto: string | null; fijado: boolean; at: string }
+export interface ChatModelo { id: string; app: ModeloAppId; titulo: string; proyecto: string | null; fijado: boolean; at: string; /** Puede usar el GitHub de la persona. */ coding?: boolean }
 export interface ProyectoModelo { id: string; app: ModeloAppId; nombre: string; instrucciones: string; at: string }
 export interface VistaModelo { chats: ChatModelo[]; proyectos: ProyectoModelo[]; ajustes: AjustesModelo; modelos: ModeloChat[]; /** Lo gastado este mes en esta aplicación, en dólares. */ gasto: number }
 export const ajustesDe = (app: AppModelo): AjustesModelo => ({ modelo: app.modelos[0]!.id, esfuerzo: "normal", largo: "normal", calor: "normal", instrucciones: "" });

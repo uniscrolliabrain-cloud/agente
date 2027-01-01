@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 235 archivos, 37.532 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 235 archivos, 37.589 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -79,7 +79,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [game-room.ts](../../../apps/server/src/game-room.ts) · 57 líneas · lo usa worlds.ts · 2 pruebas — Salas para jugar juntos, de dos a ocho: solo pasan recados pequeños (voz por WebRTC, estado del muñeco, lo que dice un personaje con IA). Dentro: `GameRooms`, `RoomMessage`, `RoomView`, `Oyente`.
 - [gestoria-fichas.ts](../../../apps/server/src/gestoria-fichas.ts) · 84 líneas · lo usa app.ts · 1 prueba — El repaso de la gestoría dentro de cada aplicación. Dentro: `REPASOS`, `repasa`, `conectaGestoria`, `gestoriaDelEntorno`, `gestoriaRoutes`.
 - [gift.ts](../../../apps/server/src/gift.ts) · 221 líneas · lo usan 2 — La llegada de un hijo del fundador a la aplicación de siempre. Dentro: `missionsFor`, `guestMission`, `giftRoutes`, `giftEntryRoutes`, `Guest`.
-- [github.ts](../../../apps/server/src/github.ts) · 264 líneas · lo usan 2 · 2 pruebas — GitHub en el chat para todos los agentes, a traves de Composio. Dentro: `GitHubService`, `GitHubStatus`.
+- [github.ts](../../../apps/server/src/github.ts) · 271 líneas · lo usan 3 · 2 pruebas — GitHub en el chat para todos los agentes, a traves de Composio. Dentro: `GitHubService`, `GitHubStatus`.
 - [gmb-routes.ts](../../../apps/server/src/gmb-routes.ts) · 36 líneas · lo usa app.ts — OAuth y publicacion en Google Business Profile. Dentro: `gmbRoutes`.
 - [google-auth.ts](../../../apps/server/src/google-auth.ts) · 453 líneas · lo usan 4 · 8 pruebas — Conexión con Google: permiso, renovación y cuenta de cada persona. Dentro: `GoogleAuth`, `GoogleConnection`, `GoogleAuthChecks`.
 - [gpu.ts](../../../apps/server/src/gpu.ts) · 81 líneas · lo usa app.ts · 1 prueba — La puerta de la máquina con GPU: su dueño pide la clave, la máquina llama con ella y lo que hace se guarda en el Drive. Dentro: `GPU_MAQUINA`, `rutasDeLaMaquina`, `rutasGpuPersona`, `GpuDeps`, `EstadoGpu`.
@@ -147,7 +147,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [log.ts](../../../apps/server/src/log.ts) · 202 líneas · lo usan 68 · 1 prueba — Registro técnico con su hilo de seguimiento y los secretos tapados. Dentro: `logContext`, `withLogContext`, `redact`, `logInfo`, `logWarn`.
 - [media-routes.ts](../../../apps/server/src/media-routes.ts) · 206 líneas · lo usan 5 · 2 pruebas — Biblioteca de medios de Conocimiento: vídeos, reels, fotos, marca (brand guide, logos), audio y documentos. Dentro: `MEDIA_COLLECTIONS`, `defaultCollection`, `fichaDeMedio`, `MEDIA_KIND`, `mediaRoutes`.
 - [metrics-exporter.ts](../../../apps/server/src/metrics-exporter.ts) · 56 líneas · lo usa app.ts · 2 pruebas — Publica las métricas en formato Prometheus. Dentro: `metricsRoutes`.
-- [modelos-chat.ts](../../../apps/server/src/modelos-chat.ts) · 194 líneas · lo usa app.ts · 1 prueba — Hablar directamente con cada modelo, tal como sale de fábrica: sin herramientas, sin conectores y sin datos de la empresa. Dentro: `deFabrica`, `loQueCabe`, `peticion`, `lee`, `modelosChatRoutes`.
+- [modelos-chat.ts](../../../apps/server/src/modelos-chat.ts) · 244 líneas · lo usa app.ts · 1 prueba — Hablar directamente con cada modelo, tal como sale de fábrica: sin conectores ni datos de la empresa. Dentro: `ramaDe`, `deFabrica`, `loQueCabe`, `peticion`, `lee`.
 - [modelos.ts](../../../apps/server/src/modelos.ts) · 101 líneas · lo usan 6 · 1 prueba — El único sitio donde se decide qué modelo usa cada agente. Dentro: `MODELOS`, `modelosSchema`, `PRINCIPAL`, `openRouterLaneKey`, `modelosDeAgente`.
 - [motores-gasto.ts](../../../apps/server/src/motores-gasto.ts) · 64 líneas · lo usan 2 · 1 prueba — Lo gastado hoy, esta semana y este mes, por agente y por modelo, para Ajustes › Modelos. Dentro: `desde`, `costeDe`, `creaGasto`, `Periodo`, `LineaGasto`.
 - [motores.ts](../../../apps/server/src/motores.ts) · 126 líneas · lo usan 7 · 4 pruebas — Con qué modelo piensa cada agente y si está encendido, elegido desde Ajustes › Modelos por quien dirige. Dentro: `MOTOR_ID`, `esDeCasa`, `MOTORES`, `perfilDe`, `esGratis`.

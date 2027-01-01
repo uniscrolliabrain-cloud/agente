@@ -98,6 +98,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - `vercel.json` y `apps/ui-lab/vercel.json` apagan las construcciones automáticas del proyecto viejo `agentiapro-ui-lab`. La app no usa Vercel.
 
+### Los modelos leen y escriben en GitHub (sin probar con un modelo de pago)
+
+- En las apps de Modelos IA, dentro del «+», el botón Coding (apagado de fábrica) deja al modelo leer los repositorios de quien conectó su GitHub, guardar en ramas con su nombre y abrir pull requests.
+- No pueden escribir en la rama principal, fusionar, borrar ni cambiar `.github`. Al final se ve lo que GitHub ha confirmado.
+
 ### El Mundo en español, inglés y francés (sin probar con la IA real ni en un móvil real)
 
 - Botones, misiones, diálogos, consejos, vida de la ciudad, piezas para construir, personajes y campus salen en el idioma elegido.
