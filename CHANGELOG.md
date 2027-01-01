@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Menos cortes al publicar
+
+- La app se para al momento. Antes esperaba 10 segundos en cuanto había una pestaña abierta, y mientras tanto Cloudflare daba error.
+- Si aun así no contesta, quien ya la ha usado en ese aparato ve «Ahora volvemos» y se abre sola. Lo que está leyendo la app se reintenta solo; lo que se envía no se repite.
+- Un fallo suelto en una tarea de fondo ya no apaga la app entera.
+
 ### Fotos del móvil en El Mundo (sin probar en un móvil real)
 
 - En los chats de Maya y de Gonzo hay un botón para subir una foto directamente del aparato. El de la galería sigue al lado, con su propio icono.
