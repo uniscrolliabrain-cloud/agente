@@ -15,6 +15,7 @@ import { academiaAbierta, academiaRoutes } from "./juego-academia.ts";
 import { cursoAbierto, cursosRoutes } from "./juego-cursos.ts";
 import { conoceteRoutes } from "./juego-conocete.ts";
 import { diarioRoutes } from "./juego-diario.ts";
+import { ajedrezRoutes } from "./juego-ajedrez.ts";
 import { djRoutes } from "./juego-dj.ts";
 import { grupo, type GrupoDeps } from "./juego-grupo.ts";
 import { DE_SERIE, promptDe, type Agente, type Quien } from "./juego-gonzo.ts";
@@ -39,7 +40,7 @@ export async function agenteDelChat(db: Db, owner: string, threadId?: string, av
   // LUAU_ACADEMIA_V1 - si tiene una clase de la Academia abierta, esa manda en el chat.
   const academia = id === "gonzo" && owner ? await academiaAbierta(db, owner) : undefined;
   const curso = id === "gonzo" && owner && !academia ? await cursoAbierto(db, owner) : undefined;
-  return { prompt: promptDe(await leeAgente(db, id), id, Boolean(dibuja), curso ?? academia, conCode), tools: ["remember_fact"],
+  return { prompt: promptDe(await leeAgente(db, id), id, Boolean(dibuja), curso ?? academia, conCode, true), tools: ["remember_fact"],
     // MAYA_IMAGEN_V1 - dibujan los dos, con un solo tope por persona y día.
     ...(dibuja && threadId ? { suyas: (mensaje: string, signal: AbortSignal) => dibuja(threadId, mensaje, signal) } : {}),
     /** CUIDADO_JUEGO_V1 - si lo escrito pide cuidado, la respuesta ya está decidida y no se llama al modelo. Que falle el aviso no la quita. */
@@ -111,6 +112,7 @@ export function casaRoutes({ db, dentro, personas, dibujos, completa, avisa, inf
   app.route("/", conoceteRoutes(db, ahora));
   app.route("/", diarioRoutes({ db, agente: (id) => leeAgente(db, id), completa, avisa, ahora }));
   if (informe) app.route("/informe", informe);
+  app.route("/", ajedrezRoutes({ db, agente: (id) => leeAgente(db, id), completa, avisa }));
   app.route("/", llamada.app);
   return app;
 }

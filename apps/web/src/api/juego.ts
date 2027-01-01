@@ -94,3 +94,8 @@ export const pideCodigo = (correo: string) => apiFetch<Informe>("/api/juego/casa
 export const confirmaInforme = (codigo: string) => apiFetch<Informe>("/api/juego/casa/informe/codigo", { method: "POST", body: { codigo } });
 export const cambiaInforme = (x: { activo?: boolean; como?: string }) => apiFetch<Informe>("/api/juego/casa/informe", { method: "PUT", body: x });
 export const pruebaInforme = () => apiFetch<{ parrafos: string[] }>("/api/juego/casa/informe/prueba", { method: "POST", body: {} });
+/** AJEDREZ_V1 - la partida de quien mira, y el tutor contestando con el tablero delante. Los avisos y las pistas los calcula el aparato. */
+export interface PartidaAjedrez { jugadas: string[]; blancas: boolean; nivel: "facil" | "normal" | "dificil"; tutor: Quien }
+export const leeAjedrez = () => apiFetch<{ partida: PartidaAjedrez | null }>("/api/juego/casa/ajedrez");
+export const guardaAjedrez = (x: PartidaAjedrez) => apiFetch("/api/juego/casa/ajedrez", { method: "PUT", body: x });
+export const hablaAjedrez = (x: { quien: Quien; dicho: string; antes: { de: string; texto: string }[]; jugadas: string[]; blancas: boolean }, signal: AbortSignal) => apiFetch<{ decir: string }>("/api/juego/casa/ajedrez/habla", { method: "POST", body: x, signal });

@@ -34,6 +34,8 @@ La portada baja como un muro (`PORTADA_MURO_V1`): entre lo de siempre salen los 
 
 Entre los cursos salen también los mundos de Luau Academy, primero el que toca, y seis carruseles de consejos (`CONSEJOS_MURO_V1`): los personajes de las portadas de los cursos hablan encima de su foto. Los textos se corrigen en `apps/web/src/juego/consejos-datos.ts`; no piden nada al servidor ni usan imágenes nuevas.
 
+Las materias que no son de juegos (ciencias, francés, valores…) van en `packages/domain/src/muro/` (`MURO_TEMAS_V1`): un archivo por materia y una línea en `index.ts`. Hay dos tipos de pieza: un carrusel de consejos, y una entrada corta que se abre en una ventanita, con una pregunta para comprobar si se ha entendido. El botón lleva la pregunta ya escrita al chat de Maya o de Gonzo. Las materias se turnan, así que no hay que tocar `Casa.tsx`. Lo que lleva `reserva: true` está hecho y guardado, pero no sale; quitarlo lo publica. Las fotos, a 840x560, en `apps/web/src/juego/img/muro/<materia>/`.
+
 Para jugar juntos se pone el mismo código de sala en todos los aparatos: caben ocho. Entre dos, la voz va directa de un aparato a otro; con más, pasa por el servidor sin guardarse. En Rodaje, «mi compañero» sigue pensado para dos.
 
 El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
@@ -168,6 +170,17 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 
 - Hoy, de la casa y de lo que cada persona sube en su aparato. Traerlas del servidor es un trabajo aparte.
 - El enchufe es `Canciones` (`apps/web/src/dj/canciones.ts`): `lista()` dice qué hay y `abre(id)` trae el sonido. Lo que entre por ahí queda limpio y analizado, y sirve igual para la mesa, el DJ, la música de fondo y el curso.
+
+## Ajedrez
+
+- Se abre con «Ajedrez» desde el menú, el muro o un chat vacío de Maya o Gonzo. Es una ventanita encima de lo que haya (`apps/web/src/juego/Ajedrez.tsx`).
+- De entrada enseña Maya y Gonzo juega en contra; se cambia en los ajustes de la ventanita, con el color y el nivel.
+- Las reglas (`packages/domain/src/ajedrez/reglas.ts`) y el cálculo (`motor.ts`) son propios, sin librerías. El cálculo corre en el aparato, en un hilo aparte (`ajedrez.worker.ts`).
+- `lee.ts` entiende la jugada escrita. `temas.ts` pone nombre a lo que pasa en el tablero y a las aperturas. `tutor.ts` decide cuándo avisar y escribe los textos: ahí se corrigen.
+- Un fallo gordo se avisa siempre. Uno mediano, una vez sí y otra no; el que se deja pasar se explica después.
+- La pista dice la pieza, luego la idea y luego el lado del tablero, nunca la jugada. A la IA tampoco se le da, y si aun así la dice, el aparato lo cambia por una pista.
+- Lo que no es una jugada lo contesta la IA con la partida delante: `POST /api/juego/casa/ajedrez/habla` (`apps/server/src/juego-ajedrez.ts`). No se guarda y pasa por el cuidado del menor.
+- La partida es de cada persona: `GET` y `PUT /api/juego/casa/ajedrez`. El servidor la vuelve a jugar entera antes de guardarla.
 
 ## Curso de DJ
 
