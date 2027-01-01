@@ -225,6 +225,8 @@ export async function createApp(
     /** AGNTIA_RENDER_V1 - para las pruebas: el motor 3D y cada cuánto se le pregunta. */
     renderFetch?: typeof fetch; renderCadaMs?: number;
     eliaFetch?: typeof fetch;
+    /** Configuración de Elia aislada por prueba; producción usa process.env. */
+    eliaEnv?: NodeJS.ProcessEnv;
     modelosFetch?: typeof fetch;
     /** CORREO_V1 - envío y modelo de prueba. */
     mailSend?: ConstructorParameters<typeof MailService>[0]["send"];
@@ -1790,7 +1792,7 @@ app.post("/api/billing/customer", async (c) => {
   const dirige = async (owner: string, tenantId: string) => (await quienEs(owner, tenantId))?.dirige ?? false;
   app.route("/api/antesala", antesalaRoutes(antesala, ({ tenantId, owner, persona }) => persona ? isFounderIdentity(owner, tenantId) : Promise.resolve(false)));
   app.route("/api/motores", motoresRoutes(motores, dirige, (tenantId, owner, person) => talkIdOf(personaRegistry, tenantId, person, owner) !== null, creaGasto(db)));
-  app.route("/api/elia", eliaRoutes(createElia({ db: tdb, memory, dirige, motores, nameOf: async (owner) => (await users.getById(owner))?.name.trim().split(/\s+/)[0], ...(options.eliaFetch ? { fetch: options.eliaFetch } : {}) })));
+  app.route("/api/elia", eliaRoutes(createElia({ db: tdb, memory, dirige, motores, env: options.eliaEnv ?? process.env, nameOf: async (owner) => (await users.getById(owner))?.name.trim().split(/\s+/)[0], ...(options.eliaFetch ? { fetch: options.eliaFetch } : {}) })));
   // MODELOS_CHAT_V1 - charla directa con cada modelo, sin herramientas ni datos de la empresa.
   app.route("/api/modelos", modelosChatRoutes({ db: tdb, files, dirige, apunta: (tenantId, model, usd) => apuntaCoste(db, tenantId, { persona: "modelos", model, usd }), ...(options.modelosFetch ? { fetch: options.modelosFetch } : {}) }));
   // DESPERTADOR_V1 - las alarmas de la agenda. El reloj solo lo arranca index.ts; aquí se monta.

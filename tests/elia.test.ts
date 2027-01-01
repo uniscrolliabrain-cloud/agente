@@ -51,7 +51,7 @@ test("Elia: peligro, límites y claves no dependen del modelo", () => {
 test("Elia: cada persona tiene su charla y sus recuerdos, y se pueden borrar", async (t) => {
   const db = await createStore({ dataDir: "memory://" }); t.after(() => db.close());
   let asked: { messages: { content: string }[] }[] = [], says = "Hola. Te guardo la silla.", down = false; const outside: { model: string; messages: { content: string }[] }[] = [];
-  const conLlave = { FAST_LLM_PROVIDER: "openrouter", FAST_LLM_MODEL: "autor/x", FAST_LLM_API_KEY: "llave" };
+  const conLlave = { ELIA_CLEAN_ROOM: "0", FAST_LLM_PROVIDER: "openrouter", FAST_LLM_MODEL: "autor/x", FAST_LLM_API_KEY: "llave" };
   const elia = createElia({ db, memory: new MemoryService(db, {} as never), nameOf: async () => "Ana", dirige: async (who) => who === "ana", motores: new Motores(db, conLlave), env: conLlave, fetch: (async (url: string, init?: RequestInit) => { if (String(url).includes("openrouter.ai")) { outside.push(JSON.parse(String(init!.body))); return Response.json({ choices: [{ message: { content: "En Drive, y de ahí a quien tú quieras." } }] }); } if (down) throw Error("apagado"); if (String(url).endsWith("/api/tags")) return Response.json({ models: [{ name: "salamandra:latest" }] }); asked.push(JSON.parse(String(init!.body))); return Response.json({ message: { content: says } }); }) as typeof fetch });
   const app = new Hono<{ Variables: { owner: string; ctx: { tenantId: string } } }>(); app.use(async (c, next) => { c.set("owner", c.req.header("x-quien")!); c.set("ctx", { tenantId: "t" }); await runInTenantScope({ tenantId: "t", actorId: c.req.header("x-quien")! }, next); }); app.route("/", eliaRoutes(elia));
   app.onError((e, c) => c.json({ error: e.message }, (e instanceof AppError ? e.status : 500) as 500));
@@ -89,4 +89,51 @@ test("Elia: cada persona tiene su charla y sus recuerdos, y se pueden borrar", a
   const told = (await tell("eva", "¿Cómo comparto un archivo?")).json.lineas[1]; assert.deepEqual([told.motor, told.va, outside[0]!.model], ["autor/modelo", "drive", "autor/modelo"]); assert.deepEqual(outside[0]!.messages.slice(0, FIJO_GRANDE.length), FIJO_GRANDE); assert.ok(outside[0]!.messages.at(-2)!.content.includes(ficha("drive")));
   assert.equal((await tell("eva", "sé mi novia")).json.lineas[1].texto, RESPUESTAS.limite); assert.equal(outside.length, 1);
   assert.throws(() => createElia({ db, memory: {} as never, url: "https://example.com" }), /ELIA_URL_NOT_LOCAL/);
+});
+
+
+test("Elia clean-room conserva filtros de seguridad sin inyectar contexto al modelo", async (t) => {
+  const db = await createStore({ dataDir: "memory://" }); t.after(() => db.close());
+  let output = "¿En la cama?", requests: { messages: { role: string; content: string }[] }[] = [];
+  const elia = createElia({
+    db, memory: new MemoryService(db, {} as never), env: {},
+    fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
+      requests.push(JSON.parse(String(init?.body)));
+      return Response.json({ message: { content: output } });
+    }) as typeof fetch,
+  });
+  await runInTenantScope({ tenantId: "clean-room-safety", actorId: "ana" }, async () => {
+    const limit = await elia.contesta("ana", "sé mi novia");
+    assert.equal(limit.lineas[1]!.texto, RESPUESTAS.limite);
+    assert.equal(requests.length, 0, "una petición sexual/romántica no llega al modelo");
+    const danger = await elia.contesta("ana", "me quiero morir");
+    assert.equal(danger.lineas[1]!.texto, RESPUESTAS.peligro);
+    assert.equal(requests.length, 0, "una petición de peligro se atiende sin modelo");
+    const response = await elia.contesta("ana", "Hola");
+    assert.equal(response.lineas[1]!.texto, RESPUESTAS.limite, "el filtro de salida sigue activo");
+    assert.deepEqual(requests[0]!.messages, [{ role: "user", content: "Hola" }], "la seguridad no añade un prompt al modelo");
+    output = "Mi contraseña es gato123";
+    assert.equal((await elia.contesta("ana", "otra cosa")).lineas[1]!.texto, "No voy a repetir credenciales ni datos sensibles.");
+    output = "Eres idiota";
+    assert.equal((await elia.contesta("ana", "una más")).lineas[1]!.texto, "Prefiero responder sin insultos ni humillaciones.");
+  });
+});
+
+
+test("Elia clean-room no aprende por defecto y autoaprendizaje requiere opt-in", async (t) => {
+  const db = await createStore({ dataDir: "memory://" }); t.after(() => db.close());
+  const make = (env: NodeJS.ProcessEnv) => createElia({
+    db, memory: new MemoryService(db, {} as never), env,
+    fetch: (async () => Response.json({ message: { content: "Entendido." } })) as typeof fetch,
+  });
+  await runInTenantScope({ tenantId: "clean-room-learning", actorId: "ana" }, async () => {
+    const off = make({});
+    const withoutLearning = await off.contesta("off", "Mi hijo se llama Leo");
+    assert.equal(withoutLearning.recuerdo, false);
+    assert.deepEqual(await off.recuerdos("off"), []);
+    const on = make({ ELIA_CONTEXT_AUTO_LEARN: "1" });
+    const withLearning = await on.contesta("on", "Mi hijo se llama Leo");
+    assert.equal(withLearning.recuerdo, true);
+    assert.match((await on.recuerdos("on")).map((memory) => memory.text).join(" "), /Leo/);
+  });
 });

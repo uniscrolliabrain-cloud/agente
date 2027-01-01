@@ -36,9 +36,9 @@ export function createMotor({ url, model, env, fetch: transport = fetch, waitMs 
     libre: () => waiting === 0,
     async despierta(motor: string) { return esDeCasa(motor) ? (await installed()).includes(motor) : Boolean(perfilDe(motor, env)); },
     /** `calor`: cuánto se atreve a improvisar. `fe`: cuánto se fía de lo que ha dicho; solo lo cuenta el de casa. */
-    async di(motor: string, messages: readonly Turno[], tokens: number, calor = .35): Promise<{ texto: string; fe?: number }> {
+    async di(motor: string, messages: readonly Turno[], tokens: number, calor?: number): Promise<{ texto: string; fe?: number }> {
       if (esDeCasa(motor)) return turn(async () => {
-        const said = await post(`${url}/api/chat`, { model: motor.slice(CASA.length), messages, stream: false, logprobs: true, options: { temperature: calor, top_p: .92, repeat_penalty: 1.1, num_predict: tokens, num_ctx: 4096 } }), l = said.logprobs ?? [];
+        const said = await post(`${url}/api/chat`, { model: motor.slice(CASA.length), messages, stream: false, logprobs: true, ...(calor === undefined ? {} : { options: { temperature: calor, top_p: .92, repeat_penalty: 1.1, num_predict: tokens, num_ctx: 4096 } }) }), l = said.logprobs ?? [];
         return { texto: said.message?.content ?? "", ...(l.length ? { fe: l.reduce((n, x) => n + x.logprob, 0) / l.length } : {}) };
       });
       const perfiles = cadena(motor, env); if (!perfiles.length) throw Error("ELIA_KEY_MISSING");
