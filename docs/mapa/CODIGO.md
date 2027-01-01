@@ -23,18 +23,18 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6686 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6047 | 14 KB |
 | [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 127 | 15.240 | 31 KB |
-| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 318 | 28.524 | 71 KB |
+| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 318 | 28.550 | 71 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 167 | 21.804 | 37 KB |
-| [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 362 | 38.811 | 89 KB |
+| [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 364 | 38.903 | 90 KB |
 | [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 163 | 14.915 | 47 KB |
 | [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 213 | 23.709 | 39 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 865 | 70.793 | 129 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 865 | 70.802 | 129 KB |
 
 ## Las piezas que más se usan
 
 Cambiar una de estas afecta a mucho código.
 
-- [apps/web/src/i18n/index.ts](../../apps/web/src/i18n/index.ts) · lo usan 354 — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español.
+- [apps/web/src/i18n/index.ts](../../apps/web/src/i18n/index.ts) · lo usan 409 — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español.
 - [apps/server/src/db.ts](../../apps/server/src/db.ts) · lo usan 216 — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí.
 - [apps/server/src/errors.ts](../../apps/server/src/errors.ts) · lo usan 163 — Reexporta los errores comunes de `packages/domain`.
 - [packages/workspaces/src/contracts/index.ts](../../packages/workspaces/src/contracts/index.ts) · lo usan 155 — Entrada de los contratos de espacios.
@@ -286,7 +286,7 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/workspaces/tasks-automations-v1](codigo/web-pantallas.md#appswebsrcworkspacestasks-automations-v1) · 8 archivos — Tareas y automatizaciones.
 - [apps/web/src/workspaces/team-v1](codigo/web-pantallas.md#appswebsrcworkspacesteam-v1) · 4 archivos — Equipo.
 - [apps/web/src/workspaces/world-studio-v1](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1) · 20 archivos — Gaming: crear mundos y personajes.
-- [apps/web/src/workspaces/world-studio-v1/live](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1live) · 53 archivos — El mundo en 3D en marcha.
+- [apps/web/src/workspaces/world-studio-v1/live](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1live) · 55 archivos — El mundo en 3D en marcha.
 - [apps/web/src/workspaces/world-studio-v1/live/campus](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1livecampus) · 37 archivos — Criaturas en pantalla: la lista (ir, llamar, quién la lleva) y los botones de subir, bajar y gesto mientras montas.
 
 ### Paquetes comunes

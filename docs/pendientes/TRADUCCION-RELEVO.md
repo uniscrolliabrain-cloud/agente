@@ -152,6 +152,7 @@ Ramas `traduccion/arreglos` y `traduccion/frances`, unidas con `main` en `traduc
 - La bandera de Ajustes (`components/BotonIdioma.tsx`) pasa por todos los que haya en `IDIOMAS`, tocando o deslizando. Otro idioma necesita allí su bandera.
 - La primera vez manda el idioma del aparato; si no lo tenemos, el país por su zona horaria (`idiomaDeLlegada`). Las páginas legales y el portal del cliente se quedan en español.
 - Maya, Gonzo y los personajes de El Mundo contestan en el idioma de quien escribe (`juego-gonzo.ts`, `worlds.ts`). El cuidado de menores (`juego-cuidado.ts`) entiende español, inglés y francés: otro idioma no se abre sin eso.
+- El Mundo está en los tres idiomas. Lo que llega montado en español (mensajes de `vida.ts`) pasa por `txtForma`; un objeto de textos entero, por `datosDe`; los nombres de piezas, por `nombrePieza`; y para buscar un botón por su nombre, `original`. Quedan en español los prompts y las biografías de `mentes.ts`.
 - La voz del servidor solo habla español. En inglés y francés, el diario y los personajes de El Mundo usan la voz del aparato; las llamadas siguen con la del servidor.
 - La comprobación avisa si a un idioma le falta un `dato|…` que otro tiene.
 - **La app del hijo** (`juego/`) ya se puede traducir. Sus frases llevan la nota `juego`, así que tienen su propia traducción y su propia voz: `txt("Jugar", undefined, "juego")`.
@@ -162,13 +163,13 @@ Ramas `traduccion/arreglos` y `traduccion/frances`, unidas con `main` en `traduc
 
 Los textos largos de la app del hijo también están en inglés y en francés: los 27 cursos, Luau Academy, el muro con el Modo Emperador, «Conócete» y el taller de manga. No van en los catálogos: están en `apps/web/src/juego/textos/` (`cursos-*.json` y `casa-*.json`), con la frase española como clave, y se cargan al abrir cada parte (`textos.ts`). El servidor sigue en español: las respuestas de la Academia vuelven a su frase española antes de mandarlas. Si se cambia o se añade un texto en el contenido español, `apps/web/tests/textos-juego.test.ts` avisa de la traducción que falta.
 
-Queda en español: lo que dicen los tutores de ajedrez, la escuela de Francés, lo que contestan Maya y Gonzo, la mesa de DJ por dentro; el juego (El Mundo) y Sol World; y los datos de ejemplo de la demostración.
+Queda en español: lo que dicen los tutores de ajedrez, la escuela de Francés, la mesa de DJ por dentro; y los datos de ejemplo de la demostración.
 
 ## Lo que no entra ahora
 
 Cada cosa necesita que el fundador la decida aparte:
 
-- El juego (El Mundo), Sol World y Agntia Code (unos 2.500 textos).
+- Agntia Code.
 - En qué idioma contestan los agentes. Algunos ya usan el de quien escribe; otros llevan «en español» en sus instrucciones. Cambiarlo obliga a probar con modelos de pago.
 - Voz y teléfono.
 - Correos automáticos y páginas que ve un cliente: hay que saber en qué idioma lee cada uno.

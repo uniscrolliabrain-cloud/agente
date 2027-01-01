@@ -1,5 +1,6 @@
 // MASTERMIND_V1 - los personajes con IA del gran mundo: su memoria, su RAG, sus capacidades MCP y el reparto
 // del motor de IA entre los que tienes cerca. La parte sin red ni motor: se puede probar entera.
+import { txt, txtDato } from "../../../i18n";
 import type { BigPiece } from "../../../../../../packages/domain/src/world-doc";
 import type { CharacterDraft, CharacterMcp } from "../contracts";
 import { person } from "./doc";
@@ -12,11 +13,11 @@ import { dockOf, islandLanding, SPAWN } from "./worldgen";
 /** Lo que un personaje con IA puede hacer además de hablar. */
 export interface Capability { id: string; name: string; descripcion: string }
 export const MCP_CAPABILITIES: readonly Capability[] = [
-  { id: "pista", name: "Dar una pista", descripcion: "Cuenta un paso de la misión que tengas en marcha" },
-  { id: "musica", name: "Cambiar la música", descripcion: "Pone otro ambiente musical del mundo" },
-  { id: "baile", name: "Bailar", descripcion: "Se pone a bailar una canción" },
-  { id: "faro", name: "Orientar", descripcion: "Dice dónde estás y cuánto falta al muelle o a la isla" },
-  { id: "brillar", name: "Brillar", descripcion: "Lanza un destello de magia" },
+  { id: "pista", name: txt("Dar una pista"), descripcion: txt("Cuenta un paso de la misión que tengas en marcha") },
+  { id: "musica", name: txt("Cambiar la música"), descripcion: txt("Pone otro ambiente musical del mundo") },
+  { id: "baile", name: txt("Bailar"), descripcion: txt("Se pone a bailar una canción") },
+  { id: "faro", name: txt("Orientar"), descripcion: txt("Dice dónde estás y cuánto falta al muelle o a la isla") },
+  { id: "brillar", name: txt("Brillar"), descripcion: txt("Lanza un destello de magia") },
 ];
 /** ACOMPAÑAR_V1 - lo que cualquiera que piense sabe hacer con el cuerpo. No es un poder: no se quita ni se pone. */
 export const CUERPO = ["seguir", "esperar", "llevar", "volver"] as const;
@@ -26,13 +27,13 @@ export const capability = (id: string): Capability | undefined => MCP_CAPABILITI
 
 /** MASTERMIND_V1 - el entrenamiento de Gonzo: cómo se usa el mastermind del gran mundo. */
 export const MASTERMIND_TRAINING: readonly string[] = [
-  "Habla con quien quieras: la gente, las criaturas y los animales contestan con su IA cuando te acercas y les dices algo. Si estás lejos, o no les hablas, no gastan nada.",
-  "Tus agentes también están: LAIA, Marcos, Carla, Ana, Pedro, Antonio, Juan y Gonzo trabajan contigo con su chat de siempre, sin salir del juego.",
-  "Cada personaje tiene su memoria de las últimas frases, su conocimiento (RAG) y solo las capacidades MCP que lleva: pista, música, bailar, orientar y brillar.",
-  "Pídeles que te sigan, que te esperen, que te lleven a un sitio o que se vuelvan: lo hacen con el cuerpo. «Sígueme», «espérame aquí», «llévame al muelle», «vuelve a tu sitio».",
-  "Modo autónomo: los personajes que tienes cerca deciden y usan una de sus capacidades cada poco tiempo, sin que se lo pidas.",
-  "Modo humano: tú eliges al personaje cercano, le das una orden escrita o pulsas una de sus capacidades y lo maneja el mastermind.",
-  "Para crear uno, entra en Construir, pon un Personaje MCP delante de ti y personaliza su papel, su conocimiento, sus capacidades y su voz.",
+  txt("Habla con quien quieras: la gente, las criaturas y los animales contestan con su IA cuando te acercas y les dices algo. Si estás lejos, o no les hablas, no gastan nada."),
+  txt("Tus agentes también están: LAIA, Marcos, Carla, Ana, Pedro, Antonio, Juan y Gonzo trabajan contigo con su chat de siempre, sin salir del juego."),
+  txt("Cada personaje tiene su memoria de las últimas frases, su conocimiento (RAG) y solo las capacidades MCP que lleva: pista, música, bailar, orientar y brillar."),
+  txt("Pídeles que te sigan, que te esperen, que te lleven a un sitio o que se vuelvan: lo hacen con el cuerpo. «Sígueme», «espérame aquí», «llévame al muelle», «vuelve a tu sitio»."),
+  txt("Modo autónomo: los personajes que tienes cerca deciden y usan una de sus capacidades cada poco tiempo, sin que se lo pidas."),
+  txt("Modo humano: tú eliges al personaje cercano, le das una orden escrita o pulsas una de sus capacidades y lo maneja el mastermind."),
+  txt("Para crear uno, entra en Construir, pon un Personaje MCP delante de ti y personaliza su papel, su conocimiento, sus capacidades y su voz."),
 ];
 
 export interface WorldCharacter {
@@ -173,30 +174,30 @@ const HAS = (text: string, words: readonly string[]) => words.some((w) => text.i
 export function localAnswer(profile: CharacterProfile, text: string, context = ""): BrainReply {
   const t = tokens(text).join(" "), caps = profile.capabilities;
   const has = (id: string) => caps.includes(id), can = (id: string) => (has(id) ? id : null);
-  const introduce = `${profile.personality ? "" : ""}Soy ${profile.name}, ${profile.role.toLowerCase()}. ¿Quieres que te ayude con algo del mundo?`;
+  const introduce = txt("{personality}Soy {name}, {tolowercase}. ¿Quieres que te ayude con algo del mundo?", { personality: profile.personality ? "" : "", name: profile.name, tolowercase: profile.role.toLowerCase() });
   const orden = ordenCuerpo(text);
-  if (orden === "sigue") return { decir: "¡Voy contigo! Tú delante.", accion: "seguir" };
-  if (orden === "quieta") return { decir: "Vale, aquí te espero.", accion: "esperar" };
-  if (orden === "vuelve") return { decir: "Me vuelvo a mi sitio. ¡Hasta luego!", accion: "volver" };
-  if (!t) return { decir: `Soy ${profile.name}. Dime algo y te contesto.`, accion: null };
-  if (HAS(t, ["hola", "buenas", "hey", "saludos"])) return { decir: `¡Hola! Soy ${profile.name}, ${profile.role.toLowerCase()}. ¿Paseamos por el lago?`, accion: null };
-  if (HAS(t, ["quien eres", "como te llamas", "tu nombre"])) return { decir: introduce, accion: null };
+  if (orden === "sigue") return { decir: txt("¡Voy contigo! Tú delante."), accion: "seguir" };
+  if (orden === "quieta") return { decir: txt("Vale, aquí te espero."), accion: "esperar" };
+  if (orden === "vuelve") return { decir: txt("Me vuelvo a mi sitio. ¡Hasta luego!"), accion: "volver" };
+  if (!t) return { decir: txt("Soy {name}. Dime algo y te contesto.", { name: profile.name }), accion: null };
+  if (HAS(t, ["hola", "buenas", "hey", "saludos"])) return { decir: txt("¡Hola! Soy {name}, {tolowercase}. ¿Paseamos por el lago?", { name: profile.name, tolowercase: profile.role.toLowerCase() }), accion: null };
+  if (HAS(t, ["quien eres", "como te llamas", txt("tu nombre")])) return { decir: introduce, accion: null };
   if (HAS(t, ["baila", "baile", "bailar", "fiesta", "musica", "cancion", "suena"]) && (has("baile") || has("musica"))) {
     const accion = HAS(t, ["baila", "baile", "bailar", "fiesta"]) ? can("baile") : can("musica");
-    return { decir: accion === "baile" ? "¡Me encanta bailar! Mira qué ritmo." : "¡Marchando! Te pongo otra música del mundo.", accion: accion ?? can("baile") };
+    return { decir: accion === "baile" ? txt("¡Me encanta bailar! Mira qué ritmo.") : txt("¡Marchando! Te pongo otra música del mundo."), accion: accion ?? can("baile") };
   }
   if (HAS(t, ["pista", "ayuda", "tesoro", "mision", "que hago", "escapar", "secreto", "cofre"]) && has("pista")) {
     const hit = retrieve(text, context.split("\n").map((s, i) => ({ id: String(i), text: s })), 1)[0];
-    return { decir: hit ? `Te doy una pista: ${cleanLine(hit.text)}`.slice(0, 240) : "Mira el panel de Misiones: ahí dice el paso que toca. Si te pierdes, busca los caminos de colores de la isla.", accion: "pista" };
+    return { decir: hit ? `Te doy una pista: ${cleanLine(hit.text)}`.slice(0, 240) : txt("Mira el panel de Misiones: ahí dice el paso que toca. Si te pierdes, busca los caminos de colores de la isla."), accion: "pista" };
   }
   if (HAS(t, ["donde estoy", "donde esta", "muelle", "isla", "lejos", "guia", "orienta", "barco", "lago"]) && has("faro")) {
-    return { decir: "Mira tu brújula arriba: te digo dónde estás y cuánto te falta. El muelle está al este del prado y la barca te lleva a la isla.", accion: "faro" };
+    return { decir: txt("Mira tu brújula arriba: te digo dónde estás y cuánto te falta. El muelle está al este del prado y la barca te lleva a la isla."), accion: "faro" };
   }
-  if (HAS(t, ["brilla", "luz", "magia", "hechizo", "sorpresa"]) && has("brillar")) return { decir: "¡Abracadabra! Un destello para ti.", accion: "brillar" };
+  if (HAS(t, ["brilla", "luz", "magia", "hechizo", "sorpresa"]) && has("brillar")) return { decir: txt("¡Abracadabra! Un destello para ti."), accion: "brillar" };
   const docs = knowledgeDocs({ who: { ...person(), brain: { ...person().brain, knowledge: profile.knowledge } }, name: profile.name, role: profile.role });
   const hit = retrieve(text, docs, 1)[0];
   if (hit) return { decir: `Sobre eso sé esto: ${cleanLine(hit.text)}`.slice(0, 240), accion: null };
-  const lines = [`No estoy seguro de eso, pero ${profile.goals ? profile.goals.toLowerCase() : "me gusta pasear por el lago"}. ¿Te doy una pista?`, "¡Qué buena pregunta! Dame otra vuelta por el mundo y te cuento más.", `Soy ${profile.name}. Si quieres, te ayudo con ${caps.map((c) => capability(c)?.name.toLowerCase()).filter(Boolean).join(" o ") || "un paseo"}.`];
+  const lines = [txt("No estoy seguro de eso, pero {lago}. ¿Te doy una pista?", { lago: profile.goals ? profile.goals.toLowerCase() : "me gusta pasear por el lago" }), txt("¡Qué buena pregunta! Dame otra vuelta por el mundo y te cuento más."), txt("Soy {name}. Si quieres, te ayudo con {paseo}.", { name: profile.name, paseo: caps.map((c) => capability(c)?.name.toLowerCase()).filter(Boolean).join(" o ") || "un paseo" })];
   let h = 0; for (const ch of text) h = (h * 33 + ch.charCodeAt(0)) >>> 0;
   return { decir: lines[h % lines.length]!, accion: null };
 }
@@ -269,9 +270,9 @@ export class Mastermind {
     return fresh;
   }
   greeting(char: WorldCharacter): string {
-    if (char.saludo !== undefined) return char.saludo;
+    if (char.saludo !== undefined) return txtDato(char.saludo);
     const caps = profileOf(char).capabilities.map((c) => capability(c)?.name.toLowerCase()).filter(Boolean);
-    const extra = caps.length ? ` Puedo ${caps.slice(0, 2).join(" o ")}.` : "";
+    const extra = caps.length ? (" " + `Puedo ${caps.slice(0, 2).join(" o ")}.`) : "";
     return `¡Hola, ${this.opts.playerName}! Soy ${char.name}, ${char.role.toLowerCase()}.${extra} Habla conmigo cuando quieras.`;
   }
   /** Modo autónomo: el personaje más cercano con capacidades hace algo por su cuenta cada `autoGap` ms. */

@@ -1,5 +1,6 @@
 // SONIDO_V1 - el sonido del gran mundo: efectos fabricados con ondas, música de ambiente, sonidos naturales
 // y pistas que sube la familia. Sin archivos de otros juegos y sin red.
+import { txt } from "../../../i18n";
 import { ambientTheme, naturalAt, soundDef, soundFor, type AmbientId, type GameSoundEvent, type SoundRecipe } from "./sound-rules";
 
 export interface SoundSettings { master: number; ambiente: number; efectos: number; voz: number }
@@ -161,11 +162,11 @@ export class GameAudio {
 export interface TrackInfo { id: string; nombre: string; size: number; at: number }
 const DB_NAME = "agntia-mundo-sonidos", STORE = "pistas";
 const openDb = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
-  if (typeof indexedDB === "undefined") { reject(new Error("sin almacenamiento")); return; }
+  if (typeof indexedDB === "undefined") { reject(new Error(txt("sin almacenamiento"))); return; }
   const ask = indexedDB.open(DB_NAME, 1);
   ask.onupgradeneeded = () => { if (!ask.result.objectStoreNames.contains(STORE)) ask.result.createObjectStore(STORE, { keyPath: "id" }); };
   ask.onsuccess = () => resolve(ask.result);
-  ask.onerror = () => reject(ask.error ?? new Error("sin almacenamiento"));
+  ask.onerror = () => reject(ask.error ?? new Error(txt("sin almacenamiento")));
 });
 /** Librería de música subida: hasta 80 pistas y 60 MB cada una; si el navegador no deja guardar, vive en memoria. */
 export class TrackLibrary {
@@ -181,16 +182,16 @@ export class TrackLibrary {
     });
   }
   async add(file: File): Promise<TrackInfo> {
-    if (!/^audio\//.test(file.type) && !/\.(mp3|ogg|wav|m4a|opus|flac)$/i.test(file.name)) throw new Error("Ese archivo no es música.");
-    if (file.size > 60 * 1024 * 1024) throw new Error("Esa música pesa más de 60 MB.");
+    if (!/^audio\//.test(file.type) && !/\.(mp3|ogg|wav|m4a|opus|flac)$/i.test(file.name)) throw new Error(txt("Ese archivo no es música."));
+    if (file.size > 60 * 1024 * 1024) throw new Error(txt("Esa música pesa más de 60 MB."));
     const previous = await this.list();
-    if (previous.length >= 80) throw new Error("Ya tienes 80 pistas. Borra una para subir otra.");
-    const info: TrackInfo = { id: (globalThis.crypto?.randomUUID?.() ?? `t${Date.now()}`).slice(0, 36), nombre: file.name.replace(/\.[^.]+$/, "").slice(0, 60) || "Música", size: file.size, at: Date.now() };
+    if (previous.length >= 80) throw new Error(txt("Ya tienes 80 pistas. Borra una para subir otra."));
+    const info: TrackInfo = { id: (globalThis.crypto?.randomUUID?.() ?? `t${Date.now()}`).slice(0, 36), nombre: file.name.replace(/\.[^.]+$/, "").slice(0, 60) || txt("Música"), size: file.size, at: Date.now() };
     const db = await this.db();
     if (!db) { this.fallback.set(info.id, { info, blob: file }); return info; }
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite"); tx.objectStore(STORE).put({ ...info, blob: file });
-      tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error ?? new Error("No cabe en este navegador")); tx.onabort = () => reject(new Error("No cabe en este navegador"));
+      tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error ?? new Error(txt("No cabe en este navegador"))); tx.onabort = () => reject(new Error(txt("No cabe en este navegador")));
     }).finally(() => db.close());
     return info;
   }
@@ -214,11 +215,11 @@ export class TrackLibrary {
     });
   }
   async apunta(id: string, ficha: { nombre: string }): Promise<void> {
-    const db = await this.db(), nombre = ficha.nombre.slice(0, 60) || "Música";
+    const db = await this.db(), nombre = ficha.nombre.slice(0, 60) || txt("Música");
     if (!db) { const x = this.fallback.get(id); if (x) { x.ficha = ficha; x.info = { ...x.info, nombre }; } return; }
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite"), s = tx.objectStore(STORE), req = s.get(id); req.onsuccess = () => { if (req.result) s.put({ ...(req.result as object), nombre, ficha }); };
-      tx.oncomplete = () => resolve(); tx.onerror = tx.onabort = () => reject(new Error("No se ha podido guardar la ficha de la canción."));
+      tx.oncomplete = () => resolve(); tx.onerror = tx.onabort = () => reject(new Error(txt("No se ha podido guardar la ficha de la canción.")));
     }).finally(() => db.close());
   }
   async remove(id: string): Promise<void> {

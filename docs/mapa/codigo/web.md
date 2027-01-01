@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 318 archivos, 28.524 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 318 archivos, 28.550 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -223,7 +223,7 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/i18n
 
-- [index.ts](../../../apps/web/src/i18n/index.ts) · 56 líneas · lo usan 354 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`.
+- [index.ts](../../../apps/web/src/i18n/index.ts) · 82 líneas · lo usan 409 · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaDeLlegada`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`.
 
 ## apps/web/src/juego
 

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mensaje, MODULOS } from "../src/workspaces/fichas-v1/modelo";
 import { eligeVoz } from "../src/lib/voz-navegador.ts";
-import { banderaA, cargaIdioma, idioma, idiomaDeLlegada, local, txt, txtDato, txtN } from "../src/i18n/index.ts";
+import { nombrePieza } from "../src/workspaces/world-studio-v1/live/nombre-pieza.ts";
+import { banderaA, cargaIdioma, datosDe, idioma, idiomaDeLlegada, local, original, txt, txtDato, txtForma, txtN } from "../src/i18n/index.ts";
 import { catalogo, catalogos, compara, datosQueFaltan, lee, pedidosDeLaWeb, type Pedido } from "../../../scripts/traduccion/comprueba.ts";
 
 test("sin elegir idioma sale el español del código, con sus variables y plurales", async () => {
@@ -49,4 +50,12 @@ test("las banderas dan la vuelta hacia los dos lados y la voz es la del idioma",
   assert.deepEqual([banderaA(0, 1), banderaA(2, 1), banderaA(0, -1)], [1, 0, 2]);
   const voces = [{ name: "Mónica", lang: "es-ES" }, { name: "Thomas", lang: "fr-FR" }, { name: "Amélie", lang: "fr-CA" }, { name: "Alex", lang: "en-US" }];
   assert.equal(eligeVoz(voces, "fr", true)?.name, "Amélie"); assert.equal(eligeVoz(voces, "fr", false)?.name, "Thomas"); assert.equal(eligeVoz(voces, "en", true)?.name, "Alex"); assert.equal(eligeVoz(voces, "de", true), undefined);
+});
+test("en El Mundo lo que llega montado en español sale traducido y las piezas tienen nombre", async () => {
+  await cargaIdioma("en");
+  assert.equal(txtForma("Plantado. Vuelve en 12 minutos"), "Planted. Come back in 12 minutes"); assert.equal(txtForma("Algo que nadie ha escrito"), "Algo que nadie ha escrito");
+  assert.deepEqual(datosDe({ id: "x", nombre: "Torre", n: 3 }), { id: "x", nombre: "Tower", n: 3 }); assert.equal(original("Tower"), "Torre");
+  assert.equal(nombrePieza("Árbol pino alto"), "Tree pine tall"); assert.equal(nombrePieza("Casa de Leo"), "Casa de Leo");
+  await cargaIdioma("fr"); assert.equal(nombrePieza("Puente recta 2"), "Pont droite 2");
+  await cargaIdioma("es"); assert.equal(nombrePieza("Árbol pino alto"), "Árbol pino alto"); assert.equal(original("Torre"), "Torre");
 });
