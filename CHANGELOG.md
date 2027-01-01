@@ -15,6 +15,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Chat, terminal, editor de vídeo, permisos y las doce herramientas del Estudio salen en el idioma elegido.
 - Licencias, tipos de plano y lo que se guarda en los proyectos siguen en español por dentro. Los avisos que manda el servidor y el plan de agntia-gaming salen en español.
 
+### El Mundo abre solo con tu perfil (sin probar en un móvil real)
+
+- Fuera de la portada las caras con corona, el cartel de la llamada y las frases de «todos juntos». Arriba queda el perfil de cada uno.
+- La llamada se hace desde el chat, con el botón del teléfono, como en cualquier chat. Si alguien ya está dentro, sale un punto en el chat y «Toca para entrar».
+
 ### Menos cortes al publicar
 
 - La app se para al momento. Antes esperaba 10 segundos en cuanto había una pestaña abierta, y mientras tanto Cloudflare daba error.
@@ -32,6 +37,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - En los chats de Maya y de Gonzo hay un botón para subir una foto directamente del aparato. El de la galería sigue al lado, con su propio icono.
 - En la galería, todos pueden subir sus fotos desde cualquier pestaña. Lo de quien no dirige entra siempre en «Mías».
 - Salir del selector sin elegir ya no cierra la galería, y la app no se recarga sola al volver de elegir una foto.
+
+### Agntia Code de El Mundo, dentro de su app y para gaming (sin probar con la IA real ni en un móvil real)
+
+- Ya no tapa la app: los botones de abajo y la barra lateral siguen ahí.
+- Tiene Estudio, vídeo y terminal. Cada persona ve solo lo suyo, y nada de eso gasta.
+- Empieza con Roblox, El Mundo, personaje, objeto 3D, música y tráiler. Agntia Code también maneja el Estudio y el vídeo.
 
 ### El Mundo en español, inglés y francés (sin probar con la IA real ni en un móvil real)
 

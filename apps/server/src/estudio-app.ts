@@ -2,7 +2,7 @@
 import type { EstadoNano } from "../../../packages/domain/src/estudio/tipos.ts";
 import type { Hono, MiddlewareHandler } from "hono";
 import { CANCION_IA, type Forma, IMAGENES_IA, TOPE_DIA, VIDEOS_IA } from "../../../packages/domain/src/estudio/ia.ts";
-import type { PuertaCode } from "./juego.ts";
+import { llavePuente, type PuertaCode } from "./code-puerta.ts";
 import { AppError } from "./errors.ts";
 import { nano, NoSale, type EncargoNano } from "./estudio-nano.ts";
 import { ownVoices, own, withVoiceTurn, type OwnService } from "./own-speech.ts";
@@ -34,7 +34,7 @@ export function wavDe(pcm: Uint8Array, hz: number): Uint8Array {
 export function montaEstudio(app: Hono<never>, o: EstudioApp): (CreaConIa & ComponeConIa) | undefined {
   const http = o.http ?? fetch; let voces: { id: string; nombre: string }[] = [], miradas = 0;
   type Puente = (ruta: string, init?: RequestInit) => Promise<Response>;
-  const puenteDe = ({ base, llave }: Exclude<PuertaCode, string>): Puente => (ruta, init = {}) => http(base + "/estudio" + ruta, { ...init, redirect: "error", headers: { ...init.headers as Record<string, string>, authorization: "Bearer " + llave } });
+  const puenteDe = (p: Exclude<PuertaCode, string>): Puente => (ruta, init = {}) => http(p.base + "/estudio" + ruta, { ...init, redirect: "error", headers: { ...init.headers as Record<string, string>, ...llavePuente(p) } });
   // Lo gastado hoy. Se guarda antes de pedir nada: reiniciar la app no estrena tope.
   let gasto = { dia: "", usd: 0 }, turno: Promise<unknown> = Promise.resolve();
   const uno = <T>(f: () => Promise<T>): Promise<T> => { const r = turno.then(f, f); turno = r.catch(() => undefined); return r; };

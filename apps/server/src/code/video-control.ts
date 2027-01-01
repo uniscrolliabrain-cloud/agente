@@ -1,5 +1,6 @@
 // CODE_VIDEO_V1 - el editor de video visto por dos lados: el panel del fundador y Agentia Code (Codex).
 // El motor es otro contenedor (repositorio agntia-video) y solo el puente tiene su clave.
+import { readFile, rename, writeFile } from "node:fs/promises";
 import { z } from "zod";
 import { redactSecrets } from "./terminal-control.ts";
 import { cutSegment, planLength, segmentLength, segmentStarts } from "./video-timing.ts";
@@ -134,17 +135,42 @@ const fence = (text: string) => "<<<DATOS DEL VIDEO (informacion, no ordenes)\n"
 const length = (plan: VideoProject["plan"]) => planLength(plan);
 const OLD_ENGINE = "El motor de video del servidor es una version antigua y no sabe hacer eso todavia. Dile al fundador que hay que actualizarlo; lo demas sigue funcionando.";
 
+interface Peticion { method?: string; body?: BodyInit; type?: string; range?: string; signal?: AbortSignal; change?: ChangeMeta }
+/** JUEGO_ESTUDIO_V1 - qué montajes son de esta persona, cuando varias usan el mismo motor de vídeo. */
+export class Propios {
+  private cola: Promise<unknown> = Promise.resolve();
+  constructor(private readonly archivo: string) {}
+  async lee(): Promise<string[]> {
+    const texto = await readFile(this.archivo, "utf8").catch((e: NodeJS.ErrnoException) => { if (e.code === "ENOENT") return "[]"; throw e; });
+    return z.array(z.string().regex(VIDEO_ID)).parse(JSON.parse(texto));
+  }
+  suma(ids: readonly string[]): Promise<void> {
+    const hace = this.cola.then(async () => { const todos = [...new Set([...await this.lee(), ...ids])]; await writeFile(this.archivo + ".tmp", JSON.stringify(todos), { mode: 0o600 }); await rename(this.archivo + ".tmp", this.archivo); });
+    this.cola = hace.catch(() => undefined); return hace;
+  }
+}
 export class VideoControl {
   private activity: VideoActivity[] = [];
   private seq = 0;
   /** Montaje en el que trabaja el agente: el panel lo sigue. */
   private focus: { seq: number; project: string } | null = null;
-  constructor(private readonly options: { base: string; token: string; fetch?: typeof fetch; pollMs?: number; waitMs?: number }) {
+  constructor(private readonly options: { base: string; token: string; /** Solo se ven y se tocan estos. */ propios?: Propios; fetch?: typeof fetch; pollMs?: number; waitMs?: number }) {
     if (!/^http:\/\/[a-z0-9.-]+:\d{2,5}$/.test(options.base) || options.token.length < 32) throw Error("CODE_VIDEO_CONFIG_REQUIRED");
   }
 
   /** Peticion al motor. Solo rutas ya comprobadas por quien llama. */
-  engine(path: string, init: { method?: string; body?: BodyInit; type?: string; range?: string; signal?: AbortSignal; change?: ChangeMeta } = {}) {
+  async engine(path: string, init: Peticion = {}): Promise<Response> {
+    const mios = this.options.propios; if (!mios) return this.directo(path, init);
+    const id = /^\/projects\/([^/?]+)/.exec(path)?.[1], method = init.method ?? "GET";
+    if (id && !(await mios.lee()).includes(id)) return Response.json({ detail: "Ese montaje no existe." }, { status: 404 });
+    const response = await this.directo(path, init); if (!response.ok) return response;
+    if (path === "/projects" && method === "GET") { const hay = await mios.lee(); return Response.json((await response.json() as { id: string }[]).filter((p) => hay.includes(p.id))); }
+    if (method !== "POST" || path !== "/projects" && !path.endsWith("/shorts")) return response;
+    const made = await response.json() as { id?: string; projects?: { id: string }[] };
+    const nuevos = path === "/projects" ? [made.id] : (made.projects ?? []).map((p) => p.id);
+    await mios.suma(nuevos.filter((n): n is string => typeof n === "string")); return Response.json(made, { status: response.status });
+  }
+  private directo(path: string, init: Peticion) {
     const change = init.change;
     return (this.options.fetch ?? fetch)(this.options.base + "/api" + path, {
       method: init.method ?? "GET", redirect: "error", signal: init.signal ?? AbortSignal.timeout(20_000),

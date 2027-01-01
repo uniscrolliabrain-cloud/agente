@@ -54,7 +54,7 @@ Las materias que no son de juegos (ciencias, francés, valores…) van en `packa
 
 Para jugar juntos se pone el mismo código de sala en todos los aparatos: caben ocho. Entre dos, la voz va directa de un aparato a otro; con más, pasa por el servidor sin guardarse. En Rodaje, «mi compañero» sigue pensado para dos.
 
-El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
+El chat de todos y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
 
 ## Maya y Gonzo
 
@@ -122,7 +122,7 @@ La Academia tiene pestañas: Luau Academy, con Gonzo, y las materias de Maya. Ca
 ### Lo que sabe Maya (`SABER_MAYA_V1`)
 
 - Maya tiene tarjetas de conocimiento por materia, escritas a mano. Al escribirle, el servidor busca las que encajan y se las pone delante, sin gastar en otro modelo. También mira los fallos típicos: «j'ai allé» trae la tarjeta de los verbos con être.
-- Vale para su chat, sus llamadas y la llamada de la familia. Va aparte de «Cómo son Maya y Gonzo»: aunque quien dirige cambie su carácter, lo conserva.
+- Vale para su chat, sus llamadas y la llamada de grupo. Va aparte de «Cómo son Maya y Gonzo»: aunque quien dirige cambie su carácter, lo conserva.
 - Francés: `juego-saber-frances*.ts`, con su forma de enseñar y de corregir. Una materia nueva es su archivo y una línea en `MATERIAS`, en `juego-saber.ts`.
 - Ciencias: en el muro, `packages/domain/src/muro/ciencias.ts`; las entradas «Encuentra el fallo» hablan de un error de su propia foto, así que foto y texto van juntos. Las tarjetas, en `juego-saber-ciencias.ts`, con la física como fuerte y algo de química, biología y geología. En los problemas va paso a paso y no da la solución.
 - Valores y habilidades: `juego-saber-valores.ts`, nueve tarjetas con los temas de Modo Emperador.
@@ -153,7 +153,7 @@ La cara es un retrato que dibuja el propio aparato (`CARA_VIVA_V1`, `apps/web/sr
 
 ## Agntia Code (`CODE_JUEGO_V2`)
 
-Se piensa con Gonzo, se copia su encargo y se pega en «Código». Agntia Code construye el juego y se juega en El Mundo. No sirve para otra cosa.
+Es el Agntia Code de gaming y Roblox. Se abre dentro de su app, con los botones de abajo y la barra lateral a la vista. Se le pide hablando o pegando un encargo de Gonzo. Hace juegos de El Mundo, scripts de Roblox y lo que los acompaña: personajes, objetos, música y tráileres. No sirve para otra cosa.
 
 Es de cada persona, no de la familia: sus chats y sus juegos solo los ve ella, tampoco quien dirige. Un juego lo ven los demás si su dueño pulsa «Hacer público»; entonces sale una copia de esa versión en la portada de quien tenga cuenta aquí.
 
@@ -166,7 +166,14 @@ Es de cada persona, no de la familia: sus chats y sus juegos solo los ve ella, t
 | `apps/server/src/code/juego/carpeta.ts` | Los juegos: un solo `index.html`, con doce versiones guardadas fuera de la caja |
 | `/juego-marco` y `apps/web/src/juego/Jugar.tsx` | Donde se juega: un marco sin sesión, sin internet y sin nada de la app |
 
-Los botones: «Probar», «Volver atrás», «Hacer público». Mientras construye se ve en directo lo que ejecuta. Escribir en un terminal, solo quien dirige y en su propia caja. No hay Estudio, vídeo, fotos, voz ni elección de modelo.
+Los botones: «Probar», «Volver atrás», «Hacer público». Mientras construye se ve en directo lo que ejecuta. Arriba están «Estudio», «Vídeo» y «Terminal» (`apps/web/src/juego/CodeGaming.tsx`), de uno en uno. El terminal es para todos: está en la caja de cada persona, sin red ni llaves. No hay fotos, voz ni elección de modelo.
+
+El Estudio y el vídeo (`JUEGO_ESTUDIO_V1`) son los de Agntia Code, cada persona con los suyos:
+
+- Agntia Code los maneja desde la caja por el mismo enchufe que usa para el modelo. Por ahí solo pasan `/engine-tools/estudio-mcp` y `/engine-tools/video-mcp`, con la llave de esa ejecución.
+- Lo de pago con IA está apagado y el navegador del Estudio, también. Los dibujos se piden a Maya.
+- El motor de vídeo es otro contenedor, solo de este espacio: nunca el del fundador. Lo usan todas las personas, pero cada puente solo enseña y toca los montajes que ha hecho esa persona (`Propios`, en `video-control.ts`). Lo único común es la marca.
+- Se encienden en el contenedor con `ESTUDIO_ENABLED=1`, `CODE_VIDEO_URL` y `CODE_VIDEO_TOKEN`. Sin ellas, los botones no salen.
 
 **Scripts de Roblox (`SCRIPTS_ROBLOX_V1`).** Si el encargo es para Roblox, los escribe en `roblox/server`, `roblox/client` y `roblox/shared` y salen en «Scripts de Roblox», bajo el chat, para copiarlos. No se ejecutan ni se publican. Si uno descarga código, habla con internet, pide Robux o usa módulos ajenos, lo dice antes de copiarlo.
 
@@ -204,8 +211,10 @@ Prueba: `tests/juego.test.ts`.
 
 Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 
-## Llamada de la familia
+## Llamada de grupo
 
+- Es un chat normal: se llama con el teléfono de arriba en **Chat**. La portada no la anuncia ni enseña quién está; arriba solo sale el perfil de cada uno.
+- Si alguien está ya en la llamada, el chat y la campana llevan un punto, y dentro del chat sale «Toca para entrar».
 - La voz usa la sala del juego (`/api/mundos/sala/FAMILIA`): pasa por el servidor sin guardarse y no sale fuera. Código: `apps/web/src/juego/grupo.ts` y `Llamada.tsx`; servidor, `apps/server/src/juego-grupo.ts`.
 - No hay cámara. El retrato se mueve en cada aparato con el sonido que llega.
 - Maya y Gonzo solo entran si se les trae. Mientras están, lo que dice cada uno se pasa a texto con el oído propio. Sin ellos no se transcribe nada. Contestar gasta modelo.
