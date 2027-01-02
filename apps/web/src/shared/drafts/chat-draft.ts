@@ -1,3 +1,4 @@
+import { txt } from "../../i18n";
 import type { ChatAttachment } from "../../types/api";
 import type { AttachState } from "../attachments/useAttachment";
 import type { DraftShelf } from "./draft-shelf";
@@ -29,7 +30,7 @@ export async function attachFile(shelf: DraftShelf<ChatDraft>, key: string, file
     if (draft?.attach === mine) put(shelf, key, { ...draft, attach });
   };
   try { settle({ kind: "ready", file, attachment: await upload(file) }); }
-  catch (err) { settle({ kind: "error", file, message: err instanceof Error ? err.message : "Error al subir" }); }
+  catch (err) { settle({ kind: "error", file, message: err instanceof Error ? err.message : txt("Error al subir") }); }
 }
 /** Lo escrito antes de que hubiera conversación pasa a la primera que se abre, si está vacía. */
 export function adoptDraft(shelf: DraftShelf<ChatDraft>, key: string): void {

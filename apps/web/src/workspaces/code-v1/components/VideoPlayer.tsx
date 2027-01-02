@@ -1,5 +1,6 @@
 // CODE_VIDEO_V1 - reproductor instantaneo: dos <video> con las copias ligeras se alternan sobre un unico reloj,
 // con los mismos efectos, titulos y subtitulos que pondra el motor al exportar, y una linea de tiempo que se edita con el dedo.
+import { txt } from "../../../i18n";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as ReactPointerEvent } from "react";
 import { AudioLines, Contrast, Film, Gauge, LoaderCircle, Minus, Music, Pause, Play, Plus, Scissors, Subtitles, SunDim, Trash2, Type, ZoomIn } from "lucide-react";
 import { captionEmoji, clock, cutsLength, cutStarts, mediaUrl, waveBytes, type VideoCut, type VideoOverlay, type VideoPlan, type VideoProject } from "../adapters/CodeVideo";
@@ -12,7 +13,7 @@ const SWATCHES = ["#ffffff", "#ffd166", "#ff7a9c", "#7ee0c3", "#a77cf5", "#11111
 const VIDEO_LANE = 46;
 
 export function Swatches({ value, disabled, onPick }: { value: string; disabled: boolean; onPick: (color: string) => void }) {
-  return <>{SWATCHES.map((color) => <button key={color} type="button" className="agvid-swatch" aria-label={`Color ${color}`} aria-pressed={value.toLowerCase() === color} disabled={disabled} style={{ "--swatch": color } as CSSProperties} onClick={() => onPick(color)}/>)}</>;
+  return <>{SWATCHES.map((color) => <button key={color} type="button" className="agvid-swatch" aria-label={txt("Color {color}", { color })} aria-pressed={value.toLowerCase() === color} disabled={disabled} style={{ "--swatch": color } as CSSProperties} onClick={() => onPick(color)}/>)}</>;
 }
 export function Slider({ label, value, min, max, step, disabled, onDraft, onSave }: { label: string; value: number; min: number; max: number; step: number; disabled: boolean; onDraft: (value: number) => void; onSave: () => void }) {
   return <label className="agvid-slider"><span>{label}</span><input type="range" min={min} max={max} step={step} value={value} disabled={disabled}
@@ -179,7 +180,7 @@ export default function VideoPlayer({ project, canEdit, mediaReady, frame, time,
     if (waiting) return;
     state.playing = true; setPlaying(true);
     seek(time.current >= total - 0.05 ? 0 : time.current);
-    videos.current[state.slot]?.play().catch((cause: DOMException) => { if (cause.name === "NotAllowedError") { pause(); onError("El navegador no ha dejado reproducir. Toca otra vez."); } });
+    videos.current[state.slot]?.play().catch((cause: DOMException) => { if (cause.name === "NotAllowedError") { pause(); onError(txt("El navegador no ha dejado reproducir. Toca otra vez.")); } });
     state.raf = requestAnimationFrame(tick);
   };
   const seekTo = (at: number) => { pause(); seek(at); };
@@ -325,16 +326,16 @@ export default function VideoPlayer({ project, canEdit, mediaReady, frame, time,
   const sourceMoment = (id: string) => { const at = toSource(plan, moment()); return at?.asset_id === id ? at.source_time : at?.audio_id === id ? at.audio_time : null; };
   const subEdge = (edge: "start" | "end") => {
     const at = sub && sourceMoment(sub.asset_id);
-    if (!sub || at === null || at === undefined || (edge === "start" ? sub.end - at : at - sub.start) < 0.1) { onError("Mueve antes la línea rosa al momento que quieres."); return; }
+    if (!sub || at === null || at === undefined || (edge === "start" ? sub.end - at : at - sub.start) < 0.1) { onError(txt("Mueve antes la línea rosa al momento que quieres.")); return; }
     onSave(changeSubtitle(plan, sub.id, { [edge]: round(at) }));
   };
   const titleEdge = (edge: "start" | "end") => {
     const at = moment();
-    if (!title || (edge === "start" ? title.end - at : at - title.start) < 0.1) { onError("Mueve antes la línea rosa al momento que quieres."); return; }
+    if (!title || (edge === "start" ? title.end - at : at - title.start) < 0.1) { onError(txt("Mueve antes la línea rosa al momento que quieres.")); return; }
     onSave(changeOverlay(plan, title.id, { [edge]: round(at) }));
   };
-  const split = () => { const next = splitAt(plan, moment()); if (next) onSave(next); else onError("Mueve la línea rosa dentro del corte para partirlo."); };
-  const addTitle = () => { const item = newOverlay(moment(), total, { text: "Tu título" }); onSave({ ...plan, overlays: [...overlays, item] }); onSelect({ type: "overlay", id: item.id }); seekTo(item.start + 0.3); };
+  const split = () => { const next = splitAt(plan, moment()); if (next) onSave(next); else onError(txt("Mueve la línea rosa dentro del corte para partirlo.")); };
+  const addTitle = () => { const item = newOverlay(moment(), total, { text: txt("Tu título") }); onSave({ ...plan, overlays: [...overlays, item] }); onSelect({ type: "overlay", id: item.id }); seekTo(item.start + 0.3); };
 
   return <div className="agvid-player">
     <div ref={area} className="agvid-area">
@@ -347,8 +348,8 @@ export default function VideoPlayer({ project, canEdit, mediaReady, frame, time,
           onPointerDown={(event) => { if (overlayOpacity(item, time.current)) dragTitle(event, item); }} onClick={(event) => { if (overlayOpacity(item, time.current)) event.stopPropagation(); }}>
           {item.kind === "text" ? <span>{item.text}</span> : asset(item.asset_id)?.prepared?.image === "ready" && mediaReady ? <img src={mediaUrl(project.id, item.asset_id!, "image") ?? ""} alt="" draggable={false}/> : null}</div>)}
         <div ref={caption} className="agvid-caption" data-template={style.template} data-position={style.position} hidden style={{ "--caption": style.color, fontSize: `calc(var(--u) * ${style.size / FONT_RATIO})` } as CSSProperties}/>
-        {waiting && <div className="agvid-wait">{waiting === "pending" ? <><LoaderCircle size={24} className="agvid-spin"/>Preparando el vídeo</> : "Este vídeo no se ha podido preparar"}</div>}
-        {!playing && !waiting && !frame && <button type="button" className="agvid-playbtn" aria-label="Reproducir" onClick={(event) => { event.stopPropagation(); toggle(); }}><Play size={22}/></button>}
+        {waiting && <div className="agvid-wait">{waiting === "pending" ? <><LoaderCircle size={24} className="agvid-spin"/>{txt("Preparando el vídeo")}</> : txt("Este vídeo no se ha podido preparar")}</div>}
+        {!playing && !waiting && !frame && <button type="button" className="agvid-playbtn" aria-label={txt("Reproducir")} onClick={(event) => { event.stopPropagation(); toggle(); }}><Play size={22}/></button>}
       </div>
     </div>
 
@@ -358,19 +359,19 @@ export default function VideoPlayer({ project, canEdit, mediaReady, frame, time,
         <div className="agvid-content" style={{ width: Math.max(view.width, total * pxs + 4) }}>
           <div className="agvid-ruler" onPointerDown={(event) => { const from = event.clientX; seekTo(timeAt(from)); drag(event, (dx) => seekTo(timeAt(from + dx)), () => undefined); }}>{ticks.map((at) => <span key={at} style={{ left: at * pxs }}>{step < 1 ? at.toFixed(1) : clock(at)}</span>)}</div>
           <div className="agvid-track" data-track="video">{cuts.map((item, index) => visible(starts[index]!, segmentLength(item)) && <div key={index} role="button" tabIndex={0} className="agvid-cut"
-            aria-label={`Corte ${index + 1}, ${clock(segmentLength(item))}`} aria-pressed={cutIndex === index} data-moving={reorder?.from === index || undefined} data-target={(reorder && reorder.to === index && reorder.from !== index) || undefined}
+            aria-label={txt("Corte {valor}, {segmentlength}", { valor: index + 1, segmentlength: clock(segmentLength(item)) })} aria-pressed={cutIndex === index} data-moving={reorder?.from === index || undefined} data-target={(reorder && reorder.to === index && reorder.from !== index) || undefined}
             style={{ left: starts[index]! * pxs, width: Math.max(3, segmentLength(item) * pxs - 2) }}
             onPointerDown={(event) => cutDown(event, index)} onPointerMove={cutMove} onPointerUp={(event) => cutUp(index, false, event.clientX)} onPointerCancel={() => cutUp(index, true)} onContextMenu={(event) => event.preventDefault()}
             onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect({ type: "cut", index }); seekTo(starts[index]! + 0.01); } }}>
             <div className="agvid-thumbs">{thumbs(item)}</div><b>{index + 1}{item.speed && item.speed !== 1 ? ` · ${item.speed}×` : ""}</b>
-            {cutIndex === index && canEdit && <><span className="agvid-edge" data-edge="left" role="slider" aria-label="Recortar el principio" aria-valuenow={round(item.start)} onPointerDown={(event) => dragEdge(event, index, "left")}/>
-              <span className="agvid-edge" data-edge="right" role="slider" aria-label="Recortar el final" aria-valuenow={round(item.end)} onPointerDown={(event) => dragEdge(event, index, "right")}/></>}
+            {cutIndex === index && canEdit && <><span className="agvid-edge" data-edge="left" role="slider" aria-label={txt("Recortar el principio")} aria-valuenow={round(item.start)} onPointerDown={(event) => dragEdge(event, index, "left")}/>
+              <span className="agvid-edge" data-edge="right" role="slider" aria-label={txt("Recortar el final")} aria-valuenow={round(item.end)} onPointerDown={(event) => dragEdge(event, index, "right")}/></>}
           </div>)}</div>
-          <div className="agvid-track" data-track="audio" onClick={(event) => { onSelect(null); seekTo(timeAt(event.clientX)); }}><canvas ref={wave} style={{ width: view.width }} aria-label="Onda de la voz"/></div>
+          <div className="agvid-track" data-track="audio" onClick={(event) => { onSelect(null); seekTo(timeAt(event.clientX)); }}><canvas ref={wave} style={{ width: view.width }} aria-label={txt("Onda de la voz")}/></div>
           {cues.length > 0 && <div className="agvid-track" data-track="subs" data-off={!shownCues || undefined}>{cues.map((cue, index) => visible(cue.start, cue.end - cue.start) && <button key={cue.id + index} type="button" aria-pressed={sub?.id === cue.id} style={{ left: cue.start * pxs, width: Math.max(4, (cue.end - cue.start) * pxs - 1) }}
             onClick={() => { onSelect({ type: "sub", id: cue.id }); seekTo(cue.start + 0.02); }}>{cue.text}</button>)}</div>}
           {overlays.length > 0 && <div className="agvid-track" data-track="titles" style={{ height: rows.height }}>{overlays.map((item) => <button key={item.id} type="button" aria-pressed={title?.id === item.id} style={{ top: rows.row.get(item.id)! * 22 + 1, left: item.start * pxs, width: Math.max(6, (item.end - item.start) * pxs - 1) }}
-            onClick={() => { onSelect({ type: "overlay", id: item.id }); seekTo(Math.min(item.start + 0.3, (item.start + item.end) / 2)); }}>{item.kind === "text" ? item.text : "Imagen"}</button>)}</div>}
+            onClick={() => { onSelect({ type: "overlay", id: item.id }); seekTo(Math.min(item.start + 0.3, (item.start + item.end) / 2)); }}>{item.kind === "text" ? item.text : txt("Imagen")}</button>)}</div>}
           {music && <div className="agvid-track" data-track="music"><span style={{ width: total * pxs }}>{music.name}</span></div>}
           {frame && <div className="agvid-region" data-tone={frame.tone} style={{ left: frame.from * pxs, width: Math.max(3, (frame.to - frame.from) * pxs) }}/>}
           <div ref={head} className="agvid-head"/>
@@ -378,41 +379,41 @@ export default function VideoPlayer({ project, canEdit, mediaReady, frame, time,
       </div>
     </div>
 
-    <div className="agvid-tools" role="toolbar" aria-label="Editar">
-      <button type="button" aria-label={playing ? "Pausar" : "Reproducir"} disabled={Boolean(waiting || frame)} onClick={toggle}>{playing ? <Pause size={17}/> : <Play size={17}/>}</button>
+    <div className="agvid-tools" role="toolbar" aria-label={txt("Editar")}>
+      <button type="button" aria-label={playing ? txt("Pausar") : txt("Reproducir")} disabled={Boolean(waiting || frame)} onClick={toggle}>{playing ? <Pause size={17}/> : <Play size={17}/>}</button>
       <span ref={label} className="agvid-time"/>
-      <button type="button" disabled={!canEdit} onClick={split}><Scissors size={15}/>Partir</button>
+      <button type="button" disabled={!canEdit} onClick={split}><Scissors size={15}/>{txt("Partir")}</button>
       {cut ? <>
-        <button type="button" disabled={!canEdit || cuts.length < 2} onClick={() => { onSelect(null); onSave(removeCut(plan, cutIndex)); }}><Trash2 size={15}/>Borrar</button>
-        {([["speed", "Velocidad", Gauge], ["zoom", "Zoom", ZoomIn], ["color", "Color", Contrast], ["fade", "Fundido", SunDim], ["transition", "Transición", Film]] as const).map(([key, text, Icon]) =>
+        <button type="button" disabled={!canEdit || cuts.length < 2} onClick={() => { onSelect(null); onSave(removeCut(plan, cutIndex)); }}><Trash2 size={15}/>{txt("Borrar")}</button>
+        {([["speed", txt("Velocidad"), Gauge], ["zoom", txt("Zoom"), ZoomIn], ["color", txt("Color"), Contrast], ["fade", txt("Fundido"), SunDim], ["transition", txt("Transición"), Film]] as const).map(([key, text, Icon]) =>
           <button key={key} type="button" aria-expanded={sheet === key} disabled={!canEdit} onClick={() => onSelect({ type: "cut", index: cutIndex, ...(sheet === key ? {} : { sheet: key }) })}><Icon size={15}/>{text}</button>)}
       </> : null}
-      <button type="button" disabled={!canEdit} onClick={addTitle}><Type size={15}/>Título</button>
-      <button type="button" aria-label="Alejar la línea de tiempo" disabled={zoom <= 1} onClick={() => setZoom((value) => Math.max(1, value / 1.7))}><Minus size={15}/></button>
-      <button type="button" aria-label="Acercar la línea de tiempo" disabled={pxs >= 120} onClick={() => setZoom((value) => value * 1.7)}><Plus size={15}/></button>
+      <button type="button" disabled={!canEdit} onClick={addTitle}><Type size={15}/>{txt("Título")}</button>
+      <button type="button" aria-label={txt("Alejar la línea de tiempo")} disabled={zoom <= 1} onClick={() => setZoom((value) => Math.max(1, value / 1.7))}><Minus size={15}/></button>
+      <button type="button" aria-label={txt("Acercar la línea de tiempo")} disabled={pxs >= 120} onClick={() => setZoom((value) => value * 1.7)}><Plus size={15}/></button>
     </div>
 
     {cut && sheet === "speed" && <div className="agvid-sheet">{[0.5, 0.75, 1, 1.25, 1.5, 2].map((value) => chip(`${value}×`, (cut.speed || 1) === value, { speed: value }))}</div>}
-    {cut && sheet === "zoom" && <div className="agvid-sheet">{chip("Sin zoom", !cut.zoom, { zoom: null })}
-      {([["Acercar", 1, 1.25], ["Alejar", 1.25, 1], ["Cerca", 1.3, 1.3], ["Muy cerca", 1.7, 1.7]] as const).map(([text, from, to]) => chip(text, cut.zoom?.start === from && cut.zoom.end === to, { zoom: { x: 0.5, y: 0.5, ...cut.zoom, start: from, end: to } }))}
-      {cut.zoom && <small>Toca el vídeo para elegir a dónde se acerca.</small>}</div>}
-    {cut && sheet === "color" && <div className="agvid-sheet">{([["Normal", 1, 1, 1], ["Vivo", 1.05, 1.1, 1.35], ["Suave", 1.08, 0.9, 0.85], ["Blanco y negro", 1, 1.1, 0]] as const).map(([text, b, c, s]) => chip(text, sameColor(b, c, s), { color: b === 1 && c === 1 && s === 1 ? null : { brightness: b, contrast: c, saturation: s } }))}
-      {([["Brillo", "brightness", 0.5, 1.5], ["Contraste", "contrast", 0.5, 1.5], ["Color", "saturation", 0, 2]] as const).map(([text, key, min, max]) => <Slider key={key} label={text} value={color[key]} min={min} max={max} step={0.05} disabled={!canEdit} onDraft={(value) => change(changeCut(plan, cutIndex, { color: { ...color, [key]: value } }))} onSave={save}/>)}</div>}
-    {cut && sheet === "fade" && <div className="agvid-sheet">{chip("Al empezar", Boolean(cut.fade_in), { fade_in: cut.fade_in ? 0 : 0.6 })}{chip("Al acabar", Boolean(cut.fade_out), { fade_out: cut.fade_out ? 0 : 0.6 })}
-      {chip("A negro", cut.fade_color !== "white", { fade_color: "black" })}{chip("A blanco", cut.fade_color === "white", { fade_color: "white" })}</div>}
+    {cut && sheet === "zoom" && <div className="agvid-sheet">{chip(txt("Sin zoom"), !cut.zoom, { zoom: null })}
+      {([[txt("Acercar"), 1, 1.25], [txt("Alejar"), 1.25, 1], [txt("Cerca"), 1.3, 1.3], [txt("Muy cerca"), 1.7, 1.7]] as const).map(([text, from, to]) => chip(text, cut.zoom?.start === from && cut.zoom.end === to, { zoom: { x: 0.5, y: 0.5, ...cut.zoom, start: from, end: to } }))}
+      {cut.zoom && <small>{txt("Toca el vídeo para elegir a dónde se acerca.")}</small>}</div>}
+    {cut && sheet === "color" && <div className="agvid-sheet">{([[txt("Normal"), 1, 1, 1], [txt("Vivo"), 1.05, 1.1, 1.35], [txt("Suave"), 1.08, 0.9, 0.85], [txt("Blanco y negro"), 1, 1.1, 0]] as const).map(([text, b, c, s]) => chip(text, sameColor(b, c, s), { color: b === 1 && c === 1 && s === 1 ? null : { brightness: b, contrast: c, saturation: s } }))}
+      {([[txt("Brillo"), "brightness", 0.5, 1.5], [txt("Contraste"), "contrast", 0.5, 1.5], [txt("Color"), "saturation", 0, 2]] as const).map(([text, key, min, max]) => <Slider key={key} label={text} value={color[key]} min={min} max={max} step={0.05} disabled={!canEdit} onDraft={(value) => change(changeCut(plan, cutIndex, { color: { ...color, [key]: value } }))} onSave={save}/>)}</div>}
+    {cut && sheet === "fade" && <div className="agvid-sheet">{chip(txt("Al empezar"), Boolean(cut.fade_in), { fade_in: cut.fade_in ? 0 : 0.6 })}{chip(txt("Al acabar"), Boolean(cut.fade_out), { fade_out: cut.fade_out ? 0 : 0.6 })}
+      {chip(txt("A negro"), cut.fade_color !== "white", { fade_color: "black" })}{chip(txt("A blanco"), cut.fade_color === "white", { fade_color: "white" })}</div>}
     {cut && sheet === "transition" && <div className="agvid-sheet">
-      {([["mix", "Mezcla"], ["slide", "Deslizar"], ["zoom", "Zoom"], ["fade", "Fundido"]] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={cut.transition?.type === key} disabled={!canEdit || cutIndex === 0}
+      {([["mix", txt("Mezcla")], ["slide", txt("Deslizar")], ["zoom", txt("Zoom")], ["fade", txt("Fundido")]] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={cut.transition?.type === key} disabled={!canEdit || cutIndex === 0}
         onClick={() => patchCut({ transition: { type: key, seconds: cut.transition?.seconds ?? 0.35 } })}>{text}</button>)}
-      {chip("Sin transición", !cut.transition, { transition: null })}
-      <small>{cutIndex === 0 ? "El primer corte no entra desde otro." : "Entra desde el corte anterior. El montaje se acorta lo que dura."}</small></div>}
-    {sub && <div className="agvid-sheet"><TextField key={sub.id} label="Texto del subtítulo" value={sub.text} max={300} disabled={!canEdit} onSave={(text) => onSave(changeSubtitle(plan, sub.id, { text }))}/>
-      <button type="button" disabled={!canEdit} onClick={() => subEdge("start")}>Empieza aquí</button><button type="button" disabled={!canEdit} onClick={() => subEdge("end")}>Termina aquí</button>
-      <button type="button" disabled={!canEdit} onClick={() => { onSelect(null); onSave(changeSubtitle(plan, sub.id, null)); }}><Trash2 size={14}/>Quitar</button></div>}
-    {title && <div className="agvid-sheet">{title.kind === "text" && <TextField key={title.id} label="Texto del título" value={title.text ?? ""} max={200} disabled={!canEdit} onSave={(text) => onSave(changeOverlay(plan, title.id, { text }))}/>}
-      <button type="button" disabled={!canEdit} onClick={() => titleEdge("start")}>Empieza aquí</button><button type="button" disabled={!canEdit} onClick={() => titleEdge("end")}>Termina aquí</button>
-      <button type="button" disabled={!canEdit} onClick={() => { onSelect(null); onSave(changeOverlay(plan, title.id, null)); }}><Trash2 size={14}/>Quitar</button>
-      <Slider label="Tamaño" value={title.size} min={title.kind === "text" ? 30 : 5} max={title.kind === "text" ? 200 : 100} step={1} disabled={!canEdit} onDraft={(size) => change(changeOverlay(plan, title.id, { size }))} onSave={save}/>
-      {title.kind === "text" && <><button type="button" aria-pressed={title.box} disabled={!canEdit} onClick={() => onSave(changeOverlay(plan, title.id, { box: !title.box }))}>Caja</button>
+      {chip(txt("Sin transición"), !cut.transition, { transition: null })}
+      <small>{cutIndex === 0 ? txt("El primer corte no entra desde otro.") : txt("Entra desde el corte anterior. El montaje se acorta lo que dura.")}</small></div>}
+    {sub && <div className="agvid-sheet"><TextField key={sub.id} label={txt("Texto del subtítulo")} value={sub.text} max={300} disabled={!canEdit} onSave={(text) => onSave(changeSubtitle(plan, sub.id, { text }))}/>
+      <button type="button" disabled={!canEdit} onClick={() => subEdge("start")}>{txt("Empieza aquí")}</button><button type="button" disabled={!canEdit} onClick={() => subEdge("end")}>{txt("Termina aquí")}</button>
+      <button type="button" disabled={!canEdit} onClick={() => { onSelect(null); onSave(changeSubtitle(plan, sub.id, null)); }}><Trash2 size={14}/>{txt("Quitar")}</button></div>}
+    {title && <div className="agvid-sheet">{title.kind === "text" && <TextField key={title.id} label={txt("Texto del título")} value={title.text ?? ""} max={200} disabled={!canEdit} onSave={(text) => onSave(changeOverlay(plan, title.id, { text }))}/>}
+      <button type="button" disabled={!canEdit} onClick={() => titleEdge("start")}>{txt("Empieza aquí")}</button><button type="button" disabled={!canEdit} onClick={() => titleEdge("end")}>{txt("Termina aquí")}</button>
+      <button type="button" disabled={!canEdit} onClick={() => { onSelect(null); onSave(changeOverlay(plan, title.id, null)); }}><Trash2 size={14}/>{txt("Quitar")}</button>
+      <Slider label={txt("Tamaño")} value={title.size} min={title.kind === "text" ? 30 : 5} max={title.kind === "text" ? 200 : 100} step={1} disabled={!canEdit} onDraft={(size) => change(changeOverlay(plan, title.id, { size }))} onSave={save}/>
+      {title.kind === "text" && <><button type="button" aria-pressed={title.box} disabled={!canEdit} onClick={() => onSave(changeOverlay(plan, title.id, { box: !title.box }))}>{txt("Caja")}</button>
         <Swatches value={title.color} disabled={!canEdit} onPick={(value) => onSave(changeOverlay(plan, title.id, { color: value }))}/></>}</div>}
   </div>;
 }

@@ -1,6 +1,7 @@
 // CHAT_OPTIONS_V1 - la conversación queda limpia y nada se pierde: profesionales,
 // rol, ideas, procedimientos y análisis siguen aquí, en un menú que se abre al pedirlo.
 import { useState } from "react";
+import { txt } from "../../i18n";
 import { Download, SlidersHorizontal } from "lucide-react";
 import { exportThread } from "../../api/threads";
 import { hacer } from "../../api/sala";
@@ -38,7 +39,7 @@ export default function ChatOptions({ chat, onIdea }: { chat: ChatUXState; onIde
     setExporting(true); setExportError("");
     try {
       descargar(await exportThread(chat.threadId));
-    } catch { setExportError("No se ha podido preparar la conversación. Prueba otra vez."); }
+    } catch { setExportError(txt("No se ha podido preparar la conversación. Prueba otra vez.")); }
     finally { setExporting(false); }
   };
   /** Exporta solo lo marcado (o todo, si no hay nada marcado) en el formato elegido. */
@@ -47,7 +48,7 @@ export default function ChatOptions({ chat, onIdea }: { chat: ChatUXState; onIde
     setExporting(true); setExportError(""); setAviso("");
     try {
       descargar(await exportThread(chat.threadId, formato, elegidos.length ? elegidos : undefined));
-    } catch { setExportError("No se ha podido preparar el trozo. Prueba otra vez."); }
+    } catch { setExportError(txt("No se ha podido preparar el trozo. Prueba otra vez.")); }
     finally { setExporting(false); }
   };
   /** Lleva lo marcado (o toda la conversación) a un proyecto de Patrimonio. */
@@ -60,9 +61,9 @@ export default function ChatOptions({ chat, onIdea }: { chat: ChatUXState; onIde
         ...(elegidos.length ? { mensajes: elegidos } : {}),
         ...(proyecto.trim() ? { nombre: proyecto.trim() } : {}),
       });
-      setAviso(`Proyecto «${r.proyecto.nombre}» guardado. Lo ves en Patrimonio › Mesas y mapas.`);
+      setAviso(txt("Proyecto «{nombre}» guardado. Lo ves en Patrimonio › Mesas y mapas.", { nombre: r.proyecto.nombre }));
       setProyecto(""); setMarca(new Set());
-    } catch { setExportError("No se ha podido crear el proyecto. Prueba otra vez."); }
+    } catch { setExportError(txt("No se ha podido crear el proyecto. Prueba otra vez.")); }
     finally { setExporting(false); }
   };
   return (
@@ -77,22 +78,22 @@ export default function ChatOptions({ chat, onIdea }: { chat: ChatUXState; onIde
         event.currentTarget.querySelector("summary")?.focus();
       }}
     >
-      <summary><SlidersHorizontal size={17} aria-hidden="true" /> Opciones</summary>
+      <summary><SlidersHorizontal size={17} aria-hidden="true" /> {" "}{txt("Opciones")}</summary>
       {open && (
         <div className="cux-options-body">
           <PersonaSelector value={chat.personaId} governed={Boolean(chat.interlocutor)} onChange={chat.streaming ? undefined : chat.setPersonaId} />
           <RoleSelector value={chat.roleId} onChange={chat.streaming ? undefined : chat.setRoleId} />
-          <p className="cux-options-label">Ideas para empezar</p>
+          <p className="cux-options-label">{txt("Ideas para empezar")}</p>
           <SuggestionChips chips={[...SIDE_CHAT_IDEAS, ...chips]} onSelect={(prompt) => { onIdea(prompt); setOpen(false); }} />
-          {puedeExportar && <button type="button" className="v2-composer-chip cux-sop" disabled={exporting} onClick={() => void exportar()}><Download size={16} aria-hidden="true" />{exporting ? "Preparando…" : "Exportar conversación"}</button>}
-          {puedeExportar && <button type="button" className="v2-composer-chip cux-sop" aria-expanded={trozo} onClick={() => { setTrozo(!trozo); setExportError(""); setAviso(""); }}><Download size={16} aria-hidden="true" />{trozo ? "Cerrar el trozo" : "Elegir un trozo…"}</button>}
+          {puedeExportar && <button type="button" className="v2-composer-chip cux-sop" disabled={exporting} onClick={() => void exportar()}><Download size={16} aria-hidden="true" />{exporting ? txt("Preparando…") : txt("Exportar conversación")}</button>}
+          {puedeExportar && <button type="button" className="v2-composer-chip cux-sop" aria-expanded={trozo} onClick={() => { setTrozo(!trozo); setExportError(""); setAviso(""); }}><Download size={16} aria-hidden="true" />{trozo ? txt("Cerrar el trozo") : txt("Elegir un trozo…")}</button>}
           {trozo && puedeExportar && <div className="cux-options-body">
-            <p className="cux-options-label">Marca los mensajes. Sin marcar, va la conversación entera.</p>
-            {exportables.map((m) => <label key={m.clave} className="cux-options-label"><input type="checkbox" checked={marca.has(m.clave)} onChange={(e) => setMarca((s) => { const n = new Set(s); if (e.target.checked) n.add(m.clave); else n.delete(m.clave); return n; })} /> {m.role === "user" ? "Tú" : "Agente"}: {m.content.slice(0, 80)}{m.content.length > 80 ? "…" : ""}</label>)}
-            <label className="cux-options-label">Formato <select value={formato} onChange={(e) => setFormato(e.target.value as typeof formato)}><option value="md">Markdown</option><option value="html">Página HTML</option><option value="json">JSON</option></select></label>
-            <button type="button" className="v2-composer-chip cux-sop" disabled={exporting} onClick={() => void exportarTrozo()}><Download size={16} aria-hidden="true" />{elegidos.length ? `Exportar ${elegidos.length} ${elegidos.length === 1 ? "mensaje" : "mensajes"}` : "Exportar todo"}</button>
-            <label className="cux-options-label">Proyecto <input value={proyecto} maxLength={200} placeholder="Nombre del proyecto" onChange={(e) => setProyecto(e.target.value)} /></label>
-            <button type="button" className="v2-composer-chip cux-sop" disabled={exporting} onClick={() => void aProyecto()}>{elegidos.length ? "Llevar el trozo a un proyecto" : "Llevar la conversación a un proyecto"}</button>
+            <p className="cux-options-label">{txt("Marca los mensajes. Sin marcar, va la conversación entera.")}</p>
+            {exportables.map((m) => <label key={m.clave} className="cux-options-label"><input type="checkbox" checked={marca.has(m.clave)} onChange={(e) => setMarca((s) => { const n = new Set(s); if (e.target.checked) n.add(m.clave); else n.delete(m.clave); return n; })} /> {m.role === "user" ? txt("Tú") : txt("Agente")}: {m.content.slice(0, 80)}{m.content.length > 80 ? "…" : ""}</label>)}
+            <label className="cux-options-label">{txt("Formato")} <select value={formato} onChange={(e) => setFormato(e.target.value as typeof formato)}><option value="md">Markdown</option><option value="html">{txt("Página HTML")}</option><option value="json">JSON</option></select></label>
+            <button type="button" className="v2-composer-chip cux-sop" disabled={exporting} onClick={() => void exportarTrozo()}><Download size={16} aria-hidden="true" />{elegidos.length ? (elegidos.length === 1 ? txt("Exportar 1 mensaje") : txt("Exportar {n} mensajes", { n: elegidos.length })) : txt("Exportar todo")}</button>
+            <label className="cux-options-label">{txt("Proyecto")} <input value={proyecto} maxLength={200} placeholder={txt("Nombre del proyecto")} onChange={(e) => setProyecto(e.target.value)} /></label>
+            <button type="button" className="v2-composer-chip cux-sop" disabled={exporting} onClick={() => void aProyecto()}>{elegidos.length ? txt("Llevar el trozo a un proyecto") : txt("Llevar la conversación a un proyecto")}</button>
           </div>}
           {aviso && <p role="status">{aviso}</p>}
           {exportError && <p role="alert">{exportError}</p>}

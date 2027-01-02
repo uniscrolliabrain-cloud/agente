@@ -3,6 +3,7 @@
 // fallo solo se abre; no se ofrece "reintentar" porque la vista original no lo
 // tiene y no se inventan acciones de negocio.
 import { ChangeMark } from "../PresentationChanges";
+import { txt } from "../../../i18n";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import type { CompanyTask } from "../../../api/company";
 import { relativeTime } from "../../../lib/format";
@@ -32,12 +33,12 @@ export function AttentionCard({
         <span className={`cce-tag ${taskToneClass(task.status)}`.trim()}>
           {statusLabel(task.status, task.state)}
         </span>
-        <span className="cce-row-meta">{relativeTime(task.updatedAt) || "sin fecha"}</span>
+        <span className="cce-row-meta">{relativeTime(task.updatedAt) || txt("sin fecha")}</span>
       </div>
       <h3>{task.title}<ChangeMark observation={`task:${task.id}`} /></h3>
       <p className="cce-card-context">
         {humanKind(task.kind)} · {who}
-        {uncertain ? " · verifica el efecto con el proveedor antes de reintentar" : failed ? " · revisa el error antes de relanzar" : task.status === "waiting_approval" ? " · pendiente de autorización" : isWaiting(task.status) ? " · pendiente de información" : ""}
+        {uncertain ? " " + txt("· verifica el efecto con el proveedor antes de reintentar") : failed ? " " + txt("· revisa el error antes de relanzar") : task.status === "waiting_approval" ? " " + txt("· pendiente de autorización") : isWaiting(task.status) ? " " + txt("· pendiente de información") : ""}
       </p>
       <div className="cce-card-actions">
         {canReview && (
@@ -46,8 +47,7 @@ export function AttentionCard({
             className="cce-btn cce-btn--primary cce-btn--small"
             onClick={() => onReviewTask?.(task.id)}
           >
-            Revisar y aprobar
-          </button>
+            {txt("Revisar y aprobar")}</button>
         )}
         {onOpenTask && (
           <button
@@ -55,7 +55,7 @@ export function AttentionCard({
             className={`cce-btn cce-btn--small ${!canReview ? "cce-btn--primary" : ""}`}
             onClick={() => onOpenTask(task.id)}
           >
-            {canReview ? "Abrir tarea" : "Ver contexto"}
+            {canReview ? txt("Abrir tarea") : txt("Ver contexto")}
           </button>
         )}
       </div>
@@ -81,21 +81,21 @@ export function EditorialAttention({
       <SectionHeader
         id="cce-attention-title"
         icon={<AlertTriangle size={17} aria-hidden="true" />}
-        title="Requiere tu atención"
+        title={txt("Requiere tu atención")}
         sub={
           totalAttention > tasks.length
-            ? `${tasks.length} de ${totalAttention} asuntos abiertos en el listado reciente`
+            ? txt("{n} de {total} asuntos abiertos en el listado reciente", { n: tasks.length, total: totalAttention })
             : tasks.length === 0
-              ? "Nada pendiente"
-              : `${tasks.length} ${tasks.length === 1 ? "asunto abierto" : "asuntos abiertos"}`
+              ? txt("Nada pendiente")
+              : `${tasks.length} ${tasks.length === 1 ? txt("asunto abierto") : "asuntos abiertos"}`
         }
       />
       {tasks.length === 0 ? (
         <div className="cce-empty">
           {totalAttention > 0 ? (
-            <><AlertTriangle size={16} aria-hidden="true" /> Hay asuntos pendientes fuera del listado reciente.</>
+            <><AlertTriangle size={16} aria-hidden="true" /> {" "}{txt("Hay asuntos pendientes fuera del listado reciente.")}</>
           ) : (
-            <><CheckCircle2 size={16} aria-hidden="true" /> Nada esperando tu decisión ahora mismo.</>
+            <><CheckCircle2 size={16} aria-hidden="true" /> {" "}{txt("Nada esperando tu decisión ahora mismo.")}</>
           )}
         </div>
       ) : (

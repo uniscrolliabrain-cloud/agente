@@ -3,6 +3,7 @@
 // JUEGO_V1 - vive en la misma instalación y en la misma base que las demás, con sus datos separados por empresa.
 // Lo cerrado se cierra aquí, en el servidor: esconder botones no basta. Los nombres y las direcciones de las personas
 // están en la base de datos, nunca en el código.
+import type { PuertaCode } from "./code-puerta.ts";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { CreacionServida } from "./crear-tools.ts";
@@ -14,7 +15,9 @@ import { password, personal, type Accounts } from "./espacio/cuenta.ts";
 import { runInTenantScope } from "./tenant-scope.ts";
 import type { UserService } from "./users.ts";
 import { casaRoutes } from "./juego-casa.ts";
+import type { GaleriaDeps } from "./juego-galeria.ts";
 import type { GrupoDeps } from "./juego-grupo.ts";
+import { InformeSemanal, type InformePuertos } from "./juego-informe.ts";
 
 export const JUEGO_TENANT = "juego";
 const TIPO = "juego";
@@ -26,7 +29,7 @@ export async function esJuego(db: Pick<Store, "get">, tenantId: string): Promise
 }
 
 /** Lo que se abre. Todo lo demás está cerrado, también lo que se añada mañana. */
-const ABIERTO = /^\/api\/(?:auth|cuenta|app-brand|perfil|juego|threads|copilotkit|agent-personas|mundos|code|files|notifications|drive|hojas)(?:\/|$)/;
+const ABIERTO = /^\/api\/(?:auth|cuenta|app-brand|perfil|juego|threads|copilotkit|agent-personas|mundos|code|files|clips|notifications|drive|hojas)(?:\/|$)/;
 /** LLAMADA_JUEGO_V1 - de las llamadas, solo lo justo para hablar con Maya y Gonzo: ni elegir voces ni abrir caras de fuera. */
 const LLAMAR = /^(?:GET \/api\/calls|POST \/api\/calls\/(?:speech|ear|hear|hearing|ahead|times))$/;
 export function abiertoEnJuego(metodo: string, ruta: string, dirige: boolean): boolean {
@@ -36,7 +39,7 @@ export function abiertoEnJuego(metodo: string, ruta: string, dirige: boolean): b
   return dirige || !(metodo === "DELETE" && /^\/api\/threads(?:\/|$)/.test(ruta));
 }
 
-export type PuertaCode = { base: string; llave: string; /** Sin dibujo ni vídeo por IA en el Estudio. */ sinIa?: true } | "cerrada" | "sin_puente";
+export type { PuertaCode };
 /**
  * CODE_JUEGO_V1 - el puente de Agntia Code de este espacio. Tiene su propio proceso, su carpeta y su llave: el del
  * fundador incluye una terminal con el código y las claves de Agntia, así que nunca se usa como reserva.
@@ -54,16 +57,20 @@ export interface JuegoDeps {
   isFounder(ctx: Env["Variables"]["ctx"]): Promise<boolean>;
   /** La foto de perfil de esa persona, con una dirección temporal para quien la mira. */
   foto(viewer: string, userId: string): Promise<string | null>;
-  /** LLAMADA_GRUPO_V1 - para que Maya y Gonzo contesten en la llamada de la familia, y el aviso si algo pide cuidado. */
-  completa?: GrupoDeps["completa"]; avisa?: GrupoDeps["avisa"];
+  /** LLAMADA_GRUPO_V1 - para que Maya y Gonzo contesten en la llamada de la familia. */
+  completa?: GrupoDeps["completa"];
+  /** INFORME_JUEGO_V1 - con qué se envía el correo de la semana. Sin esto, no sale ninguno. */
+  envia?: InformePuertos["envia"];
+  /** GALERIA_JUEGO_V1 - el Drive donde viven las imágenes de la galería. */
+  galeria?: Omit<GaleriaDeps, "db">;
   /** Los dibujos que Maya o Gonzo han hecho en un chat de esa persona. */
-  dibujos(userId: string, hilo: string): Promise<CreacionServida[]>;
+  dibujos(userId: string, hilo?: string): Promise<CreacionServida[]>;
 }
 const persona = z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal, clave: password });
 const alta = z.strictObject({ nombre: z.string().trim().min(1, "Escribe el nombre del espacio").max(80), dueno: persona, colaborador: persona });
 interface Hilo { id: string; agent?: string; title: string; updatedAt: string; messageCount: number }
 
-export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, foto, dibujos, completa, avisa }: JuegoDeps) {
+export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, foto, dibujos, completa, envia, galeria }: JuegoDeps) {
   const app = new Hono<Env>();
   app.use("*", async (c, next) => { c.header("Cache-Control", "no-store"); await next(); });
 
@@ -92,7 +99,9 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, 
   });
 
   // JUEGO_CASA_V1 - lo que ven todos: su chat, quién está y cómo son Maya y Gonzo.
-  app.route("/casa", casaRoutes({ db: records, dibujos, completa, avisa, dentro: (tenantId) => esJuego(db, tenantId), personas: async (viewer) => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => {
+  const gente = async () => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => { const papel = (await tenants.findMembership(a.userId, JUEGO_TENANT))?.role, user = await users.getById(a.userId); return papel && user?.active !== false ? [{ id: a.userId, nombre: user?.name ?? a.id, dirige: papel === "owner" }] : []; }))).flat();
+  const informe = new InformeSemanal({ db: records, tenantId: JUEGO_TENANT, personas: gente, abierto: async () => await esJuego(db, JUEGO_TENANT) && !(await tenants.tenantState(JUEGO_TENANT)).suspended, completa, envia });
+  app.route("/casa", casaRoutes({ db: records, dibujos, completa, galeria: galeria && { ...galeria, db: records }, informe: informe.rutas(), dentro: (tenantId) => esJuego(db, tenantId), idioma: async (userId) => { const u = await users.getById(userId); return u?.idioma; }, personas: async (viewer) => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => {
     const papel = (await tenants.findMembership(a.userId, JUEGO_TENANT))?.role, user = await users.getById(a.userId);
     return papel && user?.active !== false ? [{ id: a.userId, nombre: user?.name ?? a.id, dirige: papel === "owner", ...(a.rotulo ? { rotulo: a.rotulo } : {}), foto: await foto(viewer, a.userId) }] : [];
   }))).flat().sort((x, y) => Number(y.dirige) - Number(x.dirige)) }));
@@ -128,5 +137,5 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, 
     if (!hilo || !charla) throw new AppError("Ese chat no existe", 404);
     return c.json({ id, title: hilo.title, quien: hilo.agent === "laia" ? "maya" : "gonzo", updatedAt: hilo.updatedAt, messages: charla.messages, dibujos: await dentro(() => dibujos(de, id)) });
   });
-  return app;
+  return { app, informe };
 }

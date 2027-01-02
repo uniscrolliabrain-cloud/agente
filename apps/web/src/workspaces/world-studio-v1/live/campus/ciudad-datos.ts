@@ -1,5 +1,6 @@
 // CIUDAD_V1 - dónde está la ciudad, qué local hay en cada sitio y quién vive un mal momento en ella. Solo datos y matemáticas, sin motor.
-import { SITIOS_VIDA, VECINOS_CIUDAD, type Vida } from "../../../../../../../packages/domain/src/vida";
+import { type Vida } from "../../../../../../../packages/domain/src/vida";
+import { SITIOS_VIDA, VECINOS_CIUDAD } from "../vida-textos";
 import { dockOf, SPAWN } from "../worldgen";
 import { ORIGEN, zonaEn } from "./plano";
 

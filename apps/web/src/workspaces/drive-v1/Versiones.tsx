@@ -1,5 +1,6 @@
 // DAMASK_DRIVE_V2 - las versiones guardadas de un archivo: encenderlas, subir una nueva, verlas y volver a una.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { txt, txtN } from "../../i18n";
 import { History, RotateCcw, Upload } from "lucide-react";
 import { guardaVersiones, uploadToDrive, versionesDe, vuelveAVersion, type DriveItem, type VersionesArchivo } from "../../api/espacio";
 import { Hoja } from "../piel-v1/Piel";
@@ -21,15 +22,15 @@ export default function Versiones({ item, onClose, onCambio }: { item: DriveItem
     });
   };
   const fin = /\.[^.]+$/.exec(item.name)?.[0];
-  return <Hoja title={`Versiones de ${item.name}`} onClose={onClose}>
-    {bad && <p className="pz-error" role="alert">{bad}</p>}{!v && !bad && <p className="pz-quiet" role="status">Abriendo…</p>}
-    {v && !v.activo && <p className="pz-quiet">{v.versiones.length ? "Ahora mismo no se guardan versiones. Las de antes siguen aquí si lo vuelves a encender." : "Todavía no se guardan sus versiones. Al encenderlo se guarda la de ahora y cada cambio que venga."}</p>}
-    {v?.activo && <div className="es-menu">{v.versiones.map((x) => <button key={x.id} type="button" disabled={busy || x.is_current} onClick={() => void haz(() => vuelveAVersion(item.id, x.id))}>{x.is_current ? <History size={20} /> : <RotateCcw size={20} />}Versión {x.version_num}{x.is_current ? " (la de ahora)" : ". Volver a ella"}<small className="pz-quiet">{dayOf(x.created_at)} · {sizeOf(x.size)}</small></button>)}</div>}
-    {v && v.esperando > 0 && <p className="pz-quiet" role="status">{v.esperando === 1 ? "Hay 1 versión esperando para guardarse. No se ha perdido" : `Hay ${v.esperando} versiones esperando para guardarse. No se han perdido`}: se guardará sola en cuanto se pueda.</p>}
-    {part !== null && <div className="es-bar" role="progressbar" aria-label="Subiendo la versión nueva" aria-valuenow={Math.round(part * 100)}><i style={{ width: `${Math.max(3, part * 100)}%` }} /></div>}
-    {v && <button type="button" className="pz-main" disabled={busy} onClick={() => pick.current?.click()}><Upload size={19} aria-hidden="true" />{part !== null ? "Subiendo…" : "Subir una versión nueva"}</button>}
-    {v && !v.activo && <button type="button" className="pz-second" disabled={busy} onClick={() => void haz(() => guardaVersiones(item.id, true))}><History size={18} aria-hidden="true" />{busy ? "Guardando…" : "Guardar sus versiones"}</button>}
-    {v?.activo && <button type="button" className="pz-second" disabled={busy} onClick={() => void haz(() => guardaVersiones(item.id, false))}>Dejar de guardar versiones</button>}
+  return <Hoja title={txt("Versiones de {nombre}", { nombre: item.name })} onClose={onClose}>
+    {bad && <p className="pz-error" role="alert">{bad}</p>}{!v && !bad && <p className="pz-quiet" role="status">{txt("Abriendo…")}</p>}
+    {v && !v.activo && <p className="pz-quiet">{v.versiones.length ? txt("Ahora mismo no se guardan versiones. Las de antes siguen aquí si lo vuelves a encender.") : txt("Todavía no se guardan sus versiones. Al encenderlo se guarda la de ahora y cada cambio que venga.")}</p>}
+    {v?.activo && <div className="es-menu">{v.versiones.map((x) => <button key={x.id} type="button" disabled={busy || x.is_current} onClick={() => void haz(() => vuelveAVersion(item.id, x.id))}>{x.is_current ? <History size={20} /> : <RotateCcw size={20} />}{txt("Versión")}{" "}{x.version_num}{x.is_current ? " " + txt("(la de ahora)") : txt(". Volver a ella")}<small className="pz-quiet">{dayOf(x.created_at)} · {sizeOf(x.size)}</small></button>)}</div>}
+    {v && v.esperando > 0 && <p className="pz-quiet" role="status">{txtN(v.esperando, "Hay {n} versión esperando para guardarse. No se ha perdido", "Hay {n} versiones esperando para guardarse. No se han perdido")}{": "}{txt("se guardará sola en cuanto se pueda.")}</p>}
+    {part !== null && <div className="es-bar" role="progressbar" aria-label={txt("Subiendo la versión nueva")} aria-valuenow={Math.round(part * 100)}><i style={{ width: `${Math.max(3, part * 100)}%` }} /></div>}
+    {v && <button type="button" className="pz-main" disabled={busy} onClick={() => pick.current?.click()}><Upload size={19} aria-hidden="true" />{part !== null ? txt("Subiendo…") : txt("Subir una versión nueva")}</button>}
+    {v && !v.activo && <button type="button" className="pz-second" disabled={busy} onClick={() => void haz(() => guardaVersiones(item.id, true))}><History size={18} aria-hidden="true" />{busy ? txt("Guardando…") : txt("Guardar sus versiones")}</button>}
+    {v?.activo && <button type="button" className="pz-second" disabled={busy} onClick={() => void haz(() => guardaVersiones(item.id, false))}>{txt("Dejar de guardar versiones")}</button>}
     <input ref={pick} type="file" hidden accept={fin} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) sube(f); }} />
   </Hoja>;
 }

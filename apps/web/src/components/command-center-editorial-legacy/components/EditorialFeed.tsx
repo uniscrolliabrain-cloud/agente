@@ -1,6 +1,7 @@
 // "Lo que te has perdido": feed cronológico construido con las tareas recientes
 // del tenant, ordenadas por `updatedAt` verificable. No hay texto inventado: si
 // no hay registros, la sección no se pinta.
+import { txt } from "../../../i18n";
 import { Clock } from "lucide-react";
 import type { CompanyTask } from "../../../api/company";
 import { relativeTime } from "../../../lib/format";
@@ -9,7 +10,7 @@ import { SectionHeader } from "./EditorialStates";
 
 function feedTime(iso: string): string {
   const value = relativeTime(iso);
-  if (!value) return "sin fecha";
+  if (!value) return txt("sin fecha");
   return value === "ahora" ? "ahora" : `hace ${value}`;
 }
 
@@ -37,8 +38,8 @@ export function EditorialFeed({
       <SectionHeader
         id="cce-legacy-feed-title"
         icon={<Clock size={17} aria-hidden="true" />}
-        title="Lo que te has perdido"
-        sub={`${tasks.length} ${tasks.length === 1 ? "registro" : "registros"} · orden por última actualización`}
+        title={txt("Lo que te has perdido")}
+        sub={tasks.length === 1 ? txt("1 registro · orden por última actualización") : txt("{length} registros · orden por última actualización", { length: tasks.length })}
       />
       <ul className="cce-legacy-list">
         {tasks.map((task) => {

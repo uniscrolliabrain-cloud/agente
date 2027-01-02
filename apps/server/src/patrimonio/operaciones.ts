@@ -16,12 +16,14 @@ import type { Ingesta } from "./ingesta.ts";
 import type { Juez } from "./juez.ts";
 import type { Neo4j } from "./neo4j.ts";
 import { CASA, PIEZAS, TOPE, type Nucleo, type Quien } from "./nucleo.ts";
+import { TARJETAS } from "../../../../packages/domain/src/patrimonio/proyecto.ts";
+import type { Proyectos } from "./proyectos.ts";
 import { nombreRama, type Ramas } from "./ramas.ts";
 import type { Red } from "./red.ts";
 import { PROCESOS, type Proceso, type Repasos } from "./repasos.ts";
 import type { Tandas } from "./tandas.ts";
 
-export interface Piezas { nucleo: Nucleo; red: Red; evidencia: Evidencia; conocimiento: Conocimiento; cuadernos: Cuadernos; busca: Busca; repasos: Repasos; expedientes: Expedientes; ingesta: Ingesta; ramas: Ramas; juez: Juez; equipo: Equipo; tandas: Tandas; neo4j?: Neo4j | undefined }
+export interface Piezas { nucleo: Nucleo; red: Red; evidencia: Evidencia; conocimiento: Conocimiento; cuadernos: Cuadernos; busca: Busca; repasos: Repasos; expedientes: Expedientes; ingesta: Ingesta; ramas: Ramas; juez: Juez; equipo: Equipo; tandas: Tandas; proyectos: Proyectos; neo4j?: Neo4j | undefined }
 export interface Operacion { id: string; que: string; escribe: boolean; /** Solo la hace una persona en la pantalla. */ persona: boolean; /** Da varios pasos: si falla a mitad, algo puede estar hecho. */ larga: boolean; schema: z.ZodObject; run: (q: Quien, a: never) => Promise<unknown> }
 // Un procedimiento pasa textos: «sí», «3» o una lista en JSON también valen.
 const suelto = (v: unknown) => { if (typeof v !== "string") return v; const t = v.trim(); if (/^[[{]/.test(t)) try { return JSON.parse(t) as unknown; } catch { return v; } return v; };
@@ -36,6 +38,9 @@ export function operaciones(p: Piezas): Operacion[] {
   /** Las citas se buscan en el original. Si una no está, no se guarda nada. */
   const pruebas = async (q: Quien, xs: { nudo: string; cita: string }[] = []) => Promise.all(xs.map(async (x) => { const y = await p.evidencia.prueba(q, x.nudo, x.cita); if (!y) throw new AppError(`No encuentro «${x.cita.slice(0, 80)}» en ese sitio. No se ha guardado nada.`, 422); return y; }));
   const limpia = (d: z.output<typeof datos> | undefined) => d as DatosPieza | undefined;
+
+  /** Un agente mueve el tablero de un proyecto con sus operaciones, que respetan lo que es de la persona. Por aquí se lo saltaría. */
+  const tablero = (q: Quien, clase: string, d: { secciones?: unknown } | undefined) => { if (q.agente && clase === "proyecto" && d?.secciones) throw new AppError("El tablero de un proyecto se cambia con proyecto_nuevo, proyecto_apuntar y proyecto_mover. No se ha hecho nada.", 422); };
 
   // ---- mirar
   op("explorar", "Neo: qué es algo, qué tiene alrededor, de dónde sale y quién puede tocarlo", { nudo: opc(nudo), saltos: opc(num(1, 3)), tope: opc(num(5, 200)), clases: opc(z.array(z.enum(CLASES))), propuestas: opc(si) }, (q, a) => p.red.explora(q, a));
@@ -59,8 +64,8 @@ export function operaciones(p: Piezas): Operacion[] {
   op("puntuar", "JEV pone nota en doce criterios y se explica por qué", { nudo: opc(nudo), texto: opc(texto(60_000)), pedido: opc(texto(4000)) }, async (q, a) => { if (a.nudo) return (await p.repasos.repasa(q, { proceso: "estructura", nudo: a.nudo })).nota; if (!a.texto) throw new AppError("Di qué hay que puntuar", 422); await p.nucleo.exige(q, "evaluar"); return p.juez.nota(q, [{ nombre: "Texto", texto: a.texto }], a.pedido ?? ""); });
 
   // ---- registrar, cambiar, mover y borrar
-  op("crear", "Guarda una idea, decisión, concepto, tarea, proyecto o propuesta. Con citas, se comprueba que están", { id: opc(uuid), clase: z.enum(CLASES_PIEZA), nombre: texto(300).min(1), texto: opc(texto(50_000)), datos: opc(datos), estado: opc(z.enum(ESTADOS_PIEZA)), ambito: opc(z.preprocess(suelto, ambito)), citas: opc(z.preprocess(suelto, z.array(cita).max(20))) }, async (q, a) => p.nucleo.crea(q, { ...a, datos: limpia(a.datos), pruebas: await pruebas(q, a.citas) }), W);
-  op("cambiar", "Cambia una idea o decisión. Lo anterior queda en su historia", { id: uuid, version: opc(num(1, 1e9)), nombre: opc(texto(300).min(1)), texto: opc(texto(50_000)), clase: opc(z.enum(CLASES_PIEZA)), datos: opc(datos), citas: opc(z.preprocess(suelto, z.array(cita).max(20))) }, async (q, { id, version, citas, datos: d, ...a }) => { const antes = await p.nucleo.pieza(q, id); return p.nucleo.cambia(q, id, version ?? null, { ...Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined)), ...(d ? { datos: limpia(d)! } : {}), ...(citas ? { pruebas: [...antes.pruebas, ...await pruebas(q, citas)] } : {}) }); }, W);
+  op("crear", "Guarda una idea, decisión, concepto, tarea, proyecto o propuesta. Con citas, se comprueba que están", { id: opc(uuid), clase: z.enum(CLASES_PIEZA), nombre: texto(300).min(1), texto: opc(texto(50_000)), datos: opc(datos), estado: opc(z.enum(ESTADOS_PIEZA)), ambito: opc(z.preprocess(suelto, ambito)), citas: opc(z.preprocess(suelto, z.array(cita).max(20))) }, async (q, a) => { tablero(q, a.clase, a.datos); return p.nucleo.crea(q, { ...a, datos: limpia(a.datos), pruebas: await pruebas(q, a.citas) }); }, W);
+  op("cambiar", "Cambia una idea o decisión. Lo anterior queda en su historia", { id: uuid, version: opc(num(1, 1e9)), nombre: opc(texto(300).min(1)), texto: opc(texto(50_000)), clase: opc(z.enum(CLASES_PIEZA)), datos: opc(datos), citas: opc(z.preprocess(suelto, z.array(cita).max(20))) }, async (q, { id, version, citas, datos: d, ...a }) => { const antes = await p.nucleo.pieza(q, id); if (a.clase === "proyecto" && antes.clase !== "proyecto") tablero(q, a.clase, antes.datos); tablero(q, antes.clase, d); return p.nucleo.cambia(q, id, version ?? null, { ...Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined)), ...(d ? { datos: limpia(d)! } : {}), ...(citas ? { pruebas: [...antes.pruebas, ...await pruebas(q, citas)] } : {}) }); }, W);
   op("estado", "Acepta, rechaza, pone en revisión o archiva. Un agente solo la manda a revisión", { id: uuid, estado: z.enum(ESTADOS_PIEZA) }, (q, a) => p.nucleo.estado(q, a.id, a.estado), W);
   op("quien_lo_ve", "Pasa algo a personal, departamento, empresa o personas concretas", { id: uuid, ambito }, (q, a) => p.nucleo.ambito(q, a.id, a.ambito), P);
   op("papelera", "Manda una idea a la papelera", { id: uuid }, (q, a) => p.nucleo.papelera(q, a.id), W);
@@ -72,7 +77,7 @@ export function operaciones(p: Piezas): Operacion[] {
   op("recuperar", "La saca de la papelera", { id: uuid }, (q, a) => p.nucleo.papelera(q, a.id, false), W);
   op("borrar", "La borra para siempre", { id: uuid }, (q, a) => p.nucleo.borra(q, a.id), P);
   op("departamento", "Crea o cambia un departamento", { id: opc(uuid), nombre: texto(100).min(1), personas: z.array(z.string().max(200)).max(500) }, (q, a) => p.nucleo.guardaDepartamento(q, a), P);
-  op("unir", "Propone que dos cosas se unen, por qué y con qué prueba", { de: nudo, clase: z.enum(CLASES), a: nudo, por: texto(400).min(3), confianza: opc(num(0, 1)), citas: opc(z.preprocess(suelto, z.array(cita).max(20))), ambito: opc(z.preprocess(suelto, ambito)), confirmada: opc(si) }, async (q, a) => { const m = (await p.red.panorama(q)).tarjetas, nueva = (n: string) => ["persona", "empresa", "tema", "etiqueta"].includes(parteNudo(n)!.clase); for (const n of [a.de, a.a]) if (!m.has(n) && !nueva(n)) throw new AppError("Una de las dos no existe o no tienes acceso", 404); return p.nucleo.une(q, { ...a, pruebas: await pruebas(q, a.citas) }); }, W);
+  op("unir", "Propone que dos cosas se unen, por qué y con qué prueba", { de: nudo, clase: z.enum(CLASES), a: nudo, por: texto(400).min(3), confianza: opc(num(0, 1)), citas: opc(z.preprocess(suelto, z.array(cita).max(20))), ambito: opc(z.preprocess(suelto, ambito)), confirmada: opc(si) }, async (q, a) => { const m = (await p.red.panorama(q, [a.de, a.a])).tarjetas, nueva = (n: string) => ["persona", "empresa", "tema", "etiqueta"].includes(parteNudo(n)!.clase); for (const n of [a.de, a.a]) if (!m.has(n) && !nueva(n)) throw new AppError("Una de las dos no existe o no tienes acceso", 404); return p.nucleo.une(q, { ...a, pruebas: await pruebas(q, a.citas) }); }, W);
   op("decidir_union", "Acepta, rechaza o da por vieja una unión", { id: z.string().max(100), estado: z.enum(["en_revision", "confirmada", "rechazada", "obsoleta"]) }, (q, a) => p.nucleo.decide(q, a.id, a.estado), W);
   op("sacar_conocimiento", "Saca ideas y decisiones de un chat o un archivo, con la frase exacta", { nudo }, (q, a) => p.conocimiento.extrae(q, a.nudo), L);
 
@@ -90,9 +95,21 @@ export function operaciones(p: Piezas): Operacion[] {
   op("lote_parar", "Para un lote. Lo hecho se queda", { id: uuid }, (q, a) => p.ingesta.para(q, a.id), W);
   op("lote_seguir", "Sigue un lote por donde iba", { id: uuid, fallos: opc(si) }, (q, a) => p.ingesta.sigue(q, a.id, a.fallos), L);
 
+  // ---- proyectos
+  op("proyectos", "Los proyectos, cuánto llevan y qué toca ahora", {}, (q) => p.proyectos.lista(q));
+  op("proyecto", "Un proyecto entero: su tablero, documentos, decisiones, apps y lo último que ha pasado", { id: uuid }, (q, a) => p.proyectos.abre(q, a.id));
+  op("proyecto_nuevo", "Crea un proyecto con su tablero. En contenido vale una lista pegada: «## Por hacer», «- [ ] tarea»", { id: opc(uuid), nombre: texto(200).min(1), texto: opc(texto(20_000)), contenido: opc(texto(200_000)), ambito: opc(z.preprocess(suelto, ambito)) }, (q, a) => p.proyectos.nuevo(q, a), L);
+  op("proyecto_apuntar", "Apunta una tarea, fallo, idea, pregunta o decisión en un proyecto", { id: opc(uuid), proyecto: uuid, nombre: texto(300).min(1), clase: opc(z.enum([...TARJETAS, "decision"])), texto: opc(texto(20_000)), responsable: opc(texto(120)), fecha: opc(texto(40)), columna: opc(texto(160)) }, (q, a) => p.proyectos.apunta(q, a), W);
+  op("proyecto_mover", "Lleva algo a otra columna o apartado de un proyecto, delante de otra cosa o al final. Vale cualquier dirección, también app:agenda o libro:…. Dar algo por hecho es de la persona: se queda en revisión", { proyecto: uuid, nudo, a: texto(160).min(1), antes: opc(nudo) }, (q, a) => p.proyectos.mueve(q, a), W);
+  op("proyecto_deshacer", "Deshace el último cambio del tablero, el nombre o el texto de un proyecto. Repetido, va más atrás. Con rehacer, lo vuelve a poner", { id: uuid, rehacer: opc(si) }, (q, a) => p.proyectos.deshaz(q, a.id, Boolean(a.rehacer)), W);
+  op("proyecto_terminar", "Da un proyecto por terminado o, con abrir, lo vuelve a abrir. A un agente le hace falta el sí de la persona", { id: uuid, abrir: opc(si) }, (q, a) => p.proyectos.termina(q, a.id, Boolean(a.abrir)), W);
+  op("proyecto_quien", "Pasa un proyecto y lo suyo a personal, departamento, empresa o personas concretas. A un agente le hace falta el sí de la persona", { id: uuid, ambito: z.preprocess(suelto, ambito) }, (q, a) => p.proyectos.ambito(q, a.id, a.ambito), L);
+  op("proyecto_preparado", "Pone un proyecto que ya venía preparado para esta empresa. A un agente le hace falta el sí de la persona", { clave: z.string().regex(/^[a-z0-9-]{1,60}$/) }, (q, a) => p.proyectos.pon(q, a.clave), L);
+  op("proyecto_traer", "Trae un proyecto de la versión anterior de la app, con sus pasos como tareas. El antiguo no se toca", { id: z.string().min(1).max(200) }, (q, a) => p.proyectos.trae(q, a.id), L);
+
   // ---- expedientes, mesas y mapas
   op("expediente", "Junta en apartados lo que tiene que ver con algo y lo guarda. Con «perspectiva», los apartados siguen ese punto de vista; con «clases» o «estados», solo entra lo que cumpla", { id: opc(uuid), nombre: texto(200).min(1), forma: opc(z.enum(FORMAS)), clase: opc(z.enum(["expediente", "coleccion", "mesa"])), sobre: opc(nudo), pedido: opc(texto(2000)), nudos: opc(nudos), perspectiva: opc(texto(300)), clases: opc(z.array(z.string().max(30)).max(20)), estados: opc(z.array(z.string().max(30)).max(20)), pensar: opc(si) }, (q, a) => p.expedientes.monta(q, a), W);
-  op("colocar", "Pone o quita algo de un expediente, mesa o colección, sin copiarlo", { pieza: uuid, nudo, seccion: opc(texto(160)), quitar: opc(si) }, (q, a) => p.expedientes.coloca(q, a), W);
+  op("colocar", "Pone o quita algo de un expediente, mesa o colección, sin copiarlo", { pieza: uuid, nudo, seccion: opc(texto(160)), quitar: opc(si) }, async (q, a) => (await p.nucleo.pieza(q, a.pieza)).clase === "proyecto" ? p.proyectos.mueve(q, { proyecto: a.pieza, nudo: a.nudo, a: a.seccion, quitar: a.quitar }) : p.expedientes.coloca(q, a), W);
   op("mapa_hacer", "Hace un mapa con lo que hay sobre algo", { id: opc(uuid), nombre: texto(200).min(1), sobre: opc(nudo), pedido: opc(texto(1000)), nudos: opc(nudos) }, (q, a) => p.expedientes.mapaDe(q, a), W);
   op("mapa_guardar", "Guarda los cambios de un mapa, o uno nuevo", { id: opc(uuid), version: opc(num(1, 1e9)), nombre: texto(200).min(1), mapa: z.preprocess(suelto, esquemaMapa) }, async (q, a) => { const m = (await p.red.panorama(q)).tarjetas, mapa = a.mapa as NonNullable<DatosPieza["mapa"]>, vieja = a.id && a.version ? await p.nucleo.pieza(q, a.id) : null, ya = new Set(vieja?.datos.mapa?.nodos.map((n) => n.dice)), mal = errores(mapa, (n) => m.has(n) || ya.has(n)); if (mal.length) throw new AppError(mal[0]!, 422); return vieja ? p.nucleo.cambia(q, vieja.id, a.version!, { nombre: a.nombre, datos: { mapa } }, "Cambió el mapa") : p.nucleo.crea(q, { id: a.id, clase: "mapa", nombre: a.nombre, datos: { mapa } }); }, W);
   op("mapa_sacar", "El mapa en un formato que abren otros programas", { id: uuid }, async (q, a) => { const y = await p.nucleo.pieza(q, a.id); if (!y.datos.mapa) throw new AppError("Eso no es un mapa", 422); return { nombre: `${y.nombre}.canvas`, texto: aCanvas(y.datos.mapa) }; });

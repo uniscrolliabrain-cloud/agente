@@ -1,3 +1,4 @@
+import { txt } from "../../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, ShieldCheck, Paperclip } from "lucide-react";
 export type CodeActivity={id:string;label:string;detail?:string;status:"pending"|"running"|"completed"|"failed"};
@@ -6,7 +7,7 @@ export type CodeMessageData={attachments?:readonly {id:string;metadata?:{name:st
 function CodeBlock({code,language}:{code:string;language:string}){
  const [copied,setCopied]=useState(false);
  const [error,setError]=useState(false);
- return <div className="agcode-codeblock"><header><span>{language||"Código"}</span><button aria-label="Copiar código" onClick={async()=>{try{await navigator.clipboard.writeText(code);setCopied(true);setError(false)}catch{setError(true)}}}>{copied?<Check size={15}/>:<Copy size={15}/>} {error?"No se pudo copiar":copied?"Copiado":"Copiar"}</button></header><pre><code>{code}</code></pre></div>;
+ return <div className="agcode-codeblock"><header><span>{language||txt("Código")}</span><button aria-label={txt("Copiar código")} onClick={async()=>{try{await navigator.clipboard.writeText(code);setCopied(true);setError(false)}catch{setError(true)}}}>{copied?<Check size={15}/>:<Copy size={15}/>} {error?txt("No se pudo copiar"):copied?txt("Copiado"):txt("Copiar")}</button></header><pre><code>{code}</code></pre></div>;
 }
 function InlineText({text}:{text:string}){
  return <>{text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part,i)=>part.startsWith("**")&&part.endsWith("**")?<strong key={i}>{part.slice(2,-2)}</strong>:part.startsWith("`")&&part.endsWith("`")?<code key={i}>{part.slice(1,-1)}</code>:part)}</>;
@@ -18,8 +19,8 @@ function MessageMarkdown({text}:{text:string}){
 export function ApprovalCard({request,onDecision}:{request:CodeApproval;onDecision?:(id:string,approve:boolean)=>Promise<void>}){
  const [busy,setBusy]=useState(false);const [error,setError]=useState(false);
  async function decide(approve:boolean){if(!onDecision||busy||request.status!=="pending")return;setBusy(true);setError(false);try{await onDecision(request.id,approve)}catch{setError(true)}finally{setBusy(false)}}
- const labels={pending:"Pendiente de autorización",running:"Ejecutando",denied:"Denegado",completed:"Completado",failed:"Error"};
- return <section className="agcode-approval"><header className="agcode-row"><ShieldCheck size={20}/><strong>{labels[request.status]}</strong></header><p>{request.operation}</p>{request.resource&&<p className="agcode-muted">{request.resource}</p>}{request.sessionId&&<small>Sesión: {request.sessionId}</small>}{request.status==="pending"&&<div className="agcode-row"><button disabled={busy||!onDecision} onClick={()=>void decide(false)}>Denegar</button><button className="agcode-send" disabled={busy||!onDecision} onClick={()=>void decide(true)}>Autorizar una vez</button></div>}{error&&<p role="alert">No se pudo confirmar la decisión.</p>}{request.output&&<details><summary>Resultado</summary><pre>{request.output}</pre></details>}</section>;
+ const labels={pending:txt("Pendiente de autorización"),running:txt("Ejecutando"),denied:txt("Denegado"),completed:txt("Completado"),failed:txt("Error")};
+ return <section className="agcode-approval"><header className="agcode-row"><ShieldCheck size={20}/><strong>{labels[request.status]}</strong></header><p>{request.operation}</p>{request.resource&&<p className="agcode-muted">{request.resource}</p>}{request.sessionId&&<small>{txt("Sesión:")}{" "}{request.sessionId}</small>}{request.status==="pending"&&<div className="agcode-row"><button disabled={busy||!onDecision} onClick={()=>void decide(false)}>{txt("Denegar")}</button><button className="agcode-send" disabled={busy||!onDecision} onClick={()=>void decide(true)}>{txt("Autorizar una vez")}</button></div>}{error&&<p role="alert">{txt("No se pudo confirmar la decisión.")}</p>}{request.output&&<details><summary>{txt("Resultado")}</summary><pre>{request.output}</pre></details>}</section>;
 }
 function AssistantText({text,live}:{text:string;live:boolean}){
  const animate=useRef(live);
@@ -39,12 +40,12 @@ function AssistantText({text,live}:{text:string;live:boolean}){
  },[text,shown,live]);
  return <MessageMarkdown text={shown}/>;
 }
-const NOTICE="[Aviso del terminal] ";
+const NOTICE=(txt("[Aviso del terminal]") + " ");
 export function CodeMessage({message,onDecision}:{message:CodeMessageData;onDecision?:(id:string,approve:boolean)=>Promise<void>}){
  // Lo escribe el Computer cuando Claude acaba o pregunta, no el fundador.
  if(message.role==="user"&&message.text.startsWith(NOTICE))return <p className="agcode-notice">{message.text.slice(NOTICE.length).split("\n")[0]}</p>;
  return <article className={message.role==="user"?"agcode-message":"agcode-assistant"} data-live={message.live||undefined}>{message.role==="user"?message.text:<AssistantText text={message.text} live={!!message.live}/>}
- {message.hace&&<pre className="jj-hace" aria-label="Lo que está haciendo">{message.hace.map(linea=>"$ "+linea).join("\n")}</pre>}
- {message.attachments?.map(a=><div key={a.id} className="agcode-row agcode-attachment"><Paperclip size={15}/><span title={a.metadata?.mimeType}>{a.metadata?.name??("Archivo adjunto · "+a.id)}{a.metadata&&" · "+Math.ceil(a.metadata.size/1024)+" KB"}</span></div>)}
+ {message.hace&&<pre className="jj-hace" aria-label={txt("Lo que está haciendo")}>{message.hace.map(linea=>"$ "+linea).join("\n")}</pre>}
+ {message.attachments?.map(a=><div key={a.id} className="agcode-row agcode-attachment"><Paperclip size={15}/><span title={a.metadata?.mimeType}>{a.metadata?.name??((txt("Archivo adjunto ·") + " ")+a.id)}{a.metadata&&" · "+Math.ceil(a.metadata.size/1024)+" KB"}</span></div>)}
  {message.approvals?.map(a=><ApprovalCard key={a.id} request={a} {...(onDecision?{onDecision}:{})}/>)}</article>;
 }

@@ -258,7 +258,7 @@ Pruebas: `npx tsx --test apps/web/tests/seres.test.ts`
 - **Voz** (`packages/domain/src/voz-fx.ts`, `apps/web/src/voz-fx/`): se guarda en `who.voz`, y la de Elia en `settings.voces`. El tono y el autotune corren en el hilo de sonido, con menos de 40 ms añadidos. Sin efectos, el sonido no pasa por el motor. Tu voz con efectos es la que oye tu compañero, por conexión directa o por el servidor. Nada de lo que se graba en la pantalla se envía.
 - **Pantalla** `live/FichaPersonaje.tsx`: menú del juego › Personajes, o «Diseñar su voz y su guion» en Cerebro. Trabaja sobre una copia hasta «Guardar».
 - **Edificios por dentro** (INTERIOR_V1): `starter/interiores.json` guarda paredes, suelos y techos de `agntia/loft-oficina` y `agntia/sala-academia`. **Figura hecha:** `who.modelo` (`personas.ts`, `live/figura-hecha.ts`); si no carga, sale el muñeco. **Volador:** `agntia/coche-volador` se conduce como un coche, sube con la velocidad y guarda en `car.posado` el último suelo donde se puede dejar. Al aligerar una figura, la cara entera va pegada al hueso `Head`: si la barbilla cuelga del cuello, se estira al andar. **Motos:** `agntia/moto` y `agntia/moto-peque` (al 60 %) se conducen como un coche, con el gesto `Montar`; las figuras hechas llevan las manos al puño (`PUNO` en `open-engine.ts`).
-- **Límites:** entre dos móviles, cada uno ve a los acompañantes del suyo. Los despachos laterales de la oficina están cerrados con cristal.
+- **Entre dos móviles:** cada uno ve también a los acompañantes del otro (`acompanaDe` en `live/campus/gente.ts` y `acomp` en `live/coop.ts`). Los despachos laterales de la oficina están cerrados con cristal.
 
 ## Entrar en el juego (ENTRADA_V1)
 

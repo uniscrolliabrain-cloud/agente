@@ -19,6 +19,15 @@ html[data-theme="dark"] .settings-menu.aj { --aj-ink: #f4f4f5; --aj-soft: #b9b2c
 .aj-head h2 { flex: 1; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.035em; }
 .aj-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; }
 .aj-icon:hover { background: var(--aj-fill); }
+.aj-idioma { touch-action: pan-y; align-content: center; gap: 5px; }
+.aj-puntos { display: flex; gap: 3px; }
+.aj-puntos i { width: 4px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--aj-deep) 30%, transparent); transition: width .2s; }
+.aj-puntos i[data-aqui] { width: 10px; background: var(--aj-deep); }
+.aj-bandera { display: block; width: 30px; height: 20px; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px color-mix(in srgb, var(--aj-ink) 18%, transparent); }
+.aj-bandera > span { display: flex; width: max-content; transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+.aj-bandera > span[data-tira] { transition: none; }
+.aj-bandera svg { display: block; flex: none; }
+@media (prefers-reduced-motion: reduce) { .aj-bandera > span { transition: none; } }
 .aj-body { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); }
 .aj-group { border-radius: 20px; background: var(--aj-fill); overflow: hidden; flex: none; }
 .aj-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 0 14px 0 16px; border: 0; background: transparent; font-size: 16px !important; font-weight: 550 !important; text-align: left; }

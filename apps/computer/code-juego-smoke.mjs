@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 const app = process.env.CODE_APP_ROOT ?? "/opt/agntia-code";
 const { Cajas, creaReparto } = await import(pathToFileURL(join(app, "apps/server/src/code/juego/cajas.ts")).href);
 const raiz = join(await mkdtemp(join(tmpdir(), "caja-")), "personas"), LLAVE = "llave-de-verdad-que-nadie-ve", TOKEN = "t".repeat(40), MODELO = "deepseek/deepseek-v3.2";
-const pedidos = []; let orden = "true", coste = 0.01, dicho = [];
+const pedidos = []; let orden = "true", mano = null, coste = 0.01, dicho = [];
 // El modelo de mentira: la primera vez manda ejecutar `orden`; cuando recibe el resultado, termina.
 const pide = async (url, init) => {
   assert.equal(url, "https://openrouter.ai/api/v1/responses"); assert.equal(init.headers.authorization, "Bearer " + LLAVE);
@@ -18,12 +18,13 @@ const pide = async (url, init) => {
   if (vuelve) dicho.push(typeof ultimo.output === "string" ? ultimo.output : JSON.stringify(ultimo.output));
   if (process.env.VER) console.log(ultimo.type, cuerpo.tools.map((t) => t.name ?? t.type).join());
   const pieza = vuelve ? { type: "message", id: "m" + id, role: "assistant", status: "completed", content: [{ type: "output_text", text: "Hecho: ya puedes probarlo.", annotations: [] }] }
+    : mano ? { type: "function_call", id: "f" + id, call_id: "c" + id, ...mano, status: "completed" }
     : { type: "function_call", id: "f" + id, call_id: "c" + id, name: "exec_command", arguments: JSON.stringify({ cmd: orden }), status: "completed" };
   const ev = [{ type: "response.created", response: { id } }, { type: "response.output_item.added", output_index: 0, item: pieza }, { type: "response.output_item.done", output_index: 0, item: pieza },
     { type: "response.completed", response: { id, status: "completed", output: [pieza], usage: { input_tokens: 10, output_tokens: 10, total_tokens: 20, cost: coste } } }];
   return new Response(ev.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
 };
-const cajas = new Cajas({ raiz, lanzador: "/usr/local/bin/code-sandbox-juego", app, llave: LLAVE, modelos: [MODELO], tope: 0.1, pide }), reparto = creaReparto(TOKEN, cajas);
+const cajas = new Cajas({ raiz, lanzador: "/usr/local/bin/code-sandbox-juego", app, llave: LLAVE, modelos: [MODELO], tope: 1, pide, taller: { ESTUDIO_ENABLED: "1" } }), reparto = creaReparto(TOKEN, cajas);
 const ANA = "a".repeat(32), LEO = "b".repeat(32);
 const llama = (quien, ruta, cuerpo) => reparto.request("http://caja" + ruta, { method: cuerpo === undefined ? "GET" : "POST", headers: { authorization: "Bearer " + TOKEN, "x-persona": quien, "content-type": "application/json" }, ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }) });
 
@@ -63,6 +64,10 @@ try {
   assert.equal((await llama(ANA, "/juegos/s1?publico=1")).status, 404); assert.equal((await (await llama(ANA, "/juegos/s1/publico", { publico: true })).json()).titulo, "El patito"); assert.equal((await llama(ANA, "/juegos/s1?publico=1")).status, 200);
   console.log("volver atrás y hacer público: bien");
 
+  // Los scripts de Roblox salen para copiarlos, sin seguir enlaces.
+  await construye(ANA, "s4", `mkdir -p roblox/server; echo 'print("hola")' > roblox/server/Puntos.luau; ln -s /etc/passwd roblox/server/Fuera.luau; ln -s /etc roblox/client`);
+  assert.deepEqual((await (await llama(ANA, "/juegos/s4/scripts")).json()).scripts.map((x) => x.nombre), ["Puntos.luau"]); assert.deepEqual((await (await llama(LEO, "/juegos/s4/scripts")).json()).scripts, []); console.log("scripts de Roblox: bien");
+
   // El terminal: suyo, sin red y sin lo de nadie.
   const t = await llama(ANA, "/terminals", { target: "computer", cols: 200, rows: 50 }), tj = await t.json(); assert.equal(t.status < 300, true, JSON.stringify(tj)); const idt = tj.id ?? tj.terminal?.id;
   const corte = new AbortController(), flujo = await reparto.request(`http://caja/terminals/${idt}/stream`, { signal: corte.signal, headers: { authorization: "Bearer " + TOKEN, "x-persona": ANA } });
@@ -74,6 +79,15 @@ try {
   if (process.env.VER) console.log(visto.slice(0, 3000));
   assert.match(visto, /FIN/); assert.match(visto, /j-s1/); for (const malo of ["SECRETO-", LLAVE, TOKEN, "modelo.sock"]) assert.ok(!visto.includes(malo), malo);
   assert.equal((await (await llama(LEO, "/terminals")).json()).terminals.length, 0); console.log("terminal cerrado en su caja: bien");
+
+  // El Estudio: se usa con los dedos y desde el chat, y cada persona tiene el suyo.
+  const estudio = async (quien) => (await llama(quien, "/estudio")).json(), nuevo = await llama(ANA, "/estudio/proyectos", { herramienta: "personaje", nombre: "El patito" }); assert.ok(nuevo.ok, await nuevo.clone().text());
+  assert.equal((await estudio(ANA)).enabled, true); assert.deepEqual((await estudio(ANA)).proyectos.map((p) => p.nombre), ["El patito"]); assert.deepEqual((await estudio(LEO)).proyectos, []);
+  const ajeno = await llama(LEO, `/estudio/proyectos/${(await nuevo.json()).id}`); assert.ok(!ajeno.ok && !(await ajeno.text()).includes("patito"), "abre el proyecto de otra persona"); assert.equal((await (await llama(ANA, "/video")).json()).enabled, false);
+  const grupo = pedidos.at(-1).tools.find((x) => x.type === "namespace" && /estudio/.test(x.name)), suelta = pedidos.at(-1).tools.find((x) => /estudio.*crear$/.test(x.name ?? "")); assert.ok(grupo || suelta, "el modelo no ve el Estudio");
+  mano = { ...(grupo ? { namespace: grupo.name, name: "crear" } : { name: suelta.name }), arguments: JSON.stringify({ herramienta: "musica", nombre: "Lago" }) };
+  r = await construye(ANA, "s5", ""); mano = null; assert.match(r.sale, /Lago/, "el resultado no vuelve al modelo"); assert.ok((await estudio(ANA)).proyectos.some((p) => p.nombre === "Lago"), r.sale || r.texto); assert.ok(!(await estudio(LEO)).proyectos.length);
+  for (const ruta of ["/estudio/../runs", "/video/%2e%2e/runs", "/engine-tools/estudio-mcp"]) assert.equal((await llama(ANA, ruta, {})).status >= 400, true, ruta); console.log("Estudio, con los dedos y desde el chat: bien");
 
   // Tope del día.
   coste = 5; await construye(ANA, "s1", "true"); r = await construye(ANA, "s1", "true"); assert.equal(r.estado, 403); assert.match(r.texto, /tope_del_dia/);

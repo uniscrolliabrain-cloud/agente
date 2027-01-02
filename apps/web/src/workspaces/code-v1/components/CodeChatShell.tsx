@@ -1,8 +1,10 @@
+import { txt } from "../../../i18n";
 import { uploadFile } from "../../../api/files";
 import { photoForChat } from "../../../lib/chat-photo";
 import type { ChatAttachment } from "../../../types/api";
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, ShieldCheck } from "lucide-react";
+import { InicioGaming, MandosGaming } from "../../../juego/CodeGaming";
 import { CodeComposer, ETHICAL_HACKER, previewModels } from "./CodeComposer";
 import { ElegirModelo } from "./ElegirModelo";
 import { CodePermissions } from "./CodePermissions";
@@ -17,6 +19,7 @@ import { useHandsFree } from "../hooks/useHandsFree";
 import { terminalLabel } from "../adapters/CodeTerminals";
 import "../styles/code-shell.css";
 import "../styles/code-juego.css";
+import "../styles/code-relieve.css";
 
 const TerminalPanel=lazy(()=>import("./TerminalPanel"));
 const VideoPanel=lazy(()=>import("./VideoPanel"));
@@ -24,8 +27,14 @@ const BarraJuego=lazy(()=>import("../../../juego/Jugar"));
 const EstudioPanel=lazy(()=>import("../estudio/EstudioPanel"));
 
 /** Alto que queda de verdad con el teclado del movil abierto; el navegador no encoge la pagina solo. */
-function useVisibleArea(){
- const read=()=>({height:window.visualViewport?.height??window.innerHeight,top:window.visualViewport?.offsetTop??0});
+function useVisibleArea(dentro?:{readonly current:HTMLElement|null}){
+ const read=()=>{
+  const top=window.visualViewport?.offsetTop??0,height=window.visualViewport?.height??window.innerHeight,hueco=dentro?.current?.parentElement?.getBoundingClientRect();
+  // JUEGO_ESTUDIO_V1 - dentro de El Mundo ocupa su hueco, entre la cabecera y los botones de abajo, menos lo que tape el teclado.
+  if(!hueco)return {height,top};
+  const desde=Math.max(0,top-hueco.top);
+  return {height:Math.max(0,Math.min(hueco.bottom,top+height)-hueco.top-desde),top:desde};
+ };
  const [area,setArea]=useState(read);
  useEffect(()=>{
   const viewport=window.visualViewport;
@@ -34,7 +43,8 @@ function useVisibleArea(){
    setArea(previous=>{const next=read();return previous.height===next.height&&previous.top===next.top?previous:next;});
   };
   viewport?.addEventListener("resize",change);viewport?.addEventListener("scroll",change);window.addEventListener("resize",change);
-  return ()=>{viewport?.removeEventListener("resize",change);viewport?.removeEventListener("scroll",change);window.removeEventListener("resize",change);};
+  const caja=dentro?.current?.parentElement,mira=caja?new ResizeObserver(change):undefined;if(caja)mira!.observe(caja);change();
+  return ()=>{mira?.disconnect();viewport?.removeEventListener("resize",change);viewport?.removeEventListener("scroll",change);window.removeEventListener("resize",change);};
  },[]);
  return area;
 }
@@ -43,7 +53,7 @@ async function uploadCodeFile(file:File):Promise<ChatAttachment>{
  const uploaded=await uploadFile(await photoForChat(file));
  return {id:uploaded.id,name:uploaded.name,size:uploaded.size};
 }
-const thinkingLabels = ["Pensando…", "Preparando la respuesta…", "Sigo trabajando…"];
+const thinkingLabels = [txt("Pensando…"), txt("Preparando la respuesta…"), txt("Sigo trabajando…")];
 
 function CodeThinking({ sending }: { sending: boolean }) {
  const [label,setLabel]=useState(0);
@@ -54,13 +64,14 @@ function CodeThinking({ sending }: { sending: boolean }) {
  },[sending]);
  return <div className="agcode-thinking" role="status">
   <CodeBrand size={30}/>
-  <span key={sending?"sending":label}>{sending?"Enviando…":thinkingLabels[label]}</span>
+  <span key={sending?"sending":label}>{sending?txt("Enviando…"):thinkingLabels[label]}</span>
  </div>;
 }
 
 export function CodeChatShell({onClose,live=false,juego=false,recoveryScope}:{onClose:()=>void;live?:boolean;juego?:boolean;recoveryScope?:{tenantId:string;actorId:string}}) {
  const [rail,setRail]=useState(false);
- const [desktopRail,setDesktopRail]=useState(true);
+ const [desktopRail,setDesktopRail]=useState(!juego);
+ const shellRef=useRef<HTMLDivElement>(null);
  const [settings,setSettings]=useState(false);
  const [composerEpoch,setComposerEpoch]=useState(0);
  const composerGeneration=useRef(0);
@@ -73,14 +84,14 @@ export function CodeChatShell({onClose,live=false,juego=false,recoveryScope}:{on
  const stickToBottom=useRef(true);
  const preview=useCodePreview();
  const terminals=useCodeTerminals(live);
- const video=useCodeVideo(live&&!juego,terminals.open);
- const estudio=useEstudio(live&&!juego,terminals.open);
+ const video=useCodeVideo(live,terminals.open);
+ const estudio=useEstudio(live,terminals.open);
  const estudioOpen=estudio.abierto&&!terminals.open;
  const videoOpen=video.open&&!terminals.open&&!estudioOpen;
  const remote=useCodeLive(live,recoveryScope,videoOpen?video.id:null,estudioOpen?estudio.id:null);
  const {chats,active,setActive,draft,setDraft,selection,setSelection,current}=live?remote:preview;
  const connected=live&&remote.connected;
- const area=useVisibleArea();
+ const area=useVisibleArea(juego?shellRef:undefined);
  const footerRef=useRef<HTMLElement>(null);
  const [footer,setFooter]=useState(90);
  useEffect(()=>{
@@ -165,21 +176,28 @@ export function CodeChatShell({onClose,live=false,juego=false,recoveryScope}:{on
  const voice=useHandsFree({draft,onDraft:setDraft,canSend:canSend&&!busy&&!remote.recoverableAttachments,onSend:()=>send(),onStop:()=>void remote.stop()});
  const notice=voice.error||terminals.error||video.error;
 
- return <div className="agcode-shell" data-juego={juego||undefined} role="region" aria-label="Agntia Code" style={{top:area.top,bottom:"auto",height:area.height}}>
-  {rail&&<button className="agcode-scrim" aria-label="Cerrar menú" onClick={()=>setRail(false)}/>}
+ // JUEGO_ESTUDIO_V1 - los tres paneles de El Mundo: se abre uno y se esconden los otros; otra vez, se cierra.
+ const paneles=juego&&live?{
+  ...(estudio.hay?{estudio:{abierto:estudioOpen,toca:()=>{if(estudioOpen)estudio.esconde();else{terminals.hide();video.hide();estudio.muestra();}}}}:{}),
+  ...(video.available?{video:{abierto:videoOpen,toca:()=>{if(videoOpen)video.hide();else{terminals.hide();estudio.esconde();video.show();}}}}:{}),
+  ...(terminals.available?{terminal:{abierto:terminals.open,toca:()=>{if(terminals.open)terminals.hide();else{estudio.esconde();video.hide();terminals.show();}}}}:{}),
+ }:{};
+ return <div ref={shellRef} className="agcode-shell" data-juego={juego||undefined} role="region" aria-label="Agntia Code" style={{top:area.top,bottom:"auto",height:area.height}}>
+  {rail&&<button className="agcode-scrim" aria-label={txt("Cerrar menú")} onClick={()=>setRail(false)}/>}
   <aside ref={railRef} id="agcode-navigation" className={"agcode-rail"+(rail?" agcode-mobile-open":"")+(desktopRail?"":" agcode-desktop-hidden")}>
-   <div className="agcode-row"><CodeBrand size={44}/><div className="agcode-grow"><small>AgntiaPro</small><h2>Agntia Code</h2></div><button className="agcode-icon agcode-rail-close" aria-label="Cerrar menú" onClick={()=>setRail(false)}><X/></button></div>
-   {!juego&&<div className="agcode-card agcode-row"><Github size={21}/><div className="agcode-grow"><strong>Repositorio</strong><div className="agcode-muted">{live?remote.checkout||"Sin repositorio conectado":"Vista previa"}</div></div></div>}
-   <nav className="agcode-nav" aria-label="Conversaciones"><button onClick={()=>newChat(false)}><Plus size={19}/> Nueva conversación</button>{hacker&&<button onClick={()=>newChat(true)}><ShieldCheck size={19}/> Ethical Hacker</button>}
-    {([["Chats",chats.filter(chat=>chat.selection.model!==ETHICAL_HACKER)],["Ethical Hacker",chats.filter(chat=>chat.selection.model===ETHICAL_HACKER)]] as const).map(([title,list],i)=>(i===0||list.length>0)&&<Fragment key={title}><strong>{title} ({list.length})</strong>{list.map(chat=><button key={chat.id} aria-current={active===chat.id?"page":undefined} onClick={()=>openChat(chat.id)}><MessageSquare size={18}/><span className="agcode-chat-title">{chat.title}</span></button>)}</Fragment>)}</nav>
-   <div className="agcode-grow"/><div className="agcode-card"><strong>{live?(connected?juego?"Conectado":"Computer conectado":juego?"Sin conectar":"Computer sin conectar"):"Demo"}</strong>{live&&remote.executionBusy&&<p className="agcode-muted">Ejecución activa</p>}</div>
-   <button className="agcode-row" onClick={onClose}><ArrowLeft size={20}/> {juego?"Volver a El Mundo":"Volver a la app"}</button>
+   <div className="agcode-row"><CodeBrand size={44}/><div className="agcode-grow"><small>AgntiaPro</small><h2>Agntia Code</h2></div><button className="agcode-icon agcode-rail-close" aria-label={txt("Cerrar menú")} onClick={()=>setRail(false)}><X/></button></div>
+   {!juego&&<div className="agcode-card agcode-row"><Github size={21}/><div className="agcode-grow"><strong>{txt("Repositorio")}</strong><div className="agcode-muted">{live?remote.checkout||txt("Sin repositorio conectado"):txt("Vista previa")}</div></div></div>}
+   <nav className="agcode-nav" aria-label={txt("Conversaciones")}><button onClick={()=>newChat(false)}><Plus size={19}/>{" "}{txt("Nueva conversación")}</button>{hacker&&<button onClick={()=>newChat(true)}><ShieldCheck size={19}/>{" "}{txt("Ethical Hacker")}</button>}
+    {([[txt("Chats"),chats.filter(chat=>chat.selection.model!==ETHICAL_HACKER)],[txt("Ethical Hacker"),chats.filter(chat=>chat.selection.model===ETHICAL_HACKER)]] as const).map(([title,list],i)=>(i===0||list.length>0)&&<Fragment key={title}><strong>{title} ({list.length})</strong>{list.map(chat=><button key={chat.id} aria-current={active===chat.id?"page":undefined} onClick={()=>openChat(chat.id)}><MessageSquare size={18}/><span className="agcode-chat-title">{chat.title}</span></button>)}</Fragment>)}</nav>
+   <div className="agcode-grow"/><div className="agcode-card"><strong>{live?(connected?juego?txt("Conectado"):txt("Computer conectado"):juego?txt("Sin conectar"):txt("Computer sin conectar")):"Demo"}</strong>{live&&remote.executionBusy&&<p className="agcode-muted">{txt("Ejecución activa")}</p>}</div>
+   {!juego&&<button className="agcode-row" onClick={onClose}><ArrowLeft size={20}/>{" "}{txt("Volver a la app")}</button>}
   </aside>
   <section className="agcode-stage" onPointerDown={showChrome} onFocusCapture={showChrome}>
-   <header className="agcode-top" data-quiet={!!current&&!chrome&&!rail&&!settings}>
-    <button ref={menuRef} className="agcode-icon" aria-label="Alternar menú" aria-controls="agcode-navigation"
-     onClick={()=>{if(window.matchMedia("(max-width:767px)").matches)setRail(value=>!value);else setDesktopRail(value=>!value);}}><Menu size={23}/></button>
-    {!juego&&<button className="agcode-icon" aria-label="Configuración" onClick={()=>setSettings(true)}><Settings size={22}/></button>}
+   <header className="agcode-top" data-quiet={!juego&&!!current&&!chrome&&!rail&&!settings}>
+    <button ref={menuRef} className="agcode-icon" aria-label={juego?txt("Mis conversaciones"):txt("Alternar menú")} aria-controls="agcode-navigation"
+     onClick={()=>{if(window.matchMedia("(max-width:767px)").matches)setRail(value=>!value);else setDesktopRail(value=>!value);}}>{juego?<MessageSquare size={21}/>:<Menu size={23}/>}</button>
+    {juego&&<MandosGaming paneles={paneles}/>}
+    {!juego&&<button className="agcode-icon" aria-label={txt("Configuración")} onClick={()=>setSettings(true)}><Settings size={22}/></button>}
    </header>
    <main className="agcode-main" ref={scrollRef} onScroll={event=>{
     const main=event.currentTarget;
@@ -187,28 +205,28 @@ export function CodeChatShell({onClose,live=false,juego=false,recoveryScope}:{on
    }}>
     {current?<div className="agcode-thread">
      {current.messages.map(message=><CodeMessage key={message.id} message={message}/>)}
-     {!live&&<p className="agcode-muted">Vista previa temporal. No se ha guardado en Computer.</p>}
+     {!live&&<p className="agcode-muted">{txt("Vista previa temporal. No se ha guardado en Computer.")}</p>}
      {live&&remote.approvals.map(request=><ApprovalCard key={request.id} request={request} onDecision={remote.decide}/>)}
      {thinking&&<CodeThinking sending={remote.submitting}/>}
-    </div>:<div className="agcode-welcome"><CodeBrand size={92}/><h1>{selection.model===ETHICAL_HACKER?"Ethical Hacker":"Agntia Code"}</h1>{juego&&<p className="agcode-muted">Piensa el juego con Gonzo, copia el encargo y pégalo aquí.</p>}</div>}
+    </div>:juego?<InicioGaming escribe={setDraft} {...(estudio.hay?{estudio:(h:"personaje"|"musica"|"escena")=>{terminals.hide();video.hide();estudio.abreHerramienta(h);estudio.muestra();}}:{})} {...(paneles.video?{video:paneles.video.toca}:{})}/>:<div className="agcode-welcome"><CodeBrand size={92}/><h1>{selection.model===ETHICAL_HACKER?txt("Ethical Hacker"):"Agntia Code"}</h1></div>}
    </main>
    <footer className="agcode-bottom" ref={footerRef} style={terminals.open||videoOpen||estudioOpen?{paddingBottom:24}:undefined}>
     {live&&remote.error&&<div className="agcode-row agcode-connection">
-     <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?"Comprobando conexión con Computer…":remote.error}</p>
-     {!connected&&<button type="button" disabled={remote.reconnecting} onClick={remote.reconnect}>{remote.reconnecting?"Reconectando…":"Reconectar"}</button>}
+     <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?txt("Comprobando conexión con Computer…"):remote.error}</p>
+     {!connected&&<button type="button" disabled={remote.reconnecting} onClick={remote.reconnect}>{remote.reconnecting?txt("Reconectando…"):txt("Reconectar")}</button>}
     </div>}
     {live&&remote.recoverableAttachments&&<div className="agcode-attachment" role="status">
-     <p>Envío pendiente con {remote.recoverableAttachments.length} archivo(s). No necesitas volver a subirlos.</p>
-     {remote.recoverableAttachments.map(ref=><div key={ref.id}>Adjunto · {ref.id}</div>)}
-     <button type="button" disabled={!canSend||remote.submitting} onClick={()=>send(remote.recoverableAttachments)}>Reintentar envío original</button>
+     <p>{txt("Envío pendiente con")}{" "}{remote.recoverableAttachments.length}{" "}{txt("archivo(s). No necesitas volver a subirlos.")}</p>
+     {remote.recoverableAttachments.map(ref=><div key={ref.id}>{txt("Adjunto ·")}{" "}{ref.id}</div>)}
+     <button type="button" disabled={!canSend||remote.submitting} onClick={()=>send(remote.recoverableAttachments)}>{txt("Reintentar envío original")}</button>
     </div>}
-    {live&&(terminals.visible||remote.watching||voice.state!=="off"||notice)&&<div className="agcode-context" role="status">
-     {terminals.visible&&<span><span>{terminalLabel(terminals.visible)}</span></span>}
-     {remote.watching&&!busy&&<span><span>Vigilando {remote.watching.name}…</span><button type="button" onClick={()=>void remote.stop()}>Parar</button></span>}
-     {voice.state==="listening"&&<span>Te escucho…</span>}
-     {voice.state==="sending"&&<span>Se envía al callar<button type="button" onClick={voice.hold}>Cancelar</button></span>}
-     {voice.state==="waiting"&&<span>Se enviará al terminar esto<button type="button" onClick={voice.hold}>Cancelar</button></span>}
-     {notice&&<span role="alert"><span>{notice}</span><button type="button" aria-label="Quitar aviso" onClick={()=>{voice.clearError();terminals.clearError();video.clearError();}}>Vale</button></span>}
+    {live&&(terminals.visible&&(!juego||terminals.open)||remote.watching||voice.state!=="off"||notice)&&<div className="agcode-context" role="status">
+     {terminals.visible&&(!juego||terminals.open)&&<span><span>{terminalLabel(terminals.visible)}</span></span>}
+     {remote.watching&&!busy&&<span><span>{txt("Vigilando")}{" "}{remote.watching.name}…</span><button type="button" onClick={()=>void remote.stop()}>{txt("Parar")}</button></span>}
+     {voice.state==="listening"&&<span>{txt("Te escucho…")}</span>}
+     {voice.state==="sending"&&<span>{txt("Se envía al callar")}<button type="button" onClick={voice.hold}>{txt("Cancelar")}</button></span>}
+     {voice.state==="waiting"&&<span>{txt("Se enviará al terminar esto")}<button type="button" onClick={voice.hold}>{txt("Cancelar")}</button></span>}
+     {notice&&<span role="alert"><span>{notice}</span><button type="button" aria-label={txt("Quitar aviso")} onClick={()=>{voice.clearError();terminals.clearError();video.clearError();}}>{txt("Vale")}</button></span>}
     </div>}
     {juego&&live&&active&&<Suspense fallback={null}><BarraJuego sesion={active} ocupado={busy} escribe={setDraft}/></Suspense>}
     <CodeComposer soloJuegos={juego} key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend&&!(live&&remote.recoverableAttachments)} attachmentsExecutable={!live||remote.attachmentsEnabled} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&!juego&&!remote.recoverableAttachments?uploadCodeFile:undefined}

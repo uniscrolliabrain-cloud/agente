@@ -2,6 +2,7 @@
 //
 // CORTINAS_V1 - el mundo se ve en un marco que no cambia de tamaño; las cortinas pasan por encima, en una capa superior, y los mandos se apartan. Detrás del cristal va una copia pequeña y borrosa del mismo dibujo, que no cuesta nada.
 // Aquí no se decide qué se abre ni qué hace un botón: eso lo pone GranMundo. Todo se coloca a mano, sin volver a pintar React al arrastrar.
+import { txt } from "../../../i18n";
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, type PointerEvent as Ptr, type ReactNode, type RefObject } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { abertura, apunta, CERCA, curva, HUECO, mete, puesto, radio, recuerda, reparte, SAG, type Lado } from "./cortinas";
@@ -91,8 +92,9 @@ export const Cortinas = forwardRef<MandoCortinas, Props>(function Cortinas({ mun
       const H = el.clientHeight, R = radio(H); if (!H) return;
       for (const l of LADOS) {
         const s = l === "iz" ? 1 : -1, borde = `M${-SAG * s} -2 A${R} ${R} 0 0 ${s > 0 ? 1 : 0} ${-SAG * s} ${H + 2}`;
-        for (const q of lados.current[l]!.querySelectorAll<SVGPathElement>("path")) q.setAttribute("d", q.dataset.q === "cristal" ? `${borde} L${-4000 * s} ${H + 2} L${-4000 * s} -2Z` : borde);
-        lados.current[l]!.querySelector("linearGradient")!.setAttribute("y2", String(H));
+        const propio = lados.current[l]!.querySelector<SVGSVGElement>(":scope > svg");
+        for (const q of propio?.querySelectorAll<SVGPathElement>("path") ?? []) q.setAttribute("d", q.dataset.q === "cristal" ? `${borde} L${-4000 * s} ${H + 2} L${-4000 * s} -2Z` : borde);
+        propio?.querySelector("linearGradient")?.setAttribute("y2", String(H));
       }
       coloca();
     };
@@ -138,8 +140,8 @@ export const Cortinas = forwardRef<MandoCortinas, Props>(function Cortinas({ mun
         {c && <>
           <div className="cz-ventana" role="region" aria-label={c.nombre}><div className="cz-cuerpo">{c.ventana}</div></div>
           <div className="cz-borde" {...agarra(l, false)} />
-          <div className="cz-rueda" role="toolbar" aria-orientation="vertical" aria-label={`Botones de ${c.nombre.toLowerCase()}`} {...agarra(l, true)}>{c.botones.map((b, i) => <div key={i} className="cz-puesto" onFocus={() => { const e = est.current![l], d = puesto(i, c.botones.length, e.meta); if (Math.abs(d) > 1.6 && !dedo.current) { e.meta -= Math.round(d); despierta(); } }}>{b}</div>)}</div>
-          <div className="cz-pildora" role="slider" tabIndex={0} aria-label={`Abrir la cortina de ${c.nombre.toLowerCase()}`} aria-valuemin={0} aria-valuemax={100} aria-orientation="horizontal"
+          <div className="cz-rueda" role="toolbar" aria-orientation="vertical" aria-label={txt("Botones de {tolowercase}", { tolowercase: c.nombre.toLowerCase() })} {...agarra(l, true)}>{c.botones.map((b, i) => <div key={i} className="cz-puesto" onFocus={() => { const e = est.current![l], d = puesto(i, c.botones.length, e.meta); if (Math.abs(d) > 1.6 && !dedo.current) { e.meta -= Math.round(d); despierta(); } }}>{b}</div>)}</div>
+          <div className="cz-pildora" role="slider" tabIndex={0} aria-label={txt("Abrir la cortina de {tolowercase}", { tolowercase: c.nombre.toLowerCase() })} aria-valuemin={0} aria-valuemax={100} aria-orientation="horizontal"
             onPointerDown={(ev) => { ev.stopPropagation(); if (ev.button) return; ev.currentTarget.setPointerCapture?.(ev.pointerId); toque.current = { id: ev.pointerId, x: ev.clientX, movido: false }; empieza(l, ev.clientX); }}
             onPointerMove={(ev) => { const g = toque.current; if (g?.id !== ev.pointerId) return; if (!g.movido && Math.abs(ev.clientX - g.x) < 4) return; g.movido = true; lleva(l, ev.clientX); }}
             // Un toque en una flecha la mueve un poco hacia ese lado.

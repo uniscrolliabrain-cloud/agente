@@ -60,6 +60,256 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - «Volver a hacer la copia» quita de Neo4j lo que ya no está en lo que ves. Lo personal de otra persona no se borra.
 - Sigue siendo una copia: sin Neo4j todo funciona y cada camino se comprueba en PostgreSQL. Sin probar contra un Neo4j real.
 
+### Campaña final de El Mundo: cierre (sin probar en móviles reales)
+
+- Guía de El Mundo, listas de pendientes y registro puestos al día con las fotos, Ciencias y Francés en el muro, el aviso de descarga, los botones de las cortinas y los acompañantes del otro jugador.
+
+### Acompañantes del otro jugador en la sala (sin probar con dos móviles reales)
+
+- En una sala, cada jugador ve también a los acompañantes del otro siguiendo a su jugador. Si los dos eligen a la misma persona, manda el que la lleva en su aparato.
+- Prueba `apps/web/tests/sala-acompanantes.test.ts` en verde.
+
+### Botones de las cortinas con su dibujo (visto en página local, no en la app con cuenta)
+
+- Los iconos de los botones de las cortinas ya se ven: el trazo curvo de la cortina pisaba el dibujo de los iconos. Ahora solo cambia los trazos de la propia cortina.
+
+### Francés en el muro (sin ver en un móvil real)
+
+- Seis piezas de Francés con Maya en el muro, con sus 11 fotos revisadas y textos en español, inglés y francés. `frances-calle` y `frances-escribir` quedan en reserva como indica el texto de la campaña.
+
+### Ciencias en el muro (sin ver en un móvil real)
+
+- 21 piezas nuevas de Ciencias con Maya, con sus fotos revisadas y textos en español, inglés y francés. Quedan en reserva las dos que esperan foto: `ciencias-casa` (hielo) y `ciencias-iman` (iman).
+- El buscador de Maya reconoce las preguntas nuevas de Ciencias y devuelve sus tarjetas.
+
+### El idioma viaja con la cuenta (sin probar en un móvil real)
+
+- El idioma elegido se guarda en la cuenta y se aplica al entrar desde cualquier aparato. Quien dirige elige el de cada persona en «Mi cuenta»; la persona lo cambia con la bandera de Ajustes.
+- Maya y Gonzo contestan siempre en el idioma de esa cuenta, también si es lo primero que se escribe y en las respuestas fijas. Los avisos del servidor en El Mundo salen en francés y en inglés.
+
+### Aviso de descargar al abrir El Mundo (sin ver en un móvil real)
+
+- Al entrar en El Mundo desde el navegador sale arriba «Descargar la app» («Télécharger l'application» en francés), reutilizando el aviso de instalar y llevando a `/descargar`. Se cierra con una X, ocupa su sitio y no tapa nada, y no sale dentro de la app instalada.
+### Campaña final de El Mundo: fotos colocadas
+
+- 49 fotos ya preparadas en su carpeta: 28 de Ciencias, 11 de Francés, 7 portadas de la Academia de francés (fr0 a fr6) y 3 del taller de manga (mercado, estadio y faro).
+
+### Música al abrir El Mundo (sin probar en un móvil real)
+
+- La música del DJ empieza al abrir la app, con el primer toque si el navegador no la deja antes. La nota de arriba abre el volumen, parar y otra canción.
+
+### Mi Empresa, voces, biblioteca, centro de mando y Observabilidad en español, inglés y francés
+
+- Las 64 guías de Mi Empresa, los mandos de la voz, las voces en directo, la biblioteca y la filmoteca salen en el idioma elegido. Los libros siguen en español, y se avisa.
+- El centro de mando editorial y los paneles de Observabilidad, también.
+- Siguen en español los textos legales, el portal público, los datos de ejemplo de la demostración y los avisos que escribe el servidor.
+
+### Escuela de francés, mesa de DJ y ajedrez en español, inglés y francés (sin probar con la IA real ni en un móvil real)
+
+- La escuela de francés se explica en español, en inglés o en francés. En francés se convierte en un repaso de ortografía y gramática para quien ya lo habla.
+- El curso de DJ, el Coach y los mandos de la mesa salen en el idioma elegido. Fuera del español, Gonzo y Maya dan la clase con la voz del aparato.
+- En el ajedrez, los tutores hablan el idioma elegido y entienden «knight to f3», «Nf3», «cavalier en f3» o «Cf3».
+
+### Agntia Code y su Estudio en español, inglés y francés (sin probar con el motor real ni en un móvil real)
+
+- Chat, terminal, editor de vídeo, permisos y las doce herramientas del Estudio salen en el idioma elegido.
+- Licencias, tipos de plano y lo que se guarda en los proyectos siguen en español por dentro. Los avisos que manda el servidor y el plan de agntia-gaming salen en español.
+
+### El Mundo abre solo con tu perfil (sin probar en un móvil real)
+
+- Fuera de la portada las caras con corona, el cartel de la llamada y las frases de «todos juntos». Arriba queda el perfil de cada uno.
+- La llamada se hace desde el chat, con el botón del teléfono, como en cualquier chat. Si alguien ya está dentro, sale un punto en el chat y «Toca para entrar».
+
+### Menos cortes al publicar
+
+- La app se para al momento. Antes esperaba 10 segundos en cuanto había una pestaña abierta, y mientras tanto Cloudflare daba error.
+- Si aun así no contesta, quien ya la ha usado en ese aparato ve «Ahora volvemos» y se abre sola. Lo que está leyendo la app se reintenta solo; lo que se envía no se repite.
+- Un fallo suelto en una tarea de fondo ya no apaga la app entera.
+
+### Los juegos, en un carrusel y con el móvil tumbado (sin probar en un móvil real)
+
+- La portada de El Mundo enseña los juegos en un carrusel: el Lago del Bosque, Nácar y Aérea, el ajedrez y los hechos aquí. Se pulsa uno y se entra.
+- Jugar y construir solo van con el móvil tumbado. De pie sale un aviso para girarlo; al tumbarlo se sigue donde se estaba. En ordenador no cambia nada.
+- Nácar y Aérea: el mando vuelve a mover al personaje, cada uno entra con el suyo de El Mundo y los habitantes tienen cuerpo y cara de persona.
+
+### Fotos del móvil en El Mundo (sin probar en un móvil real)
+
+- En los chats de Maya y de Gonzo hay un botón para subir una foto directamente del aparato. El de la galería sigue al lado, con su propio icono.
+- En la galería, todos pueden subir sus fotos desde cualquier pestaña. Lo de quien no dirige entra siempre en «Mías».
+- Salir del selector sin elegir ya no cierra la galería, y la app no se recarga sola al volver de elegir una foto.
+
+### Agntia Code de El Mundo, dentro de su app y para gaming (sin probar con la IA real ni en un móvil real)
+
+- Ya no tapa la app: los botones de abajo y la barra lateral siguen ahí.
+- Tiene Estudio, vídeo y terminal. Cada persona ve solo lo suyo, y nada de eso gasta.
+- Empieza con Roblox, El Mundo, personaje, objeto 3D, música y tráiler. Agntia Code también maneja el Estudio y el vídeo.
+
+### Enlace corto /descargar para El Mundo (sin probar en un móvil real ni con el APK publicado)
+
+- `/descargar` manda al APK firmado de Android si hay una versión publicada en GitHub; si no, explica cómo instalarla desde el navegador. En iPhone enseña los dos pasos de «Añadir a pantalla de inicio»; en ordenador, la instalación del navegador.
+- Al abrir la app o El Mundo desde ese enlace, quien tiene cuenta de El Mundo entra directo; si no ha entrado nunca, ve la portada de El Mundo con su login y la sesión queda guardada.
+- La página no lleva cuentas, nombres ni contraseñas.
+
+### Vercel deja de construir en cada subida
+
+- `vercel.json` y `apps/ui-lab/vercel.json` apagan las construcciones automáticas del proyecto viejo `agentiapro-ui-lab`. La app no usa Vercel.
+
+### Los modelos leen y escriben en GitHub (sin probar con un modelo de pago)
+
+- En las apps de Modelos IA, dentro del «+», el botón Coding (apagado de fábrica) deja al modelo leer los repositorios de quien conectó su GitHub, guardar en ramas con su nombre y abrir pull requests.
+- No pueden escribir en la rama principal, fusionar, borrar ni cambiar `.github`. Al final se ve lo que GitHub ha confirmado.
+
+### El Mundo en español, inglés y francés (sin probar con la IA real ni en un móvil real)
+
+- Botones, misiones, diálogos, consejos, vida de la ciudad, piezas para construir, personajes y campus salen en el idioma elegido.
+- Lo que se guarda sigue en español por dentro: un mundo hecho en un idioma se abre igual en otro.
+
+### La app reconoce tu idioma y Maya y Gonzo hablan tres (sin probar con la IA real ni en un móvil real)
+
+- La primera vez, la app sale en el idioma del móvil u ordenador. Si no es español, inglés ni francés, mira el país.
+- En Ajustes hay una bandera al lado del sol y la luna: se toca o se desliza para cambiar de idioma. Sustituye a la fila «Idioma».
+- Maya, Gonzo y los personajes de El Mundo contestan en el idioma en que se les escribe.
+- El cuidado de menores entiende también el inglés, y contesta en el idioma de quien escribe con los teléfonos de ayuda de cada país.
+- El dictado escucha en el idioma elegido. En inglés y francés, el diario y los personajes de El Mundo hablan con la voz del aparato.
+
+### Galería de imágenes en el espacio de juegos (sin probar en un móvil real ni con la IA de verdad)
+
+- Una ventanita con las imágenes de todos y las de cada persona. Cada uno ve lo suyo; lo demás, solo si su dueño lo pone para todos.
+- Una imagen se lleva al chat de Maya o de Gonzo, a una historia o al taller de manga, se descarga y se comparte. El cortometraje sale como «Próximamente».
+- Maya y Gonzo dibujan a partir de una imagen, dentro de los ocho dibujos al día.
+- Quien dirige puede hacer un enlace privado para que Claude vea las imágenes de todos, y cortarlo cuando quiera.
+
+### Portada propia en elmundodesol.agntiapro.com (falta dar de alta el subdominio)
+
+- Otra entrada a la misma app: portada de noche con viñetas y la entrada con la cuenta de siempre, que lleva directo a El Mundo. Usa fotos que ya estaban.
+- La entrada por app.agntiapro.com sigue igual. Para verla sin el subdominio: `https://app.agntiapro.com/?portada=sol`.
+- El servidor acepta ese origen exacto; cualquier otro se rechaza como antes.
+
+### La música sale de los clips del Estudio (sin probar en un móvil real)
+
+- Con dos canciones o más en Estudio › Clips de sonido, son las que suenan en el chat y las llamadas de Maya y Gonzo, en el juego y al abrir la mesa de DJ. Las de la casa quedan de reserva.
+- Su estilo se puede elegir desde el principio, sin esperar a que hayan sonado. Si una no se abre, el DJ prueba con otra.
+
+### Blender en una máquina con GPU, manejado por Agntia Code (sin probar con una GPU de verdad)
+
+- En Render 3D › «Dónde se hacen», el fundador saca una orden, la pega en Kaggle o en una máquina alquilada, y Agntia Code maneja Blender en ella con MCP for Blender.
+- La máquina llama a la app: no se abre ningún puerto y no recibe ninguna llave. Lo que hace se guarda en el Drive.
+- Avisa si la máquina lleva media hora encendida sin usarse.
+
+### Cursos, Academia, muro, «Conócete» y taller de manga en inglés y francés (sin probar en un móvil real)
+
+- Los 27 cursos, las lecciones de Luau Academy, el muro con el Modo Emperador, los seis cuestionarios y los ocho prompts del taller de manga salen en el idioma elegido. En español no cambia nada.
+- Las respuestas de la Academia se corrigen igual en los tres idiomas. El prompt de manga se monta en el idioma de quien lo usa.
+- Siguen en español los tutores de ajedrez, la escuela de Francés y la mesa de DJ por dentro.
+
+### El espacio de juegos ya no manda avisos a quien dirige
+
+- Se quitan los avisos por lo que alguien escribe a Maya, a Gonzo, a los personajes, en el diario o en Agntia Code, y su sitio en la campana y en «Los chats de todos».
+- Maya, Gonzo y los personajes siguen contestando igual.
+
+### Maya, maestra de ciencias en El Mundo (sin probar con la IA real)
+
+- En el muro hay siete entradas de física con fotos de manga. Dos son «Encuentra el fallo»: la foto tiene un error de física y hay que pillarlo.
+- Tiene 30 tarjetas de ciencias, sobre todo de física, que le llegan según lo que se le pregunta. Con los problemas va paso a paso, sin dar la solución.
+
+### Modo Emperador en el muro del espacio de juegos (sin probar en un móvil real)
+
+- Memes propios de valores y habilidades para la vida, con Marco Aurelio, Maya y Gonzo. Al tocarlos se abre una historia corta con un reto, una pregunta y un botón para hablarlo con Maya.
+- Salen nueve, uno por tema. Otros nueve están hechos y guardados.
+- Maya tiene apuntes de esos nueve temas y los usa cuando se habla de ellos.
+
+### Francés con Maya en El Mundo (sin probar con la IA real ni en un móvil real)
+
+- La Academia tiene pestañas: Luau Academy, con Gonzo, y Francés con Maya. Cada una con su avance.
+- Francés: 8 mundos, 32 lecciones y 8 retos. Cuatro abiertos ya y uno más cada semana de enero.
+- Maya es maestra de francés: 123 tarjetas de conocimiento que le llegan según lo que se le pregunta o el fallo que se escribe, y una forma de corregir que deja pensar.
+- Al escribir, si solo fallan los acentos, lo dice; hay botones con las letras acentuadas.
+
+### Taller de manga con Maya en El Mundo (sin probar en un móvil real ni con la IA real)
+
+- «Crear manga», en el menú, en el muro y en los cursos: ocho prompts seguidos para elegir sitio, personajes, historia, página y estilo. Siempre se puede escribir «La mía».
+- En cada uno hay un duelo de prompts, una lámina en cuatro pasos como reto, casi siempre otra más fácil para calentar, y un cuaderno para dibujar con el dedo. Las quince se pueden poner también en «Tu cuaderno».
+- «Tu página»: cuatro plantillas de viñetas con dibujos, bocadillos y sonidos. Se descarga o se guarda en Drive.
+- Maya sigue la historia en su chat. Los dibujos con IA gastan los ocho al día que ya había; no se abre ningún gasto nuevo.
+
+### Conócete, Mi diario y el correo de la semana en El Mundo (sin probar en un móvil real ni con la IA y la voz reales)
+
+- «Conócete»: seis cuestionarios con humor, en el menú y en el muro. Se guarda solo el resultado, para quien lo hace.
+- «Mi diario»: contar el día hablando o escribiendo. Contesta Maya o Gonzo. Solo lo ve su dueño; una página quitada se conserva en la base de datos.
+- Un correo a la semana para quien dirige y lo pida, con lo que han hecho y nada de lo que cuentan. Su prompt se cambia en la app.
+
+### Materias en el muro del espacio de juegos
+
+- El muro admite otras materias, además de los juegos: carruseles de consejos y entradas cortas que se abren en una ventanita, con una pregunta para comprobar. Se turnan solas.
+- Puede haber contenido hecho y guardado que todavía no sale.
+- Primera materia: manga, con tres carruseles de trucos y dos entradas cortas con pregunta.
+
+### Ajedrez con Maya y Gonzo en El Mundo (sin probar en un móvil real ni con la IA real)
+
+- «Ajedrez», en el menú, en el muro y en el chat de Maya y Gonzo: una ventanita con el tablero y la charla. Uno enseña y el otro juega en contra.
+- Se mueve tocando o diciéndolo: «caballo a f3», «voy a mover la e2 a la e4», «me enroco». Si no se puede, se dice por qué.
+- Antes de una jugada mala avisa y da una pista sin decir la jugada. A veces deja fallar y después lo explica con su nombre, y se puede volver atrás.
+- Los avisos, las pistas y el rival salen de un cálculo en el propio aparato, sin IA. Solo gasta modelo lo que se pregunte.
+- Tres niveles, blancas o negras, y la partida se guarda en la cuenta de cada persona.
+- En el muro, portada propia y un carrusel de cuatro consejos, con fotos hechas por el responsable.
+
+### Clips de sonido y scripts de Roblox (sin probar en un móvil real)
+
+- Clips de sonido guardados en el servidor, desde el Estudio o la mesa de DJ. Se oyen, se lanzan encima de la mezcla, van a un plato y se comparten con El Mundo uno a uno.
+- «Limpiar» quita el soplo e iguala el volumen sin tocar el original. Necesita `ffmpeg` en el servidor.
+- Agntia Code de El Mundo escribe también scripts de Roblox y se copian desde la app. Avisa si uno descarga código, habla con internet o pide Robux.
+
+### Curso de DJ y música mezclada en El Mundo (sin probar en un móvil real ni con la voz real)
+
+- «Aprender DJ», en el menú, en el muro, en los cursos y en el reproductor de música: 8 partes y 18 clases, desde cero.
+- Gonzo o Maya acompañan en pequeñito encima de la mesa, lo cuentan, lo enseñan moviendo los mandos y contestan si se les habla.
+- El Coach pasa a ser el Curso: sus siete ejercicios siguen dentro. El avance se guarda en la cuenta.
+- La música del chat y de las llamadas la mezcla el DJ de la casa. Se puede elegir estilo.
+- Las canciones propias se limpian, se igualan de volumen y, a partir de seis, sustituyen a las de la casa.
+- Los temas cortos, de unos 40 segundos, suenan casi enteros.
+- Catorce clases llevan su foto, con aire de ciudad de noche, y los textos del curso suenan más mayores.
+
+### Render 3D con palabras o con una foto (sin probar en un móvil real)
+
+- «Con palabras» y «Con una foto» hacen una pieza 3D entera sin montarla. Las hacen dos modelos instalados en el servidor, sin gastar en IA, de una en una.
+- El fondo de la foto se quita en el móvil: se ve el resultado antes de mandarla y se toca lo que sobre para borrarlo.
+- Avisa al acabar, y si no sale dice por qué.
+
+### Recibos en el chat (sin probar con el modelo real ni en un móvil real)
+
+- Cada cosa que hace un agente deja debajo de su respuesta un recibo: qué, en qué aplicación y cómo quedó. Lo escribe el programa, no el agente.
+- Si dice que lo ha hecho y no consta, sale «Sin recibo: en esta respuesta no se ha hecho ni cambiado nada».
+- Repetir la misma orden en el mismo mensaje ya no crea dos veces lo mismo. Si se repite más tarde, el recibo lo avisa.
+- El lápiz deja escrito en el chat de qué se habla, para corregirlo.
+- Todas las tarjetas del chat pasan a ser blancas y con relieve, como el resto de la app.
+
+### Render 3D, dentro del Estudio
+
+- Se montan piezas en 3D con formas, letras, materiales y luces, desde la pantalla o pidiéndoselo a un agente. Todo se puede deshacer.
+- «Hacer la pieza» la hace Blender en el propio servidor, sin gastar en IA. El archivo 3D, el de Blender, una foto y su recibo quedan en Drive, y la aprueba una persona.
+- Un agente no entra si su persona no le da permiso con la llave de Render 3D. Quien dirige decide qué personas de la empresa entran.
+- Kaggle y Colab salen como «En preparación»: aún no están conectados.
+
+### Luau Academy y consejos en el muro del espacio de juegos (sin probar en un móvil real)
+
+- «Academia», en el menú y en la portada: mapa de 14 mundos. Ya se juegan todos, con 72 microlecciones y 14 retos: de «El código no es magia» a «Proyecto final».
+- Una pregunta por pantalla: elegir, verdadero/falso, parejas, huecos, ordenar piezas o líneas, predecir y escribir código. Corrige el servidor; no ejecuta código.
+- XP, racha sin castigo, insignias, dominio por competencia y repaso de lo que más ha costado. Cada persona lleva su propio avance.
+- Gonzo recibe en el chat la clase abierta para explicar sin resolver el ejercicio. Abrir un curso cierra la clase de la Academia, y al revés.
+- Cada mundo tiene su portada, en el mapa y en el muro.
+- El muro mezcla los mundos de la Academia con los cursos y lo demás. Tocar un mundo abre el mapa por él.
+- Seis carruseles de consejos para crear juegos, usar la IA y crear en Roblox: los dicen los personajes de las portadas, encima de su foto.
+
+### Proyectos nuevos, con tablero y todo lo suyo dentro (sin probar en un móvil real)
+
+- Cada proyecto tiene sus tareas en un tablero, sus documentos, sus decisiones, sus aplicaciones a mano y sus páginas de El libro.
+- «Nuevo proyecto» lo crea vacío o a partir de una lista pegada, con su carpeta de Drive.
+- Todo se puede pedir hablando a cualquier agente, y deshacer y rehacer. Darlo por hecho es de la persona.
+- Si un agente quiere terminar un proyecto, cambiar quién lo ve o sacar algo de Hecho, lo pide y espera tu sí.
+- Arreglado: un agente podía poner algo en Hecho cambiando el proyecto por otro camino.
+- AgntiaPro viene escrito como primer proyecto: se pone con un toque.
+- Los proyectos de la versión anterior no se pierden: se traen uno a uno.
+
 ### Agntia Code en El Mundo, solo para juegos (sin instalar en el servidor y sin probar con el modelo real)
 
 - Se piensa con Gonzo, él entrega el encargo listo para copiar, se pega en «Código» y Agntia Code hace el juego. Si se le pide otra cosa, no la hace.
@@ -227,7 +477,19 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ### Traducción
 
-- Base para poner la app en otros idiomas, con su comprobación. Todavía no está conectada: la app sigue igual, en español. El trabajo por hacer está en el [relevo](docs/pendientes/TRADUCCION-RELEVO.md).
+- Base para poner la app en otros idiomas, con su comprobación. `main.tsx` carga el idioma antes de pintar, con `App` y `LegalV1` en diferido; los textos siguen igual, en español. El trabajo por hacer está en el [relevo](docs/pendientes/TRADUCCION-RELEVO.md).
+- El menú y la Agenda entera salen en inglés con `?idioma=en` (y el botón redondo de acciones que comparten); en español no cambia nada. El piloto se revisa antes de seguir con el resto.
+- Ajustes, avisos, aprobaciones, saber, equipo y las piezas comunes de `lib` salen en inglés con `?idioma=en`; en español no cambia nada.
+- El chat, las llamadas y el asistente salen en inglés con `?idioma=en` (los textos visibles; las palabras que reconoce la voz no cambian); en español no cambia nada.
+- El correo, WhatsApp, el teléfono y las comunicaciones salen en inglés con `?idioma=en`; en español no cambia nada.
+- Drive, las hojas de cálculo y el explorador de archivos salen en inglés con `?idioma=en`; en español no cambia nada.
+- Las fichas y la cartera salen en inglés con `?idioma=en`; los estados guardados se traducen solo al mostrarlos y en español no cambia nada.
+- El patrimonio, el perfil, los permisos, el libro (los botones, no el texto del libro), Elia, los modelos y el escritorio salen en inglés con `?idioma=en`; en español no cambia nada.
+- Conocimiento, tareas, equipo, analítica y Centro de mando salen en inglés con `?idioma=en`; los datos guardados se traducen solo al mostrarlos y en español no cambia nada.
+- La entrada, el regalo y los errores que manda el servidor salen en inglés con `?idioma=en`; las frases de error con variables se quedan en español de momento, y en español no cambia nada.
+- Ajustes tiene una fila discreta «Idioma» que cambia entre español e inglés y lo recuerda en este navegador.
+- Repaso del inglés: en español vuelve a salir igual que antes, los mensajes para clientes van siempre en español y la app del hijo también se puede traducir, con su propia voz.
+- **Francés** entero, con voz de empresa en la app y voz de niños en la del hijo. El botón «Idioma» de Ajustes pasa por español, inglés y francés. El inglés incluye también lo nuevo: menú de abajo, Proyectos, Academia, Render 3D y Formación.
 
 ### El juego abre siempre tu mundo
 
@@ -349,6 +611,13 @@ Unido a `antesala`; todo salvo #244 está también en `main`. Que esté unido no
 
 - Consolidación del manual canónico y archivo histórico sin cambios intencionales en el código funcional.
 - Contratos de autoridad, runtime durable, paquetes de capacidades y contexto cognitivo en desarrollo. Ver los documentos temáticos para las garantías y límites de cada subsistema.
+
+
+### El Mundo se ve bien en el navegador del móvil (sin probar en un móvil real)
+
+- La franja vacía de arriba y la de abajo salen del hueco de zona segura: ahora solo se reserva dentro de la app instalada. En el navegador el menú de abajo queda pegado al borde.
+- En el móvil estrecho la primera tarjeta del carrusel de juegos cabe con su nombre entero al abrir.
+- La mancha de la foto del Lago está en la imagen; la tarjeta encuadra la parte limpia.
 
 ## 0.2.0-beta.1
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Search } from "lucide-react";
+import { txt } from "../i18n";
 
 export const SIDEBAR_LIST_MIN_HEIGHT = 52;
 
@@ -96,7 +97,7 @@ export default function SidebarListPanel({ label, search, children, resize }: {
     <div className="v2-sidebar-recent-block" ref={panel} data-resizable={resize ? "true" : undefined} style={resize ? { height } : undefined}>
       {resize && (
         <div className="v2-chats-handle" role="separator" aria-orientation="horizontal"
-          aria-label={"Altura de " + label} aria-valuemin={SIDEBAR_LIST_MIN_HEIGHT} aria-valuenow={Math.round(height)}
+          aria-label={txt("Altura de {nombre}", { nombre: label })} aria-valuemin={SIDEBAR_LIST_MIN_HEIGHT} aria-valuenow={Math.round(height)}
           tabIndex={0} onPointerDown={startDrag} onKeyDown={onKeyDown}>
           <span aria-hidden="true" />
         </div>

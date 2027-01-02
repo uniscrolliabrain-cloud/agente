@@ -38,12 +38,32 @@ export class Gente {
   monta(id: string, p: { x: number; y: number; z: number; ry: number } | null) { if (p) { this.jinetes.set(id, p); return; } if (!this.jinetes.delete(id)) return; const q = this.vivos.find((v) => v.q.id === id); if (q) { this.vuelve(q); q.para = 2; } }
   private readonly jinetes = new Map<string, { x: number; y: number; z: number; ry: number }>();
   /** COMPAÑIA_V1 - quien viene contigo: te sigue andando o corriendo y, si la dejas en un sitio, te espera. */
-  private readonly conmigo = new Map<string, { modo: "sigue" | "quieta" | "vuelve"; atasco: number }>();
+  private readonly conmigo = new Map<string, { modo: "sigue" | "quieta" | "vuelve"; atasco: number; /** Si viene con otro jugador de la sala, su id. */ dueno?: string }>();
+  /** ACOMPANANTES_SALA_V1 - dónde está cada jugador de la sala que no eres tú. */
+  private readonly otros = new Map<string, { x: number; y: number; z: number }>();
   /** Las paredes: el campus dice hasta dónde se puede pasar. */
   choca: ((x: number, z: number, y: number) => { x: number; z: number }) | null = null;
   /** `vuelve`: se queda donde está y, en cuanto te alejas un poco, se va a su sitio. */
-  acompana(id: string, modo: "sigue" | "quieta" | "vuelve"): boolean { const q = this.vivos.find((v) => v.q.id === id); if (!q || q.q.fijo) return false; if (this.conmigo.get(id)?.modo !== modo) this.conmigo.set(id, { modo, atasco: 0 }); q.sentado = false; return true; }
-  viene(id: string) { return this.conmigo.get(id)?.modo ?? null; }
+  acompana(id: string, modo: "sigue" | "quieta" | "vuelve"): boolean { const q = this.vivos.find((v) => v.q.id === id); if (!q || q.q.fijo) return false; const ya = this.conmigo.get(id); if (ya?.modo !== modo || ya.dueno) this.conmigo.set(id, { modo, atasco: 0 }); q.sentado = false; return true; }
+  viene(id: string) { const c = this.conmigo.get(id); return c && !c.dueno ? c.modo : null; }
+  /** Los que vienen contigo de verdad; los de otro jugador no cuentan. */
+  acompanantes(): { id: string; modo: "sigue" | "quieta" | "vuelve" }[] { return [...this.conmigo].filter(([, c]) => !c.dueno).map(([id, c]) => ({ id, modo: c.modo })); }
+  /** Los acompañantes de otro jugador de la sala: siguen a ese jugador, no a ti. */
+  acompanaDe(dueno: string, lista: readonly { id: string; modo: "sigue" | "quieta" | "vuelve" }[], x: number, y: number, z: number): void {
+    if (!lista.length) { this.otros.delete(dueno); for (const [id, c] of [...this.conmigo]) if (c.dueno === dueno) this.conmigo.delete(id); return; }
+    this.otros.set(dueno, { x, y, z });
+    for (const [id, c] of [...this.conmigo]) if (c.dueno === dueno && !lista.some((a) => a.id === id)) this.conmigo.delete(id);
+    for (const a of lista) {
+      const q = this.vivos.find((v) => v.q.id === a.id); if (!q || q.q.fijo) continue;
+      const ya = this.conmigo.get(a.id); if (ya && ya.dueno !== dueno) continue;
+      if (!ya || ya.modo !== a.modo || ya.dueno !== dueno) {
+        this.conmigo.set(a.id, { modo: a.modo, atasco: 0, dueno });
+        // Si te unes a la sala con alguien esperando a su lado, aparece a su lado y no en su sitio de siempre.
+        if (!ya && a.modo !== "sigue" && Math.hypot(q.x - x, q.z - z) > 45) { q.x = x + 1.9; q.z = z + 1.9; q.y = this.piso(q.x, q.z, y + 0.5); }
+      }
+      q.sentado = false;
+    }
+  }
   private contigo(q: Vivo, c: { modo: "sigue" | "quieta" | "vuelve"; atasco: number }, dt: number, x: number, y: number, z: number): number {
     let k = Math.hypot(x - q.x, z - q.z), anda = 0;
     // Has viajado de golpe, o hay algo en medio: aparece a tu espalda en vez de cruzar el mapa.
@@ -67,11 +87,12 @@ export class Gente {
       }
       const e = this.puestos.get(q.q.id); if (e) { if (!q.f) { q.f = haceFigura(this.app, this.pintor, q.q.traza); this.raiz.addChild(q.f.root); } q.f.root.setLocalPosition(e.x, e.y, e.z); q.f.root.setLocalEulerAngles(0, e.ry, 0); q.f.pose(t, e.anda, "Quieto"); continue; }
       const j = this.jinetes.get(q.q.id); if (j) { q.x = j.x; q.y = j.y; q.z = j.z; q.ry = j.ry; q.sentado = false; }
-      const c = this.conmigo.get(q.q.id);
-      if (c && !j) {
+      const c = this.conmigo.get(q.q.id), ajeno = c?.dueno ? this.otros.get(c.dueno) : undefined;
+      const tx = c?.dueno ? ajeno?.x : x, ty = c?.dueno ? ajeno?.y : y, tz = c?.dueno ? ajeno?.z : z;
+      if (c && !j && tx !== undefined && ty !== undefined && tz !== undefined) {
         // La dejaste esperando y te has ido lejos: vuelve a su vida.
-        if (c.modo !== "sigue" && Math.hypot(q.x - x, q.z - z) > (c.modo === "vuelve" ? 25 : 90)) { this.conmigo.delete(q.q.id); this.vuelve(q); }
-        else { const anda = this.contigo(q, c, dt, x, y, z), ge = this.gestos.get(q.q.id); if (!q.f) { q.f = haceFigura(this.app, this.pintor, q.q.traza); this.raiz.addChild(q.f.root); } q.f.root.setLocalPosition(q.x, q.y, q.z); q.f.root.setLocalEulerAngles(0, q.ry, 0); q.f.pose(t + q.q.alto0, anda, ge && ge.hasta > t && !anda ? ge.g : "Quieto"); q.anda = anda; continue; }
+        if (c.modo !== "sigue" && Math.hypot(q.x - tx, q.z - tz) > (c.modo === "vuelve" ? 25 : 90)) { this.conmigo.delete(q.q.id); this.vuelve(q); }
+        else { const anda = this.contigo(q, c, dt, tx, ty, tz), ge = this.gestos.get(q.q.id); if (!q.f) { q.f = haceFigura(this.app, this.pintor, q.q.traza); this.raiz.addChild(q.f.root); } q.f.root.setLocalPosition(q.x, q.y, q.z); q.f.root.setLocalEulerAngles(0, q.ry, 0); q.f.pose(t + q.q.alto0, anda, ge && ge.hasta > t && !anda ? ge.g : "Quieto"); q.anda = anda; continue; }
       }
       // De noche, cada cual en su despacho o en su casa; de día, en su sitio.
       const d = DESPACHOS.find((k) => k.id === q.q.id)!; const duerme = q.parada ? q.parada.dormir : noche, ronda = q.parada && !q.parada.dormir ? q.parada.ronda : q.ronda; if (!j && duerme !== q.sentado) { q.sentado = duerme; if (duerme && q.casa) Object.assign(q, q.casa.noche); else if (duerme) { const s = d.norte ? 1 : -1; q.x = d.x + s * 0.1; q.z = d.z - s * 3.1; q.y = nivel(0) + 7 + 0.52; q.ry = d.norte ? 0 : 180; } else this.vuelve(q); }

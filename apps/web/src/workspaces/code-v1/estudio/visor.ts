@@ -1,4 +1,5 @@
 // ESTUDIO_V1 - el visor 3D del Estudio: escenas y muñecos, con la cámara en el dedo.
+import { txt } from "../../../i18n";
 import * as pc from "playcanvas";
 import { actoEn, formasCara, MIRADAS, postura } from "../../../../../../packages/domain/src/estudio/gestos";
 import type { Escena, Parte, Personaje, Pieza3D, Vec } from "../../../../../../packages/domain/src/estudio/tipos";
@@ -73,7 +74,7 @@ export class Visor {
   empieza() { this.actuo = this.reloj; }
   private anima(dt: number) {
     const p = this.piezas.get("yo"), d = this.vivo; if (!p?.huesos || !d || !p.dentro) return; const h = p.huesos, m = new pc.Quat(), g = new pc.Quat(), inv = new pc.Quat(), pon = (n: string, k: number) => h.get(n)?.e.setLocalScale(k, k, k), { cabeza, brazos, piernas, tronco } = d.proporciones;
-    pon("Head", cabeza); pon("spine_01", tronco); pon("neck_01", 1 / tronco); for (const l of "lr") { pon(`clavicle_${l}`, 1 / tronco); pon(`upperarm_${l}`, brazos); pon(`thigh_${l}`, piernas); }
+    pon(txt("Head"), cabeza); pon("spine_01", tronco); pon("neck_01", 1 / tronco); for (const l of "lr") { pon(`clavicle_${l}`, 1 / tronco); pon(`upperarm_${l}`, brazos); pon(`thigh_${l}`, piernas); }
     const va = d.clip ? null : actoEn(d.actuacion ?? [], this.reloj - this.actuo), hace = va?.acto.hace ?? d.movimiento;
     const formas = formasCara(va?.acto.cara ?? d.cara ?? "neutra", this.boca?.() ?? null, this.reloj); for (const c of p.caras ?? []) for (const n of c.hay) { const quiere = formas[n] ?? 0, hay = c.m.getWeight(n); if (Math.abs(quiere - hay) > 0.004) c.m.setWeight(n, hay + (quiere - hay) * Math.min(1, dt * (n.startsWith("parpadeo") ? 60 : 22))); }
     if (!d.clip) { const pose = postura(hace, va ? va.dentro : this.reloj), mira = MIRADAS[va?.acto.mira ?? d.mira ?? "frente"], suave = Math.min(1, dt * 12); if (mira.length) pose.Head = [...(pose.Head ?? []), ...mira]; for (const [n, x] of h) { const giros = pose[n]; if (!giros) { if (n in QUIETOS) x.e.setLocalRotation(g.slerp(x.e.getLocalRotation(), x.local, suave)); continue; } m.set(0, 0, 0, 1); for (const [eje, grados] of giros) m.mul2(g.setFromAxisAngle(EJE[eje], grados), m); inv.copy(x.mundo).invert(); g.copy(x.local).mul(inv).mul(m).mul(x.mundo); x.e.setLocalRotation(inv.slerp(x.e.getLocalRotation(), g, suave)); } }
@@ -81,5 +82,5 @@ export class Visor {
     const pies = ["ball_l", "ball_r"].map((n) => h.get(n)).filter((x) => x !== undefined); if (pies.length) { p.dentro.setLocalPosition(0, 0, 0); const base = Math.min(...pies.map((x) => x.pos.y)); p.dentro.setLocalPosition(0, hace === "sentado" && !d.clip ? base - Math.min(...pies.map((x) => x.e.getPosition().y)) : base * piernas - Math.min(...pies.map((x) => x.e.getPosition().y)), 0); }
   }
 }
-const QUIETOS = Object.fromEntries(["upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r", "spine_01", "spine_03", "Head"].map((n) => [n, 1]));
+const QUIETOS = Object.fromEntries(["upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r", "spine_01", "spine_03", txt("Head")].map((n) => [n, 1]));
 const red = (v: number) => Math.round(v * 1000) / 1000;

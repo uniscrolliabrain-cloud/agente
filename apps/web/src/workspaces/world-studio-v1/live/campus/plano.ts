@@ -1,6 +1,7 @@
 // CAMPUS_V1 - el plano del Campus AgntiaPro: dónde está, a qué altura y qué hay en cada sitio.
 // Solo datos y matemáticas, sin motor: lo usan el terreno, los edificios, el mapa y las pruebas.
 // Coordenadas del campus: x crece hacia el lago (este), z hacia el sur. (0,0) es el centro del edificio principal.
+import { txt } from "../../../../i18n";
 export const ORIGEN = { x: -730, z: 370 } as const;
 /** Lo que ocupa el campus. Fuera de aquí el gran mundo no cambia. */
 export const LIMITE = { x0: -338, x1: 338, z0: -238, z1: 318 } as const;
@@ -49,36 +50,36 @@ export interface Zona { id: string; nombre: string; corto: string; tipo: TipoZon
 const z = (id: string, nombre: string, corto: string, tipo: TipoZona, x: number, zz: number, w: number, d: number, color: string, lx: number, lz: number, ry: number): Zona => ({ id, nombre, corto, tipo, x, z: zz, w, d, color, llegada: { x: lx, z: lz, ry } });
 /** Todas las zonas, con su centro y su tamaño en metros. */
 export const ZONAS: readonly Zona[] = [
-  z("entrada", "Puerta y avenida de entrada", "Entrada", "plaza", -262, 0, 140, 44, "#b48be0", -334, 0, 90),
-  z("plaza", "Plaza Central", "Plaza", "plaza", -132, 0, 120, 130, "#d9b75a", -184, 0, 90),
-  z("torre", "Torre AgntiaPro", "Torre", "edificio", -86, -92, 24, 24, "#7a3fd0", -110, -68, 130),
-  z("principal", "Edificio Principal", "Principal", "edificio", 0, 0, 92, 108, "#7a3fd0", -64, 0, 90),
-  z("biblioteca", "Biblioteca", "Biblioteca", "edificio", -138, 112, 96, 60, "#b8862a", -138, 72, 0),
-  z("auditorio", "Auditorio y salas de charlas", "Auditorio", "edificio", -148, -112, 80, 64, "#c4566f", -148, -72, 180),
-  z("ferias", "Pabellón de Ferias", "Ferias", "edificio", -272, -96, 100, 62, "#e0803c", -272, -56, 180),
-  z("comedor", "Cafetería, comedor y terrazas", "Comedor", "edificio", 184, 116, 40, 66, "#3f9b7a", 158, 116, 90),
-  z("tecnologia", "Facultad de Tecnología", "Tecnología", "edificio", 4, -128, 72, 72, "#7a3fd0", 4, -86, 180),
-  z("creacion", "Facultad de Creación", "Creación", "edificio", 96, -128, 72, 72, "#e2607f", 96, -86, 180),
-  z("empresa", "Facultad de Empresa", "Empresa", "edificio", 4, 128, 72, 72, "#d19a2c", 4, 86, 0),
-  z("vida", "Facultad de Ciencia y Vida", "Ciencia", "edificio", 96, 128, 72, 72, "#2fa38f", 96, 86, 0),
-  z("estanque", "Patio del Estanque", "Estanque", "patio", 84, 0, 68, 52, "#4d9fc4", 50, 0, 90),
-  z("fuente", "Patio de la Fuente", "Fuente", "patio", 134, 0, 30, 52, "#4d9fc4", 119, 0, 90),
-  z("jardines", "Jardines en terrazas", "Jardines", "jardin", 232, 0, 150, 120, "#6fae4f", 164, 0, 90),
-  z("mirador", "Mirador del Lago", "Mirador", "jardin", 326, 0, 30, 60, "#4d9fc4", 306, 0, 90),
-  z("anfiteatro", "Anfiteatro y plaza de eventos", "Anfiteatro", "exterior", 226, -124, 92, 84, "#c4566f", 176, -124, 90),
-  z("deporte", "Pistas de pádel y baloncesto", "Deporte", "exterior", 20, -208, 150, 44, "#3d7fd0", -40, -182, 0),
-  z("calistenia", "Parque de calistenia", "Calistenia", "exterior", -98, -206, 56, 40, "#e0803c", -98, -184, 180),
-  z("picnic", "Pícnic y barbacoa", "Pícnic", "exterior", 158, -206, 100, 44, "#8a9f3c", 112, -190, 90),
-  z("huerto", "Huerto e invernadero", "Huerto", "exterior", 116, 226, 120, 80, "#6fae4f", 100, 184, 0),
-  z("granja", "Granja", "Granja", "exterior", -12, 246, 110, 104, "#b5653a", -12, 188, 0),
-  z("caballos", "Cuadras y picadero", "Caballos", "exterior", -166, 244, 150, 110, "#8a5f3a", -150, 184, 0),
+  z("entrada", txt("Puerta y avenida de entrada"), txt("Entrada"), "plaza", -262, 0, 140, 44, "#b48be0", -334, 0, 90),
+  z("plaza", txt("Plaza Central"), txt("Plaza"), "plaza", -132, 0, 120, 130, "#d9b75a", -184, 0, 90),
+  z("torre", txt("Torre AgntiaPro"), txt("Torre"), "edificio", -86, -92, 24, 24, "#7a3fd0", -110, -68, 130),
+  z("principal", txt("Edificio Principal"), txt("Principal"), "edificio", 0, 0, 92, 108, "#7a3fd0", -64, 0, 90),
+  z("biblioteca", txt("Biblioteca"), txt("Biblioteca"), "edificio", -138, 112, 96, 60, "#b8862a", -138, 72, 0),
+  z("auditorio", txt("Auditorio y salas de charlas"), txt("Auditorio"), "edificio", -148, -112, 80, 64, "#c4566f", -148, -72, 180),
+  z("ferias", txt("Pabellón de Ferias"), txt("Ferias"), "edificio", -272, -96, 100, 62, "#e0803c", -272, -56, 180),
+  z("comedor", txt("Cafetería, comedor y terrazas"), txt("Comedor"), "edificio", 184, 116, 40, 66, "#3f9b7a", 158, 116, 90),
+  z("tecnologia", txt("Facultad de Tecnología"), txt("Tecnología"), "edificio", 4, -128, 72, 72, "#7a3fd0", 4, -86, 180),
+  z("creacion", txt("Facultad de Creación"), txt("Creación"), "edificio", 96, -128, 72, 72, "#e2607f", 96, -86, 180),
+  z("empresa", txt("Facultad de Empresa"), txt("Empresa"), "edificio", 4, 128, 72, 72, "#d19a2c", 4, 86, 0),
+  z("vida", txt("Facultad de Ciencia y Vida"), txt("Ciencia"), "edificio", 96, 128, 72, 72, "#2fa38f", 96, 86, 0),
+  z("estanque", txt("Patio del Estanque"), txt("Estanque"), "patio", 84, 0, 68, 52, "#4d9fc4", 50, 0, 90),
+  z("fuente", txt("Patio de la Fuente"), txt("Fuente"), "patio", 134, 0, 30, 52, "#4d9fc4", 119, 0, 90),
+  z("jardines", txt("Jardines en terrazas"), txt("Jardines"), "jardin", 232, 0, 150, 120, "#6fae4f", 164, 0, 90),
+  z("mirador", txt("Mirador del Lago"), txt("Mirador"), "jardin", 326, 0, 30, 60, "#4d9fc4", 306, 0, 90),
+  z("anfiteatro", txt("Anfiteatro y plaza de eventos"), txt("Anfiteatro"), "exterior", 226, -124, 92, 84, "#c4566f", 176, -124, 90),
+  z("deporte", txt("Pistas de pádel y baloncesto"), txt("Deporte"), "exterior", 20, -208, 150, 44, "#3d7fd0", -40, -182, 0),
+  z("calistenia", txt("Parque de calistenia"), txt("Calistenia"), "exterior", -98, -206, 56, 40, "#e0803c", -98, -184, 180),
+  z("picnic", txt("Pícnic y barbacoa"), txt("Pícnic"), "exterior", 158, -206, 100, 44, "#8a9f3c", 112, -190, 90),
+  z("huerto", txt("Huerto e invernadero"), txt("Huerto"), "exterior", 116, 226, 120, 80, "#6fae4f", 100, 184, 0),
+  z("granja", txt("Granja"), txt("Granja"), "exterior", -12, 246, 110, 104, "#b5653a", -12, 188, 0),
+  z("caballos", txt("Cuadras y picadero"), txt("Caballos"), "exterior", -166, 244, 150, 110, "#8a5f3a", -150, 184, 0),
   // Las esquinas del campus son de las criaturas que se montan.
-  z("dinosaurios", "Valle de los Dinosaurios", "Dinosaurios", "exterior", -272, -190, 116, 84, "#5d8a3a", -211, -176, -90),
-  z("dragones", "Nido de Dragones", "Dragones", "exterior", 250, -206, 72, 52, "#8a3fd8", 250, -176, 180),
-  z("safari", "Pradera de los Gigantes", "Gigantes", "exterior", -294, 240, 76, 120, "#d08a34", -255, 200, -90),
-  z("aves", "Atalaya de las Aves", "Aves", "exterior", 236, 244, 88, 106, "#e23b32", 185, 230, 90),
+  z("dinosaurios", txt("Valle de los Dinosaurios"), txt("Dinosaurios"), "exterior", -272, -190, 116, 84, "#5d8a3a", -211, -176, -90),
+  z("dragones", txt("Nido de Dragones"), txt("Dragones"), "exterior", 250, -206, 72, 52, "#8a3fd8", 250, -176, 180),
+  z("safari", txt("Pradera de los Gigantes"), txt("Gigantes"), "exterior", -294, 240, 76, 120, "#d08a34", -255, 200, -90),
+  z("aves", txt("Atalaya de las Aves"), txt("Aves"), "exterior", 236, 244, 88, 106, "#e23b32", 185, 230, 90),
 ];
-export const zona = (id: string): Zona => { const r = ZONAS.find((q) => q.id === id); if (!r) throw new Error(`No hay zona ${id}`); return r; };
+export const zona = (id: string): Zona => { const r = ZONAS.find((q) => q.id === id); if (!r) throw new Error(txt("No hay zona {id}", { id })); return r; };
 /** En qué zona del campus está un punto del mundo. */
 export function zonaEn(wx: number, wz: number): Zona | null {
   const x = wx - ORIGEN.x, zz = wz - ORIGEN.z; let mejor: Zona | null = null, area = Infinity;

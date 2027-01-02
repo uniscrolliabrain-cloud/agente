@@ -29,8 +29,8 @@ export interface RelacionGuardada { id: string; de: string; clase: Clase; a: str
 export interface Revision { id: string; ref: string; version: number; at: string; quien: Autor; que: string; valor: Pieza | RelacionGuardada }
 
 /** Un nudo es una dirección. La misma en el árbol, el grafo, el mapa y la línea del tiempo. */
-export type ClaseNudo = "archivo" | "pieza" | "chat" | "sop" | "capacidad" | "tarea" | "ficha" | "persona" | "empresa" | "tema" | "etiqueta" | "departamento";
-const CLASES_NUDO: readonly string[] = ["archivo", "pieza", "chat", "sop", "capacidad", "tarea", "ficha", "persona", "empresa", "tema", "etiqueta", "departamento"];
+export type ClaseNudo = "archivo" | "pieza" | "chat" | "sop" | "capacidad" | "tarea" | "ficha" | "persona" | "empresa" | "tema" | "etiqueta" | "departamento" | /** Una aplicación de Agntia, por su nombre del catálogo. */ "app" | /** Una página de El libro. */ "libro";
+const CLASES_NUDO: readonly string[] = ["archivo", "pieza", "chat", "sop", "capacidad", "tarea", "ficha", "persona", "empresa", "tema", "etiqueta", "departamento", "app", "libro"];
 export const nudoDe = (clase: ClaseNudo, id: string) => `${clase}:${id}`;
 export function parteNudo(n: string): { clase: ClaseNudo; id: string } | null { const i = n.indexOf(":"), clase = n.slice(0, i), id = n.slice(i + 1); return i > 0 && id && n.length <= 400 && CLASES_NUDO.includes(clase) ? { clase: clase as ClaseNudo, id } : null; }
 export interface Tarjeta { nudo: string; clase: ClaseNudo; que: string; nombre: string; dice: string; at?: string; estado?: string; de?: string }

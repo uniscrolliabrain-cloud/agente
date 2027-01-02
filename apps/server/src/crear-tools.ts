@@ -14,6 +14,7 @@ import type { Drive } from "./espacio/drive.ts";
 import { type CreaConIa, NoSale } from "./estudio-app.ts";
 import type { Files } from "./files.ts";
 import type { LoHizo } from "./lo-hizo.ts";
+import { reciboDe } from "./recibos.ts";
 import { backgroundFailure } from "./log.ts";
 import { fichaDeMedio, MEDIA_KIND } from "./media-routes.ts";
 import { runInTenantScope } from "./tenant-scope.ts";
@@ -58,6 +59,7 @@ export function crearToolset(sitio: Sitio, ia: CreaConIa | undefined, scope: Sco
     // Repetir la misma petición en el mismo mensaje no la paga dos veces.
     const id = createHash("sha256").update(JSON.stringify([scope.tenantId, owner, turn.threadId, turn.messageId, tipo, que])).digest("hex").slice(0, 32);
     const nueva: Creacion = { id, threadId: turn.threadId, messageId: turn.messageId!, person, tipo, que: que.slice(0, 300), estado: "marcha", createdAt: new Date().toISOString() };
+    reciboDe({ creacion: id });
     if (!await db.insertIfAbsent<Creacion>(owner, CREACIONES, nueva)) return { en_marcha: true, di: "Ya estaba pedido." };
     const acaba = (fin: Partial<Creacion>) => db.compareAndSwap<Creacion>(owner, CREACIONES, id, { estado: "marcha" }, fin);
     void runInTenantScope(scope, async () => {
@@ -99,8 +101,8 @@ export function crearToolset(sitio: Sitio, ia: CreaConIa | undefined, scope: Sco
 }
 
 /** Lo hecho en una conversación, con su enlace de ahora. */
-export async function creacionesDe({ db, files }: Pick<Sitio, "db" | "files">, scope: Scope, threadId: string, now = Date.now()): Promise<CreacionServida[]> {
-  const owner = scope.actorId, suyas = (await db.list<Creacion>(owner, CREACIONES, { limit: 500 })).filter((c) => c.threadId === threadId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-20);
+export async function creacionesDe({ db, files }: Pick<Sitio, "db" | "files">, scope: Scope, threadId?: string, now = Date.now()): Promise<CreacionServida[]> {
+  const owner = scope.actorId, suyas = (await db.list<Creacion>(owner, CREACIONES, { limit: 500 })).filter((c) => threadId === undefined || c.threadId === threadId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-20);
   return (await Promise.all(suyas.map(async (c): Promise<CreacionServida | null> => {
     const file = c.fileId ? await files.get(owner, c.fileId).catch(() => null) : null, base = { id: c.id, messageId: c.messageId, person: c.person, tipo: c.tipo, que: c.que };
     if (c.estado === "hecho") return file && { ...base, estado: "hecho", url: files.signed(owner, file).url, nombre: file.name };

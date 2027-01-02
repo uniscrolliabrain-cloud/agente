@@ -1,5 +1,6 @@
 // Lo que suena en la pantalla de diseño: una frase del personaje, tu micrófono en directo o lo que te grabas, siempre con los efectos puestos.
 // VOZ_FX_V1 - mover un mando se oye al momento. Lo grabado vive solo en la memoria de la pantalla: no se envía ni se guarda.
+import { txt } from "../i18n";
 import type { VozFxGuardado } from "../../../../packages/domain/src/voz-fx";
 import { monta, type Cadena } from "./cadena";
 
@@ -26,9 +27,9 @@ export class Escucha {
   /** Repetir o no, sin cortar lo que suena. */
   bucle(on: boolean): void { if (this.fuente) this.fuente.loop = on; }
   private async abre(limpio: boolean): Promise<MediaStream> {
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Este aparato no tiene micrófono.");
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error(txt("Este aparato no tiene micrófono."));
     try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: limpio, noiseSuppression: true, autoGainControl: limpio, channelCount: 1 } }); }
-    catch { throw new Error("Falta el permiso del micrófono."); }
+    catch { throw new Error(txt("Falta el permiso del micrófono.")); }
   }
   async directo(): Promise<void> {
     this.para(); const mio = this.turno, micro = await this.abre(false); if (mio !== this.turno) { for (const t of micro.getTracks()) t.stop(); return; }

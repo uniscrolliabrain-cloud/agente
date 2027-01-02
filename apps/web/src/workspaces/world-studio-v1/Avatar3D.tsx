@@ -1,5 +1,6 @@
 // WORLD_STUDIO_V1 - muñeco de bloques hecho solo con CSS: enseña al momento los colores y la ropa elegidos.
 // Es una vista previa ligera; el modelo de verdad lo pondrá el renderer.
+import { txt, txtDato } from "../../i18n";
 import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { CharacterDraft } from "./contracts";
 import { hop } from "./motion";
@@ -61,7 +62,7 @@ export const Avatar3D = memo(function Avatar3D({ who }: { who: CharacterDraft })
   );
   const hecha = figuraDe(who.modelo); if (hecha) return <div className="ws-figura"><img src={hecha.foto} alt="" draggable={false} /></div>;
   return (
-    <div className="ws-avatar" data-noswipe data-move={who.animation} role="img" aria-label={`${who.name || "Personaje"}: ${who.top.toLowerCase()}, pelo ${who.hair.toLowerCase()}, ${who.face.toLowerCase()}`}
+    <div className="ws-avatar" data-noswipe data-move={who.animation} role="img" aria-label={txt("{quien}: {ropa}, pelo {pelo}, {cara}", { quien: who.name || txt("Personaje"), ropa: txtDato(who.top).toLowerCase(), pelo: txtDato(who.hair).toLowerCase(), cara: txtDato(who.face).toLowerCase() })}
       onPointerDown={(ev) => { ev.currentTarget.setPointerCapture?.(ev.pointerId); drag.current = { id: ev.pointerId, x: ev.clientX, from: spin }; }}
       onPointerMove={(ev) => { if (drag.current?.id === ev.pointerId) setSpin(drag.current.from + (ev.clientX - drag.current.x) * 0.7); }}
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>

@@ -1,0 +1,14 @@
+/* La ventanita de las entradas cortas del muro y los memes. */
+.jg .jm { width: min(560px, calc(100vw - 24px)); max-width: none; max-height: min(88dvh, 900px); margin: auto; padding: 0; overflow: hidden auto; overscroll-behavior: contain; border: 1px solid var(--l); border-radius: 24px; color: #fff; background: var(--t); }
+.jm::backdrop { background: rgba(4, 1, 10, .78); } .jm > article { position: relative; } .jm img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.jg .jm .jm-cierra { position: sticky; z-index: 1; top: 10px; margin: 10px 10px -54px auto; display: grid; background: rgba(8, 4, 18, .78); }
+.jm-texto { display: grid; gap: 12px; padding: 16px 18px 22px; } .jm-texto > em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--o); } .jm-texto h2 { margin-top: -8px; font-size: 23px; line-height: 1.2; font-weight: 800; } .jm-texto p { font-size: 16.5px; line-height: 1.5; color: #eee6ff; }
+.jm section { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: rgba(150, 100, 255, .12); } .jg .jm h3 { font-size: 17px; line-height: 1.3; font-weight: 700; } .jm section > div { display: grid; gap: 8px; }
+.jg .jm section button { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 1px solid var(--l); border-radius: 14px; text-align: left; font-weight: 600; opacity: 1; } .jg .jm section [data-es="bien"] { border-color: #35e27c; background: rgba(40, 200, 110, .2); } .jg .jm section [data-es="mal"] { border-color: #ff6f91; background: rgba(220, 50, 100, .2); }
+.jm section p:empty { display: none; } .jm .jg-boton { justify-self: start; }
+/* MODO_EMPERADOR_V1 - el texto del meme lo pone la app, no la foto. */
+.jg .jm-meme:not(.jg-avance) { position: relative; display: block; padding: 0; overflow: hidden; container-type: inline-size; }
+.jm-meme strong { position: absolute; left: 4%; right: 4%; text-align: center; text-wrap: balance; font-size: clamp(17px, 6.4cqw, 46px); line-height: 1.12; font-weight: 800; color: #fff; paint-order: stroke fill; -webkit-text-stroke: .22em #0b0614; stroke-linejoin: round; }
+.jm-meme strong { bottom: 4%; } .jm-meme strong[data-arriba] { top: 4%; bottom: auto; }
+.jg .jm-meme img { aspect-ratio: 3 / 2; } /* entera también en pantallas anchas: si se recorta, el texto tapa caras */
+.jm .jm-meme strong[data-arriba] { left: 60px; right: 60px; }

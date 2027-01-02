@@ -1,3 +1,4 @@
+import { txt } from "../i18n";
 import { MODULO_IDS, type ModuloId } from "@agente/domain/fichas";
 import { MODELO_APP_IDS, type ModeloAppId } from "@agente/domain/modelos-chat";
 import type { CanonicalCodeChatProps } from "../workspaces/code-v1/components/CanonicalCodeChat";
@@ -25,7 +26,7 @@ const ObservabilityApp = lazy(() => import("../workspaces/observability-v1/Obser
 function View({ children }: { children: ReactNode }) {
   return (
     <Suspense
-      fallback={<p style={{ padding: 24, color: "var(--text-2, #6b7280)" }}>Preparando la vista…</p>}
+      fallback={<p style={{ padding: 24, color: "var(--text-2, #6b7280)" }}>{txt("Preparando la vista…")}</p>}
     >
       {children}
     </Suspense>
@@ -59,9 +60,8 @@ const TeamWorkspace = lazy(() => import("../workspaces/team-v1/TeamWorkspace"));
 
 const AnalyticsWorkspace = lazy(() => import("../workspaces/analytics-v1/AnalyticsWorkspace"));
 
-// CARTERA_DEMO_V1 - Cartera ocupa la entrada Proyectos del menú: es el mismo
-// puesto de trabajo, con la cartera V2 en lugar de la vista antigua.
-const PortfolioWorkspace = lazy(() => import("../workspaces/cartera-v1/PortfolioWorkspace"));
+// PROYECTOS_V1 - los proyectos del patrimonio, con su tablero. Las oportunidades siguen dentro.
+const Proyectos = lazy(() => import("../workspaces/proyectos-v1/Proyectos"));
 
 const demoViews = {
   gaming: <View><WorldStudioWorkspace /></View>,
@@ -69,7 +69,7 @@ const demoViews = {
   "centro-mando": <View><AnalyticsWorkspace /></View>,
   projects: (
     <View>
-      <PortfolioWorkspace />
+      <Proyectos />
     </View>
   ),
   team: (nav: (view: AppView) => void) => <View><TeamWorkspace onNavigate={nav} /></View>,

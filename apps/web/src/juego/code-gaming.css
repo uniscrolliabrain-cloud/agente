@@ -1,0 +1,18 @@
+/* Agntia Code dentro de El Mundo: ocupa el hueco entre la cabecera y los botones de abajo, sin taparlos. */
+.jg-code { position: relative; flex: 1; min-height: 0; overflow: hidden; isolation: isolate; }
+.jg-code > .agcode-shell { position: absolute; z-index: 0; }
+.jg-code .agcode-top { justify-content: flex-start; gap: 8px; padding: 8px 12px; }
+.jg-code .agcode-bottom { padding-bottom: 10px; }
+.jc-mandos { display: flex; gap: 7px; min-width: 0; margin-left: auto; }
+.agcode-shell .jc-mandos button { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 13px; border: 1px solid #352c50; border-radius: 14px; background: #171228; color: #d9ccff; font-size: 14px; font-weight: 650; }
+.agcode-shell .jc-mandos button[aria-pressed=true] { background: #5b2fd0; border-color: #8c62ff; color: #fff; }
+.jc-inicio { width: min(100%, 620px); margin: auto; padding: 74px 16px 16px; }
+.jc-inicio h2 { margin: 0 0 14px; font-size: 25px; letter-spacing: -.03em; text-align: center; }
+.jc-inicio > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.agcode-shell .jc-inicio button { display: grid; justify-items: start; align-content: start; gap: 3px; min-height: 96px; padding: 14px; border: 1px solid #352c50; border-radius: 20px; background: #171228; text-align: left; }
+.agcode-shell .jc-inicio button[data-grande] { min-height: 122px; background: linear-gradient(150deg, #43209c, #1d1240); border-color: #6b45d8; }
+.jc-inicio svg { margin-bottom: 5px; color: #b89bff; } .jc-inicio [data-grande] svg { color: #ffc75a; }
+.jc-inicio b { font-size: 16px; color: #fff; } .jc-inicio small { font-size: 13px; }
+@media (max-width: 480px) { .jg-code .agcode-top { gap: 4px; padding-inline: 8px; } .jc-mandos { gap: 6px; } .agcode-shell .jc-mandos button { padding: 0 10px; gap: 6px; font-size: 13.5px; } }
+@media (max-width: 350px) { .jc-mandos svg { display: none; } }
+@media (max-height: 480px) { .jc-inicio > div { grid-template-columns: repeat(3, 1fr); } .agcode-shell .jc-inicio button, .agcode-shell .jc-inicio button[data-grande] { min-height: 84px; } }

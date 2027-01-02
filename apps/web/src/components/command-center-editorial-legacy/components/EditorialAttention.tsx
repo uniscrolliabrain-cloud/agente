@@ -2,6 +2,7 @@
 // (`onReviewTask`, ApprovalInbox): aquí no se aprueba nada directamente. Un
 // fallo solo se abre; no se ofrece "reintentar" porque la vista original no lo
 // tiene y no se inventan acciones de negocio.
+import { txt } from "../../../i18n";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import type { CompanyTask } from "../../../api/company";
 import { relativeTime } from "../../../lib/format";
@@ -36,12 +37,12 @@ export function AttentionCard({
         <span className={`cce-legacy-tag ${TONE_CLASS[statusTone(task.status)] ?? ""}`.trim()}>
           {statusLabel(task.status)}
         </span>
-        <span className="cce-legacy-row-meta">{relativeTime(task.updatedAt) || "sin fecha"}</span>
+        <span className="cce-legacy-row-meta">{relativeTime(task.updatedAt) || txt("sin fecha")}</span>
       </div>
       <h3>{task.title}</h3>
       <p className="cce-legacy-card-context">
         {humanKind(task.kind)} · {who}
-        {failed ? " · revisa el error antes de relanzar" : isWaiting(task.status) ? " · trabajo preparado" : ""}
+        {failed ? (" " + txt("· revisa el error antes de relanzar")) : isWaiting(task.status) ? " · trabajo preparado" : ""}
       </p>
       <div className="cce-legacy-card-actions">
         {canReview && (
@@ -50,7 +51,7 @@ export function AttentionCard({
             className="cce-legacy-btn cce-legacy-btn--primary cce-legacy-btn--small"
             onClick={() => onReviewTask?.(task.id)}
           >
-            Revisar y aprobar
+            {txt("Revisar y aprobar")}
           </button>
         )}
         {onOpenTask && (
@@ -59,7 +60,7 @@ export function AttentionCard({
             className={`cce-legacy-btn cce-legacy-btn--small ${!canReview ? "cce-legacy-btn--primary" : ""}`}
             onClick={() => onOpenTask(task.id)}
           >
-            {canReview ? "Abrir tarea" : "Ver contexto"}
+            {canReview ? txt("Abrir tarea") : txt("Ver contexto")}
           </button>
         )}
       </div>
@@ -83,16 +84,16 @@ export function EditorialAttention({
       <SectionHeader
         id="cce-legacy-attention-title"
         icon={<AlertTriangle size={17} aria-hidden="true" />}
-        title="Requiere tu atención"
+        title={txt("Requiere tu atención")}
         sub={
           tasks.length === 0
-            ? "Nada pendiente"
+            ? txt("Nada pendiente")
             : `${tasks.length} ${tasks.length === 1 ? "asunto abierto" : "asuntos abiertos"}`
         }
       />
       {tasks.length === 0 ? (
         <div className="cce-legacy-empty">
-          <CheckCircle2 size={16} aria-hidden="true" /> Nada esperando tu decisión ahora mismo.
+          <CheckCircle2 size={16} aria-hidden="true" />{" "}{txt("Nada esperando tu decisión ahora mismo.")}
         </div>
       ) : (
         <div className="cce-legacy-grid">

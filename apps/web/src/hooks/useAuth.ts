@@ -1,3 +1,4 @@
+import { aplicaIdiomaDeCuenta, txt } from "../i18n";
 import {useCallback,useEffect,useState,useSyncExternalStore} from "react";
 import {loginDemo as loginDemoTenant,loginWithAgntia,loginWithCredentials,logoutServer,me,openPersonalSession,isPersonalEntry,type AuthUser} from "../api/auth";
 import {captureSession,getSessionRevision,subscribeToSessionChanges} from "../api/client";
@@ -20,7 +21,7 @@ export function useAuth(){
       setState({revision,auth:signedOut,booting:true});
       void opening.catch(err => {
         if (cancelled || !pending.isCurrent()) return;
-        setError(err instanceof Error ? err.message : "No se pudo iniciar la sesión personal");
+        setError(err instanceof Error ? err.message : txt("No se pudo iniciar la sesión personal"));
         setState({revision,auth:signedOut,booting:false});
       });
       return () => { cancelled=true; };
@@ -30,6 +31,7 @@ export function useAuth(){
     void me().then(fresh=>{
       if(cancelled||!pending.isCurrent())return;
       localStorage.setItem("agente_user",JSON.stringify(fresh));
+      if(aplicaIdiomaDeCuenta(fresh.idioma)){location.reload();return;}
       setState({revision,auth:{isAuthenticated:true,mode:session.mode,user:fresh},booting:false});
     }).catch(()=>{
       if(!cancelled&&pending.isCurrent())setState({revision,auth:signedOut,booting:false});
@@ -46,7 +48,7 @@ export function useAuth(){
       if(current.session?.token===res.token)
         setState({revision:current.revision,auth:{isAuthenticated:true,mode:res.mode,user:res.user},booting:false});
     }catch(err){
-      if(pending.isCurrent())setError(err instanceof Error?err.message:"Error inesperado");
+      if(pending.isCurrent())setError(err instanceof Error?err.message:txt("Error inesperado"));
       throw err;
     }
   },[]);

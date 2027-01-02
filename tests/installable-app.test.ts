@@ -17,7 +17,9 @@ test("manifiesto usa solo la marca pública de la instalación y asset links val
   const manifest = await app.request("/manifest.webmanifest");
   assert.match(manifest.headers.get("content-type") ?? "", /application\/manifest\+json/);
   assert.equal(manifest.headers.get("cache-control"), "no-store");
-  assert.equal((await manifest.json()).name, "AgntiaPro");
+  const base = await manifest.json();
+  assert.equal(base.name, "AgntiaPro");
+  assert.equal(base.theme_color, "#752cbf", "la franja de abajo del móvil es morada; la de arriba la aclara index.html");
   brand = { name: "Empresa Alfa", version: 1, entryText: "", primary: "#7739b9", secondary: "#298156", logo: null, icon: "AAAA" };
   const themed = await (await app.request("/manifest.webmanifest")).json();
   assert.equal(themed.name, "Empresa Alfa");
@@ -92,13 +94,14 @@ test("el trabajador solo guarda la pantalla genérica y nunca intercepta una API
   const cacheWrites: string[] = [];
   const notifications: string[] = [];
   const launches: string[] = [];
+  let edge: Response | undefined;
   runInNewContext(code, {
     URL, Request: class { constructor(readonly url: string) {} },
     Response,
-    fetch: async () => { throw Error("offline"); },
+    fetch: async () => { if (!edge) throw Error("offline"); return edge; },
     caches: { open: async () => ({
       add: async (request: { url: string }) => { cacheWrites.push(request.url); },
-      match: async (path: string) => path === "/offline.html" ? new Response("Sin conexión") : undefined,
+      match: async (path: string) => path === "/offline.html" ? new Response("Sin conexión") : path === "/volviendo.html" ? new Response("Ahora volvemos") : undefined,
     }) },
     self: {
       addEventListener: (name: string, handler: (event: Record<string, unknown>) => void) => listeners.set(name, handler),
@@ -115,12 +118,16 @@ test("el trabajador solo guarda la pantalla genérica y nunca intercepta una API
     return promise;
   };
   await capture("install");
-  assert.deepEqual(cacheWrites, ["/offline.html"]);
+  assert.deepEqual(cacheWrites, ["/offline.html", "/volviendo.html"]);
   const request = (path: string, mode = "navigate") => ({ method: "GET", url: "https://app.example.test" + path, mode });
   assert.equal(capture("fetch", { request: request("/api/threads") }), undefined);
   assert.equal(capture("fetch", { request: request("/assets/app.js", "cors") }), undefined);
   const offline = await capture("fetch", { request: request("/") }) as Response;
   assert.equal(await offline.text(), "Sin conexión");
+  for (const [status, text] of [[502, "Ahora volvemos"], [530, "Ahora volvemos"], [200, "origen"], [404, "origen"], [500, "origen"]] as const) {
+    edge = new Response("origen", { status });
+    assert.equal(await (await capture("fetch", { request: request("/") }) as Response).text(), text, String(status));
+  }
   assert.equal(capture("push", { data: { text: () => '{"contenido":"privado"}' } }), undefined);
   await capture("push", { data: { text: () => "aviso" } });
   assert.deepEqual(notifications, ["AgntiaPro"]);

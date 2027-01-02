@@ -2,6 +2,7 @@
 // documentos. Se sube arrastrando o con el botón; cada elemento tiene su ficha
 // (título, colección, etiquetas, descripción) y se abre en un visor.
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { txt, local } from "../../i18n";
 import { FileText, Film, Image as ImageIcon, Music, Play, Search, Trash2, Upload, X } from "lucide-react";
 import { COLLECTIONS, READING, listMedia, updateMedia, uploadMedia, type Collection, type MediaItem } from "../../api/mediateca";
 import { AVISO_PAPELERA, tiraArchivo } from "../../api/papelera";
@@ -13,7 +14,7 @@ import "./mediateca.css";
 type Filter = Collection | "todo";
 interface Pending { key: string; name: string; pct: number; error?: string }
 
-const labelOf = (c: Collection) => COLLECTIONS.find(x => x.id === c)?.label ?? "Otros";
+const labelOf = (c: Collection) => COLLECTIONS.find(x => x.id === c)?.label ?? txt("Otros");
 const isVideo = (m: MediaItem) => m.mimeType.startsWith("video/");
 const isImage = (m: MediaItem) => m.mimeType.startsWith("image/");
 const isAudio = (m: MediaItem) => m.mimeType.startsWith("audio/");
@@ -46,7 +47,7 @@ export default function Mediateca() {
       setLoading(true);
       listMedia(request.signal)
         .then(r => { if (!request.signal.aborted) { setItems(r.items); setLoading(false); } })
-        .catch(() => { if (!request.signal.aborted) { setError("No he podido abrir la mediateca."); setLoading(false); } });
+        .catch(() => { if (!request.signal.aborted) { setError(txt("No he podido abrir la mediateca.")); setLoading(false); } });
     };
     refresh();
     window.addEventListener("agntia:knowledge-capture-saved", refresh);
@@ -91,28 +92,27 @@ export default function Mediateca() {
       onDrop={onDrop}>
       <header className="mt-head">
         <div>
-          <p>Vídeos, fotos, la guía de tu marca y todo el material de tu empresa.</p>
+          <p>{txt("Vídeos, fotos, la guía de tu marca y todo el material de tu empresa.")}</p>
         </div>
         <button className="mt-upload" onClick={() => input.current?.click()}>
-          <Upload size={17} strokeWidth={2} aria-hidden="true" /> Subir
-        </button>
+          <Upload size={17} strokeWidth={2} aria-hidden="true" /> {" "}{txt("Subir")}</button>
         <input ref={input} type="file" multiple accept={ACCEPT} hidden
           onChange={e => { if (e.target.files) upload(e.target.files); e.target.value = ""; }} />
       </header>
 
-      <nav className="mt-chips" aria-label="Colecciones">
+      <nav className="mt-chips" aria-label={txt("Colecciones")}>
         {(["todo", ...COLLECTIONS.map(c => c.id)] as Filter[]).map(c => (
           (c === "todo" || counts.get(c) || c === "videos" || c === "reels" || c === "fotos" || c === "marca") &&
           <button key={c} aria-pressed={filter === c} onClick={() => setFilter(c)}>
-            {c === "todo" ? "Todo" : labelOf(c)}{counts.get(c) ? <span>{counts.get(c)}</span> : null}
+            {c === "todo" ? txt("Todo") : labelOf(c)}{counts.get(c) ? <span>{counts.get(c)}</span> : null}
           </button>
         ))}
-        <button type="button" onClick={() => setPapelera(true)}><Trash2 size={15} aria-hidden="true" /> Papelera</button>
+        <button type="button" onClick={() => setPapelera(true)}><Trash2 size={15} aria-hidden="true" /> {" "}{txt("Papelera")}</button>
       </nav>
 
       <label className="mt-search">
         <Search size={16} aria-hidden="true" />
-        <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar por título o etiqueta" />
+        <input value={query} onChange={e => setQuery(e.target.value)} placeholder={txt("Buscar por título o etiqueta")} />
       </label>
 
       {pending.length > 0 && (
@@ -121,20 +121,20 @@ export default function Mediateca() {
             <li key={p.key}>
               <span>{p.name}</span>
               {p.error
-                ? <><em role="alert">{p.error}</em><button aria-label="Descartar" onClick={() => setPending(x => x.filter(y => y.key !== p.key))}><X size={14} /></button></>
+                ? <><em role="alert">{p.error}</em><button aria-label={txt("Descartar")} onClick={() => setPending(x => x.filter(y => y.key !== p.key))}><X size={14} /></button></>
                 : <i style={{ "--pct": `${p.pct}%` } as React.CSSProperties} aria-label={`${p.pct}%`} />}
             </li>
           ))}
         </ul>
       )}
 
-      {loading && <p className="mt-note" role="status">Abriendo la mediateca…</p>}
+      {loading && <p className="mt-note" role="status">{txt("Abriendo la mediateca…")}</p>}
       {error && <p className="mt-note" role="alert">{error}</p>}
       {!loading && !error && visible.length === 0 && (
         <button className="mt-empty" onClick={() => input.current?.click()}>
           <Upload size={22} aria-hidden="true" />
-          <strong>{items.length ? "No hay nada con ese filtro" : "Sube tu primer vídeo, foto o guía de marca"}</strong>
-          <span>Arrastra aquí los archivos o pulsa para elegirlos. Vídeos de hasta 200 MB.</span>
+          <strong>{items.length ? txt("No hay nada con ese filtro") : txt("Sube tu primer vídeo, foto o guía de marca")}</strong>
+          <span>{txt("Arrastra aquí los archivos o pulsa para elegirlos. Vídeos de hasta 200 MB.")}</span>
         </button>
       )}
 
@@ -151,17 +151,17 @@ export default function Mediateca() {
               <strong>{m.title}</strong>
               <span>{labelOf(m.collection)} · {size(m.size)}</span>
               {m.processing && <span>{READING[m.processing.status]}</span>}
-              {m.readable !== undefined && <span>{m.readable ? "Tu equipo puede leerlo" : "Tu equipo no puede leerlo"}</span>}
+              {m.readable !== undefined && <span>{m.readable ? txt("Tu equipo puede leerlo") : txt("Tu equipo no puede leerlo")}</span>}
             </div>
           </button>
         ))}
       </div>
 
-      {dragging && <div className="mt-drop"><Upload size={28} /> Suelta para subir{filter !== "todo" ? ` a ${labelOf(filter)}` : ""}</div>}
-      {!loading && !error && <Acciones nombre="la mediateca" crear={{ dice: "Subir", haz: () => input.current?.click() }} cosas={visible.map(m => ({ id: m.id, nombre: m.title, detalle: `${labelOf(m.collection)} · ${size(m.size)}` }))}
+      {dragging && <div className="mt-drop"><Upload size={28} /> {" "}{txt("Suelta para subir")}{filter !== "todo" ? ` a ${labelOf(filter)}` : ""}</div>}
+      {!loading && !error && <Acciones nombre={txt("la mediateca")} crear={{ dice: txt("Subir"), haz: () => input.current?.click() }} cosas={visible.map(m => ({ id: m.id, nombre: m.title, detalle: `${labelOf(m.collection)} · ${size(m.size)}` }))}
         editar={id => setOpen(items.find(m => m.id === id) ?? null)}
         borrar={{ aviso: () => AVISO_PAPELERA, haz: async id => { await tiraArchivo(id); setItems(xs => xs.filter(x => x.id !== id)); } }}
-        enviar={id => { const m = items.find(x => x.id === id)!; return { titulo: m.title, texto: [m.description, `Está en la mediateca, en ${labelOf(m.collection)}.`].filter(Boolean).join("\n"), mime: m.mimeType, archivo: deDireccion(m.url, m.name, m.mimeType) }; }} />}
+        enviar={id => { const m = items.find(x => x.id === id)!; return { titulo: m.title, texto: [m.description, txt("Está en la mediateca, en {coleccion}.", { coleccion: labelOf(m.collection) })].filter(Boolean).join("\n"), mime: m.mimeType, archivo: deDireccion(m.url, m.name, m.mimeType) }; }} />}
       {papelera && <Papelera onClose={() => setPapelera(false)} onCambio={() => setVuelta(n => n + 1)} />}
       {open && <Viewer item={open} onClose={() => setOpen(null)} onSaved={next => { setItems(xs => xs.map(x => x.id === next.id ? next : x)); setOpen(next); }} onBorrar={async () => { const id = open.id; await tiraArchivo(id); setItems(xs => xs.filter(x => x.id !== id)); setOpen(null); }} />}
     </section>
@@ -189,7 +189,7 @@ function Viewer({ item, onClose, onSaved, onBorrar }: { item: MediaItem; onClose
   };
   return (
     <div className="mt-viewer" role="dialog" aria-modal="true" aria-label={item.title}>
-      <button className="mt-scrim" aria-label="Cerrar" onClick={onClose} />
+      <button className="mt-scrim" aria-label={txt("Cerrar")} onClick={onClose} />
       <div className="mt-sheet">
         <div className="mt-stage">
           {isImage(item) && <img src={item.url} alt={item.title} />}
@@ -197,31 +197,30 @@ function Viewer({ item, onClose, onSaved, onBorrar }: { item: MediaItem; onClose
           {isAudio(item) && <div className="mt-audio"><Music size={40} /><audio src={item.url} controls autoPlay /></div>}
           {item.mimeType === "application/pdf" && <iframe src={item.url} title={item.title} />}
           {!isImage(item) && !isVideo(item) && !isAudio(item) && item.mimeType !== "application/pdf" &&
-            <a className="mt-open" href={item.url} target="_blank" rel="noreferrer"><FileText size={34} /> Abrir {item.name}</a>}
+            <a className="mt-open" href={item.url} target="_blank" rel="noreferrer"><FileText size={34} /> {" "}{txt("Abrir")}{" "}{item.name}</a>}
         </div>
         <aside className="mt-form">
           <header><span>{isVideo(item) ? <Film size={15} /> : isImage(item) ? <ImageIcon size={15} /> : <FileText size={15} />} {item.name}</span>
-            <button type="button" className="pz-round" aria-label={`Mover ${item.title} a la papelera`} onClick={() => { setFallo(""); setConfirm(true); }}><Trash2 size={18} /></button>
-            <button aria-label="Cerrar" onClick={onClose}><X size={18} /></button></header>
-          {confirm && <div role="alertdialog" aria-label="¿Mover a la papelera?">
+            <button type="button" className="pz-round" aria-label={txt("Mover {nombre} a la papelera", { nombre: item.title })} onClick={() => { setFallo(""); setConfirm(true); }}><Trash2 size={18} /></button>
+            <button aria-label={txt("Cerrar")} onClick={onClose}><X size={18} /></button></header>
+          {confirm && <div role="alertdialog" aria-label={txt("¿Mover a la papelera?")}>
             <p className="pz-quiet">{AVISO_PAPELERA}</p>{fallo && <p className="pz-error" role="alert">{fallo}</p>}
-            <div className="pz-wrap"><button type="button" className="pz-second" data-danger disabled={yendo} onClick={() => { setYendo(true); setFallo(""); onBorrar().catch(() => { setFallo("No se ha podido mover a la papelera."); setYendo(false); }); }}>{yendo ? "Un momento…" : "Sí, a la papelera"}</button><button type="button" className="pz-second" disabled={yendo} onClick={() => setConfirm(false)}>No, dejarlo</button></div>
+            <div className="pz-wrap"><button type="button" className="pz-second" data-danger disabled={yendo} onClick={() => { setYendo(true); setFallo(""); onBorrar().catch(() => { setFallo(txt("No se ha podido mover a la papelera.")); setYendo(false); }); }}>{yendo ? txt("Un momento…") : txt("Sí, a la papelera")}</button><button type="button" className="pz-second" disabled={yendo} onClick={() => setConfirm(false)}>{txt("No, dejarlo")}</button></div>
           </div>}
-          <label>Título<input value={title} onChange={e => { setTitle(e.target.value); setState(""); }} /></label>
-          <label>Colección
-            <select value={collection} onChange={e => { setCollection(e.target.value as Collection); setState(""); }}>
+          <label>{txt("Título")}<input value={title} onChange={e => { setTitle(e.target.value); setState(""); }} /></label>
+          <label>{txt("Colección")}<select value={collection} onChange={e => { setCollection(e.target.value as Collection); setState(""); }}>
               {COLLECTIONS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </label>
-          <label>Etiquetas<input value={tags} placeholder="navidad, ofertas, logo" onChange={e => { setTags(e.target.value); setState(""); }} /></label>
-          <label>Descripción<textarea rows={4} value={description} placeholder="Para qué sirve, dónde se ha usado…" onChange={e => { setDescription(e.target.value); setState(""); }} /></label>
+          <label>{txt("Etiquetas")}<input value={tags} placeholder={txt("navidad, ofertas, logo")} onChange={e => { setTags(e.target.value); setState(""); }} /></label>
+          <label>{txt("Descripción")}<textarea rows={4} value={description} placeholder={txt("Para qué sirve, dónde se ha usado…")} onChange={e => { setDescription(e.target.value); setState(""); }} /></label>
           <footer>
-            <small>{size(item.size)} · {new Date(item.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</small>
+            <small>{size(item.size)} · {new Date(item.createdAt).toLocaleDateString(local(), { day: "numeric", month: "short", year: "numeric" })}</small>
             <button className="mt-save" disabled={!changed || state === "saving"} onClick={save}>
-              {state === "saving" ? "Guardando…" : state === "saved" && !changed ? "Guardado" : "Guardar"}
+              {state === "saving" ? txt("Guardando…") : state === "saved" && !changed ? txt("Guardado") : txt("Guardar")}
             </button>
           </footer>
-          {state === "error" && <p role="alert">No se ha podido guardar. Inténtalo de nuevo.</p>}
+          {state === "error" && <p role="alert">{txt("No se ha podido guardar. Inténtalo de nuevo.")}</p>}
         </aside>
       </div>
     </div>

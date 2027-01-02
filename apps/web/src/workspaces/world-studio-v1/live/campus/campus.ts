@@ -1,5 +1,6 @@
 // CAMPUS_V1 - el Campus AgntiaPro dentro del gran mundo: carga las zonas según te acercas, abre puertas, no deja
 // atravesar paredes y lleva a los animales y a la gente. El motor del mundo solo lo llama en cuatro sitios.
+import { txt } from "../../../../i18n";
 import * as pc from "playcanvas";
 import { AGUAS } from "./aguas";
 import { Animales } from "./animales";
@@ -145,16 +146,16 @@ export class Campus {
   vista(a: readonly [number, number, number], b: readonly [number, number, number]) { return this.dentro(a[0], a[2], 20) ? this.indice.vista([a[0] - ORIGEN.x, a[1], a[2] - ORIGEN.z], [b[0] - ORIGEN.x, b[1], b[2] - ORIGEN.z]) : Infinity; }
   accion(wx: number, wy: number, wz: number): AccionCampus | null {
     if (!this.dentro(wx, wz)) return null; const x = wx - ORIGEN.x, z = wz - ORIGEN.z;
-    for (const a of ASCENSORES) { if (Math.hypot(x - a.x - a.dx, z - a.z - a.dz) > 2.6) continue; const arriba = wy > (a.y0 + a.y1) / 2; if (Math.abs(wy - (arriba ? a.y1 : a.y0)) > 1.2) continue; return { texto: arriba ? "Bajar en ascensor" : `Subir a ${a.nombre === "mirador" ? "lo alto" : "la planta alta"}`, hacer: () => ({ x: wx, y: (arriba ? a.y0 : a.y1) + 0.05, z: wz }) }; }
+    for (const a of ASCENSORES) { if (Math.hypot(x - a.x - a.dx, z - a.z - a.dz) > 2.6) continue; const arriba = wy > (a.y0 + a.y1) / 2; if (Math.abs(wy - (arriba ? a.y1 : a.y0)) > 1.2) continue; return { texto: arriba ? txt("Bajar en ascensor") : txt("Subir a {alta}", { alta: a.nombre === "mirador" ? "lo alto" : "la planta alta" }), hacer: () => ({ x: wx, y: (arriba ? a.y0 : a.y1) + 0.05, z: wz }) }; }
     let m = null as Asiento | null, md = 1.15; const ve = (s: Asiento) => { const d = Math.hypot(s.x - x, s.z - z); if (d < md && Math.abs(s.y - wy) < 1.2) { m = s; md = d; } }; for (const [k, p] of this.piezas) if (!k.endsWith("|lejos")) for (const s of p.asientos) ve(s); for (const s of this.orilla?.asientos ?? []) ve(s); for (const s of this.ciudad?.asientos ?? []) ve(s);
     if (m) { const s = m; return { texto: "Sentarse", hacer: () => ({ x: s.x + ORIGEN.x, y: s.y, z: s.z + ORIGEN.z, ry: (s.ry * 180) / Math.PI, sentado: true }) }; }
     // Saludar y acariciar: un gesto. A quien hablas es quien te contesta después.
-    const g = this.gente.cerca(x, wy, z); if (g?.id === "marea" && this.alPinchar) return { texto: "Pinchar con Marea", hacer: () => { this.gente.gesto("marea", "Saludar", 3, this.tiempo); this.alPinchar?.(); return null; } }; if (g) return { texto: `Hablar con ${g.nombre}`, hacer: () => { this.alHablar?.(g); this.gente.gesto(g.id, "Hablar", 4, this.tiempo); return null; } };
-    const b = this.animales.cerca(x, z); if (b) return { texto: `Acariciar a ${b.nombre}`, hacer: () => { this.animales.acaricia(b.id); return null; } };
-    if (this.alCulturizarse) for (const [id, sala, texto] of [["biblioteca", "libros", "Leer un libro"], ["auditorio", "cine", "Ver una película"]] as const) if (this.obras.includes(id)) { const l = zona(id).llegada; if (Math.hypot(l.x - x, l.z - z) < 7) return { texto, hacer: () => { this.alCulturizarse?.(sala); return null; } }; }
+    const g = this.gente.cerca(x, wy, z); if (g?.id === "marea" && this.alPinchar) return { texto: txt("Pinchar con Marea"), hacer: () => { this.gente.gesto("marea", "Saludar", 3, this.tiempo); this.alPinchar?.(); return null; } }; if (g) return { texto: txt("Hablar con {nombre}", { nombre: g.nombre }), hacer: () => { this.alHablar?.(g); this.gente.gesto(g.id, "Hablar", 4, this.tiempo); return null; } };
+    const b = this.animales.cerca(x, z); if (b) return { texto: txt("Acariciar a {nombre}", { nombre: b.nombre }), hacer: () => { this.animales.acaricia(b.id); return null; } };
+    if (this.alCulturizarse) for (const [id, sala, texto] of [["biblioteca", "libros", txt("Leer un libro")], ["auditorio", "cine", txt("Ver una película")]] as const) if (this.obras.includes(id)) { const l = zona(id).llegada; if (Math.hypot(l.x - x, l.z - z) < 7) return { texto, hacer: () => { this.alCulturizarse?.(sala); return null; } }; }
     return null;
   }
-  donde(wx: number, wz: number) { return this.ciudad?.donde(wx, wz) ?? this.orilla?.donde(wx, wz) ?? zonaEn(wx, wz)?.nombre ?? "Campus AgntiaPro"; }
+  donde(wx: number, wz: number) { return this.ciudad?.donde(wx, wz) ?? this.orilla?.donde(wx, wz) ?? zonaEn(wx, wz)?.nombre ?? txt("Campus AgntiaPro"); }
   huecos(): Hueco[] { return [...this.piezas.values()].flatMap((p) => p.huecos); }
   /** Llegar a una zona desde el mapa. */
   llegar(id: string) { if (id === "ciudad" && this.ciudad) return { x: CIUDAD.x + 66, z: CIUDAD.z + 1, ry: -90 }; const c = this.orilla?.llegar(id); if (c) return c; const l = zona(id).llegada; return { x: l.x + ORIGEN.x, z: l.z + ORIGEN.z, ry: l.ry }; }

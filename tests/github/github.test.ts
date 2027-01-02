@@ -111,3 +111,21 @@ test("una escritura sin confirmar no se da por hecha ni se repite; desconectar c
   assert.equal(f.rows.size, 0);
   assert.match((await f.use("github_repos", {})).error, /ya no está conectado/);
 });
+
+test("MODELOS_GITHUB_V1: cada modelo escribe solo en ramas con su nombre y no toca las automatizaciones", async () => {
+  const f = await connected(), set = (await f.service.toolset(scope, owner, undefined, { soloRama: "qwen" }))!;
+  const use = (name: string, args: unknown) => set.tools.find((t) => t.name === name)!.execute(args) as Promise<any>;
+  const antes = f.calls.length;
+  for (const branch of ["main", "idea", "claude/x", "qwen", "qwenx/y", "Qwen/x", "refs/heads/qwen/x"]) {
+    assert.match((await use("github_create_branch", { repo: "o/r", branch })).error, /tu nombre/, branch);
+    assert.match((await use("github_write_file", { repo: "o/r", branch, path: "a.md", message: "m", content: "x" })).error, /tu nombre/, branch);
+    assert.match((await use("github_open_pr", { repo: "o/r", branch, title: "t" })).error, /tu nombre/, branch);
+  }
+  for (const path of [".github/workflows/x.yml", "/.github/x", "//.GitHub/workflows/x.yml"])
+    assert.match((await use("github_write_file", { repo: "o/r", branch: "qwen/x", path, message: "m", content: "x" })).error, /\.github/, path);
+  assert.equal(f.calls.length, antes, "lo negado no llega a GitHub");
+  assert.equal((await use("github_create_branch", { repo: "o/r", branch: "qwen/x" })).created, "qwen/x");
+  assert.equal((await use("github_write_file", { repo: "o/r", branch: "qwen/x", path: "hola.md", message: "m", content: "hola" })).saved, "hola.md");
+  assert.equal(f.files["hola.md"], "hola");
+  assert.ok(!set.tools.some((t) => /merge|delete/.test(t.name))); assert.match(set.instructions, /qwen\//);
+});

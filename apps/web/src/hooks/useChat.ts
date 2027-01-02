@@ -1,4 +1,5 @@
 // BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
+import { txt, local } from "../i18n";
 import { toldToAgent } from "../lib/attachment-mark";
 import { sentText } from "../components/chat/sent-text";
 import type { AheadState } from "../api/calls";
@@ -38,7 +39,7 @@ function uid(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 function now(): string {
-  return new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  return new Date().toLocaleTimeString(local(), { hour: "2-digit", minute: "2-digit" });
 }
 
 export function useChat(
@@ -151,7 +152,7 @@ export function useChat(
         } catch { /* History remains readable; editing fails closed. */ }
       } catch (err) {
         if (cancelled || !session.isCurrent()) return;
-        setError(err instanceof Error ? err.message : "No se pudo cargar la conversación");
+        setError(err instanceof Error ? err.message : txt("No se pudo cargar la conversación"));
       }
     })();
     return () => {
@@ -331,7 +332,7 @@ export function useChat(
         }
 
         if (!assistantText.trim()) {
-          setError("La respuesta terminó sin texto");
+          setError(txt("La respuesta terminó sin texto"));
           unfinished("failed");
           return;
         }
@@ -427,18 +428,18 @@ export function useChat(
     if (!enabled || !scope || !session.isCurrent() || loadedRevision.current !== getSessionRevision() ||
         !threadId || loadedThreadId !== threadId || !revisionsReady || historyBlocked ||
         streaming || abortRef.current || editFlight.current)
-      throw new Error("Edición no disponible en este momento");
+      throw new Error(txt("Edición no disponible en este momento"));
     const original = messages.find(m => m.id === edit.messageId && m.role === "assistant");
     const previous = responseRevisions.find(s => s.messageId === edit.messageId && s.originalContent === original?.content);
     if (!original || (previous?.revisions.at(-1)?.content ?? original.content) !== edit.expectedContent)
-      throw new Error("La respuesta cambió; vuelve a abrir la edición");
+      throw new Error(txt("La respuesta cambió; vuelve a abrir la edición"));
     const revisionId = crypto.randomUUID();
     const flight = {};
     editFlight.current = flight;
     setEditing(true);
     try {
       const result = await commitResponseRevision(threadId, { ...edit, revisionId });
-      if (!session.isCurrent() || editScope.current !== scope) throw new Error("La conversación cambió");
+      if (!session.isCurrent() || editScope.current !== scope) throw new Error(txt("La conversación cambió"));
       const series = result.series;
       if (series.messageId !== original.id || series.originalContent !== original.content ||
           series.revisions.at(-1)?.id !== revisionId || series.revisions.at(-1)?.content !== edit.content)

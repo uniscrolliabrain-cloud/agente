@@ -1,4 +1,5 @@
 import { talkingTo, useChatViews } from "../product/composition/ChatViews";
+import { txt } from "../i18n";
 import { MemoryDoubts } from "../workspaces/agenda-v1/MemoryDoubts";
 import type { ResponseRevisionSeries } from "../api/threads";
 import type { ResponseEdit } from "./chat/InlineResponseEditor";
@@ -7,6 +8,8 @@ import type { ResponseEdit } from "./chat/InlineResponseEditor";
 // el mismo hook que la vista Chat, asi que la conversacion continua estes en la
 // pantalla que estes. En movil se monta como hoja a pantalla completa.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { onDraft, takeDraft } from "../lib/app-bridge";
 import { Maximize2, PanelLeftClose, Settings, SquarePen } from "lucide-react";
 import MessageListUX from "./chat-ux-v2/MessageListUX";
 import ChatErrorNotice from "./ChatErrorNotice";
@@ -55,6 +58,8 @@ interface Props {
   onOpenSettings: () => void;
   onRevealMobileBody?: () => void;
   onNewChat?: () => void;
+  /** PULGAR_V1 - dónde va la caja de escribir cuando vive fuera del chat, siempre a la vista. */
+  pie?: HTMLElement | null;
 }
 
 export default function SidebarChat({
@@ -65,13 +70,18 @@ export default function SidebarChat({
   onOpenSettings,
   onRevealMobileBody,
   onNewChat,
+  pie,
 }: Props) {
   const [selectedCall, setCall] = useState<{ thread: string | null; mode: MobileCallMode; report?: MobileCallReport } | null>(null);
   const [notes, setNotes] = useState<{ thread: string | null; after: number; note: AudioNote }[]>([]);
   const [reports, setReports] = useState<{ thread: string | null; report: MobileCallReport }[]>([]);
-  const views = useChatViews(chat.threadId, chat.streaming, chat.messages);
+  const [seed, setSeed] = useState("");
+  const views = useChatViews(chat.threadId, chat.streaming, chat.messages, setSeed);
   const starts = useMemo(() => pieceStarts(chat.agent ?? null, chat.messages), [chat.agent, chat.messages]);
   const before = <AgentTimeline agent={chat.agent ?? null} threadId={chat.threadId} {...(chat.timeline ? { actions: chat.timeline } : {})} />;
+  const suelta = pie !== undefined, nombre = chat.who ?? chat.interlocutor?.name ?? "LAIA";
+  // Lo que otra pantalla dejó escrito aparece en la caja, sin enviarse.
+  useEffect(() => { if (!suelta) return; const take = () => { const text = takeDraft(); if (text) setSeed(text); }; take(); return onDraft(take); }, [suelta]);
   const mounted = useRef(false);
   const urls = useRef<string[]>([]);
   const callTrigger = useRef<HTMLElement | null>(null);
@@ -125,6 +135,7 @@ export default function SidebarChat({
       {chat.interlocutor && <InterlocutorLine interlocutor={chat.interlocutor} streaming={chat.streaming} />}
       <CodeWorkDock items={codeWork.items} busy={codeWork.busy} error={codeWork.error} onDecide={codeWork.decide} />
       <ChatInput
+        seed={seed} onSeedConsumed={() => setSeed("")} {...(suelta ? { placeholder: txt("Escribe a {app}", { app: nombre }) } : {})}
         {...(codeWork.enabled ? { onDelegateCode: codeWork.delegate } : {})}
         multimodal={multimodal}
         onSend={(text, attachment) => {
@@ -141,26 +152,26 @@ export default function SidebarChat({
   );
 
   return (
-    <section className={`side-chat minimal-side-chat ${variant === "sheet" ? "sheet" : ""}`} aria-label="Chat con tu agente">
+    <section className={`side-chat minimal-side-chat ${variant === "sheet" ? "sheet" : ""}`} aria-label={txt("Chat con tu agente")}>
       {/* MOBILE_SHEET_V2 - en la hoja los controles viven en la fila del tirador. */}
       {variant === "dock" && (
       <header className="side-chat-head">
         <div className="side-chat-identity">
-          <div><b>{chat.who ?? chat.interlocutor?.name ?? "Chat"}</b></div>
+          <div><b>{chat.who ?? chat.interlocutor?.name ?? txt("Chat")}</b></div>
         </div>
         <div className="side-chat-actions">
-          {onNewChat && <button type="button" className="side-chat-icon" onClick={onNewChat} title="Nuevo chat" aria-label="Nuevo chat">
+          {onNewChat && <button type="button" className="side-chat-icon" onClick={onNewChat} title={txt("Nuevo chat")} aria-label={txt("Nuevo chat")}>
             <SquarePen size={15} />
           </button>}
-          <button type="button" className="side-chat-icon" onClick={onOpenSettings} title="Ajustes" aria-label="Ajustes">
+          <button type="button" className="side-chat-icon" onClick={onOpenSettings} title={txt("Ajustes")} aria-label={txt("Ajustes")}>
             <Settings size={15} />
           </button>
           <button
             type="button"
             className="side-chat-icon"
             onClick={onOpenFullChat}
-            title="Abrir chat completo"
-            aria-label="Abrir chat completo"
+            title={txt("Abrir chat completo")}
+            aria-label={txt("Abrir chat completo")}
           >
             <Maximize2 size={14} />
           </button>
@@ -168,8 +179,8 @@ export default function SidebarChat({
             type="button"
             className="side-chat-icon"
             onClick={onClose}
-            title="Cerrar chat lateral"
-            aria-label="Cerrar chat lateral"
+            title={txt("Cerrar chat lateral")}
+            aria-label={txt("Cerrar chat lateral")}
           >
             <PanelLeftClose size={15} />
           </button>
@@ -217,12 +228,12 @@ export default function SidebarChat({
             callTrigger.current = event.currentTarget;
             onRevealMobileBody?.();
             setCall({ thread: chat.threadId, mode: report.mode, report });
-          }}>Ver informe de la {report.mode === "video" ? "videollamada" : "conversación por voz"}</button>
+          }}>{txt("Ver informe de la")}{" "}{report.mode === "video" ? txt("videollamada") : txt("conversación por voz")}</button>
         ))}
         {chat.error && <ChatErrorNotice error={chat.error} blocked={Boolean(chat.sendDisabled)} className="chat-error" onRetry={chat.retry} onReopen={chat.reopen} />}
       </div>
 
-      {footer}
+      {suelta ? pie && createPortal(footer, pie) : footer}
     </section>
   );
 }

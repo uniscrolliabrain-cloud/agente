@@ -1,4 +1,5 @@
 // CAMPUS_V1 - las criaturas: van a su aire, las montas tú o las lleva un agente. Un solo mando a la vez y siempre mandas tú.
+import { txt } from "../../../../i18n";
 import * as pc from "playcanvas";
 import { CRIATURAS, PORTES, type Dato, type Porte } from "./criaturas-datos";
 import { FORMAS } from "./criaturas-formas";
@@ -48,7 +49,7 @@ export class Criaturas {
   montar(id: string): boolean { const c = this.una(id); if (!c || this.montada) return false; if (c.jinete) this.libera(c); c.jinete = "yo"; c.modo = "orden"; c.plan = null; c.v = 0; this.aterriza = false; this.aviso = ""; this.yo = { ...this.yo, x: c.x, z: c.z }; return true; }
   /** Bajarse. Si está en el aire, primero busca suelo; si no hay sitio, lo dice y sigue. */
   bajar(ya = false): { x: number; y: number; z: number; ry: number } | null {
-    const c = this.montada; if (!c) return null; if (c.vuela && !ya) { this.aterriza = true; this.aviso = "Bajando a tierra…"; return null; }
+    const c = this.montada; if (!c) return null; if (c.vuela && !ya) { this.aterriza = true; this.aviso = txt("Bajando a tierra…"); return null; }
     const r = c.p.radio * c.k + 1.1, m = this.mundo!; let s: [number, number] = [c.x, c.z]; for (const a of [90, -90, 180, 0]) { const x = c.x + Math.sin((c.ry + a) * rad) * r, z = c.z + Math.cos((c.ry + a) * rad) * r; if (!this.caja(x, z) && !m.empuja(x, z, c.y, 0.34).tocado) { s = [x, z]; break; } }
     c.jinete = null; c.modo = "suelta"; c.para = 25; c.plan = null; c.v = 0; this.sube = 0; this.aterriza = false; this.aviso = ""; return { x: s[0], y: c.p.medio === "agua" ? AGUA - 0.5 : m.piso(s[0], s[1], c.y + 0.5), z: s[1], ry: c.ry };
   }
@@ -68,18 +69,18 @@ export class Criaturas {
   /** Lo que un agente puede pedir. No llama a ninguna IA: el día que se conecten las mentes, esto es lo que usarán. */
   agente(quien: string, o: Orden): Respuesta {
     const no = (texto: string) => ({ ok: false, texto }), si = (texto: string) => ({ ok: true, texto }); let c = this.todas.find((q) => q.jinete === quien);
-    if (o.accion === "montar") { const n = o.criatura ? this.una(o.criatura) : undefined; if (!n) return no("Esa criatura no existe"); if (n.jinete === "yo") return no(`${n.d.nombre} la lleva una persona`); if (n.jinete && n.jinete !== quien) return no(`${n.d.nombre} ya tiene jinete`); if (c && c !== n) this.libera(c); n.jinete = quien; n.modo = "orden"; n.plan = null; n.ordenAt = this.t; return si(`Montado en ${n.d.nombre}`); }
-    if (!c) return no("Primero hay que montar una criatura"); c.ordenAt = this.t;
-    if (o.accion === "bajar") { this.libera(c); this.aCasa(c); return si(`${c.d.nombre} vuelve a casa`); }
+    if (o.accion === "montar") { const n = o.criatura ? this.una(o.criatura) : undefined; if (!n) return no(txt("Esa criatura no existe")); if (n.jinete === "yo") return no(txt("{nombre} la lleva una persona", { nombre: n.d.nombre })); if (n.jinete && n.jinete !== quien) return no(txt("{nombre} ya tiene jinete", { nombre: n.d.nombre })); if (c && c !== n) this.libera(c); n.jinete = quien; n.modo = "orden"; n.plan = null; n.ordenAt = this.t; return si(txt("Montado en {nombre}", { nombre: n.d.nombre })); }
+    if (!c) return no(txt("Primero hay que montar una criatura")); c.ordenAt = this.t;
+    if (o.accion === "bajar") { this.libera(c); this.aCasa(c); return si(txt("{nombre} vuelve a casa", { nombre: c.d.nombre })); }
     if (o.accion === "gesto") { this.hazGesto(c); return si(c.p.gesto); }
-    if (o.accion === "seguir") { c.modo = "sigue"; c.plan = null; return si("Siguiendo a la persona"); }
-    if (o.accion === "pasear") { this.paseo(c); return c.plan ? si("De paseo") : no("No hay camino"); }
-    let x = o.x, z = o.z; if (o.sitio) { if (!ZONAS.some((q) => q.id === o.sitio)) return no("Ese sitio no existe"); const l = zona(o.sitio).llegada; x = l.x; z = l.z; } if (x === undefined || z === undefined || !Number.isFinite(x) || !Number.isFinite(z)) return no("Falta decir a dónde");
-    x = lim(x, LIMITE.x0 + 6, c.p.medio === "agua" ? 900 : LIMITE.x1 - 6); z = lim(z, LIMITE.z0 + 6, LIMITE.z1 - 6); return this.ve(c, x, z, "orden") ? si(`De camino con ${c.d.nombre}`) : no(c.p.medio === "agua" ? "Ahí no hay agua bastante" : "No hay camino hasta ahí");
+    if (o.accion === "seguir") { c.modo = "sigue"; c.plan = null; return si(txt("Siguiendo a la persona")); }
+    if (o.accion === "pasear") { this.paseo(c); return c.plan ? si(txt("De paseo")) : no(txt("No hay camino")); }
+    let x = o.x, z = o.z; if (o.sitio) { if (!ZONAS.some((q) => q.id === o.sitio)) return no(txt("Ese sitio no existe")); const l = zona(o.sitio).llegada; x = l.x; z = l.z; } if (x === undefined || z === undefined || !Number.isFinite(x) || !Number.isFinite(z)) return no(txt("Falta decir a dónde"));
+    x = lim(x, LIMITE.x0 + 6, c.p.medio === "agua" ? 900 : LIMITE.x1 - 6); z = lim(z, LIMITE.z0 + 6, LIMITE.z1 - 6); return this.ve(c, x, z, "orden") ? si(txt("De camino con {nombre}", { nombre: c.d.nombre })) : no(c.p.medio === "agua" ? txt("Ahí no hay agua bastante") : txt("No hay camino hasta ahí"));
   }
   /** Silbarle: viene hasta ti por tierra o por aire. */
-  llamar(id: string): Respuesta { const c = this.una(id); if (!c) return { ok: false, texto: "No existe" }; if (c.jinete === "yo") return { ok: false, texto: "Ya la llevas" }; if (c.p.medio === "agua") return { ok: false, texto: `${c.d.nombre} no sale del lago: ve tú con «Ir»` }; if (this.caja(this.yo.x, this.yo.z)) return { ok: false, texto: "Sal del edificio para llamarla" }; if (!this.enCampus(this.yo.x, this.yo.z) && c.p.medio === "tierra") return { ok: false, texto: "Estás demasiado lejos del campus" }; this.libera(c);
-    if (c.p.medio === "tierra") { const r = this.rutas!.busca(c.x, c.z, this.yo.x, this.yo.z); if (!r.length) return { ok: false, texto: "No encuentra camino hasta ti" }; while (r.length > 2 && Math.hypot(r[1]![0] - this.yo.x, r[1]![1] - this.yo.z) > 70 && Math.hypot(r[0]![0] - this.yo.x, r[0]![1] - this.yo.z) > 70) r.shift(); if (Math.hypot(c.x - this.yo.x, c.z - this.yo.z) > 110) { [c.x, c.z] = r[0]!; c.y = this.mundo!.piso(c.x, c.z, nivel(c.x)); } c.plan = { ruta: r, alto: 0, posar: true }; } else {
+  llamar(id: string): Respuesta { const c = this.una(id); if (!c) return { ok: false, texto: txt("No existe") }; if (c.jinete === "yo") return { ok: false, texto: txt("Ya la llevas") }; if (c.p.medio === "agua") return { ok: false, texto: txt("{nombre} no sale del lago: ve tú con «Ir»", { nombre: c.d.nombre }) }; if (this.caja(this.yo.x, this.yo.z)) return { ok: false, texto: txt("Sal del edificio para llamarla") }; if (!this.enCampus(this.yo.x, this.yo.z) && c.p.medio === "tierra") return { ok: false, texto: txt("Estás demasiado lejos del campus") }; this.libera(c);
+    if (c.p.medio === "tierra") { const r = this.rutas!.busca(c.x, c.z, this.yo.x, this.yo.z); if (!r.length) return { ok: false, texto: txt("No encuentra camino hasta ti") }; while (r.length > 2 && Math.hypot(r[1]![0] - this.yo.x, r[1]![1] - this.yo.z) > 70 && Math.hypot(r[0]![0] - this.yo.x, r[0]![1] - this.yo.z) > 70) r.shift(); if (Math.hypot(c.x - this.yo.x, c.z - this.yo.z) > 110) { [c.x, c.z] = r[0]!; c.y = this.mundo!.piso(c.x, c.z, nivel(c.x)); } c.plan = { ruta: r, alto: 0, posar: true }; } else {
       // Si está muy lejos, se acerca de golpe (nadie la ve) y el último tramo lo hace volando.
       const dx = c.x - this.yo.x, dz = c.z - this.yo.z, d = Math.hypot(dx, dz); if (d > 110) { c.x = this.yo.x + (dx / d) * 100; c.z = this.yo.z + (dz / d) * 100; c.y = Math.max(this.fondo(c), this.yo.y) + 30; c.vuela = true; }
       const s = c.p.radio * c.k + 1.6; this.ve(c, this.yo.x + s, this.yo.z, "acude");
@@ -129,7 +130,7 @@ export class Criaturas {
   lleva(dt: number, jx: number, jy: number, prisa: boolean, camYaw: number) {
     const c = this.montada!, n = Math.min(1, Math.hypot(jx, jy)); let k = this.sube, quiere = 0;
     if (n > 0.08) { const y = camYaw * rad, ux = jx / Math.hypot(jx, jy), uy = jy / Math.hypot(jx, jy), a = Math.atan2(ux * Math.cos(y) + uy * Math.sin(y), -ux * Math.sin(y) + uy * Math.cos(y)) / rad, g = giro(a, c.ry), v = lim(g, -c.p.giro * dt, c.p.giro * dt); c.ry += v; c.lado += (lim(g, -40, 40) - c.lado) * Math.min(1, dt * 3); quiere = n * Math.max(0.3, Math.cos(g * rad)) * (c.p.medio === "aire" && !c.vuela ? 4.2 : c.p.vel) * (prisa ? 1.35 : 1); } else c.lado *= 1 - Math.min(1, dt * 3);
-    if (this.aterriza) { k = -1; if (this.caja(c.x, c.z) || this.mundo!.alto(c.x, c.z) < -0.3) { quiere = Math.max(quiere, 10); k = c.y > this.fondo(c) + 4 ? -1 : 0; this.aviso = this.caja(c.x, c.z) ? "Aquí no: busco un sitio fuera del tejado" : "Aquí no: vuela hacia tierra"; } else if (!c.vuela) this.aviso = ""; }
+    if (this.aterriza) { k = -1; if (this.caja(c.x, c.z) || this.mundo!.alto(c.x, c.z) < -0.3) { quiere = Math.max(quiere, 10); k = c.y > this.fondo(c) + 4 ? -1 : 0; this.aviso = this.caja(c.x, c.z) ? txt("Aquí no: busco un sitio fuera del tejado") : txt("Aquí no: vuela hacia tierra"); } else if (!c.vuela) this.aviso = ""; }
     c.v += (quiere - c.v) * Math.min(1, dt * (quiere > c.v ? 1.6 : 2.6)); this.avanza(c, dt, true); this.vertical(c, dt, k); return this.asiento(c);
   }
   /** Ya se puede bajar: ha tocado suelo después de pedirlo. */
@@ -179,7 +180,7 @@ export class Criaturas {
     if (fx) { const on = g > 0.35; if (fx.enabled !== on) fx.enabled = on; if (on) { const q = 0.75 + Math.sin(this.t * 31) * 0.08 + g * 0.25, m = FX[c.d.forma] === "fuego"; fx.setLocalScale(q, m ? q : q * (0.85 + Math.sin(this.t * 23) * 0.1), q); fx.setLocalEulerAngles(0, 0, this.t * 260 * (m ? 1 : 0)); if (!m && c.d.forma === "elefante") fx.setLocalEulerAngles(150, 0, 0); } }
   }
   /** Para el Rodaje: dónde está cada una y cómo es, dicho para un generador. */
-  escena() { return this.todas.map((c) => ({ id: c.d.id, nombre: c.d.nombre, aspecto: `${c.d.clase.toLowerCase()} de fantasía, ${c.p.medio === "aire" ? "con alas" : c.p.medio === "agua" ? "en el agua" : "a cuatro patas o en pie"}`, x: c.x, y: c.y, z: c.z, ry: c.ry, anda: Math.min(1, c.v / c.p.vel), vuela: c.vuela, mia: c.jinete === "yo" })); }
+  escena() { return this.todas.map((c) => ({ id: c.d.id, nombre: c.d.nombre, aspecto: txt("{tolowercase} de fantasía, {pie}", { tolowercase: c.d.clase.toLowerCase(), pie: c.p.medio === "aire" ? "con alas" : c.p.medio === "agua" ? "en el agua" : "a cuatro patas o en pie" }), x: c.x, y: c.y, z: c.z, ry: c.ry, anda: Math.min(1, c.v / c.p.vel), vuela: c.vuela, mia: c.jinete === "yo" })); }
   private readonly tomas = new Map<string, { antes: Pick<Cria, "x" | "y" | "z" | "ry" | "v" | "vuela">; p: { x: number; y: number; z: number; ry: number; anda: number; vuela: boolean } }>();
   /** Repetir una toma: la criatura va donde la toma dice y luego vuelve a donde estaba. Dice si `yo` va encima. */
   pon(id: string, p: { x: number; y: number; z: number; ry: number; anda: number; vuela: boolean } | null, yo?: { x: number; y: number; z: number }): boolean {

@@ -1,6 +1,7 @@
 // Piezas compartidas del Centro de Mando editorial.
 // Solo presentación: reciben datos y callbacks ya resueltos por la vista.
 import type { ReactNode } from "react";
+import { txt } from "../../../i18n";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
 
 export function SectionHeader({
@@ -32,7 +33,7 @@ export function Notice({ text, onClose }: { text: string; onClose: () => void })
     <div className="cce-notice" role="status">
       <CheckCircle2 size={16} aria-hidden="true" />
       <span>{text}</span>
-      <button type="button" className="cce-icon-btn" onClick={onClose} aria-label="Cerrar aviso">
+      <button type="button" className="cce-icon-btn" onClick={onClose} aria-label={txt("Cerrar aviso")}>
         <X size={15} aria-hidden="true" />
       </button>
     </div>
@@ -55,15 +56,15 @@ export function SampleBanner({
       <Sparkles size={15} aria-hidden="true" />
       <p>
         {showingSample ? (
-          <><b>Ejemplo histórico (legacy).</b> Contenido de demostración estático, no procede del estado de la empresa.</>
+          <><b>{txt("Ejemplo histórico (legacy).")}</b> {" "}{txt("Contenido de demostración estático, no procede del estado de la empresa.")}</>
         ) : demoSession ? (
-          <><b>Datos de demo.</b> {tenantName} · escenario sintético conectado a la vista actual.</>
+          <><b>{txt("Datos de demo.")}</b> {tenantName} {" "}{txt("· escenario sintético conectado a la vista actual.")}</>
         ) : (
-          <><b>Todavía no hay actividad en {tenantName}.</b> El resumen se actualizará cuando haya tareas registradas.</>
+          <><b>{txt("Todavía no hay actividad en")}{" "}{tenantName}.</b> {" "}{txt("El resumen se actualizará cuando haya tareas registradas.")}</>
         )}
       </p>
       <button type="button" className="cce-btn cce-btn--small" onClick={onToggle}>
-        {showingSample ? (demoSession ? "Volver a la demo actual" : "Ver datos reales") : "Ver ejemplo legacy"}
+        {showingSample ? (demoSession ? txt("Volver a la demo actual") : txt("Ver datos reales")) : txt("Ver ejemplo legacy")}
       </button>
     </div>
   );
@@ -76,10 +77,9 @@ export function ErrorState({ message, onRetry, retainingData = false }: { messag
         <AlertTriangle size={16} aria-hidden="true" />
         {message}
       </p>
-      {retainingData && <p className="cce-retained-data">Se muestran los últimos datos disponibles; no se han podido actualizar.</p>}
+      {retainingData && <p className="cce-retained-data">{txt("Se muestran los últimos datos disponibles; no se han podido actualizar.")}</p>}
       <button type="button" className="cce-btn cce-btn--primary" onClick={onRetry}>
-        <RefreshCw size={14} aria-hidden="true" /> Reintentar
-      </button>
+        <RefreshCw size={14} aria-hidden="true" /> {" "}{txt("Reintentar")}</button>
     </div>
   );
 }
@@ -88,8 +88,7 @@ export function LoadingState() {
   return (
     <div className="cce-skeleton" aria-busy="true" aria-live="polite">
       <span className="cce-visually-hidden">
-        <Loader2 size={12} aria-hidden="true" /> Cargando la empresa…
-      </span>
+        <Loader2 size={12} aria-hidden="true" /> {" "}{txt("Cargando la empresa…")}</span>
       <div className="cce-skeleton-bar cce-skeleton-title" />
       <div className="cce-skeleton-bar cce-skeleton-line" />
       <div className="cce-skeleton-bar cce-skeleton-block" />

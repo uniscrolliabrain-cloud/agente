@@ -12,6 +12,9 @@ const scryptAsync = promisify(scrypt) as (
 ) => Promise<Buffer>;
 
 export const userRoleSchema = z.enum(["admin", "user"]);
+/** IDIOMA_CUENTA_V1 - el idioma propio de la cuenta: viaja con ella a cualquier aparato. */
+export const idiomaSchema = z.enum(["es", "en", "fr"]);
+export type IdiomaUsuario = z.infer<typeof idiomaSchema>;
 
 export const userSetupSchema = z.object({
   sopIds: z.array(z.string()).default([]),
@@ -30,6 +33,7 @@ export const userSchema = z.object({
   // Unico por indice atomico (B2). Backfill controlado (no por email).
   // Sin JIT: sub sin User con authProviderId devuelve 401.
   authProviderId: z.string().min(1).max(200).optional(),
+  idioma: idiomaSchema.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -161,6 +165,7 @@ export class UserService {
       active?: boolean;
       setup?: Partial<z.infer<typeof userSetupSchema>>;
       password?: string;
+      idioma?: IdiomaUsuario | null;
     },
   ): Promise<User> {
     const record = await this.db.get<UserRecord>("system", "users", id);
@@ -172,6 +177,7 @@ export class UserService {
       role: patch.role ?? record.data.role,
       active: patch.active ?? record.data.active,
       setup: { ...record.data.setup, ...(patch.setup ?? {}) },
+      ...(patch.idioma !== undefined ? (patch.idioma ? { idioma: patch.idioma } : { idioma: undefined }) : {}),
       updatedAt: new Date().toISOString(),
     };
     const next: UserRecord = {

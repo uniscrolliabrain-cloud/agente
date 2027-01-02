@@ -17,7 +17,7 @@ export const NODES = "drive-nodes", MEDIA = "media-items";
 export const TIRADOS = "files-trash";
 const REGLAS = "permisos-agentes", PEDIDOS = "permisos-pedidos", UNA_HORA = 60 * 60 * 1000, MAX_REGLAS = 2000;
 interface Guardadas { id: string; version: number; reglas: Regla[] }
-export interface Pedido { id: string; agente: Agente; op: Operacion; clave: Clave; nombre: string; estado: "espera" | "si" | "no" | "usado"; at: string; hasta?: string }
+export interface Pedido { id: string; agente: Agente; op: Operacion | "persona"; clave: Clave; nombre: string; /** Con `persona`: lo que haría, escrito por el servidor. */ que?: string; estado: "espera" | "si" | "no" | "usado"; at: string; hasta?: string }
 /** Un sitio sobre el que se decide. Si es de otra persona, cuentan también las reglas de su dueño. */
 export interface Sitio { clave: Clave; nombre: string; cadena: Clave[]; dueno?: { owner: string; cadena: Clave[] } }
 
@@ -75,7 +75,7 @@ export class Permisos {
   }
   /** Lo que un agente va a hacer, todo o nada. No devuelve nada si puede; si no, dice por qué. */
   async exige(owner: string, agente: Agente, pasos: { op: Operacion; sitio: Sitio }[]): Promise<void> {
-    const reglas = await this.reglas(owner), ya = new Map<string, Pedido>(), faltan: Pedido[] = [], now = this.now();
+    const reglas = await this.reglas(owner), ya = new Map<string, Pedido>(), faltan: (Pedido & { op: Operacion })[] = [], now = this.now();
     for (const { op, sitio } of pasos) {
       if (await this.valor(owner, agente, "ver", sitio, reglas) === "no") throw new AppError("Ese archivo no existe o no tienes acceso", 404);
       const v = await this.valor(owner, agente, op, sitio, reglas), negado = () => new AppError(`No tienes permiso para ${HACE[op]} «${sitio.nombre}». Lo decide la persona en Permisos.`, 403);
@@ -93,6 +93,18 @@ export class Permisos {
       throw new AppError(`Necesitas su permiso para ${HACE[faltan[0]!.op]} «${faltan[0]!.nombre}»${faltan.length > 1 ? ` y ${faltan.length - 1} cosas más` : ""}. Ya se lo has pedido: lo tiene en Patrimonio, en Permisos. Díselo, y cuando te diga que sí, repítelo. No se ha hecho nada.`, 403);
     }
     for (const p of ya.values()) if (!await this.db.compareAndSwap<Pedido>(partition(owner), PEDIDOS, p.id, { estado: "si", hasta: p.hasta! }, { estado: "usado" })) throw new AppError("Ese permiso ya se ha usado. Vuelve a pedirlo.", 409);
+  }
+  /**
+   * Lo que por ley decide la persona y un agente quiere hacer en su nombre. No depende de ninguna regla: siempre se pregunta.
+   * El sí vale para eso exacto (`exacto`), una vez y durante una hora. Sin él, no se hace nada.
+   */
+  async conSuSi(owner: string, agente: Agente, x: { clave: Clave; nombre: string; que: string; exacto: unknown }): Promise<void> {
+    const id = createHash("sha256").update(JSON.stringify([agente, "persona", x.clave, x.exacto])).digest("hex").slice(0, 40), now = this.now();
+    const p = await this.db.get<Pedido>(partition(owner), PEDIDOS, id), vale = Boolean(p?.hasta && Date.parse(p.hasta) > now);
+    if (p?.estado === "no" && vale) throw new AppError(`Ha dicho que no a ${x.que}. No se ha hecho nada.`, 403);
+    if (p?.estado === "si" && vale) { if (!await this.db.compareAndSwap<Pedido>(partition(owner), PEDIDOS, id, { estado: "si", hasta: p.hasta! }, { estado: "usado" })) throw new AppError("Ese permiso ya se ha usado. Vuelve a pedirlo.", 409); return; }
+    await this.db.put(partition(owner), PEDIDOS, { id, agente, op: "persona", clave: x.clave, nombre: x.nombre, que: x.que, estado: "espera", at: new Date(now).toISOString() } satisfies Pedido);
+    throw new AppError(`Para ${x.que} hace falta que la persona toque «Sí». Ya se lo has pedido: lo tiene en Proyectos y en Patrimonio. Díselo, y cuando te diga que ya está, repítelo igual. No se ha hecho nada.`, 403);
   }
   async pedidos(owner: string): Promise<Pedido[]> { return (await this.db.list<Pedido>(partition(owner), PEDIDOS, { limit: 500 })).filter((p) => p.estado === "espera").sort((a, b) => b.at.localeCompare(a.at)); }
   /** La persona contesta. Vale para una vez y caduca en una hora, sea sí o no. */

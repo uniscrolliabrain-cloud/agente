@@ -2,6 +2,7 @@
 // app: a la derecha en escritorio, arriba en móvil, separador ajustable con el
 // puntero y con las flechas. Sin panel secundario no envuelve nada, así que una
 // meta-app sin dividir se pinta exactamente igual que antes.
+import { txt } from "../i18n";
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -21,7 +22,7 @@ const SPLIT_MIN = 0.2;
 /** SPLIT_PANE_V1 - aviso de destino mientras la fila se arrastra fuera de la barra. */
 export function SplitDropHint({ active, label }: { active: boolean; label?: string }) {
   if (!active) return null;
-  return <span className="meta-split-hint">{label ?? "Suelta para abrir al lado"}</span>;
+  return <span className="meta-split-hint">{label ?? txt("Suelta para abrir al lado")}</span>;
 }
 
 export default function SplitPane({ label, side, onClose, children }: Props) {
@@ -72,7 +73,7 @@ export default function SplitPane({ label, side, onClose, children }: Props) {
       <div
         className="meta-split-handle"
         role="separator"
-        aria-label="Reparto de los dos paneles"
+        aria-label={txt("Reparto de los dos paneles")}
         aria-orientation={mobile ? "horizontal" : "vertical"}
         aria-valuemin={SPLIT_MIN * 100}
         aria-valuemax={(1 - SPLIT_MIN) * 100}
@@ -86,7 +87,7 @@ export default function SplitPane({ label, side, onClose, children }: Props) {
       <div className="meta-split-pane" data-pane="side">
         <header className="meta-split-head">
           <span>{label}</span>
-          <button type="button" onClick={onClose} aria-label="Cerrar el panel dividido">
+          <button type="button" onClick={onClose} aria-label={txt("Cerrar el panel dividido")}>
             <X size={14} />
           </button>
         </header>

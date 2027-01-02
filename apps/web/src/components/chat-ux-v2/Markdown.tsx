@@ -5,6 +5,7 @@
 import { memo, type ReactNode, useState } from "react";
 
 
+import { txt } from "../../i18n";
 function inline(text: string, keyPrefix: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   const pattern = /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
@@ -198,7 +199,7 @@ function renderBlock(block: Block, key: string): ReactNode {
     case "table":
       return (
         // biome-ignore lint/a11y/noNoninteractiveTabindex: la tabla con scroll debe poder recorrerse con teclado
-          <section className="cux-table-wrap" key={key} aria-label="Tabla de datos" tabIndex={0}>
+          <section className="cux-table-wrap" key={key} aria-label={txt("Tabla de datos")} tabIndex={0}>
             <table>
               <thead>
                 <tr>

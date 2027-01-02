@@ -1,4 +1,5 @@
 // RODAJE_V1 - lo que pasa en el plató en cada instante: quién maneja, qué cámara está en el aire, qué se graba y qué se repite.
+import { txt } from "../../../i18n";
 import type { FilmHook } from "./open-engine";
 import { actorsAt, agentStep, airAt, aspectOf, autoCut, camAt, ease, fit, MAX_RIGS, newRig, operate, poseOf, TakeRecorder, type ActorNow, type Format, type Ground, type Order, type Pose, type Rig, type RigKind, type StageMessage, type Take } from "./rodaje";
 import type { GearView } from "./gear";
@@ -58,12 +59,12 @@ export class Film implements FilmHook {
   obey(o: Order): string | null {
     const target = "cam" in o && o.cam ? this.rigs.find((r) => r.id === `cam${o.cam}`) : this.rigs.find((r) => r.id === this.air) ?? this.rigs[0];
     if (o.type === "accion" || o.type === "corten" || o.type === "foto") return null;
-    if (!target) return "Esa cámara no está montada";
-    if (o.type === "aire") { this.cut(target.id); return `${target.name} en el aire`; }
+    if (!target) return txt("Esa cámara no está montada");
+    if (o.type === "aire") { this.cut(target.id); return txt("{name} en el aire", { name: target.name }); }
     if (o.type === "mover") { this.edit(target.id, { op: "agente", move: o.move }); return `${target.name}: entendido`; }
-    if (o.type === "lente") { this.edit(target.id, { lens: o.lens }); return `${target.name}: lente de ${Math.round(o.lens)}`; }
-    const who = this.actors.find((a) => a.name === o.name); if (!who) return `${o.name} no está cerca`;
-    this.edit(target.id, { aim: who.id }); return `${target.name} sigue a ${o.name}`;
+    if (o.type === "lente") { this.edit(target.id, { lens: o.lens }); return txt("{name}: lente de {round}", { name: target.name, round: Math.round(o.lens) }); }
+    const who = this.actors.find((a) => a.name === o.name); if (!who) return txt("{name} no está cerca", { name: o.name });
+    this.edit(target.id, { aim: who.id }); return txt("{name} sigue a {nameb}", { name: target.name, nameb: o.name });
   }
 
   /** Para el otro jugador: solo cuando algo cambia y como mucho tres veces por segundo. */
@@ -94,7 +95,7 @@ export class Film implements FilmHook {
     const own = this.driving ? cams.find((c) => c.id === this.driving)?.pose : undefined;
     if (this.rec) {
       this.rec.cut(air);
-      const all = again?.own ? again.take.cams.map((c) => ({ id: c.id, name: c.name, kind: c.kind, aim: c.aim, pose: camAt(again.take, c.id, again.t)! })) : [...cams.map(({ id, name, kind, aim, pose: p }) => ({ id, name, kind, aim, pose: p })), { id: KIT, name: "Juego", kind: "juego" as const, aim: "yo", pose: game }];
+      const all = again?.own ? again.take.cams.map((c) => ({ id: c.id, name: c.name, kind: c.kind, aim: c.aim, pose: camAt(again.take, c.id, again.t)! })) : [...cams.map(({ id, name, kind, aim, pose: p }) => ({ id, name, kind, aim, pose: p })), { id: KIT, name: txt("Juego"), kind: "juego" as const, aim: "yo", pose: game }];
       this.rec.frame(dt, actors, all);
       if (this.rec.full) this.onEnd("limite");
     }

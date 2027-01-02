@@ -4,6 +4,7 @@
 // mismos callbacks que `apps/web/src/components/command-center/CommandCenterView`.
 // Lo que cambia es la composición, la tipografía, el ritmo y el movimiento.
 // No toca el shell, ni el workspace 35, ni ControlCenterView, ni el backend.
+import { txt } from "../../i18n";
 import { useMemo, useState } from "react";
 import type { CompanyOverview, CompanyTask } from "../../api/company";
 import AgentCreateModal from "../../components/AgentCreateModal";
@@ -88,7 +89,7 @@ export function CommandCenterEditorial({
   const whoFor = (task: CompanyTask) =>
     (task.assignedTo ? agentNames.get(task.assignedTo) : undefined) ??
     memberNames.get(task.owner) ??
-    "Sistema";
+    txt("Sistema");
 
   const recent = overview?.tasks.recent ?? [];
   const attention = recent.filter((task) => isAttention(task.status));
@@ -121,7 +122,7 @@ export function CommandCenterEditorial({
     if (!run && !labNavigation) return undefined;
     return () => {
       run?.();
-      if (labNavigation) setNotice(`Vista de laboratorio: ${label} se abre en la app, fuera de esta campaña.`);
+      if (labNavigation) setNotice(txt("Vista de laboratorio: {label} se abre en la app, fuera de esta campaña.", { label }));
     };
   };
 
@@ -144,7 +145,7 @@ export function CommandCenterEditorial({
       : (taskId: string) => {
           onOpenTask?.(taskId);
           if (labNavigation) {
-            setNotice("Vista de laboratorio: el detalle de la tarea se abre en la app, fuera de esta campaña.");
+            setNotice(txt("Vista de laboratorio: el detalle de la tarea se abre en la app, fuera de esta campaña."));
           }
         };
 
@@ -154,7 +155,7 @@ export function CommandCenterEditorial({
       : (taskId: string) => {
           onReviewTask?.(taskId);
           if (labNavigation) {
-            setNotice("Vista de laboratorio: la revisión se hace en el flujo de aprobaciones existente de la app.");
+            setNotice(txt("Vista de laboratorio: la revisión se hace en el flujo de aprobaciones existente de la app."));
           }
         };
 
@@ -200,18 +201,18 @@ export function CommandCenterEditorial({
           <LoadingState />
         ) : !overview ? (
           <ErrorState
-            message={error ?? "No se pudo cargar el estado de la empresa."}
+            message={error ?? txt("No se pudo cargar el estado de la empresa.")}
             onRetry={onRefresh}
           />
         ) : showSample ? (
-          <SampleDashboardLegacy {...(onOpenChat || labNavigation ? { onOpenChat: action("Abrir LAIA", onOpenChat) } : {})} />
+          <SampleDashboardLegacy {...(onOpenChat || labNavigation ? { onOpenChat: action(txt("Abrir LAIA"), onOpenChat) } : {})} />
         ) : (
           <>
             <EditorialBriefing
               text={briefingText(overview)}
               hasFinishedWork={doneTasks.length > 0}
               onSeeWork={goToWork}
-              onOpenChat={action("Abrir LAIA", onOpenChat)}
+              onOpenChat={action(txt("Abrir LAIA"), onOpenChat)}
             />
 
             <EditorialKpis
@@ -249,9 +250,9 @@ export function CommandCenterEditorial({
 
             <EditorialOperational
               overview={overview}
-              onOpenTasks={action("Abrir tareas", onOpenTasksView)}
-              onOpenAgents={action("Abrir agentes", onOpenAgentsView)}
-              onOpenTeam={action("Abrir equipo", onOpenTeamView)}
+              onOpenTasks={action(txt("Abrir tareas"), onOpenTasksView)}
+              onOpenAgents={action(txt("Abrir agentes"), onOpenAgentsView)}
+              onOpenTeam={action(txt("Abrir equipo"), onOpenTeamView)}
             />
 
             <EditorialPanels
@@ -260,8 +261,8 @@ export function CommandCenterEditorial({
               showTeam={show.team}
               showAgents={show.agents}
               canManageMembers={overview.canManageMembers}
-              onOpenTeam={action("Abrir equipo", onOpenTeamView)}
-              onOpenAgents={action("Abrir agentes", onOpenAgentsView)}
+              onOpenTeam={action(txt("Abrir equipo"), onOpenTeamView)}
+              onOpenAgents={action(txt("Abrir agentes"), onOpenAgentsView)}
               onAddAgent={() => setAgentModal(true)}
             />
           </>
@@ -273,7 +274,7 @@ export function CommandCenterEditorial({
           onClose={() => setAgentModal(false)}
           onCreated={async (agent) => {
             setAgentModal(false);
-            setNotice(`Agente "${agent.name}" creado. Ya aparece en la empresa.`);
+            setNotice(txt("Agente \"{name}\" creado. Ya aparece en la empresa.", { name: agent.name }));
             await onReload();
           }}
         />
@@ -285,15 +286,11 @@ export function CommandCenterEditorial({
           onClose={() => setMemberModal(false)}
           onCreated={async (result) => {
             setMemberModal(false);
-            const company = overview?.tenant.name ?? "la empresa";
+            const company = overview?.tenant.name ?? txt("la empresa");
             setNotice(
               result.created
-                ? `${result.user.name} tiene cuenta nueva y ya forma parte de ${company} como ${
-                    ROLE_LABEL[result.role]
-                  }. Puede entrar con su email y contraseña; más adelante con Google o GitHub usando el mismo email.`
-                : `${result.user.name} ya tenía cuenta; se ha añadido a ${company} como ${
-                    ROLE_LABEL[result.role]
-                  }.`,
+                ? txt("{name} tiene cuenta nueva y ya forma parte de {company} como {role}. Puede entrar con su email y contraseña; más adelante con Google o GitHub usando el mismo email.", { name: result.user.name, company, role: ROLE_LABEL[result.role] })
+                : txt("{name} ya tenía cuenta; se ha añadido a {company} como {role}.", { name: result.user.name, company, role: ROLE_LABEL[result.role] }),
             );
             await onReload();
           }}

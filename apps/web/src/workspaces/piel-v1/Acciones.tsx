@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight, Pencil, Plus, Search, Send, Trash2, type LucideIcon } from "lucide-react";
+import { txt } from "../../i18n";
 import { createMorphGesture, HOLD_MS, wrap } from "../world-studio-v1/gestures";
 import Enviar from "./Enviar";
 import type { Envio } from "./envio";
@@ -30,7 +31,7 @@ export interface AccionesProps {
 }
 type Que = "crear" | "editar" | "borrar" | "enviar";
 const DIBUJO: Record<Que, LucideIcon> = { crear: Plus, editar: Pencil, borrar: Trash2, enviar: Send };
-const DICE: Record<Que, string> = { crear: "Crear", editar: "Editar", borrar: "Borrar", enviar: "Enviar" };
+const DICE: Record<Que, string> = { crear: txt("Crear"), editar: txt("Editar"), borrar: txt("Borrar"), enviar: txt("Enviar") };
 const VISTO = "agntia_acciones_visto";
 
 /** Cuánto ocupa lo que ya hay abajo: la barra, la caja de pedir o el botón del chat. */
@@ -40,7 +41,7 @@ function useSuelo(): number {
     let raf = 0;
     const mide = () => {
       const alto = window.innerHeight;
-      const tapa = [...document.querySelectorAll<HTMLElement>(".mnav, .v2-content .es-ask, .v2-content .hc-tabs, .shell ~ .chat-fab")]
+      const tapa = [...document.querySelectorAll<HTMLElement>(".pu-dock, .v2-content .es-ask, .v2-content .hc-tabs, .shell ~ .chat-fab")]
         .map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0 && r.bottom > alto / 2 && r.top < alto && r.right > window.innerWidth - (alto < 500 ? 56 : 92));
       setSuelo(Math.min(alto * .6, Math.max(0, ...tapa.map((r) => alto - r.top)) + (alto < 500 ? 6 : 14)));
     };
@@ -48,6 +49,7 @@ function useSuelo(): number {
     const ojo = new ResizeObserver(pide), cambio = new MutationObserver(pide), zona = document.querySelector(".v2-content");
     mide(); ojo.observe(document.documentElement);
     if (zona) { ojo.observe(zona); cambio.observe(zona, { childList: true, subtree: true }); }
+    const pulgar = document.querySelector(".pu-dock"); if (pulgar) ojo.observe(pulgar);
     window.addEventListener("resize", pide);
     return () => { cancelAnimationFrame(raf); ojo.disconnect(); cambio.disconnect(); window.removeEventListener("resize", pide); };
   }, []);
@@ -63,7 +65,7 @@ export default function Acciones({ nombre, crear, cosas = [], sola = false, edit
   const dila = (t: string, ms = 1500) => { clearTimeout(reloj.current); setRotulo(t); reloj.current = setTimeout(() => setRotulo(null), ms); };
   useEffect(() => {
     document.documentElement.setAttribute("data-acciones", "");
-    try { if (todas.length > 1 && !localStorage.getItem(VISTO)) { localStorage.setItem(VISTO, "1"); dila("Desliza para cambiar", 4200); } } catch { /* sin memoria no se explica */ }
+    try { if (todas.length > 1 && !localStorage.getItem(VISTO)) { localStorage.setItem(VISTO, "1"); dila(txt("Desliza para cambiar"), 4200); } } catch { /* sin memoria no se explica */ }
     return () => { clearTimeout(reloj.current); document.documentElement.removeAttribute("data-acciones"); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -72,7 +74,7 @@ export default function Acciones({ nombre, crear, cosas = [], sola = false, edit
     if (q === "editar") { setElige(null); editar?.(c.id); return; }
     if (q === "borrar") { setElige(null); setSegura(c); return; }
     setBusy(true);
-    try { const e = await enviar!(c.id); setElige(null); setSale(e); } catch (e) { setBad(said(e) || "No se ha podido preparar."); setElige("enviar"); } finally { setBusy(false); }
+    try { const e = await enviar!(c.id); setElige(null); setSale(e); } catch (e) { setBad(said(e) || txt("No se ha podido preparar.")); setElige("enviar"); } finally { setBusy(false); }
   };
   const usa = () => {
     if (!que) return;
@@ -98,7 +100,7 @@ export default function Acciones({ nombre, crear, cosas = [], sola = false, edit
     {createPortal(<div className="ac-lugar" style={{ bottom: suelo }}>
       {rotulo && <span className="ac-rotulo" aria-hidden="true">{rotulo}</span>}
       <button type="button" className="ac-boton" data-que={que} data-pulsa={pulsa || undefined} style={{ "--pulsa": `${HOLD_MS}ms` } as React.CSSProperties}
-        aria-label={todas.length > 1 ? `${dice}. ${nombre}. Desliza para cambiar, ${at + 1} de ${todas.length}` : `${dice}. ${nombre}`} aria-keyshortcuts="ArrowLeft ArrowRight"
+        aria-label={todas.length > 1 ? txt("{accion}. {nombre}. Desliza para cambiar, {actual} de {total}", { accion: dice, nombre, actual: at + 1, total: todas.length }) : txt("{accion}. {nombre}", { accion: dice, nombre })} aria-keyshortcuts="ArrowLeft ArrowRight"
         onPointerDown={(e) => { e.stopPropagation(); if (e.button !== 0) return; gastado.current = false; if (gesto.down(e.pointerId, e.clientX, e.clientY)) e.currentTarget.setPointerCapture?.(e.pointerId); }}
         onPointerMove={(e) => { e.stopPropagation(); gesto.move(e.pointerId, e.clientX, e.clientY); }}
         onPointerUp={(e) => { e.stopPropagation(); gesto.up(e.pointerId); }}
@@ -110,9 +112,9 @@ export default function Acciones({ nombre, crear, cosas = [], sola = false, edit
       </button>
     </div>, document.body)}
     {elige && <Cual que={elige} nombre={nombre} cosas={elige === "borrar" && borrar?.vale ? cosas.filter((c) => borrar.vale!(c.id)) : cosas} busy={busy} bad={bad} {...(crear ? { crear: { ...crear, haz: () => { setElige(null); crear.haz(); } } } : {})} onClose={() => { setElige(null); setBad(""); }} onElige={(c) => void con(elige, c)} />}
-    {segura && borrar && <Hoja title={`¿${borrar.dice ?? "Borrar"} «${segura.nombre}»?`} onClose={() => { setSegura(null); setBad(""); }}>
+    {segura && borrar && <Hoja title={txt("¿{accion} «{nombre}»?", { accion: borrar.dice ?? txt("Borrar"), nombre: segura.nombre })} onClose={() => { setSegura(null); setBad(""); }}>
       <p className="pz-quiet">{borrar.aviso(segura)}</p>{bad && <p className="pz-error" role="alert">{bad}</p>}
-      <div className="pz-wrap"><button type="button" className="pz-second" data-danger disabled={busy} onClick={() => { setBusy(true); setBad(""); borrar.haz(segura.id).then(() => { setSegura(null); dila("Hecho"); }, (e: unknown) => setBad(said(e) || "No se ha podido borrar.")).finally(() => setBusy(false)); }}>{busy ? "Un momento…" : borrar.dice ?? "Borrar"}</button><button type="button" className="pz-second" onClick={() => setSegura(null)}>No, dejarlo</button></div>
+      <div className="pz-wrap"><button type="button" className="pz-second" data-danger disabled={busy} onClick={() => { setBusy(true); setBad(""); borrar.haz(segura.id).then(() => { setSegura(null); dila(txt("Hecho")); }, (e: unknown) => setBad(said(e) || txt("No se ha podido borrar."))).finally(() => setBusy(false)); }}>{busy ? txt("Un momento…") : borrar.dice ?? txt("Borrar")}</button><button type="button" className="pz-second" onClick={() => setSegura(null)}>{txt("No, dejarlo")}</button></div>
     </Hoja>}
     {sale && <Enviar envio={sale} onClose={() => setSale(null)} />}
   </>;
@@ -121,11 +123,11 @@ export default function Acciones({ nombre, crear, cosas = [], sola = false, edit
 function Cual({ que, nombre, cosas, busy, bad, crear, onClose, onElige }: { que: Exclude<Que, "crear">; nombre: string; cosas: readonly Cosa[]; busy: boolean; bad: string; crear?: { dice: string; haz: () => void }; onClose: () => void; onElige: (c: Cosa) => void }) {
   const [texto, setTexto] = useState(""), llano = (s: string) => s.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase();
   const salen = cosas.filter((c) => llano(`${c.nombre} ${c.detalle ?? ""}`).includes(llano(texto.trim()))), Icono = DIBUJO[que];
-  return <Hoja title={`¿Qué quieres ${DICE[que].toLowerCase()}?`} onClose={onClose}>
-    {cosas.length > 7 && <label className="es-search"><Search size={19} aria-hidden="true" /><input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={`Buscar en ${nombre}`} aria-label={`Buscar en ${nombre}`} enterKeyHint="search" /></label>}
+  return <Hoja title={txt("¿Qué quieres {accion}?", { accion: DICE[que].toLowerCase() })} onClose={onClose}>
+    {cosas.length > 7 && <label className="es-search"><Search size={19} aria-hidden="true" /><input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={txt("Buscar en {nombre}", { nombre })} aria-label={txt("Buscar en {nombre}", { nombre })} enterKeyHint="search" /></label>}
     {bad && <p className="pz-error" role="alert">{bad}</p>}
     <div className="pz-list">{salen.slice(0, 60).map((c) => <button key={c.id} type="button" disabled={busy} onClick={() => onElige(c)}><span className="ac-chico" data-que={que}><Icono size={18} aria-hidden="true" /></span><span><b>{c.nombre}</b>{c.detalle && <small>{c.detalle}</small>}</span><ChevronRight size={18} aria-hidden="true" /></button>)}</div>
-    {salen.length > 60 && <p className="pz-quiet">Salen las primeras 60. Escribe para buscar las demás.</p>}
-    {!salen.length && <div className="ac-nada"><p className="pz-quiet">{cosas.length ? "No encuentro nada con eso." : "Aquí todavía no hay nada."}</p>{!cosas.length && crear && <button type="button" className="pz-main" onClick={crear.haz}><Plus size={18} /> {crear.dice}</button>}</div>}
+    {salen.length > 60 && <p className="pz-quiet">{txt("Salen las primeras 60. Escribe para buscar las demás.")}</p>}
+    {!salen.length && <div className="ac-nada"><p className="pz-quiet">{cosas.length ? txt("No encuentro nada con eso.") : txt("Aquí todavía no hay nada.")}</p>{!cosas.length && crear && <button type="button" className="pz-main" onClick={crear.haz}><Plus size={18} /> {crear.dice}</button>}</div>}
   </Hoja>;
 }

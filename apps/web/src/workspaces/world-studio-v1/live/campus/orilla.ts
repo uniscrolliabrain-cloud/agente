@@ -1,4 +1,5 @@
 // ORILLA_V1 - la orilla del lago habitada: casas en las que se entra, muelles, árboles y el camino que las une.
+import { txt } from "../../../../i18n";
 import * as pc from "playcanvas";
 import { ponLetras } from "./letras";
 import { camino, largoRampa, sitios, type Sitio } from "./orilla-datos";
@@ -107,7 +108,7 @@ export class Orilla {
   }
   /** Zona donde hay paredes y suelos que mirar. */
   dentro(wx: number, wz: number) { const c = this.caja; return wx > c.x0 && wx < c.x1 && wz > c.z0 && wz < c.z1; }
-  donde(wx: number, wz: number) { const s = this.sitios.find((q) => Math.hypot(q.x - wx, q.z - wz) < 15); return s ? `Casa de ${s.h.nombre}` : null; }
+  donde(wx: number, wz: number) { const s = this.sitios.find((q) => Math.hypot(q.x - wx, q.z - wz) < 15); return s ? txt("Casa de {nombre}", { nombre: s.h.nombre }) : null; }
   get asientos(): Asiento[] { return this.casas.flatMap((c) => c.cerca?.asientos ?? []); }
   /** Levanta la casa de una vez: al llegar de golpe nadie se cae por el suelo. */
   carga(c: Alzada) { if (c.cerca || !this.pintor.listo) return; c.cerca = this.obra(c.s, "cerca"); c.lejos.e.enabled = false; }

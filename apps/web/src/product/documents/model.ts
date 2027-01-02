@@ -1,4 +1,5 @@
 import type {Ref,Read} from "../base/contracts";
+import { txt, local } from "../../i18n";
 import {refKey,sameRevision} from "../base/contracts";
 export type DocumentItem=Readonly<{ref:Ref;name:string;mimeType:string;size:number;createdAt:string;pageCount?:number}>;
 export type DocumentFilter=Readonly<{query?:string;mimeType?:string;/** Visible format name: several MIME types can share one. */format?:string;sort?:"recent"|"name"|"size"}>;
@@ -9,7 +10,7 @@ export function filterDocuments(items:readonly DocumentItem[],filter:DocumentFil
  const result:DocumentItem[]=[];
  for(const item of items){
   const key=refKey(item.ref);
-  if(seen.has(key))throw Error("Duplicate document reference");
+  if(seen.has(key))throw Error(txt("Duplicate document reference"));
   seen.add(key);
   if((!q||normalize(item.name).includes(q))&&(!filter.mimeType||item.mimeType===filter.mimeType)&&(!filter.format||formatName(item.mimeType)===filter.format))result.push(item);
  }
@@ -20,10 +21,10 @@ export function filterDocuments(items:readonly DocumentItem[],filter:DocumentFil
  });
 }
 export function formatSize(bytes:number):string{
- if(!Number.isSafeInteger(bytes)||bytes<0)return "Tamaño desconocido";
+ if(!Number.isSafeInteger(bytes)||bytes<0)return txt("Tamaño desconocido");
  const units=["B","KB","MB","GB","TB"];
  let value=bytes,index=0;while(value>=1000&&index<units.length-1){value/=1000;index++;}
- return new Intl.NumberFormat("es-ES",{maximumFractionDigits:index?1:0}).format(value)+" "+units[index];
+ return new Intl.NumberFormat(local(),{maximumFractionDigits:index?1:0}).format(value)+" "+units[index];
 }
 const canonicalMime=(value:string)=>value.split(";")[0]?.trim().toLowerCase()??"";
 const imageTypes=new Set(["image/png","image/jpeg","image/webp","image/gif","image/avif"]);
@@ -41,12 +42,12 @@ export function formatName(mimeType:string):string{
  if(mime==="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")return "Excel";
  if(mime==="application/vnd.openxmlformats-officedocument.presentationml.presentation")return "PowerPoint";
  if(mime==="text/csv")return "CSV";
- if(mime==="text/plain")return "Texto";
+ if(mime==="text/plain")return txt("Texto");
  if(mime==="application/json")return "JSON";
- if(mime?.startsWith("image/"))return "Imagen";
+ if(mime?.startsWith("image/"))return txt("Imagen");
  if(mime?.startsWith("audio/"))return "Audio";
- if(mime?.startsWith("video/"))return "Vídeo";
- return "Archivo";
+ if(mime?.startsWith("video/"))return txt("Vídeo");
+ return txt("Archivo");
 }
 const previewLimits={image:20_000_000,text:256_000} as const;
 /** What may be shown inline. The bytes must match the registered file: same exact revision,

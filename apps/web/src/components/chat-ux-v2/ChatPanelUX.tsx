@@ -24,6 +24,7 @@ import { useCodeWork } from "../code-work/useCodeWork";
 import { InterlocutorLine, type ChatInterlocutor } from "../../transversal/InterlocutorLine";
 import TransversalInbox from "../../transversal/TransversalInbox";
 
+import { txt } from "../../i18n";
 export interface ChatUXState {
   responseRevisions?: ResponseRevisionSeries[];
   editResponse?: (edit: ResponseEdit) => Promise<void>;
@@ -59,7 +60,7 @@ interface Props {
 
 function greetingFor(name?: string): string {
   const hour = new Date().getHours();
-  const salutation = hour < 6 || hour >= 21 ? "Buenas noches" : hour < 13 ? "Buenos días" : "Buenas tardes";
+  const salutation = hour < 6 || hour >= 21 ? txt("Buenas noches") : hour < 13 ? txt("Buenos días") : txt("Buenas tardes");
   const firstName = (name ?? "").trim().split(" ")[0];
   return firstName ? `${salutation}, ${firstName}` : salutation;
 }
@@ -70,7 +71,7 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
   useEffect(() => { const take = () => { const text = takeDraft(); if (text) setSeed(text); }; take(); return onDraft(take); }, []);
   // CODE_WORK_UI_V1 - trabajos de codigo encargados desde este chat.
   const codeWork = useCodeWork();
-  const views = useChatViews(chat.threadId, chat.streaming, chat.messages);
+  const views = useChatViews(chat.threadId, chat.streaming, chat.messages, setSeed);
   const starts = useMemo(() => pieceStarts(chat.agent ?? null, chat.messages), [chat.agent, chat.messages]);
   const before = <AgentTimeline agent={chat.agent ?? null} threadId={chat.threadId} {...(chat.timeline ? { actions: chat.timeline } : {})} />;
   const isEmpty = chat.messages.length === 0 && !chat.streaming;

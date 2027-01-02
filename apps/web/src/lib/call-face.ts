@@ -1,6 +1,7 @@
 // CALLS_V1 - la cara de quien habla, con Anam. Recibe la voz ya hecha y mueve los labios con ella.
 // Se carga solo al abrir una videollamada.
 import { AnamEvent, createClient } from "@anam-ai/js-sdk";
+import { txt } from "../i18n";
 import type { Speaker } from "./call-voice";
 import { FACE_RATE } from "./call-face-rate";
 
@@ -15,16 +16,16 @@ export async function openFace(token: string, video: HTMLVideoElement, signal: A
   const close = () => { if (closed) return; closed = true; until = 0; video.srcObject = null; void client.stopStreaming().catch(() => {}); };
   try {
     await new Promise<void>((resolve, reject) => {
-      const late = setTimeout(() => reject(new Error("Su cara tarda demasiado. Sigue con la voz.")), 15_000);
+      const late = setTimeout(() => reject(new Error(txt("Su cara tarda demasiado. Sigue con la voz."))), 15_000);
       const settle = (work: () => void) => { clearTimeout(late); signal.removeEventListener("abort", stopped); work(); };
       const stopped = () => settle(() => reject(new DOMException("Cancelado", "AbortError")));
       signal.addEventListener("abort", stopped, { once: true });
       client.addListener(AnamEvent.SESSION_READY, () => settle(resolve));
       client.addListener(AnamEvent.CONNECTION_CLOSED, () => {
-        settle(() => reject(new Error("No se pudo abrir su cara. Sigue con la voz.")));
+        settle(() => reject(new Error(txt("No se pudo abrir su cara. Sigue con la voz."))));
         if (!closed) { closed = true; until = 0; video.srcObject = null; onLost(); }
       });
-      client.streamToVideoElement(video.id).catch(() => settle(() => reject(new Error("No se pudo abrir su cara. Sigue con la voz."))));
+      client.streamToVideoElement(video.id).catch(() => settle(() => reject(new Error(txt("No se pudo abrir su cara. Sigue con la voz.")))));
     });
   } catch (error) { close(); throw error; }
   let input = client.createAgentAudioInputStream({ encoding: "pcm_s16le", sampleRate: FACE_RATE, channels: 1 });

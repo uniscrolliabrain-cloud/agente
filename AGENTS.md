@@ -2,7 +2,7 @@
 
 Lee primero [README](README.md), [Arquitectura](docs/manual/03-ARQUITECTURA.md), [Kernel](docs/manual/07-KERNEL.md), [Runtime](docs/manual/08-RUNTIME.md) y el documento del ámbito encargado. Las rutas y esquemas del código prevalecen frente a textos desactualizados. El archivo `docs/legacy/` conserva evidencia histórica, no instrucciones activas.
 
-Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agntia](docs/mapa/MAPA.md). Para saber qué hace cada carpeta y cada archivo sin leer el repositorio entero, el [mapa del código](docs/mapa/CODIGO.md). La versión de lo último que hay en `main` está en la [rama `mapa`](https://github.com/uniscrolliabrain-cloud/agente/blob/mapa/docs/mapa/CODIGO.md). Orientan; no autorizan a cambiar nada. Qué documentos valen hoy: [índice](docs/README.md).
+Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agntia](docs/mapa/MAPA.md). Para saber qué hace cada carpeta y cada archivo sin leer el repositorio entero, el [mapa del código](docs/mapa/CODIGO.md). Si te hablan de una pantalla por su número (D03, M02), o te mandan una captura con círculos rojos y verdes, usa el [mapa de pantallas](docs/mapa/pantallas/README.md). La versión de lo último que hay en `main` está en la [rama `mapa`](https://github.com/uniscrolliabrain-cloud/agente/blob/mapa/docs/mapa/CODIGO.md). Orientan; no autorizan a cambiar nada. Qué documentos valen hoy: [índice](docs/README.md).
 
 ## Dónde estamos
 

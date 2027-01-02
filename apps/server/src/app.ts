@@ -4,6 +4,7 @@ import { androidAssetLinks, installationWebRoutes } from "./installation-web.ts"
 import { contratoEnFichas, ejecutoresDeFichas } from "./fichas-capacidades.ts";
 import { capacidadesDePatrimonio, hazPatrimonio, listaDeOperaciones, patrimonioRoutes, patrimonioToolset } from "./patrimonio/index.ts";
 import { Neo4j, neo4jDelEntorno } from "./patrimonio/neo4j.ts";
+import { capacidadesDeRender, Motor, Render, renderRoutes, renderToolset } from "./render/index.ts";
 import { installCapabilityBatch, type InstalledCapabilityEvidence } from "./capability-installations.ts";
 // EVENTBUS_APP_WIRE_V1
 import { randomUUID, timingSafeEqual } from "node:crypto";
@@ -14,6 +15,8 @@ import { fileURLToPath } from "node:url";
 import { MessageSchema } from "@ag-ui/core";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { webComercial } from "./web-comercial.ts";
+import { portadaSol, SOL_ORIGIN } from "./portada-sol.ts";
+import { descargarRoutes } from "./descargar.ts";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -26,9 +29,11 @@ import { createResendWorkspace } from "./resend-workspace.ts";
 import { resendDeliveryRoutes } from "./resend-delivery.ts";
 import { agentConfigured, makeRuntime, chatAgent } from "./agent.ts";
 import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
+import { llavePuente } from "./code-puerta.ts";
 import { abiertoEnJuego, esJuego, JUEGO_TENANT, juegoRoutes, puertaDelJuego, type PuertaCode } from "./juego.ts";
-import { MARCO_CSP, MARCO_HTML, montaCodeJuego } from "./juego-code.ts";
+import { MARCO_CSP, MARCO_HTML, montaCodeJuego, personaDe } from "./juego-code.ts";
 import { agenteDelChat } from "./juego-casa.ts";
+import { GALERIA_ABIERTA, galeriaAbierta } from "./juego-galeria.ts";
 import { imagenesDeMaya } from "./juego-imagen.ts";
 import { readCompanyBrand } from "./company-brand.ts";
 import { createAuth } from "./auth.ts";
@@ -65,8 +70,11 @@ import { RateLimiter } from "./rate-limit.ts";
 import { requestLogger } from "./middleware/request-logger.ts";
 import { openRouterLaneKey } from "./modelos.ts";
 import { type CreaConIa, montaEstudio } from "./estudio-app.ts";
+import { clipsRoutes, MAX_CLIP } from "./clips.ts";
+import { hayLimpieza, limpia } from "./clips-limpia.ts";
 import { montaMusica } from "./musica-ia.ts";
 import { creacionesDe, crearToolset, lleva } from "./crear-tools.ts";
+import { conRecibo, recibosDe } from "./recibos.ts";
 import { creaGasto } from "./motores-gasto.ts";
 import { apuntaCoste } from "./engine/observation/provider-usage.ts";
 import { MediaSession, authorizeMedia, cookieSecure, readCookie } from "./code/video-media-session.ts";
@@ -109,10 +117,12 @@ import { waitingOrder } from "./engine/views/waiting-cards.ts";
 import { professionalRoutes } from "./professional-routes.ts";
 import { agendaRoutes, founderBoard } from "./agenda-routes.ts";
 import { completeWithModel, mailToolset } from "./mail/agent.ts";
+import { GPU_MAQUINA, rutasDeLaMaquina, rutasGpuPersona, type GpuDeps } from "./gpu.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
-import { LibroDeAgntia } from "./libro.ts";
+import { LibroDeAgntia, visible } from "./libro.ts";
+import { proyectosPreparados } from "./patrimonio/preparados.ts";
 import { libroRoutes } from "./libro-routes.ts";
 import { libroToolset } from "./libro-tools.ts";
 import { estadoInteligencia } from "./engine/cognition/v2/estado.ts";
@@ -212,11 +222,15 @@ export async function createApp(
     composioFetch?: typeof fetch;
     callsFetch?: typeof fetch;
     worldsFetch?: typeof fetch;
+    /** AGNTIA_RENDER_V1 - para las pruebas: el motor 3D y cada cuánto se le pregunta. */
+    renderFetch?: typeof fetch; renderCadaMs?: number;
     eliaFetch?: typeof fetch;
     modelosFetch?: typeof fetch;
     /** CORREO_V1 - envío y modelo de prueba. */
     mailSend?: ConstructorParameters<typeof MailService>[0]["send"];
     mailComplete?: import("./mail/agent.ts").Complete;
+    /** Espacio mínimo libre en disco para Drive; las pruebas lo ponen a cero. */
+    driveKeepFree?: number;
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
 ) {
@@ -658,6 +672,8 @@ export async function createApp(
   }
   // PATRIMONIO_V1 - lo que un procedimiento puede hacer con los archivos y el patrimonio, con los permisos del agente que lo lleva.
   for (const { contrato, ejecuta } of capacidadesDePatrimonio(() => patrimonio, (owner) => loHizo(bus, owner), listaDeOperaciones())) { agent.capabilities.register(contrato); agent.toolExecutors.set(contrato.id, ejecuta); }
+  // AGNTIA_RENDER_V1 - el estudio 3D, con el permiso que cada persona haya dado al agente que lleva el procedimiento.
+  for (const { contrato, ejecuta } of capacidadesDeRender(() => render, (owner) => loHizo(bus, owner))) { agent.capabilities.register(contrato); agent.toolExecutors.set(contrato.id, ejecuta); }
   const installedCapabilityEvidence: InstalledCapabilityEvidence[] = [];
   // MT4 LEE_ESCANEOS_V1 - el paquete Damask lee escaneos con el perfil de lectura que ya tenga la empresa.
   const damaskBase = options.childCapabilityPorts?.damask ?? (() => { try { return resolveDamaskHostPortsFromEnv(process.env); } catch { return undefined; } })();
@@ -743,7 +759,7 @@ export async function createApp(
   const app = new Hono<{
     Variables: { owner: string; actor?: Actor; ctx: AppCtx };
   }>();
-  const origins = new Set([...config.allowedOrigins, new URL(config.publicUrl).origin]);
+  const origins = new Set([...config.allowedOrigins, new URL(config.publicUrl).origin, SOL_ORIGIN]);
   /**
    * Prepara el workspace de un usuario ya autenticado. El sembrado de ejemplo vivia solo en
    * POST /api/session con el owner "local-user", asi que quien entraba por /api/auth/login
@@ -779,7 +795,8 @@ export async function createApp(
     }
     if (config.mode === "sample" || !await esJuego(db, company)) return "cerrada";
     const [me, membership] = await Promise.all([users.getById(userId), tenantService.findMembership(userId, company)]);
-    return me?.active && membership ? puertaDelJuego() : "cerrada";
+    if (!me?.active || !membership) return "cerrada";
+    const suya = puertaDelJuego(); return typeof suya === "string" ? suya : { ...suya, persona: personaDe(userId) };
   };
   const codeDoor = async (principal: AppCtx): Promise<PuertaCode> =>
     principal.actor.kind === "human" && principal.actor.userId === principal.owner ? codeDoorFor(principal.owner, principal.tenantId) : "cerrada";
@@ -800,7 +817,7 @@ export async function createApp(
     if (range && !/^bytes=(?:\d{1,15}-(?:\d{1,15})?|-\d{1,15})$/.test(range)) return c.json({ error: "invalid_range" }, 416);
     try {
       const response = await fetch(`${door.base}/video/projects/${allowed.parts.project}/assets/${allowed.parts.asset}/preview/${allowed.parts.kind}`, {
-        headers: { authorization: "Bearer " + door.llave, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal,
+        headers: { ...llavePuente(door), ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal,
       });
       if (!response.ok) return c.json({ error: response.status === 404 ? "media_not_ready" : "code_unavailable" }, response.status === 404 ? 404 : 503);
       const headers = new Headers({ "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff" });
@@ -834,6 +851,10 @@ export async function createApp(
       credentials: true,
     }),
   );
+  // PORTADA_SOL_V1 - la misma app con otra puerta; solo cambia el nombre de la página.
+  app.use("*", portadaSol(webDist));
+  // DESCARGAR_MUNDO_V1 - enlace corto para mandar por móvil: APK firmado o instalación desde el navegador.
+  app.route("/", descargarRoutes());
   // MEDIATECA_V1 - la subida de la mediateca lleva su propio límite (vídeos).
   const generalBodyLimit = bodyLimit({
       maxSize: 12 * 1024 * 1024,
@@ -843,8 +864,10 @@ export async function createApp(
     maxSize: MEDIA_MAX_BYTES + 1024 * 1024,
     onError: (c) => c.json({ error: `El archivo supera el máximo de ${Math.round(MEDIA_MAX_BYTES / 1048576)} MB` }, 413),
   });
+  const clipBodyLimit = bodyLimit({ maxSize: MAX_CLIP + 1024 * 1024, onError: (c) => c.json({ error: "Cada clip puede pesar hasta 60 MB" }, 413) });
   app.use("*", (c, next) =>
     c.req.method === "POST" && c.req.path === "/api/mediateca" ? mediaBodyLimit(c, next)
+      : c.req.method === "POST" && c.req.path === "/api/clips" ? clipBodyLimit(c, next)
       : c.req.method === "POST" && c.req.path === MAIL_ENTRY ? next() : generalBodyLimit(c, next)); // CORREO_V1: su ruta pone su límite.
   app.onError((error, c) => {
     if (error instanceof z.ZodError) {
@@ -911,7 +934,7 @@ export async function createApp(
   };
   // MT3 DAMASK_DRIVE_V2 - los archivos elegidos guardan versiones en Damask; Drive sigue mandando.
   const damaskDriveRef: { actual?: DamaskDrive } = {};
-  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()), documentos: rag, aCargoDe,
+  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, ...(options.driveKeepFree !== undefined ? { keepFree: options.driveKeepFree } : {}), isMember: (id) => memberOf(id, inTenant()), documentos: rag, aCargoDe,
     versiones: {
       admite: async (owner, id, size) => damaskDriveRef.actual?.admite(owner, id, size),
       cambiado: async (owner, node, antes, apunta) => await damaskDriveRef.actual?.cambiado(owner, node, antes, apunta) ?? false,
@@ -921,6 +944,10 @@ export async function createApp(
   damaskDriveRef.actual = damaskDrive;
   const profiles = new Profiles(tdb, { owner: async (id) => (await tenantService.findMembership(id, inTenant()))?.role === "owner" });
   app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
+  // GPU_BLENDER_V1 - va antes de la sesión de personas: quien llama es la máquina, con la suya.
+  const gpuDeps: GpuDeps = { drive, url: new URL(config.publicUrl).origin, avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave),
+    puente: () => process.env.CODE_BRIDGE_TOKEN && process.env.CODE_PROXY_ENABLED === "1" && config.mode !== "sample" ? { base: codeBridgeBase(), llave: process.env.CODE_BRIDGE_TOKEN } : null };
+  app.route(GPU_MAQUINA, rutasDeLaMaquina(gpuDeps));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
   // authzMiddleware: lo llama el proveedor, que no manda un Bearer, asi que detras
   // del middleware de auth recibiria 401 y el canal quedaria muerto en produccion.
@@ -1066,6 +1093,7 @@ export async function createApp(
     (config.personalSession === undefined && PUBLIC_ACCOUNT_PATHS.test(path)) ||
     path === "/api/auth/semanal/baja" || // el enlace del correo semanal: su firma es el permiso
     path === "/api/portal" || // la página de un cliente: su llave es el permiso
+    GALERIA_ABIERTA.test(path) || // las imágenes de todos, para Claude: su llave es el permiso
     path === "/api/auth/regalo/abrir" ||
     path === "/api/auth/regalo/crear" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
@@ -1339,11 +1367,17 @@ export async function createApp(
   const patrimonio = hazPatrimonio({ db: tdb, drive, conocimiento: { files }, rag, fichas: () => fichas, quienEs: () => quienEs, complete: completa, neo4j: conNeo4j ? new Neo4j(conNeo4j) : undefined,
     lector: async (tenantId) => { const x = (await agent.tenantConfigForTenant(tenantId))?.knowledgeRecording; return x?.apiKey && x.provider === "google" && (!x.baseUrl || x.baseUrl.replace(/\/+$/, "") === "https://generativelanguage.googleapis.com/v1beta") ? { model: x.model, apiKey: x.apiKey } : null; },
     lleno: (tenantId) => enElTope(db, tenantId), coste: (tenantId, model, usd) => apuntaCoste(db, tenantId, { persona: null, model, usd }), capacidades: () => agent.capabilities.list(), chats: (owner, texto) => searchChats(tdb, owner, { texto }),
-    avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave) });
+    avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave),
+    // PROYECTOS_V1 - lo del libro que ve cada persona, y los proyectos ya escritos en clientes/<empresa>/proyectos.
+    paginas: async (q, ids) => { const a = await libro.abre(), ve = visible(await isFounderIdentity(q.owner, q.tenantId)); return new Map(ids.flatMap((id) => { const p = a?.porId.get(id); return p && ve(p) ? [[id, { titulo: p.titulo, resumen: p.resumen }] as const] : []; })); },
+    preparados: (tenantId) => proyectosPreparados(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) });
+  // AGNTIA_RENDER_V1 - proyectos 3D; Blender corre en su propio servicio y las piezas van al Drive de cada persona.
+  const render = new Render({ db: tdb, drive, motor: new Motor(config.ownRender, options.renderFetch), quienEs: () => quienEs, avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave), ...(options.renderCadaMs ? { cadaMs: options.renderCadaMs } : {}),
+    personas: async (tenantId) => (await Promise.all((await users.list()).filter((u) => u.active).map(async (u) => (await tenantService.findMembership(u.id, tenantId)) ? [{ id: u.id, nombre: u.name }] : []))).flat() });
   // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
   const libro = new LibroDeAgntia(); // EL_LIBRO_V1
   const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId, turn) => (await Promise.all([
-    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner), { files }), patrimonioToolset(patrimonio, scope, owner, signal, personaId, loHizo(bus, owner), turn?.threadId), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner), { files }), patrimonioToolset(patrimonio, scope, owner, signal, personaId, loHizo(bus, owner), turn?.threadId), renderToolset(render, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
     todoDeToolset(fichas, quienEs, {
       notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
         .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
@@ -1351,20 +1385,9 @@ export async function createApp(
       chats: (texto) => searchChats(tdb, owner, { texto }),
     }, scope, owner, signal)])).filter((set) => set !== null);
   agent.companyTools = companyTools;
-  // CUIDADO_JUEGO_V1 - se avisa a quien dirige sin copiar lo escrito: lo de Maya y Gonzo lo lee en los chats.
-  const avisaDeCuidado = async (tenantId: string, owner: string, peligro: boolean, a: { quien: string; clave: string; chat?: string; /** Lo de Agntia Code es de cada uno: no se enseña ni se copia. */ privado?: boolean }) => {
-    // Lo que escribe quien dirige es suyo: no se le cuenta a nadie.
-    if ((await tenantService.findMembership(owner, tenantId))?.role === "owner") return;
-    const cuentas = (await accounts.all(tenantId)).filter((a) => a.userId !== owner), nombre = (await users.getById(owner))?.name ?? "Alguien";
-    const titulo = a.chat ? peligro ? "Mira este chat cuanto antes" : "Mira este chat" : peligro ? "Habla con esta persona cuanto antes" : "Aviso del juego";
-    const texto = a.chat ? `${nombre} ha escrito a ${a.quien} algo que conviene que leas. Está en sus chats.` : a.privado ? `${nombre} ha escrito algo delicado en ${a.quien}. Lo que escribe ahí es privado y no se copia: pregúntale cómo está.` : `${nombre} le ha dicho algo delicado a ${a.quien}, un personaje del juego. Esas charlas no se guardan: pregúntale cómo está.`;
-    for (const c of cuentas) if ((await tenantService.findMembership(c.userId, tenantId))?.role === "owner")
-      await agent.notify(c.userId, titulo, texto, undefined, a.clave, { persona: owner, ...(a.chat ? { chat: a.chat } : {}) });
-  };
-  agent.ownAgent = async (tenantId, owner = "", threadId) => await esJuego(db, tenantId) ? runInTenantScope({ tenantId, actorId: owner || "juego" }, () => agenteDelChat(tdb, owner, threadId, (que, quien, mensaje) =>
-    avisaDeCuidado(tenantId, owner, que.aviso === "peligro", { quien: quien === "maya" ? "Maya" : "Gonzo", clave: `cuidado:${owner}:${threadId}:${mensaje}`, ...(threadId ? { chat: threadId } : {}) }),
+  agent.ownAgent = async (tenantId, owner = "", threadId, dicho) => await esJuego(db, tenantId) ? runInTenantScope({ tenantId, actorId: owner || "juego" }, async () => agenteDelChat(tdb, owner, threadId,
     // MAYA_IMAGEN_V1 - con su tope por persona y día, y nunca en una alarma.
-    creaConIa && !enAlarma() ? async (hilo, mensaje, signal) => creaConIa ? imagenesDeMaya({ db: tdb, files, drive }, creaConIa, { tenantId, actorId: owner }, owner, { threadId: hilo, messageId: mensaje }, signal, loHizo(bus, owner), (c) => apuntaCoste(db, tenantId, c)) : null : undefined, typeof puertaDelJuego() !== "string")) : null;
+    creaConIa && !enAlarma() ? async (hilo, mensaje, signal) => creaConIa ? imagenesDeMaya({ db: tdb, files, drive }, creaConIa, { tenantId, actorId: owner }, owner, { threadId: hilo, messageId: mensaje }, signal, loHizo(bus, owner), (c) => apuntaCoste(db, tenantId, c)) : null : undefined, typeof puertaDelJuego() !== "string", dicho, (await users.getById(owner))?.idioma)) : null;
   agent.agentOfProcedure = (tenantId, sopId) => agentOfProcedure(personaRegistry, tenantId, sopId);
   agent.nameOfRecord = ({ tenantId, owner }, modulo, id) => runInTenantScope({ tenantId, actorId: owner }, async () => {
     const person = await quienEs(owner, tenantId), known = MODULO_IDS.find((m) => m === modulo);
@@ -1395,7 +1418,12 @@ export async function createApp(
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
     const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), encargoToolset(agent, tdb, personaRegistry, scope, owner, signal, { threadId, messageId, personaId }), github.toolset(scope, owner, signal), mailToolset(mail, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal), crear(scope, owner, signal, { threadId, messageId, personaId })])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));
-    return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
+    if (!sets.length) return null;
+    const tools = sets.flatMap((set) => set.tools), instructions = sets.map((set) => set.instructions).join("");
+    // RECIBOS_DEL_CHAT_V1 - sin mensaje de una persona no hay chat donde dejarlo.
+    if (!messageId) return { tools, instructions };
+    const conSuRecibo = await conRecibo(tdb, { tenantId: scope.tenantId, owner, threadId, messageId, personaId }, tools);
+    return { tools: conSuRecibo.tools, instructions: instructions + conSuRecibo.instructions };
   };
   // CODE_RUN_GOVERNED_V1 - el mismo bridge privado del Computer, como puerto del
   // runtime para la capacidad gobernada code_run. Apagado salvo CODE_RUN_ENABLED=1.
@@ -1428,7 +1456,7 @@ export async function createApp(
       },
     });
   });
-  // CODE_JUEGO_V2 - va antes que lo del fundador: en el espacio de juegos nada de /api/code llega a sus rutas.
+  // CODE_JUEGO_V2 - va antes que lo del fundador: en el espacio de juegos solo su Estudio y su vídeo pasan a esas rutas, cada uno a su puente.
   const enElJuego = async (principal: AppCtx) => {
     if (principal.tenantId !== JUEGO_TENANT || config.mode === "sample" || !await esJuego(db, principal.tenantId)) return null;
     if (principal.actor.kind !== "human" || principal.actor.userId !== principal.owner) return "cerrada" as const;
@@ -1436,9 +1464,8 @@ export async function createApp(
     return me?.active && membership ? { id: principal.owner, dirige: membership.role === "owner" } : "cerrada" as const;
   };
   montaCodeJuego(app as never, { quien: (c) => enElJuego(c.get("ctx") as AppCtx), puerta: () => puertaDelJuego(), db: tdb, completa,
-    sigue: async (c) => { const [quien, owner] = await Promise.all([enElJuego(c.get("ctx") as AppCtx), auth.owner(c.req.header("authorization"))]); return Boolean(quien && quien !== "cerrada" && quien.dirige && owner === c.get("owner")); },
-    nombre: async (id) => { const [membership, user] = await Promise.all([tenantService.findMembership(id, JUEGO_TENANT), users.getById(id).catch(() => null)]); return membership && user?.active ? user.name : null; },
-    avisa: (id, peligro) => runInTenantScope({ tenantId: JUEGO_TENANT, actorId: id }, () => avisaDeCuidado(JUEGO_TENANT, id, peligro, { quien: "Agntia Code", clave: `cuidado:${id}:code:${peligro}:${new Date().toISOString().slice(0, 13)}`, privado: true })) });
+    sigue: async (c) => { const [quien, owner] = await Promise.all([enElJuego(c.get("ctx") as AppCtx), auth.owner(c.req.header("authorization"))]); return Boolean(quien && quien !== "cerrada" && owner === c.get("owner")); },
+    nombre: async (id) => { const [membership, user] = await Promise.all([tenantService.findMembership(id, JUEGO_TENANT), users.getById(id).catch(() => null)]); return membership && user?.active ? user.name : null; } });
   // CODE_VIDEO_V1 - cookie de 15 min para el material ligero del panel. Solo fundador.
   app.post("/api/code/video/media-session", async (c) => {
     const principal = c.get("ctx");
@@ -1458,7 +1485,7 @@ export async function createApp(
     if (!/^[a-f0-9]{32}$/.test(project) || !/^[a-f0-9]{32}$/.test(upload) || !/^\d{1,12}$/.test(offset)) return c.json({ error: "code_route_denied" }, 404);
     try {
       const response = await fetch(`${door.base}/video/projects/${project}/uploads/${upload}/${offset}`, {
-        method: "PUT", headers: { authorization: "Bearer " + door.llave, "content-type": "application/octet-stream" },
+        method: "PUT", headers: { ...llavePuente(door), "content-type": "application/octet-stream" },
         body: await c.req.arrayBuffer(), redirect: "error", signal: AbortSignal.timeout(120_000),
       });
       return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -1476,7 +1503,7 @@ export async function createApp(
     if (!/^[a-f0-9]{32}$/.test(project)) return c.json({ error: "code_route_denied" }, 404);
     try {
       const response = await fetch(`${door.base}/video/projects/${project}`, {
-        method: "PATCH", headers: { authorization: "Bearer " + door.llave, "content-type": "application/json" }, body: await c.req.text(), redirect: "error", signal: AbortSignal.timeout(20_000),
+        method: "PATCH", headers: { ...llavePuente(door), "content-type": "application/json" }, body: await c.req.text(), redirect: "error", signal: AbortSignal.timeout(20_000),
       });
       return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
     } catch { return c.json({ error: "code_unavailable" }, 503); }
@@ -1502,7 +1529,7 @@ export async function createApp(
     if (door === "cerrada") return c.json({ error: "code_forbidden" }, 403);
     // Fixed private address, not a user-selected upstream.
     if (door === "sin_puente" || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
-    const { base, llave: token } = door;
+    const { base } = door, suya = llavePuente(door);
     const path = c.req.path.slice("/api/code".length);
     const terminalStream = /^\/terminals\/t-[a-f0-9]{8}\/stream$/;
     const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|covers\/[0-2]\.png|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
@@ -1528,7 +1555,7 @@ export async function createApp(
       cut.signal.addEventListener("abort", () => clearInterval(recheck), { once: true });
       c.req.raw.signal.addEventListener("abort", () => cut.abort(), { once: true });
       try {
-        const response = await fetch(base + path, { headers: { authorization: "Bearer " + token }, redirect: "error", signal: cut.signal });
+        const response = await fetch(base + path, { headers: { ...suya }, redirect: "error", signal: cut.signal });
         if (!response.ok || !response.body) {
           cut.abort();
           return c.json({ error: response.status === 404 ? "terminal_closed" : response.status === 403 ? "terminal_disabled" : "code_unavailable" }, response.status === 404 ? 404 : response.status === 403 ? 403 : 503);
@@ -1543,7 +1570,7 @@ export async function createApp(
       const { archivo } = z.strictObject({ archivo: z.uuid() }).parse(await c.req.json().catch(() => null));
       const file = await files.get(principal.owner, archivo), bytes = await files.bytes(principal.owner, archivo, principal.tenantId);
       try {
-        const response = await fetch(base + path, { method: "POST", redirect: "error", signal: AbortSignal.timeout(30_000), headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ name: file.name, data: bytes.toString("base64") }) });
+        const response = await fetch(base + path, { method: "POST", redirect: "error", signal: AbortSignal.timeout(30_000), headers: { ...suya, "content-type": "application/json" }, body: JSON.stringify({ name: file.name, data: bytes.toString("base64") }) });
         return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
       } catch { return c.json({ error: "code_unavailable" }, 503); }
     }
@@ -1551,7 +1578,7 @@ export async function createApp(
     if (videoFile.test(path)) {
       try {
         const range = c.req.header("range");
-        const response = await fetch(base + path, { headers: { authorization: "Bearer " + token, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal });
+        const response = await fetch(base + path, { headers: { ...suya, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal });
         const headers = new Headers({ "cache-control": "no-store", "x-content-type-options": "nosniff" });
         for (const name of ["content-type", "content-length", "content-range", "accept-ranges"]) { const value = response.headers.get(name); if (value) headers.set(name, value); }
         return new Response(response.body, { status: response.status, headers });
@@ -1577,12 +1604,12 @@ export async function createApp(
           const refs=z.array(z.strictObject({id:z.string().uuid()})).min(1).max(5).refine(items=>new Set(items.map(item=>item.id)).size===items.length).safeParse(parsed.attachments);
           if(!refs.success||!codeRunId||typeof parsed.sessionId!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(parsed.sessionId)||parsed.loop||parsed.sprint)return c.json({error:"invalid_code_attachments"},400);
           if(refs.data.length>1&&process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED!=="1")return c.json({error:"code_multiple_attachments_pending"},409);
-          const receipts=await transferCodeAttachments({files,owner:principal.owner,tenantId:principal.tenantId,sessionId:parsed.sessionId,runId:codeRunId.toLowerCase(),artifactIds:refs.data.map(ref=>ref.id),base,token});
+          const receipts=await transferCodeAttachments({files,owner:principal.owner,tenantId:principal.tenantId,sessionId:parsed.sessionId,runId:codeRunId.toLowerCase(),artifactIds:refs.data.map(ref=>ref.id),base,token:door.llave});
           body=JSON.stringify({...parsed,attachments:receipts.map(({id,sha256,name,mimeType,size})=>({id,sha256,metadata:{name,mimeType,size}}))});
         }
       }
       const response = await fetch(base + path + query, {
-        method, headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        method, headers: { ...suya, "content-type": "application/json" },
         ...(body !== undefined ? {body} : {}), redirect: "error", signal: AbortSignal.timeout(15000)
       });
       if(path==="/runs"){
@@ -1726,27 +1753,33 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1
   app.route("/api/gestoria", gestoriaRoutes(fichas, quienEs, gestoriaDelEntorno()));
   app.route("/api/portal", portalRoutes(fichas, (tenantId) => tenantService.publicName(tenantId)));
+  // Los correos que manda la propia app: el de los chats de la semana y el del espacio de juegos.
+  const semanalFrom = config.emailFrom, semanalSend = options.mailSend ?? (config.mode === "live" && resendKey && semanalFrom ? (message: Parameters<ResendClient["send"]>[0]) => new ResendClient({ apiKey: resendKey, from: semanalFrom }).send(message) : undefined);
+  let informeJuego: { start(): void; stop(): void; tick(): Promise<number> } | undefined;
   {
     const space = { drive, profiles, auth, users, complete: completa, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null, damask: damaskDrive };
     app.route("/api/drive", driveRoutes(space));
     app.route("/api/archivos", archivosRoutes({ drive, conocimiento: { files }, rag, complete: completa, nombre: async (id) => (await users.getById(id))?.name ?? "Alguien" })); // ARCHIVOS_V1
     app.route("/api/patrimonio", patrimonioRoutes(patrimonio)); // PATRIMONIO_V1
+    app.route("/api/render", renderRoutes(render)); // AGNTIA_RENDER_V1
+    app.route("/api/gpu", rutasGpuPersona({ ...gpuDeps, puede: (c) => isFounder(c.get("ctx") as AppCtx) })); // GPU_BLENDER_V1
     app.route("/api/perfil", profileRoutes(space));
     if (config.personalSession === undefined) {
       if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));
       app.route("/api/cuenta", accountRoutes(accounts));
-      if (!config.autonomousTenant) app.route("/api/juego", juegoRoutes({ db, records: tdb, users, tenants: tenantService, accounts, isFounder: (ctx) => isFounder(ctx as AppCtx),
-        completa, avisa: (owner, que, quien) => runInTenantScope({ tenantId: JUEGO_TENANT, actorId: owner }, () => avisaDeCuidado(JUEGO_TENANT, owner, que.aviso === "peligro", { quien: quien === "maya" ? "Maya" : "Gonzo", clave: `cuidado:${owner}:llamada:${quien}:${que.aviso}:${new Date().toISOString().slice(0, 13)}` })),
+      if (!config.autonomousTenant) { const juego = juegoRoutes({ db, records: tdb, users, tenants: tenantService, accounts, isFounder: (ctx) => isFounder(ctx as AppCtx),
+        completa,
+        galeria: { drive, adjunto: async (yo, id) => files.signed(yo, await files.get(yo, id)).url },
         dibujos: (userId, hilo) => creacionesDe({ db: tdb, files }, { tenantId: JUEGO_TENANT, actorId: userId }, hilo),
-        foto: async (viewer, id) => { const f = (await profiles.get(id)).foto; if (!f) return null; const u = new URL(auth.sign(viewer, `/api/perfil/imagen/${f}`)); return u.pathname + u.search; } }));
+        foto: async (viewer, id) => { const f = (await profiles.get(id)).foto; if (!f) return null; const u = new URL(auth.sign(viewer, `/api/perfil/imagen/${f}`)); return u.pathname + u.search; },
+        ...(semanalSend ? { envia: (m) => semanalSend({ ...m, from: semanalFrom ?? "chats@localhost.test" }) } : {}) }); app.route("/api/juego", juego.app);
+        app.route("/api/auth/galeria", galeriaAbierta({ db: tdb, drive, dentro: async (haz) => await esJuego(db, JUEGO_TENANT) && !(await tenantService.tenantState(JUEGO_TENANT)).suspended ? runInTenantScope({ tenantId: JUEGO_TENANT, actorId: "galeria" }, haz) : null })); informeJuego = juego.informe; }
     }
   }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   // MUNDO_3D_V1 - mundos y piezas de Gaming.
   app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}),
     ...(config.ownVoice ? { ownVoice: config.ownVoice } : {}),
-    // Un aviso por personaje, persona y hora: insistir no llena la campana.
-    avisa: async ({ tenantId, owner }, peligro, personaje) => { if (await esJuego(db, tenantId)) await runInTenantScope({ tenantId, actorId: owner }, () => avisaDeCuidado(tenantId, owner, peligro, { quien: personaje, clave: `cuidado:${owner}:mundo:${personaje}:${peligro}:${new Date().toISOString().slice(0, 13)}` })); },
     // Los personajes contestan con el modelo gratis de NVIDIA, que tarda un segundo. Si no está o falla, con el de siempre.
     complete: async (input) => {
       const rapido = options.mailComplete ? undefined : perfilDe(DE_FUERA);
@@ -1758,8 +1791,8 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/antesala", antesalaRoutes(antesala, ({ tenantId, owner, persona }) => persona ? isFounderIdentity(owner, tenantId) : Promise.resolve(false)));
   app.route("/api/motores", motoresRoutes(motores, dirige, (tenantId, owner, person) => talkIdOf(personaRegistry, tenantId, person, owner) !== null, creaGasto(db)));
   app.route("/api/elia", eliaRoutes(createElia({ db: tdb, memory, dirige, motores, nameOf: async (owner) => (await users.getById(owner))?.name.trim().split(/\s+/)[0], ...(options.eliaFetch ? { fetch: options.eliaFetch } : {}) })));
-  // MODELOS_CHAT_V1 - charla directa con cada modelo, sin herramientas ni datos de la empresa.
-  app.route("/api/modelos", modelosChatRoutes({ db: tdb, files, dirige, apunta: (tenantId, model, usd) => apuntaCoste(db, tenantId, { persona: "modelos", model, usd }), ...(options.modelosFetch ? { fetch: options.modelosFetch } : {}) }));
+  // MODELOS_CHAT_V1 - charla directa con cada modelo, sin datos de la empresa. GitHub, solo si la persona lo ha conectado.
+  app.route("/api/modelos", modelosChatRoutes({ github, db: tdb, files, dirige, apunta: (tenantId, model, usd) => apuntaCoste(db, tenantId, { persona: "modelos", model, usd }), ...(options.modelosFetch ? { fetch: options.modelosFetch } : {}) }));
   // DESPERTADOR_V1 - las alarmas de la agenda. El reloj solo lo arranca index.ts; aquí se monta.
   const despertador = new Despertador(tdb, {
     chat: (owner) => chatAgent(config, agent, owner, automationThreads),
@@ -1777,13 +1810,12 @@ app.post("/api/billing/customer", async (c) => {
       ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null, despertador));
   // FICHA_PROFESIONAL_V1 - su historia, sus procedimientos y su trabajo registrado.
   app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry, async (scope) => cognitionV2?.knowledge?.company(scope) ?? null));
-  app.route("/api/chat-views", chatViewsRoutes(tdb, readViews, (scope, threadId) => creacionesDe({ db: tdb, files }, scope, threadId)));
+  app.route("/api/chat-views", chatViewsRoutes(tdb, readViews, (scope, threadId) => creacionesDe({ db: tdb, files }, scope, threadId), (scope, threadId) => recibosDe(tdb, scope, threadId)));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   const olvido = new Olvido(tdb, db, cognitionV2 ? cognitionV2.context : null);
   // CHATS_SEMANALES_V1 - solo lo arranca index.ts, y solo con CHATS_SEMANALES=1.
   const personas = async () => (await Promise.all((await users.list()).filter((u) => u.active !== false && u.email).map(async (u) =>
     (await tenantService.membershipsFor(u.id)).map((m) => ({ id: u.id, tenantId: m.tenantId, nombre: u.name, correo: u.email, dirige: m.role === "owner" }))))).flat();
-  const semanalFrom = config.emailFrom, semanalSend = options.mailSend ?? (config.mode === "live" && resendKey && semanalFrom ? (message: Parameters<ResendClient["send"]>[0]) => new ResendClient({ apiKey: resendKey, from: semanalFrom }).send(message) : undefined);
   const semanal = new Semanal({ db: tdb, url: config.publicUrl.replace(/\/$/, ""), quienes: personas, firma: (m) => auth.seal(m), vale: (m, f) => auth.sealed(m, f),
     ...(semanalSend ? { envia: (m) => semanalSend({ ...m, from: semanalFrom ?? "chats@localhost.test" }) } : {}) });
   app.route("/api/auth/semanal", semanal.bajaRoutes());
@@ -2182,7 +2214,11 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   const { documentReadRoutes } = await import("./document-read-routes.ts");
   app.route("/api/documents", documentReadRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead, files));
   const { PapeleraArchivos, papeleraRoutes } = await import("./papelera-archivos.ts");
-  app.route("/api/papelera", papeleraRoutes(new PapeleraArchivos({ db: tdb, files, rag })));
+  const papeleraArchivos = new PapeleraArchivos({ db: tdb, files, rag });
+  app.route("/api/papelera", papeleraRoutes(papeleraArchivos));
+  // CLIPS_V1 - los clips de sonido de cada persona. Con El Mundo solo comparte el fundador, y allí dentro quien dirige.
+  app.route("/api/clips", clipsRoutes({ db: tdb, files, papelera: () => papeleraArchivos, limpia, hayLimpieza,
+    comparte: async (c) => { const ctx = c.get("ctx") as unknown as AppCtx, dentro = await enElJuego(ctx); return dentro ? dentro !== "cerrada" && dentro.dirige : await esJuego(db, JUEGO_TENANT) && await isFounderIdentity(ctx.owner, ctx.tenantId); } }) as never);
   app.post("/api/files", async (c) => {
     const data = await c.req.parseBody();
     const file = data.file;
@@ -2421,6 +2457,6 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   // browse_web. Los tests la sustituyen para probar backoff/reintentos sin
   // depender de un browser worker real, en vez de inventar un modo de fallo
   // en el producto.
-  return { app, despertador, semanal, personas, patrimonio, auth, files, actions, workspace, agent, computer, users, bus, browser, installedCapabilityEvidence: Object.freeze(installedCapabilityEvidence.map(entry => Object.freeze(entry))) };
+  return { app, despertador, semanal, informeJuego, personas, patrimonio, auth, files, actions, workspace, agent, computer, users, bus, browser, installedCapabilityEvidence: Object.freeze(installedCapabilityEvidence.map(entry => Object.freeze(entry))) };
 }
 // IMPORTS_BACKEND_FIXED

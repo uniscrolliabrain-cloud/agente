@@ -1,4 +1,5 @@
 // MESA_DJ_V1 - la mesa por dentro: dos platos, mezclador, efectos, sync, bucles, auriculares y grabación. No sabe nada de botones: la sencilla, la pro y el DJ usan esta misma.
+import { txt } from "../i18n";
 import { desfase, golpeEn, iguala, segDe, type Analisis } from "../../../../packages/domain/src/dj/analiza";
 
 export type Lado = "a" | "b";
@@ -103,6 +104,8 @@ export class Mesa {
   cruza(x: number) { const cruce = Math.max(-1, Math.min(1, x)); this.pon({ cruce }); if (this.n) for (const l of ["a", "b"] as const) this.a(this.n[l].cruza.gain, cruceDe(cruce, l)); }
   master(v: number) { this.pon({ master: v }); if (this.n) this.a(this.mezcla.gain, v); }
   cascos(on = !this.estado.cascos) { this.pon({ cascos: on }); if (this.n) { this.a(this.entero.gain, on ? 0 : 1); this.a(this.partido.gain, on ? 1 : 0); } }
+  /** CURSO_DJ_V1 - baja la música mientras habla el profe o le hablas tú. Lo que se graba no cambia. */
+  baja(cuanto: number) { if (this.n) this.a(this.sale.gain, cuanto, cuanto < 1 ? 0.06 : 0.3); }
   oye(l: Lado) { const on = !this.estado[l].oye; this.ponC(l, { oye: on }); if (this.n) this.a(this.n[l].pre.gain, on ? 0.9 : 0); }
 
   // ───────── Puntos, bucles y efectos ─────────
@@ -118,6 +121,13 @@ export class Mesa {
     if (antes === "eco") this.a(n.eco.manda.gain, 0); if (antes === "sala") this.a(n.sala.gain, 0, 0.08); if (antes === "corte") { n.corte.gain.cancelScheduledValues(0); this.a(n.corte.gain, 1, 0.005); }
     this.ponC(l, { efecto: que }); if (que === "eco") this.a(n.eco.manda.gain, 0.75); if (que === "sala") this.a(n.sala.gain, 0.9, 0.05); if (que === "freno") { this.para(l, 1.1); }
     if (que === "corte") { const an = this.estado[l].cancion?.analisis; if (!an) return; let hecho = -1; const da = () => { const g = golpeEn(this.donde(l), an) * 4, v = this.bpm(l) / 60 * 4; for (let k = Math.ceil(g); k < g + v * 0.2; k++) { if (k <= hecho) continue; hecho = k; n.corte.gain.setTargetAtTime(k % 2 ? 0 : 1, this.ctx.currentTime + (k - g) / v, 0.003); } }; da(); this.cortes[l] = window.setInterval(da, 60); }
+  }
+
+  // ───────── Clips ─────────
+  /** CLIPS_V1 - suelta un sonido encima de la mezcla, sin gastar un plato. También queda en la grabación. */
+  async lanza(datos: ArrayBuffer, fin: () => void): Promise<{ para(): void }> {
+    if (!this.n) throw new Error(txt("La mesa todavía no está lista.")); void this.ctx.resume(); let audio: AudioBuffer; try { audio = await this.ctx.decodeAudioData(datos); } catch { throw new Error(txt("Este móvil no sabe abrir ese sonido. Prueba con MP3, M4A o WAV.")); }
+    const f = this.ctx.createBufferSource(); f.buffer = audio; f.connect(this.suma); f.onended = () => { f.disconnect(); fin(); }; f.start(); return { para: () => { try { f.stop(); } catch { /* ya había acabado */ } } };
   }
 
   // ───────── Grabar la sesión ─────────

@@ -1,5 +1,6 @@
 import {useMemo,useState} from "react";
 import {folders as seed,initialDocs,normalize,pathOf,type Doc,type Folder} from "./model";
+import { txt } from "../../i18n";
 export function useExplorer(){
 const [folders,setFolders]=useState(seed),[docs,setDocs]=useState(initialDocs),[location,setLocation]=useState<string|null>(null),[scope,setScope]=useState("home"),[query,setQuery]=useState(""),[view,setView]=useState<"grid"|"list">("grid"),[sort,setSort]=useState("recent"),[author,setAuthor]=useState(""),[kind,setKind]=useState(""),[preview,setPreview]=useState<string|null>(null),[trash,setTrash]=useState<Doc[]>([]);
 const [history,setHistory]=useState<{id:string|null;scope:string}[]>([]),[future,setFuture]=useState<{id:string|null;scope:string}[]>([]);
@@ -13,7 +14,7 @@ const patch=(id:string,change:Partial<Doc>)=>setDocs(ds=>ds.map(d=>d.id===id?{..
 const remove=(id:string)=>{const d=docs.find(x=>x.id===id);if(d){setTrash(t=>[...t,d]);setDocs(ds=>ds.filter(x=>x.id!==id));setPreview(null);}};
 const restore=(id:string)=>{const d=trash.find(x=>x.id===id);if(d){setDocs(ds=>[...ds,d]);setTrash(t=>t.filter(x=>x.id!==id));}};
 const addFolder=(name:string)=>{if(name.trim()&&!folders.some(f=>f.parent===location&&normalize(f.name)===normalize(name.trim())))setFolders(fs=>[...fs,{id:crypto.randomUUID(),name:name.trim(),parent:location,icon:"empresa"} satisfies Folder]);};
-const addFiles=(files:FileList,destination=location??"f0")=>{setDocs(ds=>[...ds,...Array.from(files).map(f=>({id:crypto.randomUUID(),name:f.name,folder:destination,author:"Empleado humano",kind:/\.[^.]+$/.test(f.name)?f.name.split(".").pop()!.toLowerCase():"file",bytes:f.size,modified:new Date().toISOString(),favorite:false,shared:false,body:"Archivo local: solo metadatos en esta demo."}))]);};
+const addFiles=(files:FileList,destination=location??"f0")=>{setDocs(ds=>[...ds,...Array.from(files).map(f=>({id:crypto.randomUUID(),name:f.name,folder:destination,author:"Empleado humano",kind:/\.[^.]+$/.test(f.name)?f.name.split(".").pop()!.toLowerCase():"file",bytes:f.size,modified:new Date().toISOString(),favorite:false,shared:false,body:txt("Archivo local: solo metadatos en esta demo.")}))]);};
 const removeMany=(ids:string[])=>{setTrash(t=>[...t,...docs.filter(d=>ids.includes(d.id))]);setDocs(ds=>ds.filter(d=>!ids.includes(d.id)));setPreview(null);};
 return {removeMany,back,forward,canBack:history.length>0,canForward:future.length>0,folders,docs,trash,location,scope,query,setQuery,view,setView,sort,setSort,author,setAuthor,kind,setKind,preview,setPreview,visible,children,navigate,patch,remove,restore,addFolder,addFiles};}
 export type Explorer=ReturnType<typeof useExplorer>;

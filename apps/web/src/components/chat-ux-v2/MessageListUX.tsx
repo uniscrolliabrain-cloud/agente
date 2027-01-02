@@ -1,4 +1,5 @@
 import type { ResponseRevisionSeries } from "../../api/threads";
+import { txt } from "../../i18n";
 import type { ResponseEdit } from "../chat/InlineResponseEditor";
 // CHAT_UX_V2_MESSAGE_LIST - copia adaptada de MessageList.tsx (main d7260009).
 // Conserva tope de 50 mensajes y ThinkingSpiral. Diferencia
@@ -186,7 +187,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
         if (el) restore.current = {height:el.scrollHeight,top:el.scrollTop};
         pin(false);
         setLimit(n => n + MAX_RENDERED_MESSAGES);
-      }}>Mostrar {Math.min(MAX_RENDERED_MESSAGES, messages.length - limit)} mensajes anteriores</button>}
+      }}>{txt("Mostrar")}{" "}{Math.min(MAX_RENDERED_MESSAGES, messages.length - limit)} {" "}{txt("mensajes anteriores")}</button>}
       {rows.map(({ key, message: m, live }, index) => (
         <Fragment key={key}>
           <MessageBubbleUX message={m} live={live} resumed={resumed.current > 0 && key === `live-${resumed.current}`} past={index < lastAsked} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={m.partial ? undefined : onEdit} onQuickAction={onQuickAction} onSettled={settled} enter={!initialIds.current.has(m.id)} />
@@ -197,7 +198,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
       {streaming && !writing && last?.role !== "assistant" && (
         <div className="cux-stream-row" role="status" aria-live="polite">
           <div className="v2-assistant-avatar cux-avatar" aria-hidden="true">
-            IA
+            {txt("IA")}
           </div>
           {tools.length > 0 && <ToolCallsGroup tools={tools} />}
           <ThinkingSpiral />
@@ -206,7 +207,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
       {afterMessages}
       {meanwhile && <WaitingCard scroller={ref} waiting={streaming && !writing && last?.role !== "assistant"} input={{ ...meanwhile, question: last?.role === "user" ? last.content : "" }} />}
       {away && (following || messages.length > 1) && (
-        <div className="cux-to-end"><button type="button" onClick={toEnd} aria-label="Ir al final"><ArrowDown size={18} aria-hidden="true" /></button></div>
+        <div className="cux-to-end"><button type="button" onClick={toEnd} aria-label={txt("Ir al final")}><ArrowDown size={18} aria-hidden="true" /></button></div>
       )}
       <div className="cux-spoken" aria-live="polite">{spoken}</div>
     </div>

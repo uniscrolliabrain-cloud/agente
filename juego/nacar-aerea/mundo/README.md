@@ -4,17 +4,18 @@ Mundo 3D explorable de Agntia World construido con el motor PlayCanvas que ya us
 
 ## Cómo se juega
 
+Usa las piezas de la app (motor, mando y cuerpos de los personajes), así que se construye desde ella:
+
 ```bash
-cd juego/nacar-aerea/mundo
-npm install
-npm run dev        # desarrollo en http://localhost:5173
-npm run build      # producción en dist/
-npm run preview    # sirve dist/ en http://localhost:4173
-npm run typecheck
-npm test
+pnpm install
+cd apps/web
+npx vite -c vite.nacar.config.ts         # desarrollo
+npx vite build -c vite.nacar.config.ts   # queda en apps/web/dist/nacar
 ```
 
 - Escritorio: WASD/flechas para mover, ratón o arrastrar para mirar, Espacio para saltar/planear/subir, Bajar (C/Ctrl) para descender, E/Enter para interactuar.
+- En el móvil, solo tumbado: de pie sale un aviso y el juego espera.
+- Cada uno entra con su personaje de El Mundo (`src/mundo/cuerpos.ts`); sin sesión, con el de partida.
 - Táctil: joystick a la izquierda, botones Subir/Bajar/Acción a la derecha (HUD mínima superpuesta; no hay menús ni botones nuevos de navegación).
 - En el agua: mantén Bajar para sumergirte y Subir para ascender. Las corrientes luminosas te empujan.
 - En Aérea: mantén Subir/Saltar en el aire para planear. Si caes por debajo de y=245 vuelves al último refugio seguro.
@@ -64,12 +65,12 @@ Grupos ligeros (una entidad por cardumen) que orbitan y derivan: lúmparas del J
 
 Comprobado en este entorno (Chromium headless con render por software y servidor `vite preview`):
 
-- `npm run typecheck` sin errores y `npm run build` correcto.
+- Con toques simulados en una pantalla de 844 × 390: mover, mirar a la vez, saltar, bajar, subir y hablar.
 - `npm test` (pruebas puras de datos, estado, tirolinas y explanada).
 - Capturas sin errores de página de N01–N18 y A01–A04 (`tests/visual.mjs`).
 - Recorrido funcional con teclado real (`tests/recorrido.mjs`): ascensor N06→A01 y vuelta (enciende el anillo y guarda `ascensorActivado`), tirolina de A02 con aterrizaje en A03 (`tirolinaA02Realizada`), diálogo con Tesa (dos respuestas distintas y memoria con 2 encuentros) y con Sira en N04.
 
-No comprobado: GPU real, móvil real, rendimiento en hardware modesto, precisión del joystick táctil, ni la duración del viaje a velocidad normal en un navegador con 60 fps (en software el bucle va muy lento; el viaje se aceleró solo para la prueba con `__nacar.acelerar`). Las escenas N07–N18 están construidas y revisadas en captura, sin errores de consola. No hay servicio LLM conectado en este repositorio: la mente de los habitantes es local, determinista y persistente.
+No comprobado: GPU real, móvil real, rendimiento en hardware modesto, ni la duración del viaje a velocidad normal en un navegador con 60 fps (en software el bucle va muy lento; el viaje se aceleró solo para la prueba con `__nacar.acelerar`). Las escenas N07–N18 están construidas y revisadas en captura, sin errores de consola. No hay servicio LLM conectado en este repositorio: la mente de los habitantes es local, determinista y persistente.
 
 ## Estructura
 
