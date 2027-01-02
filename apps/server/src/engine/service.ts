@@ -239,7 +239,7 @@ export class AgentService {
   /** EMPRESA_EN_LA_CABEZA_V1 - fichas, archivos y «todo de X», iguales para LAIA y para los demás. */
   /** CREAR_EN_EL_CHAT_V1 - imágenes, vídeos y guardar lo adjunto, en la conversación que se tiene delante. */
   crear?: (scope: { tenantId: string; actorId: string }, owner: string, signal: AbortSignal, turn: { threadId: string; messageId?: string | undefined; personaId?: string | undefined }) => Promise<import("./chat-tool.ts").ChatToolset | null>;
-  companyTools?: (scope: { tenantId: string; actorId: string }, owner: string, signal: AbortSignal, personaId?: string) => Promise<import("./chat-tool.ts").ChatToolset[]>;
+  companyTools?: (scope: { tenantId: string; actorId: string }, owner: string, signal: AbortSignal, personaId?: string, turn?: { threadId: string }) => Promise<import("./chat-tool.ts").ChatToolset[]>;
   readonly cards?: CognitionCardStore;
   // ENGINE_TENANT_V1 - punto unico de resolucion de tenant.
   readonly tenantService?: TenantService;

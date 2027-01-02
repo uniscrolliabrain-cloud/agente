@@ -1,6 +1,7 @@
-// REPASOS_V1 - mira el patrimonio y dice qué falta, qué se repite, qué se contradice y qué se ha quedado viejo. Solo mira y propone: no escribe nada.
+// REPASOS_V1 - mira el patrimonio y dice qué falta, qué se repite, qué se contradice y qué se ha quedado viejo. Propone cambios y guarda cada evaluación para no perderla.
 //
 // Lo que se puede saber contando se cuenta, sin IA. La IA solo compara textos cuando se le pide, y cita lo que choca.
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { llano } from "../../../../packages/domain/src/ficha-archivo.ts";
 import { OPERACIONES } from "../../../../packages/domain/src/permisos-agentes.ts";
@@ -10,7 +11,7 @@ import { AppError } from "../errors.ts";
 import type { SOP } from "../../../../packages/domain/src/sop.ts";
 import type { Evidencia } from "./evidencia.ts";
 import type { Evaluacion, Juez } from "./juez.ts";
-import { nudosDe, type Nucleo, type Quien } from "./nucleo.ts";
+import { CASA, nudosDe, type Nucleo, type Quien } from "./nucleo.ts";
 import { fence, type Pensar } from "./pensar.ts";
 import type { Ramas } from "./ramas.ts";
 import type { Panorama, Red } from "./red.ts";
@@ -20,6 +21,9 @@ export type ClaseHallazgo = "parecido" | "repetido" | "contradice" | "obsoleto" 
 export interface Hallazgo { id: string; que: ClaseHallazgo; dice: string; nudos: string[]; nombres: string[]; /** Si se acepta, la unión que se propone. */ une?: { de: string; clase: "se_parece" | "contradice" | "sustituye"; a: string; por: string }; grave: boolean }
 export const PROCESOS = { documentos: "Revisión de documentos", aprobacion: "Qué espera aprobación", consistencia: "Contradicciones", propuesta: "Evaluar una propuesta", faltan: "Qué piezas faltan", permisos: "Permisos", estructura: "Calidad de la estructura", versiones: "Comparar versiones", procedencia: "Uniones y pruebas" } as const;
 export type Proceso = keyof typeof PROCESOS;
+/** Cada repaso que se hace queda guardado con lo que miró, lo que encontró y su nota. */
+export const EVALUACIONES = "patrimonio-evaluaciones";
+export interface EvaluacionGuardada { id: string; dueno: string; proceso: Proceso; nombre: string; mirado: number; bien: boolean; hallazgos: Hallazgo[]; nota: Evaluacion | null; lineas: string[]; at: string; nudo?: string; propuesta?: string; repo?: string; a?: string; b?: string }
 const VIEJO = 365 * 86_400_000;
 const palabras = (t: string) => new Set(llano(t).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3)), comun = (a: Set<string>, b: Set<string>) => { if (a.size < 3 || b.size < 3) return 0; let n = 0; for (const w of a) if (b.has(w)) n++; return n / (a.size + b.size - n); };
 export class Repasos {
@@ -37,11 +41,12 @@ export class Repasos {
     for (const y of firmes) {
       if (y.datos.sustituye && firmes.some((z) => z.id === y.datos.sustituye) && y.estado === "aceptada") pon("obsoleto", "Hay otra que la sustituye", [nudoDe("pieza", y.datos.sustituye), nudo(y)], { grave: true });
       if (["decision", "concepto", "hecho", "requisito"].includes(y.clase) && !y.pruebas.length) pon("sin_prueba", "No dice de dónde sale", [nudo(y)], { grave: y.estado === "aceptada" });
-      if (y.clase === "pregunta" && y.estado !== "archivada") pon("hueco", "Pregunta sin contestar", [nudo(y)]); if (y.clase === "tarea" && !y.datos.responsable) pon("hueco", "Tarea sin responsable", [nudo(y)]); if (y.clase === "concepto" && !y.datos.definicion) pon("hueco", "Concepto sin definición", [nudo(y)]); if (["mesa", "expediente", "coleccion"].includes(y.clase)) { const ns = nudosDe(y.datos.secciones), faltan = ns.filter((n) => !p.tarjetas.has(n)).length; if (faltan) pon("hueco", `${faltan} ${faltan === 1 ? "cosa ya no está" : "cosas ya no están"} o no las puedes ver`, [nudo(y)], { grave: true }); for (const s of y.datos.secciones ?? []) if (!s.nudos.length && !s.secciones?.length) pon("hueco", `El apartado «${s.titulo}» está vacío`, [nudo(y)]); }
+      if (y.clase === "pregunta" && y.estado !== "archivada") pon("hueco", "Pregunta sin contestar", [nudo(y)]); if (y.clase === "tarea" && !y.datos.responsable) pon("hueco", "Tarea sin responsable", [nudo(y)]); if (y.clase === "concepto" && !y.datos.definicion) pon("hueco", "Concepto sin definición", [nudo(y)]); if (y.clase === "sop" && !(y.datos.pasos?.length) && !y.datos.sopId) pon("hueco", "Procedimiento sin pasos", [nudo(y)]); if (["mesa", "expediente", "coleccion"].includes(y.clase)) { const ns = nudosDe(y.datos.secciones), faltan = ns.filter((n) => !p.tarjetas.has(n)).length; if (faltan) pon("hueco", `${faltan} ${faltan === 1 ? "cosa ya no está" : "cosas ya no están"} o no las puedes ver`, [nudo(y)], { grave: true }); for (const s of y.datos.secciones ?? []) if (!s.nudos.length && !s.secciones?.length) pon("hueco", `El apartado «${s.titulo}» está vacío`, [nudo(y)]); }
     }
     for (const r of p.uniones) { if (r.clase === "contradice" && r.estado !== "rechazada" && r.estado !== "obsoleta") pon("contradice", r.por, [r.de, r.a], { grave: true }); if (r.clase === "sustituye" && r.estado === "confirmada" && p.tarjetas.get(r.a)?.estado !== "obsoleta") pon("obsoleto", `Lo sustituye «${p.tarjetas.get(r.de)?.nombre ?? ""}»`, [r.a, r.de]); }
     const unido = new Set(p.uniones.flatMap((r) => [r.de, r.a])); for (const a of files) { const n = nudoDe("archivo", a.clave), f = p.fichas.get(a.clave); if (a.mio && !f?.ficha) pon("hueco", f?.propuesta ? "Su ficha espera tu visto bueno" : "No tiene ficha", [n]); if (!unido.has(n)) pon("suelto", "No está unido a nada", [n]); if (Date.now() - Date.parse(a.at) > VIEJO && p.uniones.some((r) => r.a === n && r.clase !== "parte_de")) pon("obsoleto", "Hace más de un año que no se toca y otras cosas se apoyan en él", [n]); }
     for (const t of p.tarjetas.values()) if (t.clase === "sop" && !t.dice.trim()) pon("hueco", "Procedimiento sin explicar para qué sirve", [t.nudo]);
+    for (const s of await this.deps.nucleo.db.list<SOP>(q.owner, "sops", { limit: 1000 })) if (!s.steps.length) pon("hueco", "Procedimiento sin pasos", [nudoDe("sop", s.id)]);
     if (x.pensar) out.push(...await this.compara(q, p, solo));
     const fuera = x.que ? new Set(x.que) : null; return [...new Map(out.filter((h) => !fuera || fuera.has(h.que)).map((h) => [h.id, h])).values()].sort((a, b) => Number(b.grave) - Number(a.grave)).slice(0, 500);
   }
@@ -61,9 +66,20 @@ export class Repasos {
     if (!nudo) return [...p.tarjetas.values()].filter((t) => ["archivo", "pieza", "sop"].includes(t.clase)).map((t) => t.nudo); if (!p.tarjetas.has(nudo)) throw new AppError("Eso no existe o no tienes acceso", 404);
     const hijos = new Map<string, string[]>(); for (const r of p.uniones) if (r.clase === "parte_de") hijos.set(r.a, [...(hijos.get(r.a) ?? []), r.de]); const out = new Set([nudo]); for (const n of out) for (const h of hijos.get(n) ?? []) if (out.size < 3000) out.add(h); return [...out];
   }
-  /** Los nueve repasos. Cada uno devuelve lo que ha mirado, lo que falla y si está bien. */
+  /** Los nueve repasos. Cada uno devuelve lo que ha mirado, lo que falla y si está bien. Se guarda para no perderlo. */
   async repasa(q: Quien, x: { proceso: Proceso; nudo?: string | undefined; propuesta?: string | undefined; repo?: string | undefined; a?: string | undefined; b?: string | undefined; pensar?: boolean | undefined }) {
-    await this.deps.nucleo.exige(q, "evaluar"); const hecho = (mirado: number, hallazgos: Hallazgo[], extra: { nota?: Evaluacion; lineas?: string[] } = {}) => ({ proceso: x.proceso, nombre: PROCESOS[x.proceso], mirado, bien: !hallazgos.some((h) => h.grave) && !(extra.nota?.suspende.length), hallazgos, nota: extra.nota ?? null, lineas: extra.lineas ?? [], at: new Date().toISOString() });
+    await this.deps.nucleo.exige(q, "evaluar");
+    const r = await this.calcula(q, x), id = randomUUID(), guardada: EvaluacionGuardada = { id, dueno: q.owner, proceso: r.proceso as Proceso, nombre: r.nombre, mirado: r.mirado, bien: r.bien, hallazgos: r.hallazgos, nota: r.nota, lineas: r.lineas, at: r.at, ...(x.nudo ? { nudo: x.nudo } : {}), ...(x.propuesta ? { propuesta: x.propuesta } : {}), ...(x.repo ? { repo: x.repo } : {}), ...(x.a ? { a: x.a } : {}), ...(x.b ? { b: x.b } : {}) };
+    await this.deps.nucleo.db.put(CASA, EVALUACIONES, guardada);
+    return { ...r, evaluacion: id };
+  }
+  /** Las evaluaciones guardadas, la última primero. */
+  async lista(q: Quien, f: { proceso?: Proceso | undefined; nudo?: string | undefined; tope?: number | undefined } = {}) {
+    await this.deps.nucleo.exige(q, "evaluar");
+    return (await this.deps.nucleo.db.list<EvaluacionGuardada>(CASA, EVALUACIONES, { limit: 2000 })).filter((e) => e.dueno === q.owner && (!f.proceso || e.proceso === f.proceso) && (!f.nudo || e.nudo === f.nudo || e.hallazgos.some((h) => h.nudos.includes(f.nudo!)))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, Math.min(100, f.tope ?? 50));
+  }
+  private async calcula(q: Quien, x: { proceso: Proceso; nudo?: string | undefined; propuesta?: string | undefined; repo?: string | undefined; a?: string | undefined; b?: string | undefined; pensar?: boolean | undefined }) {
+    const hecho = (mirado: number, hallazgos: Hallazgo[], extra: { nota?: Evaluacion; lineas?: string[] } = {}) => ({ proceso: x.proceso, nombre: PROCESOS[x.proceso], mirado, bien: !hallazgos.some((h) => h.grave) && !(extra.nota?.suspende.length), hallazgos, nota: extra.nota ?? null, lineas: extra.lineas ?? [], at: new Date().toISOString() });
     if (x.proceso === "versiones") { if (!x.repo || !x.a || !x.b) throw new AppError("Di qué dos versiones hay que comparar", 422); const d = await this.deps.ramas.compara(q, x.repo, x.a, x.b); return hecho(d.length, [], { lineas: d.map((y) => `${y.que}: ${y.nombre} (+${y.mas} −${y.menos})`) }); }
     if (x.proceso === "propuesta") { if (!x.propuesta) throw new AppError("Di qué propuesta hay que evaluar", 422); const v = await this.deps.ramas.vista(q, x.propuesta), cosas = (await this.deps.ramas.lee(q, v.repo, v.estado === "esperando" || v.estado === "cambios_pedidos" ? v.origen : undefined)).cosas, toca = new Set(v.archivos.map((a) => a.clave)), partes = cosas.filter((c) => toca.has(c.clave)).map((c) => ({ nombre: c.nombre, texto: c.contenido?.que === "documento" ? c.contenido.texto : JSON.stringify(c.contenido) })); return hecho(partes.length, [], { nota: await this.deps.juez.nota(q, partes, v.titulo), lineas: v.comprobaciones.filter((c) => c.estado !== "ok").map((c) => c.detalle) }); }
     const p = await this.deps.red.panorama(q), solo = this.dentro(p, x.nudo), tarjeta = (n: string) => p.tarjetas.get(n) as Tarjeta, busca = (que: ClaseHallazgo[]) => this.descubre(q, { ...(x.nudo ? { solo } : {}), que, pensar: x.pensar && que.includes("contradice") }, p);

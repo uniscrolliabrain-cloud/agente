@@ -43,6 +43,8 @@ export class Nucleo {
   iso() { return new Date((this.deps.now ?? Date.now)()).toISOString(); }
   /** Lo que un agente va a hacer pasa por los permisos de la persona. Una persona ya los tiene. */
   async exige(q: Quien, op: Operacion, sitios: Sitio[] = [TODO]) { q.signal?.throwIfAborted(); if (q.agente) await this.deps.permisos.exige(q.owner, q.agente, sitios.map((sitio) => ({ op, sitio }))); }
+  /** El sitio de una pieza del patrimonio para poner reglas solo suyas: `patrimonio:<id>`. */
+  sitio(p: { id: string; nombre: string }): Sitio { const clave = `patrimonio:${p.id}`; return { clave, nombre: p.nombre, cadena: [clave, "todo"] }; }
 
   // ---- quién ve qué
   departamentos() { return this.db.list<Departamento>(CASA, DEPARTAMENTOS, { limit: 200 }); }
@@ -76,8 +78,14 @@ export class Nucleo {
   }
   async pieza(q: Quien, id: string): Promise<Pieza> { const p = await this.db.get<Pieza>(CASA, PIEZAS, id); if (!p || !(await this.mira(q))(p)) throw no(); return p; }
   /** `id` fijo: repetir la misma orden no crea otra. */
+  /** Comprueba, antes de crear o tocar nada, si esta persona puede dar ese ámbito a algo oficial. */
+  async compruebaAmbito(q: Quien, ambito: Ambito, estado: EstadoPieza = "aceptada"): Promise<Ambito> {
+    if (q.agente && ambito.tipo !== "personal") throw new AppError("Un agente guarda en lo personal. Pasarlo a la empresa lo decide la persona.", 403);
+    if (estado === "aceptada" && ambito.tipo !== "personal" && !q.dirige) throw new AppError("Hacer algo oficial para la empresa lo decide quien la dirige. Guárdalo como propuesta.", 403);
+    return this.ambitoVale(q, ambito);
+  }
   async crea(q: Quien, x: { id?: string | undefined; clase: ClasePieza; nombre: string; texto?: string | undefined; ambito?: Ambito | undefined; estado?: EstadoPieza | undefined; pruebas?: Prueba[] | undefined; datos?: DatosPieza | undefined }): Promise<Pieza> {
-    await this.exige(q, "relacionar");
+    await this.exige(q, "relacionar"); await this.exige(q, "crear");
     const at = this.iso(), autor = autorDe(q), ambito = await this.ambitoVale(q, x.ambito ?? { tipo: "personal" });
     // Lo de un agente nace como propuesta. Lo que alguien monta para trabajar (mesa, mapa, expediente) no afirma nada: vale desde el principio.
     const montado = ["mapa", "expediente", "coleccion", "mesa", "proyecto"].includes(x.clase), pide = x.estado ?? (montado ? "aceptada" : "propuesta"), estado = q.agente && !montado && !["borrador", "propuesta"].includes(pide) ? "propuesta" : pide;
@@ -89,7 +97,7 @@ export class Nucleo {
     await this.apunta(`pieza:${p.id}`, saved, autor, "Se creó"); await this.avisa(q, { piezas: [saved] }); return saved;
   }
   async cambia(q: Quien, id: string, version: number | null, c: Partial<Pick<Pieza, "nombre" | "texto" | "datos" | "pruebas" | "clase">>, que = "Cambió"): Promise<Pieza> {
-    const p = await this.pieza(q, id); await this.exige(q, "relacionar"); this.toca(q, p);
+    const p = await this.pieza(q, id); await this.exige(q, "relacionar"); await this.exige(q, "editar", [this.sitio(p)]); this.toca(q, p);
     // Un agente no reescribe lo que una persona ya aceptó: lo propone en una rama.
     if (q.agente && p.estado === "aceptada" && !["mapa", "expediente", "coleccion", "mesa", "proyecto"].includes(p.clase)) throw new AppError(`«${p.nombre}» ya es oficial. Propón el cambio en una rama.`, 403);
     return this.escribe(q, p, version, { ...c, ...(c.datos ? { datos: { ...p.datos, ...c.datos } } : {}) }, que);
@@ -107,7 +115,7 @@ export class Nucleo {
     return this.escribe(q, p, null, { ambito: await this.ambitoVale(q, ambito) }, `Cambió quién lo ve: ${ambito.tipo}`);
   }
   /** A la papelera, o de vuelta. Los agentes no pasan de aquí. */
-  async papelera(q: Quien, id: string, dentro = true): Promise<Pieza> { const p = await this.pieza(q, id); await this.exige(q, "papelera"); this.toca(q, p); return this.escribe(q, p, null, { papelera: dentro ? this.iso() : "" }, dentro ? "Fue a la papelera" : "Volvió de la papelera"); }
+  async papelera(q: Quien, id: string, dentro = true): Promise<Pieza> { const p = await this.pieza(q, id); await this.exige(q, "papelera", [this.sitio(p)]); this.toca(q, p); return this.escribe(q, p, null, { papelera: dentro ? this.iso() : "" }, dentro ? "Fue a la papelera" : "Volvió de la papelera"); }
   async borra(q: Quien, id: string) { soloPersona(q, "Borrar para siempre"); const p = await this.pieza(q, id); if (p.dueno !== q.owner) throw no(); if (!p.papelera) throw new AppError("Primero tiene que estar en la papelera", 409); await this.db.remove(CASA, PIEZAS, id); for (const r of await this.revisiones(`pieza:${id}`)) await this.db.remove(CASA, REVISIONES, r.id); await this.avisa(q, { piezas: [p] }); return { borrada: p.nombre }; }
   private toca(q: Quien, p: ConDueno, oficial = false) {
     if (p.dueno !== q.owner && !q.dirige) throw new AppError("Es de otra persona. Puedes proponerle el cambio.", 403);

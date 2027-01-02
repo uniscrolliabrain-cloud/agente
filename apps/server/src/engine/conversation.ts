@@ -839,7 +839,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           ? await this.service.recallTools?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, input.threadId, browserAbort.signal, latest?.id) ?? null
           : null;
         const company = toolTenant && !ownAgent
-          ? await this.service.companyTools?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal, speaking) ?? []
+          ? await this.service.companyTools?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal, speaking, { threadId: input.threadId }) ?? []
           : [];
         const crear = toolTenant && !ownAgent && await this.service.crear?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal, { threadId: input.threadId, messageId: latest?.id, personaId: speaking });
         if (crear) company.push(crear);

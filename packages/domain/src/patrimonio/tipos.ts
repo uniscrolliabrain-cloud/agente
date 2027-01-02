@@ -16,7 +16,9 @@ export interface Seccion { titulo: string; dice?: string; nudos: string[]; secci
 export interface DatosPieza {
   /** Concepto: definición, otros nombres y a cuál sustituye. */ definicion?: string; alias?: string[]; sustituye?: string;
   /** Mapa. */ mapa?: Mapa;
-  /** Expediente, colección o mesa. */ secciones?: Seccion[]; perspectiva?: string; pedido?: string;
+  /** Expediente, colección o mesa. */ secciones?: Seccion[]; perspectiva?: string; perspectivaPedida?: string; pedido?: string;
+  /** Versión: criterios con los que se guarda y evaluaciones que había entonces. */ criterios?: string[]; evaluaciones?: string[];
+  /** Lo que se creó solo, como una wiki o un mapa reorganizado. No cuenta como material de otra wiki. */ generado?: boolean;
   /** Tarea, decisión o requisito. */ responsable?: string; fecha?: string; motivo?: string; alternativas?: string[];
   /** Procedimiento: sus pasos en palabras, y el que se ha creado de verdad. */ pasos?: string[]; sopId?: string;
 }

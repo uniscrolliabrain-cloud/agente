@@ -92,6 +92,19 @@ export async function deleteThread(id: string): Promise<void> {
   await apiFetch(`/api/threads/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
+export interface ThreadExport {
+  nombre: string;
+  texto: string;
+  mensajes: number;
+}
+
+/** CHAT_EXPORT_V1 - la conversación entera o un trozo, en Markdown, JSON o HTML, para guardarla o enviarla. */
+export function exportThread(id: string, formato: "md" | "json" | "html" = "md", mensajes?: readonly string[]): Promise<ThreadExport> {
+  const q = new URLSearchParams({ formato });
+  if (mensajes?.length) q.set("mensajes", mensajes.join(","));
+  return apiFetch<ThreadExport>(`/api/threads/${encodeURIComponent(id)}/export?${q.toString()}`);
+}
+
 export interface ThreadPresence {
   others: { userId: string; lastSeen: number }[];
 }

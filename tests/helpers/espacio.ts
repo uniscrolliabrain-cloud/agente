@@ -29,5 +29,5 @@ export async function setup(t: TestContext) {
   const send = async (token: string | null, method: string, path: string, body?: unknown, headers?: Record<string, string>) => { const r = await raw(token, method, path, body, headers), text = await r.text(); let json: any; try { json = JSON.parse(text); } catch { json = text; } return { status: r.status, json, headers: r.headers }; };
   const call = (who: { id: string } | null, method: string, path: string, body?: unknown, headers?: Record<string, string>) => send(who && tokens.get(who.id)!, method, path, body, headers);
   const upload = async (who: { id: string }, nombre: string, bytes: Uint8Array, carpeta: string | null = null) => { const s = await call(who, "POST", "/api/drive/subidas", { nombre, carpeta, tamano: bytes.length }); assert.equal(s.status, 201, JSON.stringify(s.json)); await call(who, "PUT", `/api/drive/subidas/${s.json.id}?desde=0`, bytes); const f = await call(who, "POST", `/api/drive/subidas/${s.json.id}/fin`); assert.equal(f.status, 201, JSON.stringify(f.json)); return f.json; };
-  return { boss, eva, tom, out, call, send, upload, ai, db, users, dataDir, tokens, auth, config };
+  return { boss, eva, tom, out, call, send, upload, ai, db, users, dataDir, tokens, auth, config, server };
 }

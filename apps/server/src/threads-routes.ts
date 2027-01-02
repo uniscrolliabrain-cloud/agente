@@ -165,6 +165,39 @@ export function threadRoutes(
     return c.json({ id, updatedAt: thread.updatedAt, messages });
   });
 
+  // CHAT_EXPORT_V1 - una conversación entera o un trozo en un archivo de texto (Markdown, JSON o HTML) que se puede guardar o enviar.
+  app.get("/:id/export", async (c) => {
+    const owner = c.get("owner"), id = c.req.param("id");
+    const { thread, messages } = await readThreadSnapshot(owner, id);
+    const filas = messages.flatMap((m, i) => {
+      if (!m || typeof m !== "object") return [];
+      const x = m as { id?: unknown; role?: unknown; content?: unknown; timestamp?: unknown };
+      if (x.role !== "user" && x.role !== "assistant") return [];
+      const texto = typeof x.content === "string" ? x.content : Array.isArray(x.content) ? x.content.map((p) => p && typeof p === "object" && "text" in p && typeof (p as { text?: unknown }).text === "string" ? (p as { text: string }).text : "").join("\n") : "";
+      if (!texto.trim()) return [];
+      return [{ id: typeof x.id === "string" && x.id ? x.id : `n${i}`, quien: x.role === "user" ? "Tú" : "Agente", texto: texto.trim(), at: typeof x.timestamp === "string" ? x.timestamp : "" }];
+    });
+    // Se puede exportar solo un trozo: los identificadores de los mensajes elegidos, separados por comas.
+    const quiere = (c.req.query("mensajes") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    let elegidas = filas;
+    if (quiere.length) {
+      const hay = new Set(filas.map((f) => f.id)), falta = quiere.filter((m) => !hay.has(m));
+      if (falta.length) throw new AppError(falta.length === 1 ? "Uno de los mensajes ya no está en la conversación." : "Alguno de los mensajes ya no está en la conversación.", 422);
+      const pide = new Set(quiere); elegidas = filas.filter((f) => pide.has(f.id));
+      if (!elegidas.length) throw new AppError("Esa conversación no tiene mensajes que se puedan exportar", 422);
+    }
+    const base = (thread.title || "conversacion").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 80) || "conversacion", formato = c.req.query("formato");
+    if (formato === "json") return c.json({ nombre: `${base}.json`, texto: JSON.stringify({ titulo: thread.title, actualizado: thread.updatedAt, mensajes: elegidas }, null, 2), mensajes: elegidas.length });
+    if (formato === "html") {
+      const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"), cuerpo = [`<h1>${esc(thread.title)}</h1>`, `<p><small>Conversación de Agntia · ${elegidas.length} ${elegidas.length === 1 ? "mensaje" : "mensajes"}</small></p>`, ...elegidas.flatMap((f) => [`<p><strong>${esc(f.quien)}</strong>${f.at ? ` <small>· ${esc(f.at.slice(0, 16).replace("T", " "))}</small>` : ""}</p>`, esc(f.texto).split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("\n")])].join("\n");
+      const html = `<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(thread.title)}</title>\n<style>body{font-family:system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#1b1b1f}h1{line-height:1.2}small{color:#666}</style>\n</head>\n<body>\n${cuerpo}\n</body>\n</html>\n`;
+      return c.json({ nombre: `${base}.html`, texto: html, mensajes: elegidas.length });
+    }
+    const lineas = [`# ${thread.title}`, "", `Conversación de Agntia · ${elegidas.length} ${elegidas.length === 1 ? "mensaje" : "mensajes"}`, ""];
+    for (const f of elegidas) lineas.push(`**${f.quien}**${f.at ? ` · ${f.at.slice(0, 16).replace("T", " ")}` : ""}`, "", f.texto, "");
+    return c.json({ nombre: `${base}.md`, texto: `${lineas.join("\n").trim()}\n`, mensajes: elegidas.length });
+  });
+
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/:id", async (c) => {
     const owner = c.get("owner");

@@ -103,7 +103,7 @@ export class Red {
     return { unidos: pasos !== null, pasos: (pasos ?? []).map((r) => ({ de: p.tarjetas.get(r.de)!, clase: r.clase, a: p.tarjetas.get(r.a)!, por: r.por, estado: r.estado })) };
   }
   /** El mismo patrimonio como árbol de carpetas, árbol por lo que significa, o línea del tiempo. Con `nudos`, solo eso. */
-  async vista(q: Quien, que: "carpetas" | "temas" | "personas" | "empresas" | "clases" | "tiempo", x: { nudos?: readonly string[] | undefined; hasta?: string | undefined } = {}, ya?: Panorama) {
+  async vista(q: Quien, que: "carpetas" | "temas" | "personas" | "empresas" | "clases" | "tiempo" | "departamentos" | "proyectos", x: { nudos?: readonly string[] | undefined; hasta?: string | undefined } = {}, ya?: Panorama) {
     const p = ya ?? await this.panorama(q), solo = x.nudos ? new Set(x.nudos) : null, entra = (n: string) => (!solo || solo.has(n)) && p.tarjetas.has(n), sale = [...p.tarjetas.values()].filter((t) => entra(t.nudo) && t.clase !== "capacidad"), orden = (a: Tarjeta, b: Tarjeta) => a.nombre.localeCompare(b.nombre, "es", { numeric: true });
     interface Rama { nudo: string | null; nombre: string; cosas: Tarjeta[]; ramas: Rama[] }
     if (que === "carpetas") {
@@ -121,6 +121,20 @@ export class Red {
       return { que, sucesos: sucesos.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 1000) };
     }
     if (que === "clases") { const m = new Map<string, Tarjeta[]>(); for (const t of sale) if (!["persona", "empresa", "tema", "etiqueta"].includes(t.clase)) m.set(t.que, [...(m.get(t.que) ?? []), t]); return { que, ramas: [...m].map(([nombre, cosas]): Rama => ({ nudo: null, nombre, cosas: cosas.sort(orden), ramas: [] })).sort((a, b) => b.cosas.length - a.cosas.length) }; }
+    // Árbol lógico: dónde vive cada pieza según la empresa (empresa, departamento, personal o restringido), no según la carpeta.
+    if (que === "departamentos") {
+      const nombres = new Map((await this.deps.nucleo.departamentos()).map((d) => [d.id, d.nombre])), m = new Map<string, Tarjeta[]>();
+      for (const y of p.piezas.values()) { const t = p.tarjetas.get(nudoDe("pieza", y.id)); if (!t || !entra(t.nudo)) continue; const k = y.ambito.tipo === "empresa" ? "Toda la empresa" : y.ambito.tipo === "personal" ? "Personal" : y.ambito.tipo === "restringido" ? "Solo algunas personas" : `Departamento: ${nombres.get(y.ambito.departamento) ?? "sin nombre"}`; m.set(k, [...(m.get(k) ?? []), t]); }
+      return { que, ramas: [...m].map(([nombre, cosas]): Rama => ({ nudo: null, nombre, cosas: cosas.sort(orden), ramas: [] })).sort((a, b) => b.cosas.length - a.cosas.length || a.nombre.localeCompare(b.nombre, "es")) };
+    }
+    // Por proyecto: cada proyecto con lo que cuelga de él (`parte_de`), y lo que no tiene proyecto aparte.
+    if (que === "proyectos") {
+      const hijos = new Map<string, string[]>(); for (const r of p.uniones) if (r.clase === "parte_de" && r.estado !== "rechazada" && r.estado !== "obsoleta") hijos.set(r.a, [...(hijos.get(r.a) ?? []), r.de]);
+      const suyos = (n: string) => { const out = new Set<string>(), cola = [...(hijos.get(n) ?? [])]; for (const x of cola) { if (out.has(x) || out.size >= 5000) continue; out.add(x); cola.push(...(hijos.get(x) ?? [])); } return out; };
+      const ramas = [...p.piezas.values()].filter((y) => y.clase === "proyecto" && !["rechazada", "obsoleta", "archivada"].includes(y.estado)).map((y): Rama => { const n = nudoDe("pieza", y.id); return { nudo: n, nombre: y.nombre, cosas: [...suyos(n)].filter((x) => x !== n && p.tarjetas.has(x)).map((x) => p.tarjetas.get(x)!), ramas: [] }; }).filter((r) => (r.nudo !== null && entra(r.nudo)) || r.cosas.some((t) => entra(t.nudo))).sort((a, b) => b.cosas.length - a.cosas.length || a.nombre.localeCompare(b.nombre, "es"));
+      const puestos = new Set(ramas.flatMap((r) => r.cosas.map((t) => t.nudo))), conProyecto = new Set(ramas.map((r) => r.nudo)), sueltos = sale.filter((t) => ["archivo", "pieza", "chat", "sop"].includes(t.clase) && t.que !== "Carpeta" && !puestos.has(t.nudo) && !conProyecto.has(t.nudo)).sort(orden);
+      return { que, ramas: [...ramas, ...(sueltos.length ? [{ nudo: null, nombre: "Sin proyecto", cosas: sueltos, ramas: [] }] : [])] };
+    }
     const clase = que === "temas" ? "tema" : que === "personas" ? "persona" : "empresa", m = new Map<string, Set<Tarjeta>>(), puestos = new Set<string>();
     for (const r of p.uniones) if (r.a.startsWith(`${clase}:`) && entra(r.de) && r.estado !== "rechazada" && r.estado !== "obsoleta") { m.set(r.a, (m.get(r.a) ?? new Set()).add(p.tarjetas.get(r.de)!)); puestos.add(r.de); }
     const sueltos = sale.filter((t) => ["archivo", "pieza", "chat"].includes(t.clase) && t.que !== "Carpeta" && !puestos.has(t.nudo)).sort(orden);
