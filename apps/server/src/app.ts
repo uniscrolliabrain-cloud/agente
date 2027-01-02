@@ -1376,8 +1376,8 @@ export async function createApp(
     personas: async (tenantId) => (await Promise.all((await users.list()).filter((u) => u.active).map(async (u) => (await tenantService.findMembership(u.id, tenantId)) ? [{ id: u.id, nombre: u.name }] : []))).flat() });
   // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
   const libro = new LibroDeAgntia(); // EL_LIBRO_V1
-  const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([
-    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner), { files }), patrimonioToolset(patrimonio, scope, owner, signal, personaId, loHizo(bus, owner)), renderToolset(render, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
+  const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId, turn) => (await Promise.all([
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner), { files }), patrimonioToolset(patrimonio, scope, owner, signal, personaId, loHizo(bus, owner), turn?.threadId), renderToolset(render, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
     todoDeToolset(fichas, quienEs, {
       notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
         .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
@@ -2457,6 +2457,6 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   // browse_web. Los tests la sustituyen para probar backoff/reintentos sin
   // depender de un browser worker real, en vez de inventar un modo de fallo
   // en el producto.
-  return { app, despertador, semanal, informeJuego, personas, auth, files, actions, workspace, agent, computer, users, bus, browser, installedCapabilityEvidence: Object.freeze(installedCapabilityEvidence.map(entry => Object.freeze(entry))) };
+  return { app, despertador, semanal, informeJuego, personas, patrimonio, auth, files, actions, workspace, agent, computer, users, bus, browser, installedCapabilityEvidence: Object.freeze(installedCapabilityEvidence.map(entry => Object.freeze(entry))) };
 }
 // IMPORTS_BACKEND_FIXED

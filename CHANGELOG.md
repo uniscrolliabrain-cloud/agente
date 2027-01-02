@@ -4,6 +4,62 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Evaluar, juntar propuestas y permisos por pieza
+
+- Cada repaso (`repasar`) queda guardado con lo que miró, lo que encontró y su nota; se consulta con `evaluaciones` (por proceso o nudo). El vigía, pasadas las horas, también evalúa la wiki y guarda el resultado.
+- `reorganizar` y `expediente` aceptan `perspectiva` libre (por ejemplo «director financiero»): la IA agrupa los nudos en apartados con ese punto de vista y descarta direcciones inventadas. También aceptan filtros `clases` y `estados`. En Patrimonio › Mesas y mapas hay un campo «Perspectiva (opcional)».
+- `foto` guarda una versión enriquecida: además de lo anterior, `criterios` de aceptación y las evaluaciones guardadas de lo que entra.
+- `encargar` puede incluir `mapas` en el plan y usar direcciones existentes (`archivo:`, `pieza:`, `sop:`, `chat:`) en las uniones. La propuesta del encargo lleva su mapa conceptual.
+- `consolidar` junta en una propuesta nueva lo elegido de varias versiones de un encargo; si dos traen lo mismo, queda lo de la primera. `comparar_propuestas` pone las notas criterio por criterio, dice quién gana en cada uno y avisa si JEV no ha puntuado. En Sala › Equipo se eligen versiones y se pulsa «Juntar lo elegido».
+- `agente_espacio` reúne lo que ha hecho un agente en todos los encargos: rama, enfoque, nota, propuesta, permisos y fallos. Además, cada agente tiene su espacio guardado aparte (`patrimonio-espacios`) con su último objetivo y lo que va terminando.
+- `encargar` acepta `enfoques` propios (hasta 8), uno por agente, en vez de los ocho de siempre.
+- `programar_encargo` programa un encargo para que se repita solo cada horas (1 a 720); `programaciones` los lista y `parar_programacion` lo para. El reloj del patrimonio lo lanza cuando toca y apunta el siguiente; si no puede, lo avisa y prueba en una hora.
+- Permisos por pieza: `permiso_pieza` crea una regla para `patrimonio:<id>` (ver, leer, crear, editar, organizar, papelera, relacionar, borradores, evaluar, publicar). El núcleo exige la operación concreta (`crear`, `editar`, `organizar`, `papelera`) sobre el sitio de esa pieza, además de las comprobaciones que ya había.
+- `vista` añade `departamentos` (dónde vive cada pieza: empresa, personal, departamento o personas concretas) y `proyectos` (cada proyecto con lo que cuelga de él). En Explorar hay chips «Departamentos» y «Proyectos».
+- `descubrir`, `repasar` y `mesa` marcan como hueco un procedimiento sin pasos. `mesa` devuelve además `propuestas_neo` con lo que Neo propone unir por parecerse o repetirse; en la mesa se ve en «Propuestas de Neo».
+- Las uniones que salen de `sacar_conocimiento` guardan `modelo` («modelo de lenguaje») para saber qué las propuso.
+- En Sala › Equipo se escriben enfoques propios (uno por línea) y se programa el encargo para repetirlo cada horas; los programados se listan y se pueden parar.
+- Probado con pruebas focales y un modelo falso; sin mirar en pantalla, sin JEV ni modelo reales.
+
+### Conversaciones y documentos hechos trozos
+
+- En las opciones de un chat hay «Exportar conversación»: descarga la conversación entera en Markdown. También hay `exportar` para agentes, que saca un chat o una pieza en Markdown o JSON.
+- Decirle al chat «convierte esta conversación en un proyecto» o «lleva este trozo a Ventas» usa `chat_a_proyecto`: junta el chat o los mensajes elegidos en un proyecto, saca lo importante con citas (solo de los mensajes elegidos) y lo comparte con un departamento o personas. Si se comparte, se guarda el texto: quien lo recibe no necesita abrir el chat.
+- `cuaderno` parte un archivo o PDF en trozos (página, minuto o apartado) y lo guarda como expediente con un apartado por trozo, para verlo como wiki. `exportar` lo saca en Markdown.
+- `chat_ver` deja que un agente lea los mensajes de un chat para elegir un trozo.
+- Probado con pruebas focales y un modelo falso; sin probar con un PDF real, un modelo real ni en la pantalla.
+
+### Wiki, mapa y grafo sobre un cliente, un líder, un proyecto o un proceso
+
+- `reorganizar` junta lo que hay sobre algo y lo guarda como wiki en apartados y como mapa, sin copiar nada: los dos apuntan a los mismos nudos. Se le puede pedir al chat o hacer desde Patrimonio › Mesas y mapas › «Wiki y mapa». Repetirlo no crea otra cosa: la pone al día con lo nuevo, conserva lo puesto a mano y lo que se quitó no vuelve; en el mapa respeta posiciones, notas y grupos.
+- La wiki guarda en su texto qué hay dentro aunque no se pida resumen, así que se encuentra al buscar.
+- Compartir con un departamento o la empresa se comprueba antes de crear nada: si no hay permiso, no queda nada a medias.
+- Cada wiki o mapa reorganizado por una persona deja un vigía. El reloj del patrimonio mira cada 5 minutos si entró algo nuevo y lo rehace; además lo repasa dos veces al día. Se apaga con `PATRIMONIO_VIGIAS=0` y se regula con `PATRIMONIO_VIGIA_MINUTOS` y `PATRIMONIO_VIGIA_HORAS`.
+- En la ficha de una wiki, un cuaderno o un mapa se cambia entre Wiki, Mapa y Grafo, y se exporta en Markdown o como página HTML. `exportar` y `GET /api/threads/:id/export` aceptan `formato=html`.
+- En el chat, «Elegir un trozo…» deja marcar mensajes para exportarlos (Markdown, HTML o JSON) o llevarlos a un proyecto. Los mensajes sin identificador usan el mismo número en pantalla y en el servidor.
+- En Mesas y mapas se filtra por cliente (departamento).
+- Probado con pruebas focales y un modelo falso; sin mirar en pantalla ni probar con PDF, modelo o Neo4j reales.
+
+### El grafo se mantiene al día y ayuda a buscar
+
+- Cuando cambian archivos, fichas, chats o tareas, su copia en Neo4j se actualiza sin ordenarlo; lo que esa persona ya no ve se quita. PostgreSQL manda y sin Neo4j todo sigue igual.
+- Buscar y preguntar añaden lo que el grafo une con los mejores resultados, marcado «Por cómo se une», y comprueban cada nudo y cada unión contra lo que esa persona puede ver.
+- Sin probar contra un Neo4j real.
+
+### Aviso cuando falta la búsqueda por significado
+
+- Si la empresa no tiene clave de búsqueda por significado, al buscar o preguntar en la Sala se avisa: «Se busca por palabras».
+
+### Papelera de archivos: vaciar de una vez y borrar desde el visor
+
+- «Vaciar la papelera» borra para siempre todo lo que hay en ella, después de preguntar. Lo de otras personas no se toca.
+- En la mediateca ya se puede mover a la papelera el archivo abierto en el visor, sin volver a la lista.
+
+### Neo4j: rehacer la copia deja de acumular
+
+- «Volver a hacer la copia» quita de Neo4j lo que ya no está en lo que ves. Lo personal de otra persona no se borra.
+- Sigue siendo una copia: sin Neo4j todo funciona y cada camino se comprueba en PostgreSQL. Sin probar contra un Neo4j real.
+
 ### Campaña final de El Mundo: cierre (sin probar en móviles reales)
 
 - Guía de El Mundo, listas de pendientes y registro puestos al día con las fotos, Ciencias y Francés en el muro, el aviso de descarga, los botones de las cortinas y los acompañantes del otro jugador.

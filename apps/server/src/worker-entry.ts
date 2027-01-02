@@ -14,7 +14,7 @@ const db = await createStore({ databaseUrl: config.databaseUrl });
 // R2 â€” igual que en index.ts, antes de arrancar el worker, reconciliar acciones
 // que quedaron en "executing" por un crash previo.
 await db.recoverInterruptedActions();
-const { agent } = await createApp(db, config, {
+const { agent, patrimonio } = await createApp(db, config, {
   jevEgressPolicies: jevPoliciesFromEnvironment(),
   capabilityInstallations: buildCapabilityInstallations(process.env.CAPABILITY_PACKAGE_PINS),
 });
@@ -32,12 +32,21 @@ if (process.env.OBSERVATION_DAILY_REPORTS) {
     return Array.from(new Set(rows.map((r) => r.tenantId)));
   });
 }
+// PATRIMONIO_VIGIAS_V1 - el reloj del patrimonio en el proceso de fondo, si la API no lo lleva.
+let stopVigilancia = () => {};
+if (!config.taskWorkerEnabled && process.env.PATRIMONIO_VIGIAS !== "0") {
+  const { startVigilancia } = await import("./patrimonio/vigias.ts");
+  stopVigilancia = startVigilancia({ patrimonio, tenants: async () => {
+    const rows = await db.list<{ tenantId: string }>("system", "tenant-membership").catch(() => []);
+    return Array.from(new Set(rows.map((r) => r.tenantId))).filter((t) => t && t !== "system" && t !== "default");
+  }, ...(Number(process.env.PATRIMONIO_VIGIA_MINUTOS) > 0 ? { minutos: Number(process.env.PATRIMONIO_VIGIA_MINUTOS) } : {}), ...(Number(process.env.PATRIMONIO_VIGIA_HORAS) > 0 ? { horas: Number(process.env.PATRIMONIO_VIGIA_HORAS) } : {}) });
+}
 console.log("Laia task worker running");
 let stopping = false;
 const stop = async () => {
   if (stopping) return;
   stopping = true;
-  try { await agent.stop(); } finally { telemetry.stop(); await db.close(); }
+  try { stopVigilancia(); await agent.stop(); } finally { telemetry.stop(); await db.close(); }
   process.exit(0);
 };
 process.on("SIGINT", () => {

@@ -17,12 +17,13 @@ import { alrededor, camino, type Suceso } from "../../../../packages/domain/src/
 import { idDe, type Clase, type Relacion } from "../../../../packages/domain/src/patrimonio/relaciones.ts";
 import { NOMBRE_CLASE, nudoDe, parteNudo, type Pieza, type Seccion, type Tarjeta } from "../../../../packages/domain/src/patrimonio/tipos.ts";
 import { nudosDe, type Nucleo, type Quien } from "./nucleo.ts";
+import type { Grafo } from "./grafo.ts";
 import type { Neo4j } from "./neo4j.ts";
 
 export interface Mensaje { id?: string; role?: string; content?: unknown; timestamp?: string }
 export interface Conversacion { id: string; messages?: Mensaje[] }
 interface Hilo { id: string; title?: string; updatedAt?: string; createdAt?: string }
-export interface RedDeps { nucleo: Nucleo; drive: Drive; archivos: Archivos; fichas: () => Fichas; capacidades: () => Promise<{ id: string; name: string; description: string }[]>; neo4j?: Neo4j | undefined; /** Título y resumen de las páginas del libro que esa persona puede ver. */ paginas?: ((q: Quien, ids: string[]) => Promise<ReadonlyMap<string, { titulo: string; resumen: string }>>) | undefined }
+export interface RedDeps { nucleo: Nucleo; drive: Drive; archivos: Archivos; fichas: () => Fichas; capacidades: () => Promise<{ id: string; name: string; description: string }[]>; neo4j?: Neo4j | undefined; /** Título y resumen de las páginas del libro que esa persona puede ver. */ paginas?: ((q: Quien, ids: string[]) => Promise<ReadonlyMap<string, { titulo: string; resumen: string }>>) | undefined; grafo?: Grafo | undefined }
 /** Todo lo que se ve de una vez. Se calcula una vez por petición. */
 export interface Panorama { tarjetas: Map<string, Tarjeta>; uniones: Relacion[]; archivos: Map<string, Archivo>; lee: Set<string>; fichas: Map<string, FichaGuardada>; piezas: Map<string, Pieza> }
 
@@ -78,7 +79,19 @@ export class Red {
     // Una unión a algo que no se ve no se enseña. Los nudos con nombre propio (persona, tema…) sí se crean al citarlos.
     for (const r of guardadas) for (const x of [r.de, r.a]) { const p = parteNudo(x); if (p && ["persona", "empresa", "tema", "etiqueta"].includes(p.clase) && !tarjetas.has(x)) valor(p.clase as "tema", p.id); }
     const vistas = new Map<string, Relacion>(); for (const r of uniones) if (tarjetas.has(r.de) && tarjetas.has(r.a) && r.de !== r.a) { const ya = vistas.get(`${r.de}|${r.clase}|${r.a}`); if (!ya || ya.autor.id === "sistema") vistas.set(`${r.de}|${r.clase}|${r.a}`, r); }
-    return { tarjetas, uniones: [...vistas.values()], archivos: new Map(todos.map((a) => [a.clave, a])), lee, fichas: suyas, piezas: new Map(piezas.map((p) => [p.id, p])) };
+    const p: Panorama = { tarjetas, uniones: [...vistas.values()], archivos: new Map(todos.map((a) => [a.clave, a])), lee, fichas: suyas, piezas: new Map(piezas.map((p) => [p.id, p])) };
+    // La copia en Neo4j se pone al día con esta vista, solo si algo ha cambiado.
+    await this.deps.grafo?.alDia(q, p);
+    return p;
+  }
+  /** Lo que el grafo une con estos nudos, a uno o dos saltos. Solo lo que esta vista ve y uniones que existen de verdad. */
+  async cerca(q: Quien, nudos: readonly string[], p: Panorama): Promise<{ nudos: string[]; uniones: Relacion[] }> {
+    const ne = this.deps.neo4j; if (!ne || !nudos.length) return { nudos: [], uniones: [] };
+    const ids = await ne.vecinos(q.tenantId, nudos, [...p.tarjetas.keys()], 2).catch(() => []);
+    const semilla = new Set(nudos), nuevos = new Set(ids.filter((n) => !semilla.has(n) && p.tarjetas.has(n)));
+    if (!nuevos.size) return { nudos: [], uniones: [] };
+    const toca = (a: string, b: string) => (semilla.has(a) && nuevos.has(b)) || (semilla.has(b) && nuevos.has(a)) || (nuevos.has(a) && nuevos.has(b));
+    return { nudos: [...nuevos], uniones: p.uniones.filter((r) => r.estado !== "rechazada" && r.estado !== "obsoleta" && toca(r.de, r.a)) };
   }
   /** Neo desde cualquier cosa: qué es, qué tiene alrededor, de dónde sale y qué se puede hacer. */
   async explora(q: Quien, x: { nudo?: string | undefined; saltos?: number | undefined; tope?: number | undefined; clases?: Clase[] | undefined; propuestas?: boolean | undefined }, ya?: Panorama) {
@@ -99,7 +112,7 @@ export class Red {
     return { unidos: pasos !== null, pasos: (pasos ?? []).map((r) => ({ de: p.tarjetas.get(r.de)!, clase: r.clase, a: p.tarjetas.get(r.a)!, por: r.por, estado: r.estado })) };
   }
   /** El mismo patrimonio como árbol de carpetas, árbol por lo que significa, o línea del tiempo. Con `nudos`, solo eso. */
-  async vista(q: Quien, que: "carpetas" | "temas" | "personas" | "empresas" | "clases" | "tiempo", x: { nudos?: readonly string[] | undefined; hasta?: string | undefined } = {}, ya?: Panorama) {
+  async vista(q: Quien, que: "carpetas" | "temas" | "personas" | "empresas" | "clases" | "tiempo" | "departamentos" | "proyectos", x: { nudos?: readonly string[] | undefined; hasta?: string | undefined } = {}, ya?: Panorama) {
     const p = ya ?? await this.panorama(q), solo = x.nudos ? new Set(x.nudos) : null, entra = (n: string) => (!solo || solo.has(n)) && p.tarjetas.has(n), sale = [...p.tarjetas.values()].filter((t) => entra(t.nudo) && t.clase !== "capacidad"), orden = (a: Tarjeta, b: Tarjeta) => a.nombre.localeCompare(b.nombre, "es", { numeric: true });
     interface Rama { nudo: string | null; nombre: string; cosas: Tarjeta[]; ramas: Rama[] }
     if (que === "carpetas") {
@@ -117,6 +130,20 @@ export class Red {
       return { que, sucesos: sucesos.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 1000) };
     }
     if (que === "clases") { const m = new Map<string, Tarjeta[]>(); for (const t of sale) if (!["persona", "empresa", "tema", "etiqueta"].includes(t.clase)) m.set(t.que, [...(m.get(t.que) ?? []), t]); return { que, ramas: [...m].map(([nombre, cosas]): Rama => ({ nudo: null, nombre, cosas: cosas.sort(orden), ramas: [] })).sort((a, b) => b.cosas.length - a.cosas.length) }; }
+    // Árbol lógico: dónde vive cada pieza según la empresa (empresa, departamento, personal o restringido), no según la carpeta.
+    if (que === "departamentos") {
+      const nombres = new Map((await this.deps.nucleo.departamentos()).map((d) => [d.id, d.nombre])), m = new Map<string, Tarjeta[]>();
+      for (const y of p.piezas.values()) { const t = p.tarjetas.get(nudoDe("pieza", y.id)); if (!t || !entra(t.nudo)) continue; const k = y.ambito.tipo === "empresa" ? "Toda la empresa" : y.ambito.tipo === "personal" ? "Personal" : y.ambito.tipo === "restringido" ? "Solo algunas personas" : `Departamento: ${nombres.get(y.ambito.departamento) ?? "sin nombre"}`; m.set(k, [...(m.get(k) ?? []), t]); }
+      return { que, ramas: [...m].map(([nombre, cosas]): Rama => ({ nudo: null, nombre, cosas: cosas.sort(orden), ramas: [] })).sort((a, b) => b.cosas.length - a.cosas.length || a.nombre.localeCompare(b.nombre, "es")) };
+    }
+    // Por proyecto: cada proyecto con lo que cuelga de él (`parte_de`), y lo que no tiene proyecto aparte.
+    if (que === "proyectos") {
+      const hijos = new Map<string, string[]>(); for (const r of p.uniones) if (r.clase === "parte_de" && r.estado !== "rechazada" && r.estado !== "obsoleta") hijos.set(r.a, [...(hijos.get(r.a) ?? []), r.de]);
+      const suyos = (n: string) => { const out = new Set<string>(), cola = [...(hijos.get(n) ?? [])]; for (const x of cola) { if (out.has(x) || out.size >= 5000) continue; out.add(x); cola.push(...(hijos.get(x) ?? [])); } return out; };
+      const ramas = [...p.piezas.values()].filter((y) => y.clase === "proyecto" && !["rechazada", "obsoleta", "archivada"].includes(y.estado)).map((y): Rama => { const n = nudoDe("pieza", y.id); return { nudo: n, nombre: y.nombre, cosas: [...suyos(n)].filter((x) => x !== n && p.tarjetas.has(x)).map((x) => p.tarjetas.get(x)!), ramas: [] }; }).filter((r) => (r.nudo !== null && entra(r.nudo)) || r.cosas.some((t) => entra(t.nudo))).sort((a, b) => b.cosas.length - a.cosas.length || a.nombre.localeCompare(b.nombre, "es"));
+      const puestos = new Set(ramas.flatMap((r) => r.cosas.map((t) => t.nudo))), conProyecto = new Set(ramas.map((r) => r.nudo)), sueltos = sale.filter((t) => ["archivo", "pieza", "chat", "sop"].includes(t.clase) && t.que !== "Carpeta" && !puestos.has(t.nudo) && !conProyecto.has(t.nudo)).sort(orden);
+      return { que, ramas: [...ramas, ...(sueltos.length ? [{ nudo: null, nombre: "Sin proyecto", cosas: sueltos, ramas: [] }] : [])] };
+    }
     const clase = que === "temas" ? "tema" : que === "personas" ? "persona" : "empresa", m = new Map<string, Set<Tarjeta>>(), puestos = new Set<string>();
     for (const r of p.uniones) if (r.a.startsWith(`${clase}:`) && entra(r.de) && r.estado !== "rechazada" && r.estado !== "obsoleta") { m.set(r.a, (m.get(r.a) ?? new Set()).add(p.tarjetas.get(r.de)!)); puestos.add(r.de); }
     const sueltos = sale.filter((t) => ["archivo", "pieza", "chat"].includes(t.clase) && t.que !== "Carpeta" && !puestos.has(t.nudo)).sort(orden);

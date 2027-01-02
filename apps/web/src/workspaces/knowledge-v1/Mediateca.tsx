@@ -163,13 +163,14 @@ export default function Mediateca() {
         borrar={{ aviso: () => AVISO_PAPELERA, haz: async id => { await tiraArchivo(id); setItems(xs => xs.filter(x => x.id !== id)); } }}
         enviar={id => { const m = items.find(x => x.id === id)!; return { titulo: m.title, texto: [m.description, txt("Está en la mediateca, en {coleccion}.", { coleccion: labelOf(m.collection) })].filter(Boolean).join("\n"), mime: m.mimeType, archivo: deDireccion(m.url, m.name, m.mimeType) }; }} />}
       {papelera && <Papelera onClose={() => setPapelera(false)} onCambio={() => setVuelta(n => n + 1)} />}
-      {open && <Viewer item={open} onClose={() => setOpen(null)} onSaved={next => { setItems(xs => xs.map(x => x.id === next.id ? next : x)); setOpen(next); }} />}
+      {open && <Viewer item={open} onClose={() => setOpen(null)} onSaved={next => { setItems(xs => xs.map(x => x.id === next.id ? next : x)); setOpen(next); }} onBorrar={async () => { const id = open.id; await tiraArchivo(id); setItems(xs => xs.filter(x => x.id !== id)); setOpen(null); }} />}
     </section>
   );
 }
 
-function Viewer({ item, onClose, onSaved }: { item: MediaItem; onClose: () => void; onSaved: (m: MediaItem) => void }) {
+function Viewer({ item, onClose, onSaved, onBorrar }: { item: MediaItem; onClose: () => void; onSaved: (m: MediaItem) => void; onBorrar: () => Promise<void> }) {
   const [title, setTitle] = useState(item.title);
+  const [confirm, setConfirm] = useState(false), [yendo, setYendo] = useState(false), [fallo, setFallo] = useState("");
   const [collection, setCollection] = useState<Collection>(item.collection);
   const [tags, setTags] = useState(item.tags.join(", "));
   const [description, setDescription] = useState(item.description);
@@ -200,7 +201,12 @@ function Viewer({ item, onClose, onSaved }: { item: MediaItem; onClose: () => vo
         </div>
         <aside className="mt-form">
           <header><span>{isVideo(item) ? <Film size={15} /> : isImage(item) ? <ImageIcon size={15} /> : <FileText size={15} />} {item.name}</span>
+            <button type="button" className="pz-round" aria-label={txt("Mover {nombre} a la papelera", { nombre: item.title })} onClick={() => { setFallo(""); setConfirm(true); }}><Trash2 size={18} /></button>
             <button aria-label={txt("Cerrar")} onClick={onClose}><X size={18} /></button></header>
+          {confirm && <div role="alertdialog" aria-label={txt("¿Mover a la papelera?")}>
+            <p className="pz-quiet">{AVISO_PAPELERA}</p>{fallo && <p className="pz-error" role="alert">{fallo}</p>}
+            <div className="pz-wrap"><button type="button" className="pz-second" data-danger disabled={yendo} onClick={() => { setYendo(true); setFallo(""); onBorrar().catch(() => { setFallo(txt("No se ha podido mover a la papelera.")); setYendo(false); }); }}>{yendo ? txt("Un momento…") : txt("Sí, a la papelera")}</button><button type="button" className="pz-second" disabled={yendo} onClick={() => setConfirm(false)}>{txt("No, dejarlo")}</button></div>
+          </div>}
           <label>{txt("Título")}<input value={title} onChange={e => { setTitle(e.target.value); setState(""); }} /></label>
           <label>{txt("Colección")}<select value={collection} onChange={e => { setCollection(e.target.value as Collection); setState(""); }}>
               {COLLECTIONS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}

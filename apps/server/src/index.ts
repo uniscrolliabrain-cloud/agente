@@ -34,7 +34,7 @@ if (process.env.AGENTE_KERNEL_STORE !== "memory") {
   process.env.AGENTE_KERNEL_STORE = "store";
 }
 // createApp loads explicitly installed tenant personas into the registry it actually uses.
-const { app, agent, bus, despertador, semanal, informeJuego, personas } = await createApp(db, config, {
+const { app, agent, bus, despertador, semanal, informeJuego, personas, patrimonio } = await createApp(db, config, {
   jevEgressPolicies: jevPoliciesFromEnvironment(),
   capabilityInstallations: buildCapabilityInstallations(process.env.CAPABILITY_PACKAGE_PINS),
 });
@@ -90,6 +90,15 @@ if (config.taskWorkerEnabled && processRole !== "worker") despertador.start();
 if (process.env.CHATS_SEMANALES === "1" && processRole !== "worker") semanal.start();
 // INFORME_JUEGO_V1 - no manda nada hasta que alguien que dirige el espacio de juegos lo pide desde la app. En la antesala, nunca.
 if (config.taskWorkerEnabled && processRole !== "worker") informeJuego?.start();
+// PATRIMONIO_VIGIAS_V1 - el reloj del patrimonio: revisa lo reorganizado cuando entra algo nuevo y lo repasa dos veces al día.
+let stopVigilancia = () => {};
+if (config.taskWorkerEnabled && processRole !== "worker" && process.env.PATRIMONIO_VIGIAS !== "0") {
+  const { startVigilancia } = await import("./patrimonio/vigias.ts");
+  stopVigilancia = startVigilancia({ patrimonio, tenants: async () => {
+    const rows = await db.list<{ tenantId: string }>("system", "tenant-membership").catch(() => []);
+    return Array.from(new Set(rows.map((r) => r.tenantId))).filter((t) => t && t !== "system" && t !== "default");
+  }, ...(Number(process.env.PATRIMONIO_VIGIA_MINUTOS) > 0 ? { minutos: Number(process.env.PATRIMONIO_VIGIA_MINUTOS) } : {}), ...(Number(process.env.PATRIMONIO_VIGIA_HORAS) > 0 ? { horas: Number(process.env.PATRIMONIO_VIGIA_HORAS) } : {}) });
+}
 // CORREO_V1 - saca los correos que una persona ya ha aprobado, pasado el margen de deshacer.
 if (processRole !== "worker" && agent.mail?.options.send) setInterval(() => void agent.mail!.tick().catch((error) => backgroundFailure("correo", error)), 2_000).unref();
 // OBSERVATION_METRICS_REFRESH_V1 - el proceso que sirve /metrics refresca censo y alertas
@@ -307,6 +316,7 @@ const directKey = vozDirectaKey();
 if (server && config.ownEar) attachOwnEar(server as import("node:http").Server, config.ownEar, undefined, directKey ? [DIRECT_PATH] : []);
 if (server && directKey) attachVozDirecta(server as import("node:http").Server, { key: directKey, alone: !config.ownEar });
 const shutdown = () => {
+  stopVigilancia();
   alerts.stop();
   reactions.stop();
   kernelTelemetry.stop();

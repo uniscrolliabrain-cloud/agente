@@ -23,14 +23,14 @@ export const DICE: Record<Operacion, { nombre: string; explica: string; pregunta
 };
 /** Lo que vale si nadie ha dicho nada. Publicar hay que darlo a mano. */
 export const DE_FABRICA: Record<Operacion, Valor> = { ver: "si", leer: "si", memoria: "si", ficha: "si", crear: "si", editar: "si", organizar: "si", papelera: "si", relacionar: "si", borradores: "si", evaluar: "si", publicar: "no" };
-/** Dónde se aplica: `todo`, `empresa` (Conocimiento), `coleccion:<id>`, `empresa:<id>` o `drive:<id>` (archivo o carpeta). */
+/** Dónde se aplica: `todo`, `empresa` (Conocimiento), `coleccion:<id>`, `empresa:<id>`, `drive:<id>` (archivo o carpeta) o `patrimonio:<id>` (pieza, wiki, mapa, versión). */
 export type Clave = string;
 export type Valores = Partial<Record<Operacion, Valor>>;
 /** `hasta`: ese día deja de valer sola. */
 export interface Regla { en: Clave; quien: Quien; permisos: Valores; hasta?: string }
 export interface Efectivo { valor: Valor; de: { en: Clave; quien: Quien } | null }
 
-export const esClave = (s: string) => /^(?:todo|empresa|coleccion:[a-z]{1,20}|empresa:[A-Za-z0-9_-]{1,80}|drive:[0-9a-f-]{36})$/.test(s);
+export const esClave = (s: string) => /^(?:todo|empresa|coleccion:[a-z]{1,20}|empresa:[A-Za-z0-9_-]{1,80}|drive:[0-9a-f-]{36}|patrimonio:[A-Za-z0-9_-]{1,120})$/.test(s);
 const escrito = (reglas: readonly Regla[], cadena: readonly Clave[], quien: Quien, op: Operacion): Efectivo => {
   for (const en of cadena) for (const q of quien === "todos" ? ["todos"] as const : [quien, "todos"] as const) {
     const valor = reglas.find((r) => r.en === en && r.quien === q)?.permisos[op];
