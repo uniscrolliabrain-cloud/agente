@@ -123,3 +123,22 @@ Se inspeccionaron además `apps/server/src/engine/workspaces/dispatcher.ts`, `go
 - El mapa de bindings está vacío y el ejecutor inyectado desde `app.ts` devuelve `WORKSPACE_COMMAND_RUNTIME_ADAPTER_PENDING`.
 
 Por tanto, el hallazgo preciso no es que todos los workspaces sean invisibles: se descubren y pueden exponer consultas privadas permitidas. La brecha crítica es que no existe todavía un puente de escritura gobernada desde estos comandos hacia el runtime. Esta separación es intencional y debe conservarse; el trabajo consiste en completar el adaptador, no en eliminar la puerta ni invocar los handlers por fuera.
+
+
+## Segunda pasada: incoherencias entre comandos, eventos y consultas
+
+Se revisaron los handlers de producción, RR. HH., mantenimiento, Shopify y Stripe, además de las queries de compras e inventario.
+
+| Módulo | Defecto estático observado | Consecuencia |
+|---|---|---|
+| Compras | `purchase.request/approve/send/receive` escriben kinds por acción; las queries leen `ws-odoo-purchase-all`. | La lectura no consulta los registros que escriben los comandos. |
+| Inventario | Los comandos escriben kinds por acción; `stock.list` lee `ws-odoo-inventory-all`. | La consulta no refleja los movimientos que registran los comandos. |
+| Producción | `production.start/consume/record_output/close` emiten todos `production.planned`. | Los consumidores no pueden distinguir el efecto real; no hay ciclo de producción verificable. |
+| Factorial | Baja/alta, asistencia y horario comparten payload opaco; varias acciones emiten `employee.created`. | No se puede reconstruir el estado laboral ni confiar en la semántica del evento. |
+| MaintainX | Apertura/cierre de mantenimiento e inspecciones emiten `asset.registered`. | Se confunden incidencias, mantenimiento y altas de activos. |
+| Shopify | Cumplimentar, devolución, sincronización de inventario y reembolso emiten `order.created`. | Los eventos no describen el efecto y pueden disparar consumidores incorrectos. |
+| Stripe | `payment.record` persiste el pago con estado `pending` y emite `payment.succeeded`. | Se anuncia un cobro confirmado sin evidencia de confirmación del proveedor. |
+
+En consecuencia, no basta con implementar el puente gobernado. Antes de enlazar estos handlers hay que corregir la semántica de cada comando, el modelo de persistencia, la lectura correspondiente y los eventos. La existencia de esquemas de dominio en algunos workspaces (por ejemplo, movimientos/lotes de inventario y BOM/consumos/salidas de producción) es una base reutilizable, pero los handlers genéricos aún no los aplican.
+
+**Regla de seguridad reforzada:** un comando no puede emitir un evento de éxito de dominio por el mero hecho de insertar una fila local. Para pagos, pedidos externos y otras integraciones, el evento debe depender de una confirmación verificable; si el resultado es incierto, debe registrarse como incierto y recuperarse mediante reconciliación.
