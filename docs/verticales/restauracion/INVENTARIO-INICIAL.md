@@ -98,7 +98,7 @@ Esto cambia la clasificación: los módulos son actualmente catálogo/contratos 
 
 ## Brecha de pruebas localizada
 
-Los directorios `tests/` de `12-odoo-purchase`, `26-odoo-inventory`, `28-odoo-manufacturing`, `18-factorial` y `27-maintainx` contienen únicamente `.gitkeep`. No hay pruebas locales de esos workspaces en sus propios paquetes. Esto no descarta pruebas en otras suites del monorepo, que deberán buscarse antes de concluir el censo global.
+Los directorios `tests/` de `12-odoo-purchase`, `26-odoo-inventory`, `28-odoo-manufacturing`, `18-factorial` y `27-maintainx` contienen únicamente `.gitkeep`: no hay pruebas locales dentro de esos paquetes. Sí existen pruebas transversales en `tests/` del monorepo. En particular, `tests/workspaces/governed-command.test.ts` prueba el puerto aislado; `tests/workspaces-tenant.test.ts` prueba el requisito de tenant en rutas; `tests/acme-workspaces.test.ts` prueba catálogo/vistas de los tres módulos ACME; y `tests/workspace-default-views.test.ts` prueba vistas por defecto. Ninguna de estas pruebas, por su alcance inspeccionado, certifica un comando de workspace de restauración ejecutado de extremo a extremo con contrato, PDP, aprobación, claim, persistencia, evento y recibo.
 
 ## Prioridad revisada
 
@@ -142,3 +142,71 @@ Se revisaron los handlers de producción, RR. HH., mantenimiento, Shopify y Stri
 En consecuencia, no basta con implementar el puente gobernado. Antes de enlazar estos handlers hay que corregir la semántica de cada comando, el modelo de persistencia, la lectura correspondiente y los eventos. La existencia de esquemas de dominio en algunos workspaces (por ejemplo, movimientos/lotes de inventario y BOM/consumos/salidas de producción) es una base reutilizable, pero los handlers genéricos aún no los aplican.
 
 **Regla de seguridad reforzada:** un comando no puede emitir un evento de éxito de dominio por el mero hecho de insertar una fila local. Para pagos, pedidos externos y otras integraciones, el evento debe depender de una confirmación verificable; si el resultado es incierto, debe registrarse como incierto y recuperarse mediante reconciliación.
+
+## Tercera pasada: puente real entre catálogo de workspace y runtime
+
+Se inspeccionaron apps/server/src/engine/workspaces/bridge.ts, apps/server/src/engine/execution/tool-executors.ts, apps/server/src/engine/authority/operations.ts y los puntos de composición de apps/server/src/app.ts.
+
+### Hallazgo P0-A — el puente de catálogo no es un adaptador de ejecución
+
+bridgeWorkspaceCapabilities() crea contratos provisionales para las capacidades declaradas por cada módulo:
+- inputs y outputs vacíos; no copia ni deriva esquemas de entrada/salida de los comandos.
+- permissions y preconditions vacíos.
+- La presencia de sideEffects se reduce a un efecto genérico write; no conserva tipo, destino, reversibilidad ni distinción entre escritura local y efecto externo.
+- La capacidad se marca at-most-once si declara efectos e idempotent si no los declara, sin que eso implemente por sí mismo deduplicación o una semántica de negocio.
+- Los IDs declarados por más de un workspace se excluyen del registro plano para evitar colisiones.
+
+Esto sirve como puente de descubrimiento limitado, no como contrato ejecutable fiable. No se deben publicar estos contratos provisionales como capacidades listas para que un agente las invoque.
+
+### Hallazgo P0-B — el registro intermedio no conecta automáticamente los handlers
+
+En app.ts se construye un workspaceCapabilityRegistry independiente y se le pasan las declaraciones de ALL_WORKSPACES. Más tarde, solo se incorporan a agent.capabilities y agent.toolExecutors las capacidades para las que existen simultáneamente un contrato real de contratoEnFichas(cap.id) y un ejecutor en ejecutoresDeFichas(). El resto se omite deliberadamente.
+
+Por tanto:
+- que una capacidad aparezca en el módulo o en el registro intermedio no significa que exista en el catálogo ejecutable del agente;
+- que el ID esté registrado tampoco demuestra que haya un ejecutor;
+- no se puede solucionar el bloqueo añadiendo bindings al mapa: antes tiene que existir el adaptador tipado y el contrato real de esa operación.
+
+### Hallazgo P0-C — el puerto gobernado no usa aún la autoridad específica de la capacidad
+
+La composición actual del puerto en app.ts comprueba membership, usuario activo y tenantAccess(..., "actions.approve") para cualquier comando. El campo risk del binding no se usa para seleccionar política ni flujo de aprobación. Esta comprobación es una puerta genérica adicional, no sustituye al PDP, a la decisión de operación ni a la aprobación vinculada al contenido concreto.
+
+No conviene reutilizar actions.approve como permiso universal para inventario, compras, RR. HH. o cocina. La autoridad debe resolverse por capability y operación, usando el sistema de políticas y la puerta existente.
+
+### Hallazgo P0-D — existe una ruta de autoridad reutilizable, pero no está conectada al puerto de workspace
+
+AuthorityGate ya se compone en app.ts; su ejecución se delega a tareas durables y al OperationExecutor, que utiliza CapabilityRunner.runWithResult() o readWithResult(). La ruta de operaciones ya tiene:
+- propuesta y decisión durable;
+- identidad de tenant, actor y rol;
+- revisión/aprobación ligada a la operación cuando corresponde;
+- revalidación antes de los pasos y antes de los efectos;
+- digest de contrato fijado;
+- claim con fencing/CAS para operaciones con efecto;
+- resultado estructurado y evidencia/recibo.
+
+Esta es la ruta que debe investigarse y adaptarse para workspace commands. No se debe construir un segundo runner ni una cola nueva, ni invocar directamente los handlers de workspace. La siguiente tarea de diseño es traducir un comando concreto a una propuesta de operación tipada, con contrato real y executor registrado, y dejar que la puerta existente lo admita y el worker lo ejecute.
+
+Límite importante: la existencia de AuthorityGate y OperationExecutor no prueba que una orden de workspace pueda recorrerlos hoy. No se ha implementado ni probado todavía esa traducción.
+
+### Cobertura de pruebas transversal revisada
+
+| Prueba | Qué acredita | Qué no acredita |
+|---|---|---|
+| tests/workspaces/governed-command.test.ts | Mapa vacío deniega; autorización deniega; un binding de prueba llama al callback inyectado; no llama a module.handle. | No integra dispatcher + AuthorityGate + CapabilityRunner ni prueba una escritura real. |
+| tests/workspaces-tenant.test.ts | Las rutas exigen tenant resuelto y no sustituyen tenant por owner. | No prueba autorización de un comando con permiso específico. |
+| tests/acme-workspaces.test.ts | Registro de 37 módulos; vistas ACME; módulos ACME sin comandos ni eventos. | No prueba comandos ni persistencia. |
+| tests/workspace-default-views.test.ts | Cada módulo expone al menos una vista. | No prueba la ejecución de queries ni comandos. |
+
+### Decisión técnica derivada
+
+No modificar todavía governed-command-map.ts ni poblarlo. La primera vertical slice debe ser una capacidad de lectura de inventario o compras —sin efecto—, pero solo después de comprobar que su contrato real y su query leen el mismo modelo de datos. Después, una escritura reversible en un entorno de prueba, pasando por AuthorityGate y OperationExecutor, con pruebas de:
+1. identidad y tenant cruzados;
+2. permiso ausente/revocado;
+3. contrato o versión modificados tras la propuesta;
+4. doble solicitud y concurrencia;
+5. fallo antes de dispatch frente a resultado incierto;
+6. persistencia y query posterior;
+7. evento de dominio correcto;
+8. recibo correlacionado con claim y decisión.
+
+La primera capacidad de restaurante que se habilite no debe ser pago, reembolso, cierre de caja ni envío externo. Esas operaciones necesitan reconciliación específica y evidencia del proveedor.
