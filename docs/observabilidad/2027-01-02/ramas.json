@@ -1,0 +1,1297 @@
+{
+  "report": "ramas",
+  "generatedAt": "2027-01-02T10:56:24.527Z",
+  "sha": "4e40c8ebcc8e8dd16cc2f5f654aa66fcf2f63547",
+  "data": {
+    "rows": [
+      {
+        "ref": "Muse",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 596,
+        "pr": null
+      },
+      {
+        "ref": "Sol-Gamer",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 5,
+        "behind": 325,
+        "pr": null
+      },
+      {
+        "ref": "antesala",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 662,
+        "pr": null
+      },
+      {
+        "ref": "antesala-lista",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 662,
+        "pr": null
+      },
+      {
+        "ref": "archivo",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 2584,
+        "behind": 306,
+        "pr": null
+      },
+      {
+        "ref": "arreglo/arranque-reacciones",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 483,
+        "pr": null
+      },
+      {
+        "ref": "arreglo/mundo-1-movil",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 3,
+        "behind": 28,
+        "pr": null
+      },
+      {
+        "ref": "arreglo/mundo-1-movil-sobre-main",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 21,
+        "pr": null
+      },
+      {
+        "ref": "arreglo/mundo-3-frances",
+        "days": 0,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 2,
+        "behind": 11,
+        "pr": null
+      },
+      {
+        "ref": "arreglo/mundo-4-descargar",
+        "days": 0,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 2,
+        "behind": 10,
+        "pr": null
+      },
+      {
+        "ref": "arreglo/mundo-descargar",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 12,
+        "pr": null
+      },
+      {
+        "ref": "audit/chatgpt-coherencia-transversal",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 634,
+        "pr": null
+      },
+      {
+        "ref": "audit/chatgpt-coherencia-transversal-mt02-identidad-autoridad",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 633,
+        "pr": null
+      },
+      {
+        "ref": "audit/chatgpt-coherencia-transversal-mt03-runtime-receipts",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 632,
+        "pr": null
+      },
+      {
+        "ref": "audit/chatgpt-coherencia-transversal-mt04-eventbus-replay",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 631,
+        "pr": null
+      },
+      {
+        "ref": "audit/chatgpt-coherencia-transversal-mt05-empresa-conocimiento",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 630,
+        "pr": null
+      },
+      {
+        "ref": "audit/chatgpt-coherencia-transversal-mt06-cognicion-memoria",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 629,
+        "pr": null
+      },
+      {
+        "ref": "audit/coherencia-ui-agentica-runtime",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 9,
+        "behind": 11,
+        "pr": null
+      },
+      {
+        "ref": "audit/coherencia-ui-agentica-runtime-reframed",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 22,
+        "behind": 4,
+        "pr": null
+      },
+      {
+        "ref": "audit/grok-coherencia-transversal",
+        "days": 4,
+        "author": "Muse Auditor",
+        "ahead": 0,
+        "behind": 632,
+        "pr": null
+      },
+      {
+        "ref": "audit/runtime-capability-operability",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 39,
+        "behind": 4,
+        "pr": null
+      },
+      {
+        "ref": "campaign/agntia-world-bosque",
+        "days": 4,
+        "author": "Codex",
+        "ahead": 0,
+        "behind": 620,
+        "pr": null
+      },
+      {
+        "ref": "campana-integracion-circuito",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 491,
+        "pr": null
+      },
+      {
+        "ref": "campana/fase-1-fotos",
+        "days": 0,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 3,
+        "behind": 9,
+        "pr": null
+      },
+      {
+        "ref": "campana/fase-2-ciencias",
+        "days": 0,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 4,
+        "behind": 8,
+        "pr": null
+      },
+      {
+        "ref": "campana/fase-3-frances",
+        "days": 0,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 5,
+        "behind": 7,
+        "pr": null
+      },
+      {
+        "ref": "campana/fase-4-movil",
+        "days": 0,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 6,
+        "behind": 6,
+        "pr": null
+      },
+      {
+        "ref": "campana/fase-5-pendientes",
+        "days": 0,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 8,
+        "behind": 5,
+        "pr": null
+      },
+      {
+        "ref": "campana/fase-6-cierre",
+        "days": 0,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 9,
+        "behind": 4,
+        "pr": null
+      },
+      {
+        "ref": "campana/freebuff-final",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 38,
+        "pr": null
+      },
+      {
+        "ref": "capturas/render-3d",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 6698,
+        "pr": null
+      },
+      {
+        "ref": "claude/beautiful-albattani-79ytw6",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 362,
+        "pr": null
+      },
+      {
+        "ref": "claude/beautiful-bell-3qsafa",
+        "days": 3,
+        "author": "Claude",
+        "ahead": 2,
+        "behind": 378,
+        "pr": null
+      },
+      {
+        "ref": "claude/charming-mendel-m5azxy",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 465,
+        "pr": null
+      },
+      {
+        "ref": "claude/confident-mayer-ruiif7",
+        "days": 3,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 453,
+        "pr": null
+      },
+      {
+        "ref": "claude/cursos-juego",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 304,
+        "pr": null
+      },
+      {
+        "ref": "claude/enero-2027",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 17,
+        "behind": 307,
+        "pr": 327
+      },
+      {
+        "ref": "claude/filtro-frances-1798680400",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 306,
+        "pr": null
+      },
+      {
+        "ref": "claude/gracious-knuth-ji2adb",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 348,
+        "pr": null
+      },
+      {
+        "ref": "claude/intelligent-brahmagupta-63zgeo",
+        "days": 3,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 451,
+        "pr": null
+      },
+      {
+        "ref": "claude/magical-fermat-i6cdc1",
+        "days": 3,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 378,
+        "pr": null
+      },
+      {
+        "ref": "claude/nifty-mendel-5x2dyw",
+        "days": 3,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 449,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-1zbb5c",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 289,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-2lnlu1",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 62,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-2uqb8k",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 94,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-5q32ka",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 52,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-6i9pbs",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 178,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-6leb9p",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 106,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-72gimm",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 5,
+        "behind": 325,
+        "pr": 326
+      },
+      {
+        "ref": "claude/project-thread-9hmj02",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 346,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-awehzz",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 340,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-bdeqck",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 352,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-d0o22x",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 315,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-fzsm24",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 56,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-gy8j6r",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 95,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-j4qy3m",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 44,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-le4zca",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 80,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-lsernv",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 302,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-maip4s",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 297,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-oimm06",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 281,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-rigmnv",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 277,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-tz35oa",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 84,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-vnkfj3",
+        "days": 2,
+        "author": "github-actions[bot]",
+        "ahead": 10,
+        "behind": 325,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-vnkfj3-barra",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 290,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-vnkfj3-portada",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 295,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-vuw4jv",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 275,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-wmr9oq",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 194,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-wtojwn",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 23,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-ynvwdk",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 62,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-zn27zq",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 110,
+        "pr": null
+      },
+      {
+        "ref": "claude/project-thread-zt35rq",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 251,
+        "pr": null
+      },
+      {
+        "ref": "claude/proyectos-hablando",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 254,
+        "pr": null
+      },
+      {
+        "ref": "claude/proyectos-patrimonio",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 273,
+        "pr": null
+      },
+      {
+        "ref": "claude/recibos-en-el-chat",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 69,
+        "pr": null
+      },
+      {
+        "ref": "claude/serene-gauss-4quhoa",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 319,
+        "pr": null
+      },
+      {
+        "ref": "claude/vida-economia-ciudad",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 360,
+        "pr": null
+      },
+      {
+        "ref": "coherencia-transversal",
+        "days": 4,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 630,
+        "pr": null
+      },
+      {
+        "ref": "coherencia-transversal-hallazgos",
+        "days": 4,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 633,
+        "pr": null
+      },
+      {
+        "ref": "damask-c8",
+        "days": 4,
+        "author": "root",
+        "ahead": 0,
+        "behind": 492,
+        "pr": null
+      },
+      {
+        "ref": "damask-c8-mt2",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 447,
+        "pr": null
+      },
+      {
+        "ref": "docs/handoff-ramas-y-pentest",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 322,
+        "pr": null
+      },
+      {
+        "ref": "entrada/clave",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 7,
+        "behind": 59,
+        "pr": 349
+      },
+      {
+        "ref": "estudio/llave-nano",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 313,
+        "pr": null
+      },
+      {
+        "ref": "experimento-antesala",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 230,
+        "pr": null
+      },
+      {
+        "ref": "feat/agntia-render",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 245,
+        "pr": null
+      },
+      {
+        "ref": "feat/code-modelos",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 323,
+        "pr": null
+      },
+      {
+        "ref": "feat/estudio-gaming",
+        "days": 3,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 489,
+        "pr": null
+      },
+      {
+        "ref": "feat/ethical-hacker",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 448,
+        "pr": null
+      },
+      {
+        "ref": "feat/gasto-y-crear",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 474,
+        "pr": null
+      },
+      {
+        "ref": "feat/gpu-blender",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 89,
+        "pr": null
+      },
+      {
+        "ref": "feat/mesa-dj",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 355,
+        "pr": null
+      },
+      {
+        "ref": "feat/nacar",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 649,
+        "pr": null
+      },
+      {
+        "ref": "feat/nacar-aerea-world",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 648,
+        "pr": null
+      },
+      {
+        "ref": "feat/restaurante-adaptacion-agente",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 5,
+        "behind": 0,
+        "pr": null
+      },
+      {
+        "ref": "fix/elia-original-model-clean-room",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 20,
+        "behind": 3,
+        "pr": 401
+      },
+      {
+        "ref": "fotos",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 95,
+        "pr": null
+      },
+      {
+        "ref": "freebuff/91208c9482384ee8e3da5bf3",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 307,
+        "pr": null
+      },
+      {
+        "ref": "freebuff/c7d90ef77e6d769267260382",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 2,
+        "behind": 501,
+        "pr": null
+      },
+      {
+        "ref": "freebuff/ede25499248f3bc8fdc9e926",
+        "days": 1,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 0,
+        "behind": 295,
+        "pr": null
+      },
+      {
+        "ref": "freebuff/luau-academia-repasos",
+        "days": 1,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 3,
+        "behind": 295,
+        "pr": null
+      },
+      {
+        "ref": "freebuff/luau-academy-m4-m13",
+        "days": 1,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 0,
+        "behind": 294,
+        "pr": null
+      },
+      {
+        "ref": "grok",
+        "days": 4,
+        "author": "Grok Auditor",
+        "ahead": 0,
+        "behind": 631,
+        "pr": null
+      },
+      {
+        "ref": "guardado/campus-local",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 880,
+        "pr": null
+      },
+      {
+        "ref": "hojas-en-el-chat",
+        "days": 4,
+        "author": "root",
+        "ahead": 0,
+        "behind": 505,
+        "pr": null
+      },
+      {
+        "ref": "informe-diario-2026-12-31",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 296,
+        "pr": 334
+      },
+      {
+        "ref": "informe-diario-2027-01-01",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 2,
+        "behind": 166,
+        "pr": 366
+      },
+      {
+        "ref": "informe-diario-2027-01-02",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 0,
+        "pr": 403
+      },
+      {
+        "ref": "integracion/cierre-circuito",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 478,
+        "pr": null
+      },
+      {
+        "ref": "integracion/circuito",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 486,
+        "pr": null
+      },
+      {
+        "ref": "integracion/int-1a-aprobacion-viva",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 492,
+        "pr": null
+      },
+      {
+        "ref": "integracion/todo-29-dic",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 391,
+        "pr": null
+      },
+      {
+        "ref": "integrar-todo",
+        "days": 4,
+        "author": "root",
+        "ahead": 0,
+        "behind": 507,
+        "pr": null
+      },
+      {
+        "ref": "juego/caras-que-hablan",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 308,
+        "pr": null
+      },
+      {
+        "ref": "juego/code-propio",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 47,
+        "pr": null
+      },
+      {
+        "ref": "juego/code-roblox-y-clips",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 231,
+        "pr": null
+      },
+      {
+        "ref": "juego/luau-academia-mundos-4-13",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 295,
+        "pr": null
+      },
+      {
+        "ref": "juego/orden",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 387,
+        "pr": null
+      },
+      {
+        "ref": "juego/todos-vivos",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 377,
+        "pr": null
+      },
+      {
+        "ref": "juego/voces-para-todos",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 375,
+        "pr": null
+      },
+      {
+        "ref": "libro-de-agntia",
+        "days": 4,
+        "author": "root",
+        "ahead": 0,
+        "behind": 494,
+        "pr": null
+      },
+      {
+        "ref": "mapa",
+        "days": 0,
+        "author": "github-actions[bot]",
+        "ahead": 111,
+        "behind": 0,
+        "pr": null
+      },
+      {
+        "ref": "mediateca/borrar",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 353,
+        "pr": null
+      },
+      {
+        "ref": "modelos/github",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1,
+        "pr": null
+      },
+      {
+        "ref": "muse/spatial-agent-ux-vr",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 357,
+        "pr": null
+      },
+      {
+        "ref": "observatorio",
+        "days": 0,
+        "author": "observatorio[bot]",
+        "ahead": 33,
+        "behind": 6698,
+        "pr": null
+      },
+      {
+        "ref": "podcast/estudio-de-grabacion",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 9,
+        "behind": 280,
+        "pr": 332
+      },
+      {
+        "ref": "produccion",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 0,
+        "pr": null
+      },
+      {
+        "ref": "publicidad",
+        "days": 4,
+        "author": "Grok Auditor",
+        "ahead": 0,
+        "behind": 629,
+        "pr": null
+      },
+      {
+        "ref": "render/palabras-y-fotos",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 206,
+        "pr": null
+      },
+      {
+        "ref": "repaso-de-pantallas",
+        "days": 4,
+        "author": "root",
+        "ahead": 0,
+        "behind": 499,
+        "pr": null
+      },
+      {
+        "ref": "sol/campana-y-coche",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 383,
+        "pr": null
+      },
+      {
+        "ref": "sol/maya-imagenes",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 382,
+        "pr": null
+      },
+      {
+        "ref": "teletransporte",
+        "days": 4,
+        "author": "root",
+        "ahead": 0,
+        "behind": 502,
+        "pr": null
+      },
+      {
+        "ref": "terminar-todo",
+        "days": 4,
+        "author": "root",
+        "ahead": 0,
+        "behind": 623,
+        "pr": null
+      },
+      {
+        "ref": "trabajo-voz-nuevo",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 354,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/arreglos",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 253,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/code",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 29,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/cursos",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 93,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/final",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 113,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/frances",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 235,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/idiomas",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 3,
+        "behind": 253,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/it",
+        "days": 0,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 27,
+        "behind": 253,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/mundo",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 64,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/pt",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 26,
+        "behind": 253,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/readaptar",
+        "days": 3,
+        "author": "root",
+        "ahead": 0,
+        "behind": 379,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/resto",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 25,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/tarea-10",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 295,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/tarea-11",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 255,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/tarea-2",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 303,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/tarea-3",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 302,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/tarea-5",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 300,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/tarea-6",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 299,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/tarea-7",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 298,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/tarea-8",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 297,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/tarea-9",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 296,
+        "pr": null
+      },
+      {
+        "ref": "traduccion/tres-idiomas",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 75,
+        "pr": null
+      },
+      {
+        "ref": "uniscrolliabrain-cloud-patch-1",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 499,
+        "pr": null
+      },
+      {
+        "ref": "uniscrolliabrain-cloud-patch-2",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 500,
+        "pr": null
+      },
+      {
+        "ref": "uniscrolliabrain-cloud-patch-3",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 501,
+        "pr": 292
+      },
+      {
+        "ref": "ux/botones-y-salidas",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 359,
+        "pr": null
+      },
+      {
+        "ref": "voice",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 637,
+        "pr": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "report": "convergencias",
+  "generatedAt": "2027-01-02T10:56:24.944Z",
+  "sha": "4e40c8ebcc8e8dd16cc2f5f654aa66fcf2f63547",
+  "data": {
+    "branches": [
+      {
+        "ref": "campana/fase-6-cierre",
+        "sha": "d1a987132",
+        "behind": 4,
+        "codeCommits": 5,
+        "byScope": {
+          "(sin scope)": 5
+        },
+        "files": 0,
+        "areas": [],
+        "newTests": [],
+        "conflictsWithMain": [],
+        "contains": []
+      }
+    ],
+    "pairs": [],
+    "pending": [],
+    "agentRefs": []
+  }
+}
