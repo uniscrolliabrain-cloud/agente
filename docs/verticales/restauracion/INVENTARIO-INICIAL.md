@@ -111,3 +111,15 @@ Los directorios `tests/` de `12-odoo-purchase`, `26-odoo-inventory`, `28-odoo-ma
 **P1 — huecos de restauración:** reservar/mesas, comandas/sala, TPV/caja y APPCC requieren capacidades específicas aún no localizadas.
 
 No activar el tenant ni marcar módulos como `integrated` o `verified` hasta superar estas puertas.
+
+
+## Aclaración del camino de ejecución real
+
+Se inspeccionaron además `apps/server/src/engine/workspaces/dispatcher.ts`, `governed-command-port.ts`, `governed-command-map.ts`, `app.ts` y el barrel `packages/workspaces/src/index.ts`.
+
+- El barrel importa 37 workspaces; el registro permite descubrirlos.
+- El dispatcher separa lectura y escritura. Las queries se ejecutan con un store de solo lectura y comprobación de ámbito; no concede escritura a los handlers.
+- Los comandos pasan obligatoriamente por `executeGovernedCommand`; el dispatcher no ejecuta directamente `module.commands[...].handle`.
+- El mapa de bindings está vacío y el ejecutor inyectado desde `app.ts` devuelve `WORKSPACE_COMMAND_RUNTIME_ADAPTER_PENDING`.
+
+Por tanto, el hallazgo preciso no es que todos los workspaces sean invisibles: se descubren y pueden exponer consultas privadas permitidas. La brecha crítica es que no existe todavía un puente de escritura gobernada desde estos comandos hacia el runtime. Esta separación es intencional y debe conservarse; el trabajo consiste en completar el adaptador, no en eliminar la puerta ni invocar los handlers por fuera.
