@@ -86,3 +86,28 @@ Una capacidad solo se marca como operativa cuando:
 - los procesos end-to-end pueden recuperarse sin duplicar cobros, pedidos ni movimientos.
 
 **Este documento registra hallazgos de código estático. No afirma que los módulos estén certificados ni que el restaurante esté provisionado.**
+
+
+## Hallazgo crítico transversal: los comandos de workspace están deliberadamente bloqueados
+
+La inspección de `apps/server/src/engine/workspaces/governed-command-map.ts` muestra que `BINDINGS` es una lista vacía. El comentario del propio módulo establece que ningún comando se considera gobernado por estar declarado en un manifiesto.
+
+En `apps/server/src/app.ts`, el puerto `createGovernedCommandPort` está conectado a autorización y auditoría, pero su ejecutor inyectado devuelve siempre `WORKSPACE_COMMAND_RUNTIME_ADAPTER_PENDING`. El propio comentario indica que no hay ejecutores `ws-*` en `tool-executors`. Por tanto, aunque los 37 módulos se importan en `ALL_WORKSPACES` y se registran para descubrimiento, sus comandos no constituyen una vía de ejecución operativa desde el runtime.
+
+Esto cambia la clasificación: los módulos son actualmente catálogo/contratos y código de handler local, pero no capacidades de escritura disponibles para los agentes mediante la vía gobernada. No se debe crear el tenant de restaurante con automatizaciones que dependan de esos comandos hasta implementar los adaptadores gobernados.
+
+## Brecha de pruebas localizada
+
+Los directorios `tests/` de `12-odoo-purchase`, `26-odoo-inventory`, `28-odoo-manufacturing`, `18-factorial` y `27-maintainx` contienen únicamente `.gitkeep`. No hay pruebas locales de esos workspaces en sus propios paquetes. Esto no descarta pruebas en otras suites del monorepo, que deberán buscarse antes de concluir el censo global.
+
+## Prioridad revisada
+
+**P0 — puente de ejecución gobernada:** diseñar y verificar el adaptador del runtime existente para un comando de workspace; no llamar directamente a `module.commands[...].handle` desde el agente ni saltarse Kernel/PDP/aprobación/recibo. Empezar por una operación de lectura y una escritura reversible en inventario de pruebas, con binding explícito y tests negativos.
+
+**P0 — semántica de inventario y compras:** contratos Zod reales, persistencia de movimientos/recepciones y eventos correctos; no usar payloads opacos como sustituto del estado de negocio.
+
+**P1 — producción culinaria:** adaptar BOM/órdenes/consumos/salidas a recetas, escandallos, mise en place, lotes, mermas y alérgenos, manteniendo las entidades compartidas de producto/stock.
+
+**P1 — huecos de restauración:** reservar/mesas, comandas/sala, TPV/caja y APPCC requieren capacidades específicas aún no localizadas.
+
+No activar el tenant ni marcar módulos como `integrated` o `verified` hasta superar estas puertas.
